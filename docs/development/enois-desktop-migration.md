@@ -2708,3 +2708,17 @@ STATE: the tree is clean for this lane (`git checkout` of `CompilerImports`); th
 NEXT (named): restructure the #1207 walk so a sibling read is a DRAFT keyed by file path (`draftFiles`) that never adds declarations, and the declarations come only from the queued file read (`listedFiles`); the self-edge check stays the frozen type-key test vetoed by a `draft` marker (only a draft read repeats the importer's own key). Then `ProjectModuleResolutionTest` 7/7 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `PackagesE2ETest` 12/12, then #1208a.
 
 APP: unchanged (113 / 2).
+
+## §147 (28/11) — THE MIGRATION IS NOT BLOCKED BY #1208: the app's own shape (installed library `enois/` + `game.*`, entry importing TWO files of the package) compiles and links on native; the wrong-member face does NOT reproduce on the current tree in the equivalent module shape (JVM answer 6 = `RichText.height`)
+
+MEASURED (tree @ `13f912eee`, compiler compiled from the root pom):
+* app shape: `kof.install.dir/<inst>/lib/kof-libs/enois/{A,B}.kf`, entry `import enois.A` + `import enois.B` → `CompilationResult.success=true`, links (native). The Énois `libs/enois` layout is the installed-library case, not the module-sibling case where #1208a/#1208b live.
+* wrong member (#1208c): module `src/` with `img/RichText.kf` (`height → n*2`), `img/Raster.kf` importing `game.Wid`, `game/Wid.kf` importing `img/Other.kf` (`Other.height → 99`), entry importing `img.RichText` + `img.Raster`: the JVM run answers `h=6`, i.e. `RichText.height` — the `img_Other_height` literal from §141's asm does not reproduce with the same graph shape here (that asm came from the pre-`§1253` tree).
+* on this shape the NATIVE target fails the assembler with duplicated `_vtable` symbols (`img_Raster`, `img_RichText`, `img_Other`) — that is #1208a (the duplicated sibling in the IR), and it only fires for a module package carrying files, not for the installed library.
+* while probing, two rows that looked like the app's shape were explained: `mvn -pl kof-cli package` from inside `kof-cli/` (or after a `cd`) builds against a stale compiler, and a CLI entry run from its directory resolves imports only under its own LCA — neither is a compiler regression.
+
+STATE: no code change claimed; the three #1208 faces stay open with their evidence. The migration itself (installed-library shape) is unblocked.
+
+NEXT (named): rebase #1208c on the CURRENT tree (the §141 reproducer is from before `§1253`): rerun the `/tmp/g9` module with the current compiler jar and only then decide whether the argument-aware resolution still picks the unrelated class; if it does not, downgrade #1208c to "historical, pre-§1253" in the issue.
+
+APP: unchanged (113 / 2).

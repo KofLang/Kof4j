@@ -2406,3 +2406,17 @@ ESTADO: a árvore está limpa para esta lane (`git checkout` do `CompilerImports
 PRÓXIMO (nomeado): reestruturar a caminhada do #1207 para que a leitura de um irmão seja um RASCUNHO indexado por caminho (`draftFiles`) que nunca adiciona declaração, e as declarações venham só da leitura enfileirada do arquivo (`listedFiles`); a checagem de aresta própria fica com o teste congelado por tipo vetoando por um marcador `draft` (só uma leitura de rascunho repete a chave do importador). Depois `ProjectModuleResolutionTest` 7/7 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `PackagesE2ETest` 12/12, e então o #1208a.
 
 APP: sem mudança (113 / 2).
+
+## §147 (28/11) — A MIGRAÇÃO NÃO ESTÁ BLOQUEADA PELO #1208: a forma do próprio app (biblioteca instalada `enois/` + `game.*`, entrada importando DOIS arquivos do pacote) compila e linka no nativo; a face do membro errado NÃO reproduz na árvore atual na forma de módulo equivalente (JVM responde 6 = `RichText.height`)
+
+MEDIDO (árvore em `13f912eee`, compilador compilado pela pom da raiz):
+* forma do app: `kof.install.dir/<inst>/lib/kof-libs/enois/{A,B}.kf`, entrada `import enois.A` + `import enois.B` → `CompilationResult.success=true`, linka (nativo). O layout `libs/enois` do Énois é o caso de biblioteca INSTALADA, não o caso de irmão de módulo onde vivem #1208a/#1208b.
+* membro errado (#1208c): módulo `src/` com `img/RichText.kf` (`height → n*2`), `img/Raster.kf` importando `game.Wid`, `game/Wid.kf` importando `img/Other.kf` (`Other.height → 99`), entrada importando `img.RichText` + `img.Raster`: a execução JVM responde `h=6`, ou seja `RichText.height` — o literal `img_Other_height` do asm do §141 não reproduz com a mesma forma de grafo aqui (aquele asm veio da árvore anterior ao `§1253`).
+* nessa forma o alvo NATIVO falha no assemblador com símbolos `_vtable` duplicados (`img_Raster`, `img_RichText`, `img_Other`) — é o #1208a (o irmão duplicado na IR), e só dispara para um pacote de MÓDULO com arquivos, não para a biblioteca instalada.
+* no caminho, duas leituras que pareciam a forma do app foram explicadas: `mvn -pl kof-cli package` de dentro de `kof-cli/` (ou depois de um `cd`) compila contra um compilador velho, e uma entrada do CLI rodada do próprio diretório resolve imports só sob o seu LCA — nenhuma é regressão do compilador.
+
+ESTADO: nenhuma mudança de código reivindicada; as três faces do #1208 ficam abertas com a evidência. A migração em si (forma de biblioteca instalada) está desbloqueada.
+
+PRÓXIMO (nomeado): refazer o #1208c na ÁRVORE ATUAL (o reprodutor do §141 é anterior ao `§1253`): re-rodar o módulo do `/tmp/g9` com o jar atual e só então decidir se a resolução com argumento ainda escolhe a classe alheia; se não, rebaixar o #1208c a "histórico, pré-§1253" no issue.
+
+APP: sem mudança (113 / 2).
