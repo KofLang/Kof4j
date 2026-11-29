@@ -2736,3 +2736,15 @@ STATE: the tree is clean for this lane (HEAD `41432b542`); no code change claime
 NEXT (named): implement the one-piece restructure in a branch copy (`/var/tmp/eno/148/` scratch), with the file list (`declaredFiles`) recorded at every read, the sibling walk never adding declarations, and the auto-import detected only as "directory read of a definition already read"; re-run `PackagesE2ETest` 12/12 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `ProjectModuleResolutionTest` 7/7 before committing.
 
 APP: unchanged (113 / 2).
+
+## §150 (28/11) — #1208a APPROACH MEASURED AND REVERTED: deduplicating the TYPES (package, name) in the SEM and in the lowering leaves all three faces as they were and the minimal repro still emits the duplicate `_vtable` — the duplication is at the SYMBOL/MANGLE layer, not at the AST-unit layer
+
+MEASURED (tree @ `e039b9dce`, variants compiled from the root pom):
+* minimal repro `/tmp/min150/src` (entry `import enois.RichText` + `import enois.Raster`; `enois/{RichText,Raster,Other}.kf` with `Raster` importing `game.Wid` that imports `enois.Other`): native build fails `symbol 'enois_Other_vtable' is already defined` and `enois_RichText_vtable` — the sibling walk reads the package files twice and the IR carries both copies.
+* with a type-key (package + name) dedupe in `SemanticAnalyzer`'s pre-declare and in `CompilerUnitLowering`'s loop: `PackagesE2ETest` 12/12 and the #1251 face 1/1 stay green, `ProjectModuleResolutionTest` keeps its pre-existing 6/7, but the repro STILL fails identically — the second copy of the type reaches the backend through a different route (its own `IRClass` built by the walk's `decls` entry even when the SEM skipped it, or the mangle map keyed per file), so the dedupe has to sit where the `IRClass`/symbol is produced, not where the AST declaration is registered.
+
+STATE: the tree is clean for this lane (HEAD `e039b9dce`); no change claimed.
+
+NEXT (named): dedupe at the lowering boundary where the walk's declarations become `IRClass` (keep the FIRST `IRClass` per `(name)` and skip the later one), or fix the walk so it never contributes the same file twice (the #1208b restructure). Validate: `PackagesE2ETest` 12, `LibraryTypeInSiblingParameterE2ETest` 1, `ProjectModuleResolutionTest` 7 (the pre-existing mutual red must not grow), the `/tmp/min150/src` repro links and answers `h=6`.
+
+APP: unchanged (113 / 2).

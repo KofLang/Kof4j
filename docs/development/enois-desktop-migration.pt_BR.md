@@ -2434,3 +2434,15 @@ ESTADO: a árvore está limpa para esta lane (HEAD `41432b542`); nenhuma mudanç
 PRÓXIMO (nomeado): implementar a reestruturação de uma peça numa cópia de trabalho (`/var/tmp/eno/148/`), com a lista de arquivos (`declaredFiles`) registrada em toda leitura, a caminhada de irmãos nunca adicionando declaração, e o auto-import detectado só como "leitura por diretório de uma definição já lida"; re-rodar `PackagesE2ETest` 12/12 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `ProjectModuleResolutionTest` 7/7 antes de commitar.
 
 APP: sem mudança (113 / 2).
+
+## §150 (28/11) — A ABORDAGEM DO #1208a FOI MEDIDA E REVERTIDA: deduplicar os TIPOS (pacote, nome) no SEM e no lowering deixa as três faces como estavam e o repro mínimo ainda emite o `_vtable` duplicado — a duplicação está na camada de SÍMBOLO/MANGLE, não na unidade AST
+
+MEDIDO (árvore em `e039b9dce`, variantes compiladas pela pom da raiz):
+* repro mínimo `/tmp/min150/src` (entrada `import enois.RichText` + `import enois.Raster`; `enois/{RichText,Raster,Other}.kf` com `Raster` importando `game.Wid` que importa `enois.Other`): o build nativo falha `symbol 'enois_Other_vtable' is already defined` e `enois_RichText_vtable` — a caminhada de irmãos lê os arquivos do pacote duas vezes e a IR carrega as duas cópias.
+* com uma chave de tipo (pacote + nome) no pre-declare do `SemanticAnalyzer` e no laço do `CompilerUnitLowering`: `PackagesE2ETest` 12/12 e a face do #1251 1/1 continuam verdes, `ProjectModuleResolutionTest` mantém o 6/7 pré-existente, mas o repro AINDA falha idêntico — a segunda cópia do tipo chega ao backend por uma rota diferente (o seu próprio `IRClass`, construído pela entrada do `decls` da caminhada mesmo com o SEM pulando-a, ou o mapa de mangle indexado por arquivo), então o dedup tem de ficar onde o `IRClass`/símbolo é produzido, não onde a declaração AST é registrada.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `e039b9dce`); nenhuma mudança reivindicada.
+
+PRÓXIMO (nomeado): deduplicar a fronteira do lowering onde as declarações da caminhada viram `IRClass` (manter o PRIMEIRO `IRClass` por `(nome)` e pular o posterior), ou corrigir a caminhada para nunca contribuir o mesmo arquivo duas vezes (a reestruturação do #1208b). Validar: `PackagesE2ETest` 12, `LibraryTypeInSiblingParameterE2ETest` 1, `ProjectModuleResolutionTest` 7 (o vermelho pré-existente do mútuo não pode crescer), o repro `/tmp/min150/src` linkando e respondendo `h=6`.
+
+APP: sem mudança (113 / 2).
