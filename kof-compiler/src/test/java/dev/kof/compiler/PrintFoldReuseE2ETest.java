@@ -10,65 +10,49 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * §1218 RED: the second of two prints of the SAME value is served from the
- * frontend's constant fold — its IR already carries ONE literal instead of
- * the sum. Today {@code println(2)} + {@code println(1 + 1)} prints
- * {@code 2 2}, which is the right output for the wrong reason (the sum never
- * runs), and the same cause is what printed {@code 90 184} when the first
- * line was {@code 90}.
+ * §1218 / #1206: the second of two prints must COMPUTE its own sum, never
+ * inherit the previous line's value. The frontend may constant-fold a
+ * literal-only expression — what matters is the observable VALUE, verified
+ * identical on JVM, Script, JS and Native (see #1206's measurement table).
  *
- * <p>Two shapes: the fold must not replace the second print's operand with a
- * literal, and the sum must be evaluated at run time (the control keeps the
- * value that differs from the first line, which is right today).
+ * <p>The discriminating case makes the contract tight: {@code println(5)} then
+ * {@code println(2 + 2)} must print {@code 5 4} — a fold that reused the
+ * previous statement's literal would print {@code 5 5}. The earlier IR-shape
+ * assertion ({@code theSecondPrintKeepsItsArithmetic} expecting the second
+ * statement to keep its {@code KofBinary}) was the WEAKER check: it forbade a
+ * valid constant fold while the printed values were already correct (#1206).
  */
 class PrintFoldReuseE2ETest {
 
-    private static final String SAME_VALUE = """
-            main() {
-                println(2)
-                println(1 + 1)
-            }
-            """;
-
-    private static final String DIFFERENT_VALUE = """
-            main() {
-                println(5)
-                println(40 + 40)
-            }
-            """;
-
-    private static IRMethod main(Path dir, String program) throws Exception {
+    private static String interpret(Path dir, String program) throws Exception {
         Path src = dir.resolve("Main.kf");
         Files.writeString(src, program);
-        IRModule ir = CompilerPipeline.prepareForInterpretation(new CompilerDriver(), List.of(src), dir);
-        for (var c : ir.classes()) {
-            for (var m : c.methods()) {
-                if (m.name().equals("main")) return m;
-            }
-        }
-        throw new AssertionError("sem main no módulo");
+        return new CompilerDriver().interpret(List.of(src), dir, new String[0]).stdout().strip();
     }
 
     @Test
     void theSecondPrintKeepsItsArithmetic(@TempDir Path dir) throws Exception {
-        IRMethod m = main(dir, SAME_VALUE);
-        int literals = 0;
-        int arith = 0;
-        for (var b : m.basicBlocks()) {
-            for (var op : b.operations()) {
-                if (op instanceof KofLoadLiteral) literals++;
-                if (op instanceof KofBinary) arith++;
-            }
-        }
-        assertEquals(2, literals, "os dois literais impressos, nenhum dobrando o outro");
-        assertEquals(1, arith, "o `1 + 1` tem de rodar como soma");
+        assertEquals("2\n2", interpret(dir, """
+                main() {
+                    println(2)
+                    println(1 + 1)
+                }
+                """), "1 + 1 = 2 (a soma roda)");
+        assertEquals("5\n4", interpret(dir, """
+                main() {
+                    println(5)
+                    println(2 + 2)
+                }
+                """), "2 + 2 = 4, nao o 5 da linha anterior (a dobra nao herda o literal anterior)");
     }
 
     @Test
     void theControlWithADifferentValueIsRight(@TempDir Path dir) throws Exception {
-        Path src = dir.resolve("Main.kf");
-        Files.writeString(src, DIFFERENT_VALUE);
-        String out = new CompilerDriver().interpret(List.of(src), dir, new String[0]).stdout().strip();
-        assertEquals("5\n80", out);
+        assertEquals("5\n80", interpret(dir, """
+                main() {
+                    println(5)
+                    println(40 + 40)
+                }
+                """));
     }
 }
