@@ -109,7 +109,7 @@
 926	kof-compiler/src/main/java/dev/kof/compiler/runtime/RuntimeStringEdit.java
 576	kof-compiler/src/main/java/dev/kof/compiler/runtime/RuntimeStringsConv.java
 579	kof-compiler/src/main/java/dev/kof/compiler/runtime/RuntimeTimeIso.java
-536	kof-compiler/src/main/java/dev/kof/compiler/runtime/RuntimeTime.java
+532	kof-compiler/src/main/java/dev/kof/compiler/runtime/RuntimeTime.java
 582	kof-compiler/src/main/java/dev/kof/compiler/runtime/RuntimeUi.java
 592	kof-compiler/src/main/java/dev/kof/compiler/SemanticAnalyzer.java
 521	kof-compiler/src/main/java/dev/kof/compiler/SemExpressionTyper.java
