@@ -2420,3 +2420,17 @@ ESTADO: nenhuma mudança de código reivindicada; as três faces do #1208 ficam 
 PRÓXIMO (nomeado): refazer o #1208c na ÁRVORE ATUAL (o reprodutor do §141 é anterior ao `§1253`): re-rodar o módulo do `/tmp/g9` com o jar atual e só então decidir se a resolução com argumento ainda escolhe a classe alheia; se não, rebaixar o #1208c a "histórico, pré-§1253" no issue.
 
 APP: sem mudança (113 / 2).
+
+## §148 (28/11) — O #1208b NÃO FECHOU: a variante do rascunho por chave não melhorou nada (`PackagesE2ETest` 5/12, as duas faces congeladas ainda vermelhas); o diagnóstico mínimo é que a expectativa congelada do PKG007 depende do ramo de ARQUIVO re-enfileirar a chave do próprio importador, então as duas faces não ficam verdes sem a separação rascunho/fonte do #1207 feita de UMA vez (não em retalhos)
+
+MEDIDO (árvore em `41432b542`, cada variante compilada pela pom da raiz):
+* variante do rascunho por chave (pular as declarações do irmão quando ele é a chave enfileirada + marcador `autoImports` de definição relida + cópia da biblioteca relativa à raiz da lib): `PackagesE2ETest` **5/12**, `ProjectModuleResolutionTest` 2 vermelhos — retirada, guardada em `/var/tmp/eno/148/CompilerImports.draft-attempt.java`.
+* caminho da cópia na biblioteca relativo à raiz da lib (`libRoot.resolve(relativize(kf))`): 6/7 — o caso mútuo continua vermelho, então a cópia não é a causa da falha do mútuo.
+* checagem PKG007 DESLIGADA por inteiro: 5/7 — o caso mútuo falha por `fA` duplicado além da face de auto-import, ou seja a cadeia hoje se apoia no diagnóstico para parar a leitura dupla.
+* PKG007 protegido por "o PACOTE da chave é import da entrada" (o congelado `tmp/a/Main.kf` importando `a.A` tem o pacote `a` FORA dos imports da entrada; o `a.A` mútuo da entrada está DENTRO): ainda 6/7 — a falha do mútuo permanece depois do diagnóstico suprimido ali, ou seja a leitura duplicada acontece antes/independente do diagnóstico.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `41432b542`); nenhuma mudança de código reivindicada nesta rodada. A conclusão é que a correção do #1208b precisa reestruturar a caminhada do #1207 de UMA vez (rascunho por caminho, uma leitura de fonte por arquivo, o auto-import congelado alcançado pelo caminho de diretório acima da raiz) e ser validada contra as três faces + `PackagesE2ETest` 12 ao mesmo tempo.
+
+PRÓXIMO (nomeado): implementar a reestruturação de uma peça numa cópia de trabalho (`/var/tmp/eno/148/`), com a lista de arquivos (`declaredFiles`) registrada em toda leitura, a caminhada de irmãos nunca adicionando declaração, e o auto-import detectado só como "leitura por diretório de uma definição já lida"; re-rodar `PackagesE2ETest` 12/12 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `ProjectModuleResolutionTest` 7/7 antes de commitar.
+
+APP: sem mudança (113 / 2).

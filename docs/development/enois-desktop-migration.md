@@ -2722,3 +2722,17 @@ STATE: no code change claimed; the three #1208 faces stay open with their eviden
 NEXT (named): rebase #1208c on the CURRENT tree (the §141 reproducer is from before `§1253`): rerun the `/tmp/g9` module with the current compiler jar and only then decide whether the argument-aware resolution still picks the unrelated class; if it does not, downgrade #1208c to "historical, pre-§1253" in the issue.
 
 APP: unchanged (113 / 2).
+
+## §148 (28/11) — #1208b DID NOT CLOSE: the draft-key variant improved nothing (`PackagesE2ETest` 5/12, both frozen faces still red); the minimum diagnosis is that the frozen PKG007 expectation itself depends on the FILE BRANCH re-queueing the importer's own key, so the two faces cannot both be green until the #1207 draft/source split is done in one piece (not patched)
+
+MEASURED (tree @ `41432b542`, every variant compiled from the root pom):
+* draft-key variant (skip the sibling's declarations when it is the queued key + `autoImports` marker from a re-read definition + library twin relative to the library root): `PackagesE2ETest` **5/12**, `ProjectModuleResolutionTest` 2 red — withdrawn, archived at `/var/tmp/eno/148/CompilerImports.draft-attempt.java`.
+* library-twin path relative to the library root (`libRoot.resolve(relativize(kf))`): 6/7 — the mutual case still red, so the twin is not the cause of the mutual failure.
+* PKG007 check DISABLED entirely: 5/7 — the mutual case fails on `fA` duplicate on top of the self-import face, i.e. the chain currently leans on the diagnostic to stop the double read.
+* PKG007 guarded by "the key's PACKAGE is an entry import" (the frozen `tmp/a/Main.kf` importing `a.A` has package `a` NOT in the entry's imports; the mutual `a.A` from the entry DOES): still 6/7 — the mutual failure remains after the PKG007 is suppressed there, i.e. the duplicate read happens before/independent of the diagnostic.
+
+STATE: the tree is clean for this lane (HEAD `41432b542`); no code change claimed this round. The conclusion is that the #1208b fix must restructure the #1207 walk in one piece (draft keyed by path, one source read per file, the frozen self-import reached through the directory-above-root path) and be validated against all three faces + `PackagesE2ETest` 12 at once.
+
+NEXT (named): implement the one-piece restructure in a branch copy (`/var/tmp/eno/148/` scratch), with the file list (`declaredFiles`) recorded at every read, the sibling walk never adding declarations, and the auto-import detected only as "directory read of a definition already read"; re-run `PackagesE2ETest` 12/12 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `ProjectModuleResolutionTest` 7/7 before committing.
+
+APP: unchanged (113 / 2).
