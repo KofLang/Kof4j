@@ -2381,3 +2381,14 @@ ESTADO: a árvore está limpa para esta lane (HEAD `0e13009a2`); nenhuma correç
 PRÓXIMO (nomeado): instrumentar o laço do ramo de ARQUIVO do `6d5d7a3fb` (escrever o `imp` enfileirado + cada `libImp` num arquivo) no caso mútuo, e então fazer o laço pular uma aresta cuja chave do importador é igual à chave enfileirada quando o salto não vem do PRÓPRIO arquivo do importador; re-checar `LibraryTypeInSiblingParameterE2ETest` + `PackagesE2ETest` (12) + `ProjectModuleResolutionTest` (7) verdes antes de tocar o #1208a.
 
 APP: sem mudança (113 / 2).
+
+## §145 (28/11) — A 1ª TENTATIVA DO #1208b MEDIDA E RETIRADA: tratar as arestas de irmão do #1207 como não-próprias (marcador `@sib:`) faz o `mutualImportsRemainValid` falhar mais adiante (`fA` duplicado — o mesmo arquivo lido duas vezes) e, sem o marcador, o PKG007 que a face congelada espera fica silencioso; as duas exigências precisam de um registro de leitores por ARQUIVO, não de uma distinção de chave no grafo
+
+MEDIDO (árvore em `5b1117105`, variantes arquivadas em `/var/tmp/eno/145/`):
+* marcador na varredura de irmãos + no ramo de arquivo (arestas `@sib:<chave>` ignoradas pela varredura do PKG007): `LibraryTypeInSiblingParameterE2ETest` 1/1 e `PackagesE2ETest` 12/12 verdes, mas o `mutualImportsRemainValid` passa a falhar com `function 'fA' is already defined` — a cadeia mútua relê o `A.kf` quando a aresta própria não a barra, então a duplicata é o RASTREIO de visita, não o diagnóstico.
+* marcador só na varredura de irmãos: o caso mútuo ainda reporta `a.B` (a chave do próprio importador volta pela fila via ramo de arquivo), e o `selfImportIsDiagnosed` (`tmp/a/Main.kf` importando `a.A`, lido pelo diretório acima da raiz) fica silencioso — aquela forma congelada depende exatamente da aresta que o marcador remove.
+* então o PKG007 é hoje a única coisa que impede a leitura dupla; descartá-lo exige que o expansor lembre quais ARQUIVOS já entraram em `decls` (por caminho, nos ramos de arquivo/diretório/irmão) antes de estreitar o diagnóstico.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `5b1117105`); nenhuma correção é reivindicada. Em aberto, próximo: o registro por arquivo (um `Set<Path>` dos arquivos cujas declarações entraram em `decls`) junto de um PKG007 estreitado, e então re-rodar `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7).
+
+APP: sem mudança (113 / 2).

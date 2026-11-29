@@ -2683,3 +2683,14 @@ STATE: the tree is clean for this lane (HEAD `0e13009a2`); no candidate fix is c
 NEXT (named): instrument the FILE branch loop of `6d5d7a3fb` (write the queued `imp` + each `libImp` to a file) on the mutual case, then make the loop skip an edge whose importer key equals the queued key when the hop does not come from the importer's OWN file; re-check `LibraryTypeInSiblingParameterE2ETest` + `PackagesE2ETest` (12) + `ProjectModuleResolutionTest` (7) green before touching #1208a.
 
 APP: unchanged (113 / 2).
+
+## §145 (28/11) — #1208b FIRST ATTEMPT MEASURED AND WITHDRAWN: treating the #1207 sibling edges as non-self (`@sib:` marker) makes `mutualImportsRemainValid` fail later (duplicate `fA` — the same file read twice) and, without the marker, the PKG007 the frozen face expects goes silent; the two demands need a per-file reader record, not a graph-key distinction
+
+MEASURED (tree @ `5b1117105`, variants archived in `/var/tmp/eno/145/`):
+* marker on the sibling walk + the file branch (`@sib:<key>` edges ignored by the PKG007 scan): `LibraryTypeInSiblingParameterE2ETest` 1/1 and `PackagesE2ETest` 12/12 green, but `mutualImportsRemainValid` then fails with `function 'fA' is already defined` — the mutual chain re-reads `A.kf` once the self edge no longer stops it, so the duplicate is the VISIT tracking, not the diagnostic.
+* marker on the sibling walk only: the mutual case still reports `a.B` (the importer's own key re-queued through its file branch), and `selfImportIsDiagnosed` (`tmp/a/Main.kf` importing `a.A`, read through the directory past the root) goes silent — that frozen shape depends on exactly the edge the marker removes.
+* hence PKG007 is currently the only thing that keeps the double read from happening; dropping it requires the expander to remember which FILES it already put into `decls` (by path, across the file/directory/sibling branches) before the diagnostic can be narrowed.
+
+STATE: the tree is clean for this lane (HEAD `5b1117105`); no candidate fix is claimed. Open next: the per-file record (a `Set<Path>` of files whose declarations entered `decls`) added alongside a narrowed PKG007, then re-run `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7).
+
+APP: unchanged (113 / 2).
