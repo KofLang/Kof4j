@@ -278,6 +278,12 @@ public final class CompilerImports {
                             for (Path sibF : sib.filter(x -> isKofExtSource(x.getFileName().toString())).toList()) {
                                 if (sibF.toAbsolutePath().normalize().equals(kfFile.toAbsolutePath().normalize())) continue;
                                 if (compiledFiles.contains(sibF.toAbsolutePath().normalize().toString())) continue;
+                                // #1208b P2: the per-FILE record (visitedDirs, seeded with the
+                                // compiled sources) must also gate the sibling walk — otherwise a
+                                // sibling read here AND later imported directly adds its
+                                // declarations TWICE (SEM047 "already defined"). Adding it here
+                                // makes the file-branch (line ~265) skip the re-read.
+                                if (!visitedDirs.add(sibF.toAbsolutePath().normalize().toString())) continue;
                                 try {
                                     String sibCode = Files.readString(sibF);
                                     String sibName = sibF.getFileName().toString();
@@ -288,10 +294,19 @@ public final class CompilerImports {
                                     CompilationUnitNode su = dev.kof.compiler.lang.PortuKofParity.normalize(sp, spar.parse());
                                     if (sds.hasErrors() || su == null) continue;
                                     if (fileImports != null) fileImports.record(su);
+                                    // #1208b P1: attribute the SIBLING's imports to the sibling
+                                    // itself (e.g. a.B), NOT to the current file (imp = a.A) — a
+                                    // same-package mutual import must not create a false self-edge
+                                    // (PKG007 "import auto-referente"). The direct file self-import
+                                    // comes from the file's OWN import (below), so that frozen
+                                    // check is preserved.
+                                    String sibBase = sibName.replaceAll("\\.[^.]+$", "");
+                                    String sibQualified = (su.packageName() == null || su.packageName().isEmpty())
+                                            ? sibBase : su.packageName() + "." + sibBase;
                                     for (String libImp : su.imports()) {
                                         String impKey = libImp.endsWith(".*")
                                                 ? libImp.substring(0, libImp.length() - 2) : libImp;
-                                        graph.computeIfAbsent(imp, k -> new java.util.HashSet<>()).add(impKey);
+                                        graph.computeIfAbsent(sibQualified, k -> new java.util.HashSet<>()).add(impKey);
                                         if (!imports.contains(libImp)) { imports.add(libImp); queue.add(libImp); }
                                     }
                                     for (AstNode d : su.declarations()) {
