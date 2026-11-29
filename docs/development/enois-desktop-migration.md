@@ -2655,3 +2655,17 @@ STATE: the tree is clean for this lane (only peers' `RuntimeTime.java` / `libs/t
 NEXT (named, split): **#1208a** the sibling/package-walk dedupe (`CompilerImports` + `ImportTransitiveMemberE2ETest`) — one file, P2; **#1208b** PKG007 by the directory read crossing above the root (design; the frozen face stays green); **#1208c** the receiver resolution with an argument — measure the erasure shape first.
 
 APP: unchanged (113 / 2).
+
+## §143 (28/11) — #1208a RE-MEASURED AND NARROWED, NOT CLOSED: the dedupe I had written (`declaredSources`) is a NO-OP here (the directory loop is never entered for the second entry — it goes through the FILE branch); the real fix is a DECLARATION-level dedupe between entries of the same package, and the artifacts are preserved in `/var/tmp/eno/143/`
+
+MEASURED (tree @ `1c8b2a034`, compiler compiled from the tree, `-Dkof.debug.ir` writing to a file because the surefire fork's stderr is not captured and the CLI jar is built from stale classes):
+* with the dedupe applied, `TwoImportsSamePackageE2ETest` stays RED (`symbol 'img_RichText_vtable' is already defined`); the IR probe prints `img/Raster`, `img/RichText`, `img/RichText`, `img/Raster`.
+* the second entry (`import img.Raster`) never takes the directory branch: its package dir is already in `visitedDirs` (the first entry's directory pass registered it), so it takes the FILE branch and its sibling walk (#1207) re-adds `RichText`; every file→file import of the SAME package re-adds the whole package.
+* `ProjectModuleResolutionTest` itself fails 1/7 on `1c8b2a034` BEFORE any of my files (`mutualImportsRemainValid` → PKG007 `a.B`): the frozen face regressed in the tree already, so a green run of it is a precondition of any PKG007 work (#1208b).
+* the tree's build harness is unreliable for the CLI: `mvn -pl kof-cli package` from inside `kof-cli/` builds against a stale compiler, `kof-compiler/target/*.jar` is stale unless installed, and a `cd` in the same shell loses `JAVA_HOME` (release 25 not supported). Build the compiler with `-f /home/mel/Kof4j/pom.xml`, install it, then package the CLI from the root pom.
+
+STATE: the artifacts (the `declaredSources` edition, `TwoImportsSamePackageE2ETest`, `ImportTransitiveMemberE2ETest` and `dedup.patch`) are preserved in `/var/tmp/eno/143/`; the tree carries only peers' WIP. Docs are committed separately because the CodeQL push gate is red on peers' files (#1226 `CompilerImports:171`, #1225 `ExpressionJsonCallLowerer`, #1224 `CompilerPipeline:56`).
+
+NEXT (named): **#1208a** a declaration-level dedupe (skip a sibling whose declarations are already in `decls` for this package, by file path — the `visitedDirs` set is keyed by package dir and cannot see it) with `TwoImportsSamePackageE2ETest` RED→green; **#1208b** first restore `ProjectModuleResolutionTest.mutualImportsRemainValid`, then the PKG007 design.
+
+APP: unchanged (113 / 2).
