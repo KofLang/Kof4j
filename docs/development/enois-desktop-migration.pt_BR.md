@@ -2367,3 +2367,17 @@ ESTADO: os artefatos (a edição `declaredSources`, o `TwoImportsSamePackageE2ET
 PRÓXIMO (nomeado): **#1208a** um dedup no nível de DECLARAÇÃO (pular um irmão cujas declarações já estão em `decls` para este pacote, pelo caminho do arquivo — o `visitedDirs` é indexado pelo diretório e não consegue ver) com o `TwoImportsSamePackageE2ETest` RED→verde; **#1208b** primeiro restaurar o `ProjectModuleResolutionTest.mutualImportsRemainValid`, depois o design do PKG007.
 
 APP: sem mudança (113 / 2).
+
+## §144 (28/11) — A FACE CONGELADA DE PKG007 ESTÁ VERMELHA NA PRÓPRIA ÁRVORE: `ProjectModuleResolutionTest.mutualImportsRemainValid` falha no `0e13009a2` limpo e a bisseção aponta o `6d5d7a3fb` (a varredura de irmãos do #1207 — a cadeia A→F→A alcança o ramo de import de ARQUIVO, cujo laço re-adiciona a chave do importador), então #1208a/#1208b não podem fechar sob uma suíte verde antes de essa face ser restaurada
+
+MEDIDO (árvore limpa, compilador compilado da árvore, `-pl kof-compiler` pela pom da RAIZ):
+* `0e13009a2` + o `CompilerImports` do `a40237941` → `ProjectModuleResolutionTest` 7/7 verde (a varredura de irmãos não existe).
+* `0e13009a2` + o `CompilerImports` do `6d5d7a3fb` (a edição do §1251, HEAD) → 6/7, `mutualImportsRemainValid` vermelho: o grafo imprime `a.B -> [a.B, a.A]` e `a.A -> [a.B, a.A]`.
+* ramos traçados: os imports da entrada caem no ramo de ARQUIVO (`file a.A`, `file a.B`); dali a cadeia é A→B→A e o laço do ramo de ARQUIVO (`libImp` = `a.B` no import enfileirado `a.A`, depois `a.A` no `a.B`) registra a aresta própria. O ramo de DIRETÓRIO não é tomado no caso mútuo (`file a.A` antes de `dir`), então o raciocínio anterior de `visitedDirs` e o dedup `declaredSources` (guardado em `/var/tmp/eno/143/`) não o tocam.
+* a face do #1207 que a cadeia do §1251 serve (`LibraryTypeInSiblingParameterE2ETest`) e a forma do #1208a (`TwoImportsSamePackageE2ETest`, guardado em `/var/tmp/eno/143/`) precisam da varredura de irmãos; a correção tem de manter as duas verdes sem deixar um salto file→file registrar a chave do próprio importador.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `0e13009a2`); nenhuma correção é reivindicada nesta rodada — duas rodadas já foram perdidas instrumentando o ramo errado, e a bisseção acima é a primeira reproduzível.
+
+PRÓXIMO (nomeado): instrumentar o laço do ramo de ARQUIVO do `6d5d7a3fb` (escrever o `imp` enfileirado + cada `libImp` num arquivo) no caso mútuo, e então fazer o laço pular uma aresta cuja chave do importador é igual à chave enfileirada quando o salto não vem do PRÓPRIO arquivo do importador; re-checar `LibraryTypeInSiblingParameterE2ETest` + `PackagesE2ETest` (12) + `ProjectModuleResolutionTest` (7) verdes antes de tocar o #1208a.
+
+APP: sem mudança (113 / 2).

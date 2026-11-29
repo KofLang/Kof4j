@@ -2669,3 +2669,17 @@ STATE: the artifacts (the `declaredSources` edition, `TwoImportsSamePackageE2ETe
 NEXT (named): **#1208a** a declaration-level dedupe (skip a sibling whose declarations are already in `decls` for this package, by file path — the `visitedDirs` set is keyed by package dir and cannot see it) with `TwoImportsSamePackageE2ETest` RED→green; **#1208b** first restore `ProjectModuleResolutionTest.mutualImportsRemainValid`, then the PKG007 design.
 
 APP: unchanged (113 / 2).
+
+## §144 (28/11) — THE FROZEN PKG007 FACE IS RED IN THE TREE ITSELF: `ProjectModuleResolutionTest.mutualImportsRemainValid` fails on the clean `0e13009a2` and the bisection lands on `6d5d7a3fb` (the #1207 sibling walk — the chain A→F→A reaches the file import branch whose loop re-adds the importer's key), so #1208a/#1208b cannot be closed under a green suite until that face is restored
+
+MEASURED (clean tree, compiler compiled from the tree, `-pl kof-compiler` from the ROOT pom):
+* `0e13009a2` + `a40237941`'s `CompilerImports` → `ProjectModuleResolutionTest` 7/7 green (the sibling walk is absent).
+* `0e13009a2` + `6d5d7a3fb`'s `CompilerImports` (the §1251 edition, HEAD) → 6/7, `mutualImportsRemainValid` red: the graph prints `a.B -> [a.B, a.A]` and `a.A -> [a.B, a.A]`.
+* traced branches: the entry imports reach the FILE branch (`file a.A`, `file a.B`); from there the chain is A→B→A and the FILE branch's loop (`libImp` = `a.B` on the queued import `a.A`, then `a.A` on `a.B`) registers the self edge. The DIRECTORY branch is not taken in the mutual case (`file a.A` before `dir`), so the earlier `visitedDirs` reasoning and the `declaredSources` dedupe (kept in `/var/tmp/eno/143/`) do not touch it.
+* the #1207 face the §1251 chain serves (`LibraryTypeInSiblingParameterE2ETest`) and the #1208a shape (`TwoImportsSamePackageE2ETest`, kept in `/var/tmp/eno/143/`) both need the sibling walk; a fix must keep them green while not letting a file→file hop register the importer's own key.
+
+STATE: the tree is clean for this lane (HEAD `0e13009a2`); no candidate fix is claimed this round — two rounds already lost to instrumenting the wrong branch, and the bisection above is the first reproducible one.
+
+NEXT (named): instrument the FILE branch loop of `6d5d7a3fb` (write the queued `imp` + each `libImp` to a file) on the mutual case, then make the loop skip an edge whose importer key equals the queued key when the hop does not come from the importer's OWN file; re-check `LibraryTypeInSiblingParameterE2ETest` + `PackagesE2ETest` (12) + `ProjectModuleResolutionTest` (7) green before touching #1208a.
+
+APP: unchanged (113 / 2).
