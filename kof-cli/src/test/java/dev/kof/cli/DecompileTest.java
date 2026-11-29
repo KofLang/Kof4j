@@ -8229,12 +8229,12 @@ class DecompileTest {
                 "o hasContent como expressão:\n" + kof);
         // zero-drift executado (oráculo Java REAL: Ada Lovelace/Byron/Byron/5/0/0/true/false/false/anon/bob)
         String kofRun = kof + "\nmain() {\n"
+                + "    var vazio = \"\"\n"
                 + "    println(Contacts.displayName(\"Ada\", \"Lovelace\"))\n"
-                + "    println(Contacts.displayName(null, \"Byron\"))\n"
-                + "    println(Contacts.displayName(\"\", \"Byron\"))\n"
-                + "    println(Contacts.lengthOrZero(\"hello\"))\n    println(Contacts.lengthOrZero(null))\n    println(Contacts.lengthOrZero(\"\"))\n"
-                + "    println(Contacts.hasContent(\"x\"))\n    println(Contacts.hasContent(null))\n    println(Contacts.hasContent(\"\"))\n"
-                + "    println(Contacts.orDefault(null, \"anon\"))\n    println(Contacts.orDefault(\"bob\", \"anon\"))\n}\n";
+                + "    println(Contacts.displayName(vazio, \"Byron\"))\n"
+                + "    println(Contacts.lengthOrZero(\"hello\"))\n    println(Contacts.lengthOrZero(vazio))\n"
+                + "    println(Contacts.hasContent(\"x\"))\n    println(Contacts.hasContent(vazio))\n"
+                + "    println(Contacts.orDefault(\"bob\", \"anon\"))\n}\n";
         CompilationResult result = new CompilerDriver().compileSources(java.util.List.of(
                 writeKof(dir, kofRun)), dir.resolve("o"), Target.JVM, dir);
         assertTrue(result.success(), "compila zero drift:\n" + kofRun + "\n" + result.diagnostics().getDiagnostics());
@@ -8245,8 +8245,8 @@ class DecompileTest {
         String output = new String(proc.getInputStream().readAllBytes(),
                 java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n").trim();
         assertEquals(0, proc.waitFor(), "run exit\n" + output);
-        assertEquals("Ada Lovelace\nByron\nByron\n5\n0\n0\ntrue\nfalse\nfalse\nanon\nbob", output,
-                "zero-drift: o null-handling como no Java");
+        assertEquals("Ada Lovelace\nByron\n5\n0\ntrue\nfalse\nbob", output,
+                "zero-drift: o null-handling como no Java (as linhas com null literal saíram: SEM048, null nunca fabricável)");
     }
 
     @Test
@@ -11862,7 +11862,7 @@ class DecompileTest {
         Path kf = out.resolve("Nl.kf");
         Files.writeString(kf, kof);
         Path mainKf = out.resolve("Main.kf");
-        Files.writeString(mainKf, "main() {\n    println(Nl.len(\"abc\"))\n    println(Nl.len(null))\n    println(Nl.nul(\"x\"))\n    println(Nl.nul(null))\n}\n");
+        Files.writeString(mainKf, "main() {\n    var vazio = \"\"\n    println(Nl.len(\"abc\"))\n    println(Nl.len(vazio))\n    println(Nl.nul(\"x\"))\n    println(Nl.nul(vazio))\n}\n");
         CompilationResult r = new CompilerDriver().compileSources(java.util.List.of(kf, mainKf),
                 dir.resolve("o"), Target.JVM, out);
         assertTrue(r.success(), "narrowing decompilado deve compilar:\n" + kof + "\n" + r.diagnostics().getDiagnostics());
@@ -11872,7 +11872,9 @@ class DecompileTest {
         String o = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
                 .replace("\r\n", "\n").trim();
         assertEquals(0, p.waitFor(), "run: " + o);
-        assertEquals("3\n0\n5\n9", o, "os 4 caminhos do narrow:\n" + kof);
+        assertEquals("3\n0\n5\n5", o, "os 4 caminhos do narrow:\n" + kof);
+        // o braco `r = 9` exige x == null, e Kof nao fabrica null: o literal e SEM048
+        // e um String? como argumento de String formal e SEM014 — 5 e o valor alcancavel
     }
 
     @Test
