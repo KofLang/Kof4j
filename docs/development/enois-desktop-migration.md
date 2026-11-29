@@ -2694,3 +2694,17 @@ MEASURED (tree @ `5b1117105`, variants archived in `/var/tmp/eno/145/`):
 STATE: the tree is clean for this lane (HEAD `5b1117105`); no candidate fix is claimed. Open next: the per-file record (a `Set<Path>` of files whose declarations entered `decls`) added alongside a narrowed PKG007, then re-run `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7).
 
 APP: unchanged (113 / 2).
+
+## §146 (28/11) — #1208b NARROWED TO A PROVEN CONFLICT: `a40237941` keeps `ProjectModuleResolutionTest` 7/7 and breaks `LibraryTypeInSiblingParameterE2ETest`; `6d5d7a3fb` does the exact opposite — a single `CompilerImports` cannot serve both without separating the sibling DRAFT read from the walk
+
+MEASURED (tree @ `91c46a3fa`, each variant compiled from the root pom and run alone):
+* `a40237941`'s `CompilerImports`: `ProjectModuleResolutionTest` 7/7 **green**, `LibraryTypeInSiblingParameterE2ETest` **red** (the #1251 face).
+* `6d5d7a3fb`'s `CompilerImports` (HEAD): the reverse — 6/7 (mutual A↔B) and the #1251 face green.
+* six variants tried this round, all archived in `/var/tmp/eno/145/variants/`-ready shapes: (1) record (self-import) scan, (2) self-import-only scan with a per-file visited check, (3) per-file `declaredFiles` in all three branches, (4) `declaredFiles` + the direct scan, (5) no self edge from the sibling walk (the key still queued), (6) (5) + `listedFiles` that the walk never re-reads. (5) alone turns the mutual PKG007 into `fA`/`fB` duplicates; (6) leaves `fB` duplicated; (1)–(4) regress the frozen `selfImportIsDiagnosed` or the mutual chain.
+* ROOT CAUSE of the conflict: the #1207 walk reads a sibling file TWICE by design — once as a draft (its imports feed the queue) and once as a source (the file's declarations enter `decls` via the queued import of the ENTRY). If the draft is suppressed when the source read happens later, `B.kf` still enters twice (`fB` duplicate); if it is not suppressed, `A.kf` comes back through the walk of `a.B`'s directory. The one-read rule must be stated per FILE ROLE (draft vs source), and the draft key must not create the `imp→imp` edge in the type-keyed graph.
+
+STATE: the tree is clean for this lane (`git checkout` of `CompilerImports`); the six variants are reproduced in this entry; HEAD stays at `91c46a3fa`.
+
+NEXT (named): restructure the #1207 walk so a sibling read is a DRAFT keyed by file path (`draftFiles`) that never adds declarations, and the declarations come only from the queued file read (`listedFiles`); the self-edge check stays the frozen type-key test vetoed by a `draft` marker (only a draft read repeats the importer's own key). Then `ProjectModuleResolutionTest` 7/7 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `PackagesE2ETest` 12/12, then #1208a.
+
+APP: unchanged (113 / 2).

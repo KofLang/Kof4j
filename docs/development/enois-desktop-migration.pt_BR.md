@@ -2392,3 +2392,17 @@ MEDIDO (árvore em `5b1117105`, variantes arquivadas em `/var/tmp/eno/145/`):
 ESTADO: a árvore está limpa para esta lane (HEAD `5b1117105`); nenhuma correção é reivindicada. Em aberto, próximo: o registro por arquivo (um `Set<Path>` dos arquivos cujas declarações entraram em `decls`) junto de um PKG007 estreitado, e então re-rodar `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7).
 
 APP: sem mudança (113 / 2).
+
+## §146 (28/11) — #1208b ESTREITADO A UM CONFLITO PROVADO: o `a40237941` mantém o `ProjectModuleResolutionTest` 7/7 e quebra o `LibraryTypeInSiblingParameterE2ETest`; o `6d5d7a3fb` faz o exato contrário — um único `CompilerImports` não serve aos dois sem separar a leitura RASCUNHO do irmão da caminhada
+
+MEDIDO (árvore em `91c46a3fa`, cada variante compilada pela pom da raiz e rodada sozinha):
+* o `CompilerImports` do `a40237941`: `ProjectModuleResolutionTest` 7/7 **verde**, `LibraryTypeInSiblingParameterE2ETest` **vermelho** (a face do #1251).
+* o do `6d5d7a3fb` (HEAD): o inverso — 6/7 (mútuo A↔B) e a face do #1251 verde.
+* seis variantes tentadas nesta rodada: (1) varredura por registro (auto-import), (2) varredura só de auto-import com visita por arquivo, (3) `declaredFiles` por arquivo nos três ramos, (4) `declaredFiles` + varredura direta, (5) sem a aresta própria vinda do irmão (a chave continua enfileirada), (6) (5) + `listedFiles` que a caminhada nunca relê. A (5) sozinha troca o PKG007 do mútuo por duplicatas `fA`/`fB`; a (6) deixa o `fB` duplicado; (1)–(4) regridem o `selfImportIsDiagnosed` congelado ou a cadeia mútua.
+* A CAUSA-RAIZ do conflito: a caminhada do #1207 lê um arquivo irmão DUAS vezes por desenho — uma como rascunho (os imports dele alimentam a fila) e outra como fonte (as declarações dele entram em `decls` pela importação enfileirada da ENTRADA). Suprimir o rascunho quando a leitura de fonte acontece depois ainda deixa o `B.kf` entrar duas vezes (`fB` duplicado); não suprimir faz o `A.kf` voltar pela caminhada do diretório de `a.B`. A regra de leitura única precisa ser declarada por PAPEL do arquivo (rascunho vs fonte), e a chave do rascunho não pode criar a aresta `imp→imp` no grafo indexado por tipo.
+
+ESTADO: a árvore está limpa para esta lane (`git checkout` do `CompilerImports`); as seis variantes estão reproduzidas nesta entrada; o HEAD fica em `91c46a3fa`.
+
+PRÓXIMO (nomeado): reestruturar a caminhada do #1207 para que a leitura de um irmão seja um RASCUNHO indexado por caminho (`draftFiles`) que nunca adiciona declaração, e as declarações venham só da leitura enfileirada do arquivo (`listedFiles`); a checagem de aresta própria fica com o teste congelado por tipo vetoando por um marcador `draft` (só uma leitura de rascunho repete a chave do importador). Depois `ProjectModuleResolutionTest` 7/7 + `LibraryTypeInSiblingParameterE2ETest` 1/1 + `PackagesE2ETest` 12/12, e então o #1208a.
+
+APP: sem mudança (113 / 2).
