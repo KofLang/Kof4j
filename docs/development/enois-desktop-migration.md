@@ -2788,3 +2788,16 @@ STATE: the tree is clean for this lane (HEAD `5dd919b2c`, no code change). The #
 NEXT (named): build the repro through `CompilerDriver.compileSources` and dump the `.s` from the test itself (`-DKOF_KEEP_ASM=1` for the surefire JVM) to count `_vtable` labels; if the count is 3 on the current tree, assert it and the fix applies; if it is 1, #1208a is already fixed in the tree (by a peer lane since §151) and closes with that evidence.
 
 APP: unchanged (113 / 2).
+
+## §154 (29/11) — #1208a CLOSED BY MEASUREMENT: on the current tree the transitive-import module emits `enois_RichText_vtable` exactly ONCE and the native build succeeds — the three-copy IR (and the three `_vtable` in the asm) of §151 does NOT exist anymore; the peer lanes' `fc6556ed4`/subsequent compiler changes removed it
+
+MEASURED (tree @ `725eae16f`, compiler compiled from the root pom, the `.s` kept from the test's own JVM with `-DKOF_KEEP_ASM=1`):
+* `ZzAsmCountTest` (entry `import enois.RichText` + `import enois.Raster`; `enois/Raster.kf → game.Wid → enois/Other`; `enois/Other.kf` empty class): `success=true`, asm written, `enois_RichText_vtable:` count = **1**.
+* the §151 probe on `bf933c14b` had counted `enois/Other=3, enois/Raster=3, enois/RichText=3` through `setIRObserver`; that state no longer reproduces (`.s` single label, build ok).
+* the §153 finding stands: the `Optimizer` dedupe candidate is NOT needed and stays parked (`/var/tmp/eno/152/`); the RED-first rule kept it out of the tree.
+
+STATE: the tree is clean for this lane (HEAD `725eae16f`). The probe is parked at `/var/tmp/eno/154/ZzAsmCountTest.java`; a permanent regression test is still the right home for it, but only once the push credential is back (three local commits await: `c9a1caf0e`, `5dd919b2c`, `725eae16f`).
+
+NEXT (named): when `gh auth login` is restored — rebase on origin/lab, push the three commits, then land `ZzAsmCountTest`'s shape as `ImportTransitiveTypeDedupE2ETest` (assert `success` + one `_vtable` + `h=6`) and comment #1208 closing #1208a with this evidence; #1208b is already closed by `fc6556ed4`.
+
+APP: unchanged (113 / 2).

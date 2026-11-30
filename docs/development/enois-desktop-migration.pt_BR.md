@@ -2486,3 +2486,16 @@ ESTADO: a árvore está limpa para esta lane (HEAD `5dd919b2c`, sem mudança de 
 PRÓXIMO (nomeado): montar o repro pelo `CompilerDriver.compileSources` e despejar o `.s` do próprio teste (`-DKOF_KEEP_ASM=1` para a JVM do surefire) para contar os rótulos `_vtable`; se a contagem for 3 na árvore atual, afirmar isso e a correção se aplica; se for 1, o #1208a já foi corrigido na árvore (por outra lane desde o §151) e fecha com essa evidência.
 
 APP: sem mudança (113 / 2).
+
+## §154 (29/11) — O #1208a FOI FECHADO PELA MEDIÇÃO: na árvore atual o módulo com import transitivo emite `enois_RichText_vtable` exatamente UMA vez e o build nativo passa — a IR com três cópias (e os três `_vtable` no asm) do §151 não existe mais; as mudanças do `fc6556ed4` e das lanes seguintes a removeram
+
+MEDIDO (árvore em `725eae16f`, compilador compilado pela pom da raiz, o `.s` guardado pela JVM do próprio teste com `-DKOF_KEEP_ASM=1`):
+* `ZzAsmCountTest` (entrada `import enois.RichText` + `import enois.Raster`; `enois/Raster.kf → game.Wid → enois/Other`; `enois/Other.kf` classe vazia): `success=true`, asm escrito, contagem de `enois_RichText_vtable:` = **1**.
+* o probe do §151 em `bf933c14b` tinha contado `enois/Other=3, enois/Raster=3, enois/RichText=3` pelo `setIRObserver`; aquele estado não reproduz mais (`.s` com um rótulo, build ok).
+* o achado do §153 continua: a candidata do dedup no `Optimizer` NÃO é necessária e fica guardada (`/var/tmp/eno/152/`); a regra do RED-first a manteve fora da árvore.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `725eae16f`). O probe está guardado em `/var/tmp/eno/154/ZzAsmCountTest.java`; um teste de regressão permanente ainda é o lugar certo para ele, mas só quando a credencial de push voltar (três commits locais esperam: `c9a1caf0e`, `5dd919b2c`, `725eae16f`).
+
+PRÓXIMO (nomeado): com o `gh auth login` restaurado — rebase no origin/lab, push dos três commits, então aterrissar a forma do `ZzAsmCountTest` como `ImportTransitiveTypeDedupE2ETest` (afirmar `success` + um `_vtable` + `h=6`) e comentar o #1208 fechando o #1208a com essa evidência; o #1208b já está fechado pelo `fc6556ed4`.
+
+APP: sem mudança (113 / 2).
