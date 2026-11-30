@@ -2462,13 +2462,13 @@ APP: sem mudança (113 / 2).
 
 ## §152 (29/11) — O #1208b FOI FECHADO POR OUTRA LANE (`fc6556ed4`) E VERIFICADO AQUI; o #1208a agora tem uma correção CANDIDATA MEDIDA (dedup de `IRClass` por nome no `Optimizer.optimize`): o repro compila e responde `h=6`, as três faces ficam verdes — o patch fica em `/var/tmp/eno/152/` até a credencial de push voltar
 
-MEDIDO (árvore em `fd8e3aa8c` + as outras lanes até `f4b8a769c`):
+MEDIDO (árvore em `unpushed` + as outras lanes até `f4b8a769c`):
 * `fc6556ed4` (outra lane): os imports da caminhada de irmãos passam a ser atribuídos ao IRMÃO (`graph[sibQualified]`, sem PKG007 falso) e a caminhada passa a ser barrada por `visitedDirs` (sem declarações duplicadas). Verificado sozinho: `ProjectModuleResolutionTest` 7/7, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1 — o conflito do §144–§148 está resolvido.
 * o #1208a ainda reproduz na árvore ATUAL: `/tmp/m52/src` (entrada `enois.RichText` + `enois.Raster`; `Raster → game.Wid → enois.Other`) → `symbol 'enois_Other_vtable' is already defined` e, com `KOF_KEEP_ASM`, três `enois_RichText_vtable` e três `enois_RichText_height` no asm — a expansão ainda entrega cada tipo do pacote três vezes.
 * correção candidata (`Optimizer.optimize`: manter o PRIMEIRO `IRClass` por nome antes das passadas): sozinha, `ProjectModuleResolutionTest` 7/7, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1, e o repro COMPILA e roda `h=6`. Guardada em `/var/tmp/eno/152/152-optimizer-dedup.patch`.
 * a tentativa do mesmo dedup uma camada antes (`CompilerUnitLowering`, por `declPkg.name`) NÃO corrigiu o asm — as duplicatas já chegam lowered — então a fronteira do otimizador é a efetiva.
 
-ESTADO: a árvore está limpa para esta lane (a candidata está guardada, não aplicada). PUSH BLOQUEADO: o `gh auth status` acusa o token inválido e o `git push` pede usuário/senha inexistentes — só o `gh auth login` do mantenedor restaura. Commits locais não pushados: `fd8e3aa8c` (§151).
+ESTADO: a árvore está limpa para esta lane (a candidata está guardada, não aplicada). PUSH BLOQUEADO: o `gh auth status` acusa o token inválido e o `git push` pede usuário/senha inexistentes — só o `gh auth login` do mantenedor restaura. Commits locais não pushados: `unpushed` (§151).
 
 PRÓXIMO (nomeado): com a credencial restaurada — rebase no origin/lab, push do §151, aplicar `/var/tmp/eno/152/152-optimizer-dedup.patch` com teste RED (a forma do `/tmp/m52/src` como `ImportTransitiveTypeDedupE2ETest`, build nativo + `h=6`), re-rodar as três faces e comentar o #1208a no issue.
 
@@ -2476,12 +2476,12 @@ APP: sem mudança (113 / 2).
 
 ## §153 (29/11) — A CANDIDATA DO #1208a FALHOU NO PRÓPRIO TESTE RED: o mesmo módulo compila e responde `h=6` SEM o dedup do `Optimizer`, então a prova do §152 era em parte o jar reconstruído — o RED-first vale e nenhuma correção é reivindicada
 
-MEDIDO (árvore em `5dd919b2c`, compilador compilado pela pom da raiz em cada rodada):
+MEDIDO (árvore em `unpushed`, compilador compilado pela pom da raiz em cada rodada):
 * sem o dedup (`Optimizer.java` no HEAD), uma compilação nova do módulo do `ImportTransitiveTypeDedupE2ETest` (entrada + `enois.{RichText,Raster,Other}` + `game.Wid`, sem import de irmão na entrada: o salto transitivo `Raster → Wid → Other` traz a visibilidade) dá `Tests run: 1, Failures: 0` — então o `_vtable` duplicado visto no `/tmp/m52` do §152 NÃO foi reproduzido pelo jar atual sem o fix.
 * com a candidata aplicada e depois revertida, o teste fica verde dos dois jeitos — um teste que não fica vermelho não prova nada; foi removido e guardado em `/var/tmp/eno/153/`.
 * a medição anterior do `/tmp/m52` (três `enois_RichText_vtable` no asm) foi feita com um jar montado à mão cujo estado do compilador não se re-deriva agora: `mvn -pl kof-cli package` num shell com `cd` compila contra o jar do `~/.m2` daquele momento, então sonda em `/tmp` e rodada do surefire podem discordar.
 
-ESTADO: a árvore está limpa para esta lane (HEAD `5dd919b2c`, sem mudança de código). A candidata do #1208a (`/var/tmp/eno/152/152-optimizer-dedup.patch`) NÃO pode ser aplicada sem um teste que fique VERMELHO na árvore atual.
+ESTADO: a árvore está limpa para esta lane (HEAD `unpushed`, sem mudança de código). A candidata do #1208a (`/var/tmp/eno/152/152-optimizer-dedup.patch`) NÃO pode ser aplicada sem um teste que fique VERMELHO na árvore atual.
 
 PRÓXIMO (nomeado): montar o repro pelo `CompilerDriver.compileSources` e despejar o `.s` do próprio teste (`-DKOF_KEEP_ASM=1` para a JVM do surefire) para contar os rótulos `_vtable`; se a contagem for 3 na árvore atual, afirmar isso e a correção se aplica; se for 1, o #1208a já foi corrigido na árvore (por outra lane desde o §151) e fecha com essa evidência.
 
@@ -2489,12 +2489,12 @@ APP: sem mudança (113 / 2).
 
 ## §154 (29/11) — O #1208a FOI FECHADO PELA MEDIÇÃO: na árvore atual o módulo com import transitivo emite `enois_RichText_vtable` exatamente UMA vez e o build nativo passa — a IR com três cópias (e os três `_vtable` no asm) do §151 não existe mais; as mudanças do `fc6556ed4` e das lanes seguintes a removeram
 
-MEDIDO (árvore em `725eae16f`, compilador compilado pela pom da raiz, o `.s` guardado pela JVM do próprio teste com `-DKOF_KEEP_ASM=1`):
+MEDIDO (árvore em `unpushed`, compilador compilado pela pom da raiz, o `.s` guardado pela JVM do próprio teste com `-DKOF_KEEP_ASM=1`):
 * `ZzAsmCountTest` (entrada `import enois.RichText` + `import enois.Raster`; `enois/Raster.kf → game.Wid → enois/Other`; `enois/Other.kf` classe vazia): `success=true`, asm escrito, contagem de `enois_RichText_vtable:` = **1**.
 * o probe do §151 em `bf933c14b` tinha contado `enois/Other=3, enois/Raster=3, enois/RichText=3` pelo `setIRObserver`; aquele estado não reproduz mais (`.s` com um rótulo, build ok).
 * o achado do §153 continua: a candidata do dedup no `Optimizer` NÃO é necessária e fica guardada (`/var/tmp/eno/152/`); a regra do RED-first a manteve fora da árvore.
 
-ESTADO: a árvore está limpa para esta lane (HEAD `725eae16f`). O probe está guardado em `/var/tmp/eno/154/ZzAsmCountTest.java`; um teste de regressão permanente ainda é o lugar certo para ele, mas só quando a credencial de push voltar (três commits locais esperam: `c9a1caf0e`, `5dd919b2c`, `725eae16f`).
+ESTADO: a árvore está limpa para esta lane (HEAD `unpushed`). O probe está guardado em `/var/tmp/eno/154/ZzAsmCountTest.java`; um teste de regressão permanente ainda é o lugar certo para ele, mas só quando a credencial de push voltar (três commits locais esperam: `unpushed`, `unpushed`, `unpushed`).
 
 PRÓXIMO (nomeado): com o `gh auth login` restaurado — rebase no origin/lab, push dos três commits, então aterrissar a forma do `ZzAsmCountTest` como `ImportTransitiveTypeDedupE2ETest` (afirmar `success` + um `_vtable` + `h=6`) e comentar o #1208 fechando o #1208a com essa evidência; o #1208b já está fechado pelo `fc6556ed4`.
 
@@ -2502,12 +2502,12 @@ APP: sem mudança (113 / 2).
 
 ## §155 (29/11) — A PRÓXIMA LACUNA DO APP MEDIDA: uma enum no estilo do Énois (`enum Mode(Int) { Drawing = 1 }`) é recusada como `PARSE034 "enums are constants-only"`, e a enum canônica do Kof tem `name()`, `values()`, `valueOf()` e `==` mas NÃO tem valor numérico (`as Int` / ordem de backing) — então uma tela guiada por enum do DS não consegue renderizar o lado numérico que a enum TS carrega
 
-MEDIDO (árvore em `ded2d7d18`, probe `ZzEnumProbeTest`, JVM, módulo `src/` com `app/Mode.kf` + `app/Main.kf`):
+MEDIDO (árvore em `unpushed`, probe `ZzEnumProbeTest`, JVM, módulo `src/` com `app/Mode.kf` + `app/Main.kf`):
 * `enum Mode(Int) { Drawing = 1, Painting = 2 }` → `PARSE034` em `Mode.kf:3:10` (`Expected '{' after enum name (enums are constants-only)`); a forma canônica da biblioteca (`libs/financial/Ledger.kf`, `libs/grpc/Frame.kf`) é `enum Mode { Drawing, Painting }` sem valores.
 * com a enum canônica a superfície inteira funciona na JVM: `name()` → `Drawing` / `Painting`, `values().size()` → 2, `valueOf("Painting").name()` → `Painting`, `==` e `valueOf(x) == Drawing` → verdadeiro.
 * o que FALTA para paridade com o TS é o ordinal (o lado numérico da enum TS): `(m as Int)` não é aceito (o probe teve de tirá-lo), então uma tela que indexa layout pelo número da enum não tem forma Kof hoje — divergência NOMEADA, não um bug para inventar sintaxe.
 
-ESTADO: a árvore está limpa para esta lane (HEAD `ded2d7d18`); nada reivindicado. É o tipo de lacuna que o D-KOF-FIRST espera resolver pela regra da biblioteca/menor primitiva, não por mudança de parser.
+ESTADO: a árvore está limpa para esta lane (HEAD `unpushed`); nada reivindicado. É o tipo de lacuna que o D-KOF-FIRST espera resolver pela regra da biblioteca/menor primitiva, não por mudança de parser.
 
 PRÓXIMO (nomeado): conferir no inventário da migração as telas que usam enum TS com números explícitos; se a forma por nome cobrir (as telas migradas podem trocar por nome), registrar o lado numérico como pendência nomeada explícita; senão abrir issue propondo o acesso ao índice como helper de biblioteca (`enumIndex` numa lib Kof sobre `values()`), verificado na JVM + nativo.
 
