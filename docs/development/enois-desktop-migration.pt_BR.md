@@ -2473,3 +2473,16 @@ ESTADO: a árvore está limpa para esta lane (a candidata está guardada, não a
 PRÓXIMO (nomeado): com a credencial restaurada — rebase no origin/lab, push do §151, aplicar `/var/tmp/eno/152/152-optimizer-dedup.patch` com teste RED (a forma do `/tmp/m52/src` como `ImportTransitiveTypeDedupE2ETest`, build nativo + `h=6`), re-rodar as três faces e comentar o #1208a no issue.
 
 APP: sem mudança (113 / 2).
+
+## §153 (29/11) — A CANDIDATA DO #1208a FALHOU NO PRÓPRIO TESTE RED: o mesmo módulo compila e responde `h=6` SEM o dedup do `Optimizer`, então a prova do §152 era em parte o jar reconstruído — o RED-first vale e nenhuma correção é reivindicada
+
+MEDIDO (árvore em `5dd919b2c`, compilador compilado pela pom da raiz em cada rodada):
+* sem o dedup (`Optimizer.java` no HEAD), uma compilação nova do módulo do `ImportTransitiveTypeDedupE2ETest` (entrada + `enois.{RichText,Raster,Other}` + `game.Wid`, sem import de irmão na entrada: o salto transitivo `Raster → Wid → Other` traz a visibilidade) dá `Tests run: 1, Failures: 0` — então o `_vtable` duplicado visto no `/tmp/m52` do §152 NÃO foi reproduzido pelo jar atual sem o fix.
+* com a candidata aplicada e depois revertida, o teste fica verde dos dois jeitos — um teste que não fica vermelho não prova nada; foi removido e guardado em `/var/tmp/eno/153/`.
+* a medição anterior do `/tmp/m52` (três `enois_RichText_vtable` no asm) foi feita com um jar montado à mão cujo estado do compilador não se re-deriva agora: `mvn -pl kof-cli package` num shell com `cd` compila contra o jar do `~/.m2` daquele momento, então sonda em `/tmp` e rodada do surefire podem discordar.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `5dd919b2c`, sem mudança de código). A candidata do #1208a (`/var/tmp/eno/152/152-optimizer-dedup.patch`) NÃO pode ser aplicada sem um teste que fique VERMELHO na árvore atual.
+
+PRÓXIMO (nomeado): montar o repro pelo `CompilerDriver.compileSources` e despejar o `.s` do próprio teste (`-DKOF_KEEP_ASM=1` para a JVM do surefire) para contar os rótulos `_vtable`; se a contagem for 3 na árvore atual, afirmar isso e a correção se aplica; se for 1, o #1208a já foi corrigido na árvore (por outra lane desde o §151) e fecha com essa evidência.
+
+APP: sem mudança (113 / 2).

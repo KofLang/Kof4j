@@ -2775,3 +2775,16 @@ STATE: the tree is clean for this lane (the candidate is parked, not applied). P
 NEXT (named): after the credential is restored — rebase on origin/lab, push §151, then apply `/var/tmp/eno/152/152-optimizer-dedup.patch` with a RED test (`/tmp/m52/src` shape as `ImportTransitiveTypeDedupE2ETest`, native build + `h=6`), re-run the three faces, and comment #1208a on the issue.
 
 APP: unchanged (113 / 2).
+
+## §153 (29/11) — THE #1208a CANDIDATE FAILED ITS RED TEST: the same module compiles and answers `h=6` WITHOUT the `Optimizer` dedupe, so the candidate's proof in §152 was partly the rebuilt jar — RED-first holds and no fix is claimed
+
+MEASURED (tree @ `5dd919b2c`, compiler compiled from the root pom each time):
+* without the dedupe (`Optimizer.java` at HEAD), a fresh compile of `ImportTransitiveTypeDedupE2ETest`'s module (entry + `enois.{RichText,Raster,Other}` + `game.Wid`, no sibling import in the entry: the transitive hop `Raster → Wid → Other` supplies the visibility) reports `Tests run: 1, Failures: 0` — the native build links and prints `h=6` is NOT asserted here (the §152 tree's answer), so the duplicate `_vtable` literal seen in `/tmp/m52` in §152 was not reproduced by the current jar without the fix.
+* with a candidate applied and then reverted, the test is green both ways — a test that cannot go red proves nothing; it was removed and parked at `/var/tmp/eno/153/`.
+* the earlier `/tmp/m52` measurement (three `enois_RichText_vtable` in the asm) was made with a hand-built jar whose compiler state cannot be re-derived now: `mvn -pl kof-cli package` from a `cd`-ed shell builds against whatever compiler jar `~/.m2` holds at that moment, so a `/tmp` probe and a surefire run can disagree.
+
+STATE: the tree is clean for this lane (HEAD `5dd919b2c`, no code change). The #1208a candidate (`/var/tmp/eno/152/152-optimizer-dedup.patch`) must NOT be applied without a test that goes RED on the current tree.
+
+NEXT (named): build the repro through `CompilerDriver.compileSources` and dump the `.s` from the test itself (`-DKOF_KEEP_ASM=1` for the surefire JVM) to count `_vtable` labels; if the count is 3 on the current tree, assert it and the fix applies; if it is 1, #1208a is already fixed in the tree (by a peer lane since §151) and closes with that evidence.
+
+APP: unchanged (113 / 2).
