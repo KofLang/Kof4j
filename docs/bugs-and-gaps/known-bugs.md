@@ -158,6 +158,11 @@ state: active
 
 ---
 
+## §787 — The x86 hello artifact carries 116 kofSymbols for a 25-slice closure: `assertTrue(kofSymbols() < 110)` counts EVERY `kof_*` label, not the reachable slice set (#1210)
+
+- **Measured (triage lane `192.168.15.30:9093`, `git archive` of `lab` @ `d4b99d049`, this host):** `ArtifactSizeTest.helloX86NativeSizeWithinBaseline` is RED — `syms=116`, `fileBytes=37.360`. The pruner runs and keeps exactly the closure: `NativeBackend: runtime prune 27/175 slices kept (945956 bytes pruned)` (27 slices: 25 `mandatoryRoots()` + `kof_plat_thread_id` §3 + `kof_array_alloc` §90; the printed count also includes the 2 preamble-owner slices).
+- **The threshold is stale, not the closure:** `RuntimeSlices.keepForProgramText("main(){println(\"hello\")}")` == `mandatoryRoots()` (25 == 25, extra = 0), so the *reachable-slice* count is already the floor; the mandatory floor itself grew 6 (`kof_panic`/`kof_alloc`/`kof_print`/`kof_println`/`kof_print_string`/`kof_println_string`) → 25 via the unconditional `kof_gc_collect_now` call inside `kof_alloc` (§260(3), recorded in `ArtifactSizeTest` at G-6(a)), each slice contributing several symbolled labels (gc m/s/t/s/c, dtoa `kof_schub_*` ×11, `kof_list_*` ×15, `kof_plat_*` ×26). 116 < 175 = every slice is NOT emitted: there is no "emissão incondicional" regression.
+- **Classification:** gate threshold stale relative to legitimate landings (the §284 → §260(3) chain already re-baselined `HELLO_X86_SYMS` the same way) — NOT a reachability-pruning bug. Fix direction: either re-baseline `HELLO_X86_SYMS` WITH this cause (37.360B / 116 syms) or change the assertion to count reachable *slices* (`keep.size()` vs `slices()`) instead of raw `kof_*` labels, which is the quantity the comment intends ("S-3 podou o hello a <110 syms").
 ## §772 — `kof check` ignored the `kofdeps` classpath, so a third-party import that `kof run --deps` resolves failed with PKG006
 
 **Status:** ✅ FIXED 04/11 (external contributor; found while porting a Spring backend to Kof on the released 0.7.1 and re-measured on `upstream/main` `3a2952641`).

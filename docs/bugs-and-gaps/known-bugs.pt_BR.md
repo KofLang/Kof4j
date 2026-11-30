@@ -158,6 +158,11 @@ state: active
 
 ---
 
+## §787 — o hello x86 carrega 116 kofSymbols para um fecho de 25 fatias: `assertTrue(kofSymbols() < 110)` conta TODO rótulo `kof_*`, não o conjunto alcançável (#1210)
+
+- **Medido (lane de triagem `192.168.15.30:9093`, `git archive` de `lab` @ `d4b99d049`, este host):** `ArtifactSizeTest.helloX86NativeSizeWithinBaseline` está VERMELHO — `syms=116`, `fileBytes=37.360`. O podador roda e mantém exatamente o fecho: `NativeBackend: runtime prune 27/175 slices kept (945956 bytes pruned)` (27 fatias: as 25 de `mandatoryRoots()` + `kof_plat_thread_id` §3 + `kof_array_alloc` §90; a contagem impressa também inclui as 2 fatias donas do préâmbulo).
+- **O limiar está obsoleto, não o fecho:** `RuntimeSlices.keepForProgramText("main(){println(\"hello\")}")` == `mandatoryRoots()` (25 == 25, extra = 0), então a contagem de *fatias alcançáveis* já é o piso; o próprio piso obrigatório cresceu de 6 (`kof_panic`/`kof_alloc`/`kof_print`/`kof_println`/`kof_print_string`/`kof_println_string`) → 25 pelo `call kof_gc_collect_now` incondicional dentro de `kof_alloc` (§260(3), registrado em `ArtifactSizeTest` no G-6(a)), e cada fatia contribui com vários rótulos com símbolo (gc m/s/t/s/c, dtoa `kof_schub_*` ×11, `kof_list_*` ×15, `kof_plat_*` ×26). 116 < 175 = NÃO há "emissão incondicional" de todas as fatias — logo não é regressão do pruning.
+- **Classificação:** limiar de gate obsoleto frente a landings legítimos (a cadeia §284 → §260(3) já re-baseou `HELLO_X86_SYMS` do mesmo jeito) — NÃO é bug de poda. Direção do fix: re-basear `HELLO_X86_SYMS` COM esta causa (37.360B / 116 syms) ou trocar a asserção para contar *fatias* alcançáveis (`keep.size()` vs `slices()`) em vez de rótulos `kof_*` crus, que é a grandeza que o comentário quer ("S-3 podou o hello a <110 syms").
 ## §772 — `kof check` ignorava o classpath do `kofdeps`, então um import de terceiros que o `kof run --deps` resolve falhava com PKG006
 
 **Status:** ✅ CORRIGIDO 16/11 (lane docs/lab `192.168.100.14:0`) — RE-RECLASSIFICADO `1.0-blocks` pela ordem da mantenedora ("todo limite honesto é 1.0 block") e IMPLEMENTADO no mesmo dia. **O redesign pousou: o alinhador de alargamento + a parametrização de stride.**
