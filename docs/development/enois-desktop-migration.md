@@ -2748,3 +2748,16 @@ STATE: the tree is clean for this lane (HEAD `e039b9dce`); no change claimed.
 NEXT (named): dedupe at the lowering boundary where the walk's declarations become `IRClass` (keep the FIRST `IRClass` per `(name)` and skip the later one), or fix the walk so it never contributes the same file twice (the #1208b restructure). Validate: `PackagesE2ETest` 12, `LibraryTypeInSiblingParameterE2ETest` 1, `ProjectModuleResolutionTest` 7 (the pre-existing mutual red must not grow), the `/tmp/min150/src` repro links and answers `h=6`.
 
 APP: unchanged (113 / 2).
+
+## §151 (28/11) — #1208a LOCALISED: each package type enters the IR THREE times, and only when the expansion reads a TRANSITIVE import (`enois/Raster → game/Wid → enois/Other`); without the transitive hop the same module has one copy per type — so the walk re-enters the packages it re-queues
+
+MEASURED (tree @ `bf933c14b`, probe kept at `/var/tmp/eno/151/Zz1208ProbeTest.java`, IR counted through `setIRObserver`):
+* repro with the transitive hop (`import enois.RichText` + `import enois.Raster`; `enois/Raster.kf` imports `game.Wid`; `game/Wid.kf` imports `enois.Other`): IR AFTER optimisation `{Default/Main=1, Pair=1, enois/Other=3, enois/Raster=3, enois/RichText=3, game/Wid=1}` — three copies of every `enois` type, and the native link fails on all three `_vtable`s.
+* the same module WITHOUT the hop (entry + `enois/RichText.kf` + `enois/Raster.kf`, no `game/`): IR `{Default/Main, Pair, enois/Raster, enois/RichText}` — one copy each, `success=true`.
+* the type-level dedupe tried in §150 did not change the count, which means the three copies arrive as three `IRClass` objects with the same name (the `decls` list carries the AST node three times, or `applySuperBridges` splices them), not as one class duplicated by the emitter.
+
+STATE: the tree is clean for this lane (HEAD `bf933c14b`); no change claimed.
+
+NEXT (named): instrument `CompilerUnitLowering.lowerToIR` to print, per `TypeDeclarationNode`, its `position().file()` and the `declPkg`, running the repro — the three sources of the same type will name the walk branch that re-adds it; then make that branch skip a file whose declarations are already in `decls` (`declaredFiles` by path) and re-run `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7, the pre-existing mutual red must not grow) and the repro (links, answers `h=6`).
+
+APP: unchanged (113 / 2).

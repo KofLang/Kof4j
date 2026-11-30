@@ -2446,3 +2446,16 @@ ESTADO: a árvore está limpa para esta lane (HEAD `e039b9dce`); nenhuma mudanç
 PRÓXIMO (nomeado): deduplicar a fronteira do lowering onde as declarações da caminhada viram `IRClass` (manter o PRIMEIRO `IRClass` por `(nome)` e pular o posterior), ou corrigir a caminhada para nunca contribuir o mesmo arquivo duas vezes (a reestruturação do #1208b). Validar: `PackagesE2ETest` 12, `LibraryTypeInSiblingParameterE2ETest` 1, `ProjectModuleResolutionTest` 7 (o vermelho pré-existente do mútuo não pode crescer), o repro `/tmp/min150/src` linkando e respondendo `h=6`.
 
 APP: sem mudança (113 / 2).
+
+## §151 (28/11) — O #1208a FOI LOCALIZADO: cada tipo do pacote entra TRÊS vezes na IR, e só quando a expansão lê um import TRANSITIVO (`enois/Raster → game/Wid → enois/Other`); sem o salto transitivo o mesmo módulo tem uma cópia por tipo — então a caminhada reentra nos pacotes que re-enfileira
+
+MEDIDO (árvore em `bf933c14b`, probe guardado em `/var/tmp/eno/151/Zz1208ProbeTest.java`, IR contada pelo `setIRObserver`):
+* repro com o salto transitivo (`import enois.RichText` + `import enois.Raster`; `enois/Raster.kf` importa `game.Wid`; `game/Wid.kf` importa `enois.Other`): IR DEPOIS da otimização `{Default/Main=1, Pair=1, enois/Other=3, enois/Raster=3, enois/RichText=3, game/Wid=1}` — três cópias de cada tipo de `enois`, e o link nativo falha nos três `_vtable`.
+* o mesmo módulo SEM o salto (entrada + `enois/RichText.kf` + `enois/Raster.kf`, sem `game/`): IR `{Default/Main, Pair, enois/Raster, enois/RichText}` — uma cópia cada, `success=true`.
+* o dedup por tipo tentado no §150 não mudou a contagem, o que significa que as três cópias chegam como três objetos `IRClass` com o mesmo nome (a lista `decls` carrega o nó AST três vezes, ou o `applySuperBridges` os enxerta), não como uma classe duplicada pelo emissor.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `bf933c14b`); nenhuma mudança reivindicada.
+
+PRÓXIMO (nomeado): instrumentar o `CompilerUnitLowering.lowerToIR` para imprimir, por `TypeDeclarationNode`, o `position().file()` e o `declPkg`, rodando o repro — as três origens do mesmo tipo vão nomear o ramo da caminhada que o re-adiciona; então fazer o ramo pular um arquivo cujas declarações já estão em `decls` (`declaredFiles` por caminho) e re-rodar `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7, o vermelho pré-existente do mútuo não pode crescer) e o repro (linka, responde `h=6`).
+
+APP: sem mudança (113 / 2).
