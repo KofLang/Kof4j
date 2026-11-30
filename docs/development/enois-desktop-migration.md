@@ -2761,3 +2761,17 @@ STATE: the tree is clean for this lane (HEAD `bf933c14b`); no change claimed.
 NEXT (named): instrument `CompilerUnitLowering.lowerToIR` to print, per `TypeDeclarationNode`, its `position().file()` and the `declPkg`, running the repro — the three sources of the same type will name the walk branch that re-adds it; then make that branch skip a file whose declarations are already in `decls` (`declaredFiles` by path) and re-run `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7, the pre-existing mutual red must not grow) and the repro (links, answers `h=6`).
 
 APP: unchanged (113 / 2).
+
+## §152 (29/11) — #1208b CLOSED BY A PEER LANE (`fc6556ed4`) AND VERIFIED HERE; #1208a NOW HAS A MEASURED CANDIDATE FIX (dedupe of `IRClass` by name at `Optimizer.optimize`): the repro compiles and answers `h=6`, the three faces are green — the patch is parked in `/var/tmp/eno/152/` until the push credential is restored
+
+MEASURED (tree @ `fd8e3aa8c` + peers up to `f4b8a769c`):
+* `fc6556ed4` (peer): sibling-walk imports attributed to the sibling (`graph[sibQualified]`, no false PKG007) and the walk gated by `visitedDirs` (no duplicate declarations). Verified alone: `ProjectModuleResolutionTest` 7/7, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1 — the §144–§148 conflict is resolved.
+* #1208a still reproduces on the CURRENT tree: `/tmp/m52/src` (entry `enois.RichText` + `enois.Raster`; `Raster → game.Wid → enois.Other`) → `symbol 'enois_Other_vtable' is already defined` and, with `KOF_KEEP_ASM`, three `enois_RichText_vtable` and three `enois_RichText_height` in the asm — the expansion still delivers each package type three times.
+* candidate fix (`Optimizer.optimize`: keep the FIRST `IRClass` per name before the passes): alone, `ProjectModuleResolutionTest` 7/7, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1, and the repro BUILDS and runs `h=6`. Saved as `/var/tmp/eno/152/152-optimizer-dedup.patch`.
+* an attempt at the same dedupe one layer earlier (`CompilerUnitLowering`, by `declPkg.name`) did NOT fix the asm — the duplicates arrive already lowered — so the optimizer boundary is the effective one.
+
+STATE: the tree is clean for this lane (the candidate is parked, not applied). PUSH BLOCKED: `gh auth status` reports the token invalid and `git push` asks for a username/password that does not exist — only the maintainer's `gh auth login` restores it. Local commits unpushed: `fd8e3aa8c` (§151).
+
+NEXT (named): after the credential is restored — rebase on origin/lab, push §151, then apply `/var/tmp/eno/152/152-optimizer-dedup.patch` with a RED test (`/tmp/m52/src` shape as `ImportTransitiveTypeDedupE2ETest`, native build + `h=6`), re-run the three faces, and comment #1208a on the issue.
+
+APP: unchanged (113 / 2).

@@ -2459,3 +2459,17 @@ ESTADO: a árvore está limpa para esta lane (HEAD `bf933c14b`); nenhuma mudanç
 PRÓXIMO (nomeado): instrumentar o `CompilerUnitLowering.lowerToIR` para imprimir, por `TypeDeclarationNode`, o `position().file()` e o `declPkg`, rodando o repro — as três origens do mesmo tipo vão nomear o ramo da caminhada que o re-adiciona; então fazer o ramo pular um arquivo cujas declarações já estão em `decls` (`declaredFiles` por caminho) e re-rodar `PackagesE2ETest` (12), `LibraryTypeInSiblingParameterE2ETest` (1), `ProjectModuleResolutionTest` (7, o vermelho pré-existente do mútuo não pode crescer) e o repro (linka, responde `h=6`).
 
 APP: sem mudança (113 / 2).
+
+## §152 (29/11) — O #1208b FOI FECHADO POR OUTRA LANE (`fc6556ed4`) E VERIFICADO AQUI; o #1208a agora tem uma correção CANDIDATA MEDIDA (dedup de `IRClass` por nome no `Optimizer.optimize`): o repro compila e responde `h=6`, as três faces ficam verdes — o patch fica em `/var/tmp/eno/152/` até a credencial de push voltar
+
+MEDIDO (árvore em `fd8e3aa8c` + as outras lanes até `f4b8a769c`):
+* `fc6556ed4` (outra lane): os imports da caminhada de irmãos passam a ser atribuídos ao IRMÃO (`graph[sibQualified]`, sem PKG007 falso) e a caminhada passa a ser barrada por `visitedDirs` (sem declarações duplicadas). Verificado sozinho: `ProjectModuleResolutionTest` 7/7, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1 — o conflito do §144–§148 está resolvido.
+* o #1208a ainda reproduz na árvore ATUAL: `/tmp/m52/src` (entrada `enois.RichText` + `enois.Raster`; `Raster → game.Wid → enois.Other`) → `symbol 'enois_Other_vtable' is already defined` e, com `KOF_KEEP_ASM`, três `enois_RichText_vtable` e três `enois_RichText_height` no asm — a expansão ainda entrega cada tipo do pacote três vezes.
+* correção candidata (`Optimizer.optimize`: manter o PRIMEIRO `IRClass` por nome antes das passadas): sozinha, `ProjectModuleResolutionTest` 7/7, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1, e o repro COMPILA e roda `h=6`. Guardada em `/var/tmp/eno/152/152-optimizer-dedup.patch`.
+* a tentativa do mesmo dedup uma camada antes (`CompilerUnitLowering`, por `declPkg.name`) NÃO corrigiu o asm — as duplicatas já chegam lowered — então a fronteira do otimizador é a efetiva.
+
+ESTADO: a árvore está limpa para esta lane (a candidata está guardada, não aplicada). PUSH BLOQUEADO: o `gh auth status` acusa o token inválido e o `git push` pede usuário/senha inexistentes — só o `gh auth login` do mantenedor restaura. Commits locais não pushados: `fd8e3aa8c` (§151).
+
+PRÓXIMO (nomeado): com a credencial restaurada — rebase no origin/lab, push do §151, aplicar `/var/tmp/eno/152/152-optimizer-dedup.patch` com teste RED (a forma do `/tmp/m52/src` como `ImportTransitiveTypeDedupE2ETest`, build nativo + `h=6`), re-rodar as três faces e comentar o #1208a no issue.
+
+APP: sem mudança (113 / 2).
