@@ -2512,3 +2512,16 @@ ESTADO: a árvore está limpa para esta lane (HEAD `ded2d7d18`); nada reivindica
 PRÓXIMO (nomeado): conferir no inventário da migração as telas que usam enum TS com números explícitos; se a forma por nome cobrir (as telas migradas podem trocar por nome), registrar o lado numérico como pendência nomeada explícita; senão abrir issue propondo o acesso ao índice como helper de biblioteca (`enumIndex` numa lib Kof sobre `values()`), verificado na JVM + nativo.
 
 APP: sem mudança (113 / 2).
+
+## §156 (29/11) — O §155 FOI SEGUIDO NA FONTE DA MEDIÇÃO: o frontend do Énois NÃO tem `enum` TypeScript — "enum" ali é sempre o CÓDIGO DO BACKEND modelado em catálogo tipado (`POST_TYPES: { id: string; label; icon; hint? }[]`, `TIPOS_DE_DOCUMENTO`), então a paridade do S2 é um catálogo `record` + `static List` no Kof, medido verde na JVM E no nativo
+
+MEDIDO (clone novo `/tmp/enois-frontend` @ `534fdad` — o clone anterior em `/tmp` havia sido apagado):
+* `grep -rn "enum [A-Z][A-Za-z]* *{" src` → nada; os 4 achados são comentários que citam "o enum do backend" (`src/constants/post-types.ts:23`, `src/lib/documentos.ts:9`, dois docs de tipo). O catálogo é `export const POST_TYPES: { id: string; label: string; icon: LucideIcon; hint?: string }[]` com 11 ids (`INSIGHT, ARTICLE, QUESTION, PROJECT, OPPORTUNITY, NEWS, TUTORIAL, REVIEW, DIVERTIDO, COMPLAINT, MOMENT`) e a regra própria "o composer olha o `id` e não a posição" — ou seja, NENHUM ordinal é usado pela UI.
+* a tradução em Kof (`record PostType(String id, String label, String hint)` + `static List<PostType> catalog` + `all()` + `byId(String)`: PostType?`) compila e RODA nos dois alvos: JVM `n=Artigo | x=(nada) | all=11 | first=INSIGHT`, nativo idêntico.
+* dois pontos de sintaxe medidos ao escrever: `?.` (safe-call) não existe (`training/anti-patterns/fake-idioms.md` o lista como estrangeiro — `PARSE043`), e um receptor anulável precisa ser estreitado ANTES (`SEM049`); `x?.label()` virou `val found = byId(...)` + `if (found != null) { found.label() }`.
+
+ESTADO: a lacuna do ordinal do §155 NÃO está no caminho do Énois (sem enum TS, sem ordinal na UI): registrar como pendência nomeada só se uma tela futura ramificar por código numérico. O probe está em `/var/tmp/eno/156/`.
+
+PRÓXIMO (nomeado): pegar o `POST_TYPES` como a primeira peça REAL do DS da fatia do composer — portar os 11 ids + os labels `texts.feed.composer.types.*` (medidos do `src/texts.ts`) para `libs/` como `PostType`/`PostTypes` com um `EnoisPostTypesE2ETest` (JVM + nativo, `byId("ARTICLE").label()` e `all().size()==11`), depois o widget do composer.
+
+APP: sem mudança (113 / 2).

@@ -2814,3 +2814,16 @@ STATE: the tree is clean for this lane (HEAD `ded2d7d18`); nothing claimed. This
 NEXT (named): check the designated migration inventory for the screens that use TS enums with explicit numbers; if the enum-by-name form covers them (the migrated screens can switch on names), record the numeric side as an explicit named pending; otherwise open an issue proposing `enum.name` index access as a library helper (`enumIndex` in a Kof library over `values()`), verifying on JVM + native.
 
 APP: unchanged (113 / 2).
+
+## §156 (29/11) — §155 FOLLOWED IN THE MEASUREMENT SOURCE: the Énois frontend has NO TypeScript `enum` at all — "enum" there is always the BACKEND code string modelled as a typed catalogue (`POST_TYPES: { id: string; label; icon; hint? }[]`, `TIPOS_DE_DOCUMENTO`), so the S2 parity is a Kof `record` + `static List` catalogue, measured green on JVM AND native
+
+MEASURED (fresh clone `/tmp/enois-frontend` @ `534fdad` — the previous `/tmp` clone had been wiped):
+* `grep -rn "enum [A-Z][A-Za-z]* *{" src` → nothing; the 4 hits are comments naming "o enum do backend" (`src/constants/post-types.ts:23`, `src/lib/documentos.ts:9`, two type docs). The catalogue is `export const POST_TYPES: { id: string; label: string; icon: LucideIcon; hint?: string }[]` with 11 ids (`INSIGHT, ARTICLE, QUESTION, PROJECT, OPPORTUNITY, NEWS, TUTORIAL, REVIEW, DIVERTIDO, COMPLAINT, MOMENT`) and its own rule "o composer olha o `id` e não a posição" — i.e. NO ordinal is used by the UI.
+* the Kof translation (`record PostType(String id, String label, String hint)` + `static List<PostType> catalog` + `all()` + `byId(String)`: PostType?`) compiles and RUNS on both targets: JVM `n=Artigo | x=(nada) | all=11 | first=INSIGHT`, native identical `n=Artigo | x=(nada) | all=11 | first=INSIGHT`.
+* two syntax points measured while writing it: `?.` safe-call does not exist (`training/anti-patterns/fake-idioms.md` lists it as foreign — `PARSE043`), and a nullable receiver must be narrowed FIRST (`SEM049`); `x?.label()` became `val found = byId(...)` + `if (found != null) { found.label() }`.
+
+STATE: §155's ordinal gap is NOT on the Énois path (no TS enum, no ordinal in the UI): record it as a named pending only if a later screen switches on a numeric enum code. The probe is parked at `/var/tmp/eno/156/`.
+
+NEXT (named): take `POST_TYPES` as the first real DS piece of the composer slice — port the 11 ids + the `texts.feed.composer.types.*` labels (measured from `src/texts.ts`) into `libs/` as `PostType`/`PostTypes` with an `EnoisPostTypesE2ETest` (JVM + native, `byId("ARTICLE").label()` and `all().size()==11`), then the composer widget.
+
+APP: unchanged (113 / 2).
