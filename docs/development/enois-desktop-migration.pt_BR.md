@@ -2499,3 +2499,16 @@ ESTADO: a árvore está limpa para esta lane (HEAD `725eae16f`). O probe está g
 PRÓXIMO (nomeado): com o `gh auth login` restaurado — rebase no origin/lab, push dos três commits, então aterrissar a forma do `ZzAsmCountTest` como `ImportTransitiveTypeDedupE2ETest` (afirmar `success` + um `_vtable` + `h=6`) e comentar o #1208 fechando o #1208a com essa evidência; o #1208b já está fechado pelo `fc6556ed4`.
 
 APP: sem mudança (113 / 2).
+
+## §155 (29/11) — A PRÓXIMA LACUNA DO APP MEDIDA: uma enum no estilo do Énois (`enum Mode(Int) { Drawing = 1 }`) é recusada como `PARSE034 "enums are constants-only"`, e a enum canônica do Kof tem `name()`, `values()`, `valueOf()` e `==` mas NÃO tem valor numérico (`as Int` / ordem de backing) — então uma tela guiada por enum do DS não consegue renderizar o lado numérico que a enum TS carrega
+
+MEDIDO (árvore em `ded2d7d18`, probe `ZzEnumProbeTest`, JVM, módulo `src/` com `app/Mode.kf` + `app/Main.kf`):
+* `enum Mode(Int) { Drawing = 1, Painting = 2 }` → `PARSE034` em `Mode.kf:3:10` (`Expected '{' after enum name (enums are constants-only)`); a forma canônica da biblioteca (`libs/financial/Ledger.kf`, `libs/grpc/Frame.kf`) é `enum Mode { Drawing, Painting }` sem valores.
+* com a enum canônica a superfície inteira funciona na JVM: `name()` → `Drawing` / `Painting`, `values().size()` → 2, `valueOf("Painting").name()` → `Painting`, `==` e `valueOf(x) == Drawing` → verdadeiro.
+* o que FALTA para paridade com o TS é o ordinal (o lado numérico da enum TS): `(m as Int)` não é aceito (o probe teve de tirá-lo), então uma tela que indexa layout pelo número da enum não tem forma Kof hoje — divergência NOMEADA, não um bug para inventar sintaxe.
+
+ESTADO: a árvore está limpa para esta lane (HEAD `ded2d7d18`); nada reivindicado. É o tipo de lacuna que o D-KOF-FIRST espera resolver pela regra da biblioteca/menor primitiva, não por mudança de parser.
+
+PRÓXIMO (nomeado): conferir no inventário da migração as telas que usam enum TS com números explícitos; se a forma por nome cobrir (as telas migradas podem trocar por nome), registrar o lado numérico como pendência nomeada explícita; senão abrir issue propondo o acesso ao índice como helper de biblioteca (`enumIndex` numa lib Kof sobre `values()`), verificado na JVM + nativo.
+
+APP: sem mudança (113 / 2).

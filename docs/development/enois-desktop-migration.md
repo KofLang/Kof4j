@@ -2801,3 +2801,16 @@ STATE: the tree is clean for this lane (HEAD `725eae16f`). The probe is parked a
 NEXT (named): when `gh auth login` is restored — rebase on origin/lab, push the three commits, then land `ZzAsmCountTest`'s shape as `ImportTransitiveTypeDedupE2ETest` (assert `success` + one `_vtable` + `h=6`) and comment #1208 closing #1208a with this evidence; #1208b is already closed by `fc6556ed4`.
 
 APP: unchanged (113 / 2).
+
+## §155 (29/11) — THE NEXT APP GAP MEASURED: an Énois-style enum (`enum Mode(Int) { Drawing = 1 }`) is refused as `PARSE034 "enums are constants-only"`, and the Kof-canonical enum has `name()`, `values()`, `valueOf()` and `==` but NO numeric value (`as Int` / a backing order) — so a DS/enum-driven screen cannot render the numeric side the TS enum carries
+
+MEASURED (tree @ `ded2d7d18`, probe `ZzEnumProbeTest`, JVM, `src/` module with `app/Mode.kf` + `app/Main.kf`):
+* `enum Mode(Int) { Drawing = 1, Painting = 2 }` → `PARSE034` at `Mode.kf:3:10` (`Expected '{' after enum name (enums are constants-only)`); the canonical library form (`libs/financial/Ledger.kf`, `libs/grpc/Frame.kf`) is `enum Mode { Drawing, Painting }` with no values.
+* with the canonical enum the whole surface works on JVM: `name()` → `Drawing` / `Painting`, `values().size()` → 2, `valueOf("Painting").name()` → `Painting`, `==` and `valueOf(x) == Drawing` → true.
+* what is MISSING for TS parity is the ordinal (the TS enum's numeric side): `(m as Int)` is not accepted (the probe had to drop it), so a screen that keys layout by the enum's number has no Kof form today — a NAMED divergence, not a bug to invent syntax for.
+
+STATE: the tree is clean for this lane (HEAD `ded2d7d18`); nothing claimed. This is the kind of gap D-KOF-FIRST expects to route through the library/smallest-primitive rule, not through a parser change.
+
+NEXT (named): check the designated migration inventory for the screens that use TS enums with explicit numbers; if the enum-by-name form covers them (the migrated screens can switch on names), record the numeric side as an explicit named pending; otherwise open an issue proposing `enum.name` index access as a library helper (`enumIndex` in a Kof library over `values()`), verifying on JVM + native.
+
+APP: unchanged (113 / 2).
