@@ -2827,3 +2827,17 @@ STATE: §155's ordinal gap is NOT on the Énois path (no TS enum, no ordinal in 
 NEXT (named): take `POST_TYPES` as the first real DS piece of the composer slice — port the 11 ids + the `texts.feed.composer.types.*` labels (measured from `src/texts.ts`) into `libs/` as `PostType`/`PostTypes` with an `EnoisPostTypesE2ETest` (JVM + native, `byId("ARTICLE").label()` and `all().size()==11`), then the composer widget.
 
 APP: unchanged (113 / 2).
+
+## §157 (30/11) — FIRST COMPOSER DS PIECE LANDED IN THE APP: `PostTypes` (the 15-entry publication-type catalogue, `src/constants/post-types.ts`) + `EnoisPostTypesE2ETest` native — app pushed `a0d037d`; and the two neighbour tests are 139 (SIGSEGV) on THIS host even WITHOUT the new file (pre-existing, named)
+
+MEASURED (app `/tmp/enois-kof-desktop` @ `a0d037d`, `KOF_LIBS=/home/mel/Kof4j/libs`, shim regenerated, `SDL_VIDEODRIVER=dummy`):
+* `EnoisPostTypesE2ETest` 1/1 native: `n=15/14` (all / without BUSINESS), `ids=INSIGHT,PROJECT,MOMENT,BUSINESS`, `labels=Artigo|Tutorial|Divertido|Reclamação`, `page=Página|Corporativo`, the three hints + an empty one, `none=nulo`, `trigger=Tipo: Artigo`, `hint=Trocar o tipo da publicação`, `pill=34`, tokens `229,224,235` / `103,70,245` / `252,251,255` / `91,80,104`.
+* one assertion had to lose its trailing `\n`: the harness compares the WHOLE output and the LAST line carries no newline (§1197 territory) — the assertion became `contains(...)` without the final `\n`.
+* `EnoisApplicationsE2ETest` and `EnoisBlogCuerpoStickerE2ETest` exit **139** (SIGSEGV in the native binary) in `DesktopHarness.run` on THIS host, measured with the new file STASHED and with `Text.kf` at HEAD — pre-existing, not a regression of the catalogue. Named pending.
+* the `/tmp` app clone and the `/tmp/enois-frontend` measurement clone had been wiped again; both re-cloned (app `a291d13` → `a0d037d`, frontend `534fdad`).
+
+STATE: the app carries the first real object of the composer slice; the Kof4j tree is clean for this lane (HEAD `f9d00ce6a`).
+
+NEXT (named): the `PostTypePicker` widget itself (`components/feed/post-type-picker.tsx`): trigger pílula `px-3 py-1.5 text-sm rounded-full` with the current type, popover `flex flex-wrap gap-1.5`, `max-h-[60vh]`, active pill `bg-primary text-primary-foreground`, resting `border border-border-soft text-text-subtle` — pin the wrap/geometry in `EnoisPostTypePickerE2ETest`; then the composer bar.
+
+APP: `a0d037d`.

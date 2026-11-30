@@ -2525,3 +2525,17 @@ ESTADO: a lacuna do ordinal do §155 NÃO está no caminho do Énois (sem enum T
 PRÓXIMO (nomeado): pegar o `POST_TYPES` como a primeira peça REAL do DS da fatia do composer — portar os 11 ids + os labels `texts.feed.composer.types.*` (medidos do `src/texts.ts`) para `libs/` como `PostType`/`PostTypes` com um `EnoisPostTypesE2ETest` (JVM + nativo, `byId("ARTICLE").label()` e `all().size()==11`), depois o widget do composer.
 
 APP: sem mudança (113 / 2).
+
+## §157 (30/11) — A PRIMEIRA PEÇA REAL DO DS DO COMPOSER ENTROU NO APP: `PostTypes` (o catálogo de 15 tipos de publicação, `src/constants/post-types.ts`) + `EnoisPostTypesE2ETest` nativo — app pushado `a0d037d`; e os dois testes vizinhos dão 139 (SIGSEGV) NESTE host mesmo SEM o arquivo novo (pré-existente, nomeado)
+
+MEDIDO (app `/tmp/enois-kof-desktop` @ `a0d037d`, `KOF_LIBS=/home/mel/Kof4j/libs`, shim regenerado, `SDL_VIDEODRIVER=dummy`):
+* `EnoisPostTypesE2ETest` 1/1 nativo: `n=15/14` (todos / sem BUSINESS), `ids=INSIGHT,PROJECT,MOMENT,BUSINESS`, `labels=Artigo|Tutorial|Divertido|Reclamação`, `page=Página|Corporativo`, os três hints + um vazio, `none=nulo`, `trigger=Tipo: Artigo`, `hint=Trocar o tipo da publicação`, `pill=34`, tokens `229,224,235` / `103,70,245` / `252,251,255` / `91,80,104`.
+* uma asserção teve de perder o `\n` final: o harness compara a saída INTEIRA e a ÚLTIMA linha não carrega newline (território do §1197) — a asserção virou `contains(...)` sem o `\n` final.
+* `EnoisApplicationsE2ETest` e `EnoisBlogCuerpoStickerE2ETest` saem **139** (SIGSEGV no binário nativo) no `DesktopHarness.run` NESTE host, medido com o arquivo novo em stash e `Text.kf` no HEAD — pré-existente, não regressão do catálogo. Pendência nomeada.
+* o clone do app e o clone de medição do `enois-frontend` no `/tmp` foram apagados de novo; os dois foram reclonados (app `a291d13` → `a0d037d`, frontend `534fdad`).
+
+ESTADO: o app carrega o primeiro objeto real da fatia do composer; a árvore do Kof4j está limpa para esta lane (HEAD `f9d00ce6a`).
+
+PRÓXIMO (nomeado): o widget `PostTypePicker` em si (`components/feed/post-type-picker.tsx`): gatilho pílula `px-3 py-1.5 text-sm rounded-full` com o tipo atual, popover `flex flex-wrap gap-1.5`, `max-h-[60vh]`, pílula ativa `bg-primary text-primary-foreground`, de repouso `border border-border-soft text-text-subtle` — prender a quebra/geometria no `EnoisPostTypePickerE2ETest`; depois a barra do composer.
+
+APP: `a0d037d`.
