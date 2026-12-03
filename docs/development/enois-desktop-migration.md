@@ -3002,3 +3002,15 @@ STATE: the feed route's header area (title + tabs + composer) is migrated; the r
 NEXT (named): the feed route's post list container: `space-y-4` under the column, the `PostCard` list measured from `components/post-card.tsx` (surface-card, `p-4`, header 44 avatar + name/time, body RichText, media, actions row) — start with the EMPTY state (`texts.feed.empty`-family) as a pure measure test.
 
 APP: `b28ac68`.
+
+## §170 (30/11) — THE FEED LIST'S EMPTY STATE LANDED (`libs/FeedList.kf`, app `b2aac4d`): the `texts.feed.*` family (`empty`, `emptyInteracted`, `loadingMore`, `loadMore`, `endOfFeed` only with posts) and the DS `EmptyState` geometry — proof `EnoisFeedListE2ETest` native
+
+MEASURED (app @ `b2aac4d`):
+* `EnoisFeedListE2ETest` native: `e=Sem publicações por enquanto. As da sua rede aparecem aqui.`, `ei=Você ainda não interagiu com nada. O que você comentar, reagir ou guardar aparece aqui.`, `l=Carregando mais publicações…|Carregar mais`, `z=(sem fim)|Você viu tudo por enquanto.` (the footer label only when `posts > 0`), `g=40/16/8/20/44/384` (`py-10`, `px-4`, `gap-2`, `text-sm` 20, `h-11` 44, `max-w-sm`), `h=100/180` (feed's iconless variant vs full).
+* source: `src/routes/feed.tsx` (`!feedLoading && feedPosts.length === 0` → `EmptyState title=empty|emptyInteracted`, `InfiniteScroll loadingLabel/endLabel`), `@rede-enois/design-system` `src/ui/empty-state.tsx`.
+
+STATE: the feed route's header (title/tabs/composer), the shell and the list's empty state are migrated; the `PostCard` list itself, the LinkedIn/saci banners and the right sidebar are named.
+
+NEXT (named): `PostCard` (the base of the list): `surface-card` + radius, header (avatar 44, name `text-sm font-medium`, time `text-xs text-text-subtle`), body `RichText` (already available in the app), the actions row (`flex gap-*`, icon buttons) — measurement from `components/post-card.tsx`, as `EnoisPostCardE2ETest` (header + body heights, no colour claims).
+
+APP: `b2aac4d`.
