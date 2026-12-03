@@ -36,7 +36,13 @@ final class NativeMachODirectives {
         if (name.startsWith(".debug")) {
             // a DWARF do Mach-O vive em __DWARF (o clang rejeita a seção ELF
             // crua: "unexpected token in '.section' directive").
-            return ".section __DWARF," + name.substring(".debug".length());
+            // a subsecao do Mach-O leva o prefixo proprio: __debug_info
+            // (o "_info" simples nao existe — medido: "symbol .Lkof_info_end
+            // not attached to any (sub)section").
+            // a subsecao do Mach-O leva o nome INTEIRO: __debug_info (o
+            // "_info" simples nao existe — medido: "symbol .Lkof_info_end not
+            // attached to any (sub)section").
+            return ".section __DWARF,__" + name.substring(1);
         }
         if (name.startsWith(".tbss") || name.startsWith(".tdata")) {
             // O TLS ELF local-exec (%fs:…@tpoff) NÃO existe no Mach-O — a

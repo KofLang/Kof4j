@@ -110,9 +110,25 @@ public final class NativeMachO {
         // ".pushsection .rodata" com "unexpected token").
         java.util.ArrayList<String> sections = new java.util.ArrayList<>();
         String currentSection = null;
+        boolean inDebug = false;
         for (String raw : lines) {
             String line = raw;
             String trimmed = line.trim();
+            // o bloco DWARF do Kof (o emissor NativeDwarf) e' DESCARTADO: as
+            // secoes de debug do Mach-O nao carregam simbolos (medido: "symbol
+            // .Lkof_info_end not attached to any (sub)section") — e o debug
+            // info e' um nicô, nao parte do contrato do programa. O MARCADOR
+            // (o cabecalho e o terminador) e' estavel no emissor. O skip e' o
+            // PRIMEIRO ramo do laco: a linha `.4byte .Lkof_info_end - ...` e'
+            // uma DIRETIVA GNU e seria traduzida antes de qualquer outro ramo.
+            if (trimmed.startsWith("# --- DWARF Kof")) {
+                inDebug = true;
+                continue;
+            }
+            if (inDebug) {
+                if (trimmed.startsWith(".Lkof_info_end:")) inDebug = false;
+                continue;
+            }
             if (trimmed.startsWith(".type ") || trimmed.startsWith(".size ")) {
                 // o Mach-O não tem .type/.size — o symtab do assembler carrega
                 // o tipo do símbolo (o clang: "unknown directive").
