@@ -61,25 +61,25 @@ public final class Main {
 
     private static void printUsage() {
         System.out.println("usage: kof <command>");
-        System.out.println("  build <dir|file.kf> [--target jvm|native|js|native.risc|native.arm|native.esp8266|android|wasm|wasi] [--profile host|freestanding] [--output <dir>] [--release] [--apk] [--aab] [--min-sdk <n>] [--target-sdk <n>]");
-        System.out.println("  run <file.kf> [--target jvm|native|js|script|native.risc|native.arm|android|wasi] [--profile host|freestanding] [--backend <t>] [--frontend <t>] [--release] [--deps] [args...]");
+        System.out.println("  build <dir|file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|native.esp8266|android|wasm|wasi] [--profile host|freestanding] [--output <dir>] [--release] [--apk] [--aab] [--min-sdk <n>] [--target-sdk <n>]");
+        System.out.println("  run <file.kf> [--target jvm|native|native.mac|js|script|native.risc|native.arm|android|wasi] [--profile host|freestanding] [--backend <t>] [--frontend <t>] [--release] [--deps] [args...]");
         System.out.println("  serve <file.kf> [--port <port>] [--host <host>] [--backend <t>] [--frontend <t>]");
-        System.out.println("  check <file.kf|dir> [--target jvm|native|js|wasm|wasi] [--deps] [--json]   type-check without emitting output");
+        System.out.println("  check <file.kf|dir> [--target jvm|native|native.mac|js|wasm|wasi] [--deps] [--json]   type-check without emitting output");
         System.out.println("  md check|format <file.md>     Kofmd validate (non-zero exit on MDxxx) / canonical rewrite (JVM-first)");
-        System.out.println("  script <file.ks|kf> [--target jvm|native|js]   direct KofScript execution (JVM/Native/JS, diagnostics with file:line)");
+        System.out.println("  script <file.ks|kf> [--target jvm|native|native.mac|js]   direct KofScript execution (JVM/Native/JS, diagnostics with file:line)");
         System.out.println("  repl                         REPL incremental KofScript (type 'exit' to quit)");
-        System.out.println("  test <file.kf|dir> [--target jvm|native|js] [--deps]   run programs, PASS/FAIL by exit code");
-        System.out.println("  bench [paths...] [--target jvm|native|js] [--iterations N] [--warmup N] [--baseline <file>]");
+        System.out.println("  test <file.kf|dir> [--target jvm|native|native.mac|js] [--deps]   run programs, PASS/FAIL by exit code");
+        System.out.println("  bench [paths...] [--target jvm|native|native.mac|js] [--iterations N] [--warmup N] [--baseline <file>]");
         System.out.println("                          [--update-baseline <file>] [--threshold <ratio>] [--json] [--quick]");
         System.out.println("                          [--fail-on-regression]");
         System.out.println("                          compile, run, validate output, collect metrics, compare baseline");
-        System.out.println("  profile <file.kf> [--target jvm|native|js] [args...]   run + execution metrics (CPU, RSS, GC)");
+        System.out.println("  profile <file.kf> [--target jvm|native|native.mac|js] [args...]   run + execution metrics (CPU, RSS, GC)");
         System.out.println("  inspect <file.kf> [--json]   IR statistics: ops before/after optimization");
         System.out.println("  decompile <file.class> [--output <file.kf>]   structural Kof skeleton from a .class");
         System.out.println("  translate <file.java> [--output <file.kf>]    Java subset -> Kof source");
         System.out.println("  compare <legacy.class|jar> <file.kf> [--stdin <s>] [--arg <v>] [--json]   differential test");
         System.out.println("  migrate <file.class|java> [--output <file.kf>] [--json]   migrate + traceable report");
-        System.out.println("  config gen <file.kf|dir> [--target jvm|native|js] [--output <file>]");
+        System.out.println("  config gen <file.kf|dir> [--target jvm|native|native.mac|js] [--output <file>]");
         System.out.println("                          generate a kof.config template from the config.* keys in the code");
         System.out.println("  info [--json]                environment and platform report");
         System.out.println("  lsp                          Language Server (stdio, LSP protocol)");
@@ -178,20 +178,20 @@ public final class Main {
     }
 
     /**
-     * kof config gen <file.kf|dir> [--target jvm|native|js] [--output <file>]
+     * kof config gen <file.kf|dir> [--target jvm|native|native.mac|js] [--output <file>]
      * (docs/stdlib/stdlib-config.md §8.2 P3): compila (JVM, só análise) e gera um
      * template kof.config com as chaves descobertas em compile-time.
      * Defaults viram comentário; required sem default vira linha ativa.
      */
     private static void config(String[] args) {
         if (args.length < 3 || !"gen".equals(args[1])) {
-            System.err.println("usage: kof config gen <file.kf|dir> [--target jvm|native|js] [--output <file>]");
+            System.err.println("usage: kof config gen <file.kf|dir> [--target jvm|native|native.mac|js] [--output <file>]");
             System.exit(1);
             return;
         }
         if (args[2].startsWith("-")) {
             System.err.println("config: unknown flag: " + args[2]
-                    + " (accepts: --target jvm|native|js --output <file>)");
+                    + " (accepts: --target jvm|native|native.mac|js --output <file>)");
             System.exit(1);
             return;
         }
@@ -212,12 +212,12 @@ public final class Main {
                 // R6: a flag desconhecida (ou sem valor) nao pode ser ignorada
                 // em silencio — o usuario/CI acharia que teve efeito.
                 System.err.println("config: unknown or incomplete flag: " + args[i]
-                        + " (accepts: --target jvm|native|js --output <file>)");
+                        + " (accepts: --target jvm|native|native.mac|js --output <file>)");
                 System.exit(1);
                 return;
             } else {
                 System.err.println("config: unexpected argument: " + args[i]
-                        + " (accepts: --target jvm|native|js --output <file>)");
+                        + " (accepts: --target jvm|native|native.mac|js --output <file>)");
                 System.exit(1);
                 return;
             }

@@ -57,6 +57,10 @@ class CliUsageTargetsTest {
                     cmd + " deve anunciar native.risc (aceito por parseTarget): " + line);
             assertTrue(line.contains("native.arm"),
                     cmd + " deve anunciar native.arm (aceito por parseTarget): " + line);
+            // M-8 (#1135): o alvo macOS (Mach-O x86-64) é aceito pelo
+            // parseTarget e deve aparecer na linha de usage.
+            assertTrue(line.contains("native.mac"),
+                    cmd + " deve anunciar native.mac (aceito por parseTarget): " + line);
         }
     }
 
@@ -130,7 +134,7 @@ class CliUsageTargetsTest {
      */
     @Test
     void realTargetsAreNeverReportedAsUnknown() throws Exception {
-        for (String t : java.util.List.of("wasm", "wasi", "script")) {
+        for (String t : java.util.List.of("wasm", "wasi", "script", "native.mac")) {
             for (String cmd : java.util.List.of("bench", "profile")) {
                 java.util.List<String> args = cmd.equals("bench")
                         ? java.util.List.of(cmd, "/nonexistent.kf", "--target", t)

@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * kof build — compila um diretório (Go-like: todos os .kf do diretório
- * formam UM módulo) para jvm|native|js|android, com pipeline APK
+ * formam UM módulo) para jvm|native|native.mac|js|android, com pipeline APK
  * standalone quando --apk. Extraído de Main (REFACTOR-500 Fase 8).
  */
 final class CmdBuild {
@@ -24,7 +24,7 @@ final class CmdBuild {
     private CmdBuild() {
     }
 
-    private static final String USAGE = "usage: kof build <source-dir|file.kf> [--target jvm|native|js|native.risc|native.arm|android] [--profile host|freestanding] [--backend <t>] [--frontend <t>] [--output <dir>] [--release] [--apk] [--aab] [--fat] [--print-sizes] [--classpath <jars>] [--keystore <ks> [--storepass <p>] [--keypass <p>] [--alias <a>]] [--min-sdk <n>] [--target-sdk <n>]";
+    private static final String USAGE = "usage: kof build <source-dir|file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|android] [--profile host|freestanding] [--backend <t>] [--frontend <t>] [--output <dir>] [--release] [--apk] [--aab] [--fat] [--print-sizes] [--classpath <jars>] [--keystore <ks> [--storepass <p>] [--keypass <p>] [--alias <a>]] [--min-sdk <n>] [--target-sdk <n>]";
 
     static void run(String[] args) {
         if (args.length >= 2

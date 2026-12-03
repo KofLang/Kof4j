@@ -453,7 +453,10 @@ public final class Profile {
     /** True when {@code value} names a real Kof target the CLI parses elsewhere. */
     private static boolean isRealTarget(String value) {
         return switch (value) {
+            // M-8 (#1135): o alvo macOS é REAL (não "unknown"), sem runner de
+            // profiling como os demais nativos.
             case "script", "kofscript", "wasm", "kofwasm", "wasi", "android",
+                 "native.mac", "native.macos", "macos",
                  "native.risc", "native.riscv64", "native.riscv",
                  "native.arm", "native.aarch64", "native.aarch" -> true;
             default -> false;

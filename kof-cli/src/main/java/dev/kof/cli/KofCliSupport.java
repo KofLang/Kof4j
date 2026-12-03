@@ -89,7 +89,8 @@ final class KofCliSupport {
      */
     static java.util.List<String> unknownTargetMessages(String value) {
         Target t = switch (value) {
-            case "jvm", "native", "native.risc", "native.riscv64", "native.riscv",
+            case "jvm", "native", "native.mac", "native.macos", "macos",
+                 "native.risc", "native.riscv64", "native.riscv",
                  "native.arm", "native.aarch64", "native.aarch", "js", "kofjs",
                  "android", "script", "kofscript", "wasm", "wasi",
                  "native.esp8266", "esp8266", "native.esp" -> Target.JVM;
@@ -108,6 +109,9 @@ final class KofCliSupport {
         Target t = switch (value) {
             case "jvm" -> Target.JVM;
             case "native" -> Target.NATIVE;
+            // M-8 (#1135): o alvo Mach-O x86-64 (perfil macOS implícito).
+            case "native.mac", "native.macos", "macos" ->
+                    dev.kof.compiler.TargetMatrix.parse(value, null);
             case "native.risc", "native.riscv64", "native.riscv" -> Target.NATIVE_RISCV64;
             case "native.arm", "native.aarch64", "native.aarch" -> Target.NATIVE_AARCH64;
             // kof-esp8266 gate 4 (14/11): a terceira face MCU ganha a CLI (o

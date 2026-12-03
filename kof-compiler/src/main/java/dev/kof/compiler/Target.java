@@ -3,6 +3,16 @@ package dev.kof.compiler;
 public enum Target {
     JVM,
     NATIVE,
+    /**
+     * M-8 (#1135, D-NATIVE-MACOS): o alvo Native no macOS x86-64 — Mach-O
+     * (LC_MAIN, libSystem) reusando o EMISSOR x86-64 e a costura
+     * {@code kof_plat_*}. É o mesmo caminho que o perfil {@code macos} prova
+     * (tradução Mach-O + {@code zig cc -target x86_64-macos-none}); aqui ele
+     * vira um TARGET de primeira classe ({@code native.mac}) com o perfil
+     * IMPLÍCITO. A EXECUÇÃO exige um host macOS (o runner M-7): nesta frota
+     * o binário é emitido/linkado e medido, não rodado.
+     */
+    NATIVE_MACOS,
     NATIVE_RISCV64,
     NATIVE_AARCH64,
     /**
@@ -64,7 +74,7 @@ public enum Target {
     SCRIPT;
 
     public boolean isNative() {
-        return this == NATIVE || this == NATIVE_RISCV64 || this == NATIVE_AARCH64
+        return this == NATIVE || this == NATIVE_MACOS || this == NATIVE_RISCV64 || this == NATIVE_AARCH64
                 || this == NATIVE_RISCV32 || this == NATIVE_MCU_ARM
                 || this == NATIVE_ESP8266;
     }
@@ -76,6 +86,9 @@ public enum Target {
     public String nativeArch() {
         return switch (this) {
             case NATIVE -> "x86_64";
+            // M-8 (#1135): o emissor do alvo macOS é o x86-64 (a face Apple
+            // silicon/arm64 é a linha seguinte do plano).
+            case NATIVE_MACOS -> "x86_64";
             case NATIVE_RISCV64 -> "riscv64";
             case NATIVE_AARCH64 -> "aarch64";
             case NATIVE_RISCV32 -> "riscv32";

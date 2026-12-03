@@ -116,6 +116,9 @@ final class BenchDiscovery {
             case "wasm", "kofwasm" -> Target.WASM;
             case "wasi" -> Target.WASI;
             case "android" -> Target.ANDROID;
+            // M-8 (#1135): o alvo macOS é REAL (não "unknown"), sem runner de
+            // benchmark como os demais nativos.
+            case "native.mac", "native.macos", "macos" -> Target.NATIVE_MACOS;
             case "native.risc", "native.riscv64", "native.riscv" -> Target.NATIVE_RISCV64;
             case "native.arm", "native.aarch64", "native.aarch" -> Target.NATIVE_AARCH64;
             default -> null;

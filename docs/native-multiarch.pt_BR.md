@@ -784,6 +784,26 @@ compila e roda **idêntico** em `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` e
   isso que a NATIVE004 recusa sem. **AS PRÓXIMAS LINHAS:** a família "stat"
   da costura (o `struct stat` do Darwin), o runner M-7, a face arm64 (o
   emissor cross aarch64 + a sua prova Mach-O); depois #1159 keep-alive
+  **ENTRY DO ALVO M-8 POUSADA 03/12 — `native.mac` (MACOS_X64) é um ALVO da
+  matriz.** A `D-NATIVE-MACOS` nomeia o estágio x86-64 como EM escopo, não
+  opcional; até agora só o flag `--profile macos` alcançava o caminho Mach-O.
+  O alvo mapeia para o MESMO emissor x86-64 + costura `kof_plat_*` com o
+  perfil macOS IMPLÍCITO (o alvo carrega o formato: Mach-O + libSystem). O CLI
+  parseia `native.mac` (aliases `native.macos`/`macos`), o lista no usage de
+  `build`/`run`, recusa `--profile host|freestanding` nele PELO NOME (nunca um
+  no-op silencioso), e `kof run --target native.mac` num host não-Apple recusa
+  nomeando o motivo (roda no macOS, o runner M-7) em vez de um "exec format
+  error"; `bench`/`profile` o listam como alvo REAL (nunca "unknown target").
+  **PROVA (executada):** `NativeMacOSTargetE2ETest` 2/2 — a matriz
+  (parse/nome/backend/arch/combinações) mais o mesmo hello compilado pelo ALVO
+  num MH_MAGIC_64 `0xFEEDFACF`, linkado contra
+  `/usr/lib/libSystem.B.dylib` e carregando `_kof_plat_exit_group`;
+  `CmdBuildProfileTest` 6/6 (o alvo implica `macos`; contraditórios são
+  nomeados) e o teste de artefato do CLI via `kof build --target native.mac`;
+  `CliUsageTargetsTest` 8/8; a bateria de alvos **91 testes 0F**. **O QUE NÃO
+  PROVA (honesto):** a EXECUÇÃO — o host macOS (M-7) continua seu dono; a
+  face arm64 é a próxima linha.
+
   **M-7 FATIA 2 POUSADA 03/12 — um programa Kof INTEIRO compila num executável
   Mach-O de verdade NESTE host.** As duas lacunas de link que o primeiro
   cross-link mediu estão fechadas. O `_end` (o topo das raízes estáticas do

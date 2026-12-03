@@ -27,9 +27,10 @@ final class NativeMachoToolchain {
 
     private NativeMachoToolchain() {}
 
-    /** O host é Apple? (aí o toolchain do sistema fala Mach-O). */
+    /** O host é Apple? (aí o toolchain do sistema fala Mach-O). Delega à fonte
+     *  única em {@link NativeProfile#isAppleHost()}. */
     static boolean hostIsApple() {
-        return System.getProperty("os.name", "").toLowerCase().contains("mac");
+        return NativeProfile.isAppleHost();
     }
 
     /**

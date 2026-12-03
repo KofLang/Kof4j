@@ -41,6 +41,17 @@ final class BuildProfileFlag {
      *  faz {@code System.exit}. {@code command} é o prefixo da mensagem
      *  ({@code build}/{@code run}). */
     static String error(String command, Target target, String profileArg) {
+        // M-8 (#1135): no alvo `native.mac` o perfil é IMPLÍCITO (Mach-O);
+        // um `--profile` contraditório (`host`/`freestanding`) seria um no-op
+        // silencioso — recusa NOMEADA; apenas `macos` confirma o que o alvo
+        // já é.
+        if (target == Target.NATIVE_MACOS) {
+            if (!"macos".equals(profileArg)) {
+                return command + ": --target native.mac implies --profile macos"
+                        + " (got '" + profileArg + "')";
+            }
+            return null;
+        }
         if (target != Target.NATIVE) {
             return command + ": --profile only applies to --target native (x86_64) (target: "
                     + TargetMatrix.name(target) + ")";

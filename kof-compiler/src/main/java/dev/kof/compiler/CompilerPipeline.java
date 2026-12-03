@@ -6,6 +6,7 @@ import dev.kof.compiler.backend.Backend;
 import dev.kof.compiler.backend.Optimizer;
 import dev.kof.compiler.jvm.JvmBackend;
 import dev.kof.compiler.nat.NativeBackend;
+import dev.kof.compiler.nat.NativeProfile;
 import dev.kof.compiler.js.JsBackend;
 
 import java.io.IOException;
@@ -202,6 +203,10 @@ public final class CompilerPipeline {
         return switch (target) {
             case JVM -> CompilerPipeline.backendWithClasspath(driver, new JvmBackend());
             case NATIVE -> new NativeBackend(Target.NATIVE).profile(driver.nativeProfile);
+            // M-8 (#1135, D-NATIVE-MACOS): o alvo Mach-O x86-64 — o MESMO
+            // emissor e a MESMA costura do `native`, com o perfil macOS
+            // IMPLÍCITO (o target carrega o formato: Mach-O + libSystem).
+            case NATIVE_MACOS -> new NativeBackend(Target.NATIVE_MACOS).profile(NativeProfile.MACOS);
             case NATIVE_RISCV64 -> new NativeBackend(Target.NATIVE_RISCV64).profile(driver.nativeProfile);
             case NATIVE_AARCH64 -> new NativeBackend(Target.NATIVE_AARCH64).profile(driver.nativeProfile);
             case NATIVE_RISCV32 -> new NativeBackend(Target.NATIVE_RISCV32).profile(driver.nativeProfile);

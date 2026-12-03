@@ -58,6 +58,13 @@ public enum NativeProfile {
     /** M-1 (#1135): o perfil macOS (Mach-O + libSystem). */
     public boolean isMacos() { return this == MACOS; }
 
+    /** M-8 (#1135, D-NATIVE-MACOS): este HOST fala Mach-O nativamente (é
+     *  Apple)? Fonte única — o link do perfil e o {@code kof run} do alvo
+     *  {@code native.mac} consultam aqui, nunca o {@code os.name} solto. */
+    public static boolean isAppleHost() {
+        return System.getProperty("os.name", "").toLowerCase().contains("mac");
+    }
+
     /** B-3: o boot path legado (setor de boot) — sem costura EFI nem PE32+. */
     public boolean isBios() { return this == BIOS; }
 
