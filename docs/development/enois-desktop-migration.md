@@ -3075,3 +3075,16 @@ STATE: the post card now has surface, author, body, media and actions measured; 
 NEXT (named): the post card's TAGS row (`mt-4 flex flex-wrap gap-1.5`, Badge `rounded-full border border-border-soft bg-transparent font-normal text-text-subtle`, label `#<tag>` from `messages.postCard.tag`), then the poll block.
 
 APP: `eb38534`.
+
+## §176 (01/12) — THE `check_500` RED IS MINE (from §167) AND THE SPLIT IS READY BUT NOT COMMITTED: the owner-key fix added 23 lines to `NativeMethodEmitter.java` (588 → 611); the split is `NativeEntryEmitter` (emitStart + emitAsanMainBridge + emitClinitCalls) — measured green (compile, install, 2/2 + 1/1 + 5/5 + 12/12, `check_500` rc=0, NativeBackend 598 / NativeMethodEmitter 479) but the SAME files carry another lane's in-flight macOS link WIP
+
+MEASURED:
+* `check_500` on the tree: `NativeMethodEmitter.java tinha 588 (< 600) no baseline, agora 611` — the 23 extra lines are the `ownedKey` registration I added in §167 (and `NativeArchEmitter` +2 is only a warning).
+* the split: `emitStart` (the ELF/Mach-O/ASAN entry, args, TLS init, `<clinit>` calls, `exit_group`) + `emitAsanMainBridge` + `emitClinitCalls` moved verbatim into `NativeEntryEmitter` (constructor takes the backend); call sites: `NativeBackend.emit` → `new NativeEntryEmitter(this).emitStart(...)`, `NativeBackend` ASAN bridge, `NativeBaremetalStartEmitter` → `NativeEntryEmitter.emitClinitCalls`. Result: `NativeMethodEmitter` 479, `NativeBackend` 598, `check_500` rc=0; regressions `NativeStaticOverloadCallSiteE2ETest` 2/2, `CrossClassSameNameArityBindE2ETest` 1/1, `AssertE2ETest` 5/5, `PackagesE2ETest` 12/12.
+* NOT committed: `NativeBackend.java` in this shared worktree ALSO holds another lane's Mach-O `_end` hunk, and `NativeAssembler`/`NativeLinkPolicy`/`NativeMachoToolchain`/`NativeMacOSProgramLinkE2ETest` are theirs; a stash/pop round trip briefly compiled their `NativeBackend` against my split (four tests errored `NoSuchMethodError: NativeMethodEmitter.emitStart`) until the pop — proof the files are shared. Staging my hunks alone is not possible without hunk-level surgery on their in-flight code; the split is parked at `/var/tmp/eno/176/` (NOTE + the three `.final.diff` patches + `NativeEntryEmitter.java`).
+
+STATE: tree gates for this lane's scope pass EXCEPT `check_500` which is red on my §167 growth; the app is at `eb38534`.
+
+NEXT (named): when `NativeBackend.java`/the nat package are clean of the other lane's WIP, apply `/var/tmp/eno/176` (the file + three patches), re-run the four tests + `check_500`, commit and push via `scripts/sync-push.sh`; then the card's tags row.
+
+APP: `eb38534`.

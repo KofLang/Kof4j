@@ -2773,3 +2773,16 @@ ESTADO: o cartão de post tem agora superfície, autor, corpo, mídia e ações 
 PRÓXIMO (nomeado): a fileira de TAGS do cartão (`mt-4 flex flex-wrap gap-1.5`, Badge `rounded-full border border-border-soft bg-transparent font-normal text-text-subtle`, rótulo `#<tag>` do `messages.postCard.tag`) e depois o bloco de enquete.
 
 APP: `eb38534`.
+
+## §176 (01/12) — O VERMELHO DO `check_500` É MEU (do §167) E O SPLIT ESTÁ PRONTO MAS NÃO COMMITADO: a correção da chave com dono acrescentou 23 linhas ao `NativeMethodEmitter.java` (588 → 611); o split é o `NativeEntryEmitter` (emitStart + emitAsanMainBridge + emitClinitCalls) — MEDIDO verde (compilação, install, 2/2 + 1/1 + 5/5 + 12/12, `check_500` rc=0, NativeBackend 598 / NativeMethodEmitter 479) mas os MESMOS arquivos carregam WIP de link macOS de outra lane
+
+MEDIDO:
+* `check_500` na árvore: `NativeMethodEmitter.java tinha 588 (< 600) no baseline, agora 611` — as 23 linhas extras são o registro de `ownedKey` que acrescentei no §167 (e o `NativeArchEmitter` +2 é só aviso).
+* o split: `emitStart` (a entrada ELF/Mach-O/ASAN, args, TLS init, `<clinit>`, `exit_group`) + `emitAsanMainBridge` + `emitClinitCalls` movidos verbatim para o `NativeEntryEmitter` (construtor leva o backend); sítios: `NativeBackend.emit` → `new NativeEntryEmitter(this).emitStart(...)`, a ponte ASAN do `NativeBackend`, `NativeBaremetalStartEmitter` → `NativeEntryEmitter.emitClinitCalls`. Resultado: `NativeMethodEmitter` 479, `NativeBackend` 598, `check_500` rc=0; regressões `NativeStaticOverloadCallSiteE2ETest` 2/2, `CrossClassSameNameArityBindE2ETest` 1/1, `AssertE2ETest` 5/5, `PackagesE2ETest` 12/12.
+* NÃO commitado: o `NativeBackend.java` neste worktree compartilhado TAMBÉM carrega o trecho Mach-O `_end` de outra lane, e `NativeAssembler`/`NativeLinkPolicy`/`NativeMachoToolchain`/`NativeMacOSProgramLinkE2ETest` são dela; uma ida-e-volta de stash compilou o `NativeBackend` dela contra o meu split (quatro testes deram `NoSuchMethodError: NativeMethodEmitter.emitStart`) até o pop — prova de que os arquivos são compartilhados. Stage só dos meus hunks não é possível sem cirurgia no código dela em voo; o split fica em `/var/tmp/eno/176/` (NOTE + os três patches `.final.diff` + `NativeEntryEmitter.java`).
+
+ESTADO: os gates do escopo desta lane passam EXCETO o `check_500`, vermelho pelo meu crescimento do §167; o app está em `eb38534`.
+
+PRÓXIMO (nomeado): quando o `NativeBackend.java`/o pacote nat estiverem limpos do WIP da outra lane, aplicar o `/var/tmp/eno/176` (o arquivo + os três patches), re-rodar os quatro testes + `check_500`, commitar e pushar via `scripts/sync-push.sh`; depois a fileira de tags do cartão.
+
+APP: `eb38534`.
