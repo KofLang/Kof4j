@@ -18,7 +18,7 @@ constraint:
 
 * qualidade-primeiro
 * nenhum-bug-em-release
-* sem-stubs
+* sem-stubs — **"stub" é palavra PROIBIDA neste repositório** (mantenedora, 03/12): toda implementação é REAL; a face que ainda não pode ser real NÃO se escreve — ela é medida, nomeada no plano/issue com a forma exata que falha, e fica de fora (sem classe de espaço reservado, sem método vazio fingindo suporte, sem nota pedindo um)
 * zero-regressão
 * compatibilidade-aditiva
 * compilar-antes-da-entrega

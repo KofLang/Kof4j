@@ -2892,3 +2892,17 @@ STATE: the app carries the composer's texts; the tree is clean for this lane.
 NEXT (named): the composer bar widget (textarea placeholder, `Tipo: …` picker reuse, `Agendar`/`Publicar` actions with the texts above) as `EnoisComposerBarE2ETest`, and the next text namespace (`feed.*` outside `composer`) using an AST-based extraction.
 
 APP: `fc37a85`.
+
+## §162 (30/11) — THE COMPOSER BAR LANDED (`fca0b84`): geometry + topic/publish rules + the 44 community topics + the 14 `common` texts, `EnoisComposerBarE2ETest` native (composer suite 4/4); and a new measured rule — TWO static calls inside one `println` make the native binary exit `139` (one call per line works)
+
+MEASURED (app @ `fca0b84`):
+* `EnoisComposerBarE2ETest` native: `h=46` (`pt-3` 12 + pill 34), `g=8/6/12/32/12/176`, `t0=Escolha o assunto`, `t1=Tecnologia|Pets|NAO_EXISTE` (unknown topic falls back to its CODE, as `TOPIC_LABELS[t] ?? t`), `ch=false/true`, `n=44`, `hint=Obrigatório. Coloca o post nos filtros certos do feed.`, `s=Enviando...|Publicando...`, `p=Publicar`, `c=false/false/true` (`canPublish` = body AND topic).
+* `libs/Topics.kf`: the 44 `TOPICS` of `constants/community-topics.ts` with the `texts.ts` › `communities.topics` labels (`Todas` = "Todas", `IDIOMAS` = "Idiomas"); `libs/TextsCommon.kf`: the 14 `common` texts; `libs/ComposerBar.kf`: the `<div data-composer-toolbar>` geometry and rules. The composer suite (`TextsComposer`, `PostTypes`, `PostTypePicker`, `ComposerBar`) is 4/4.
+* NEW compiler shape measured: `println("l0=" + Topics.label("Todas") + "|" + Topics.label("IDIOMAS"))` → the binary exits `139` before printing; the same prints split into one call per line are green. NAMED (it joins the §159/§160 truncation family); the landed test uses one call per line.
+* MAINTAINER RULE (03/12): "stub" is a forbidden word — every implementation is REAL; a face that cannot be real yet is measured and left out. Recorded in `AGENTS.md`/`AGENTS.pt_BR.md` `constraint: no-stubs` and honoured here: the bar's textarea painting is NOT written (it depends on the host's FreeType shim `139`, §158), it is named.
+
+STATE: the app carries the composer's texts, topics, picker geometry and bar; the tree is clean for this lane.
+
+NEXT (named): the composer's textarea geometry (the `MentionTextarea` shape: `rounded-2xl px-3 py-2 text-sm`, toolbar row, max length by type from `post-content-limits.ts`: QUESTION 1200, DIVERTIDO 400, MOMENT/INSTANTE 500, POLL 400, REVIEW 600, PROJECT/NEWS 2000, OPPORTUNITY 1500, TUTORIAL 5000, default 1200) as `EnoisComposerTextareaE2ETest` — pure measure, no host font needed.
+
+APP: `fca0b84`.

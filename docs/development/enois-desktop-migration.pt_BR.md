@@ -2590,3 +2590,17 @@ ESTADO: o app carrega os textos do composer; a árvore está limpa para esta lan
 PRÓXIMO (nomeado): o widget da BARRA do composer (placeholder da caixa de texto, reuso do seletor `Tipo: …`, ações `Agendar`/`Publicar` com os textos acima) como `EnoisComposerBarE2ETest`, e o próximo namespace de texto (`feed.*` fora de `composer`) com extração por AST.
 
 APP: `fc37a85`.
+
+## §162 (30/11) — A BARRA DO COMPOSER ENTROU (`fca0b84`): geometria + regras de assunto e publicação + os 44 assuntos + os 14 textos `common`, `EnoisComposerBarE2ETest` nativo (suíte do composer 4/4); e uma regra NOVA medida — DUAS chamadas estáticas no mesmo `println` fazem o binário nativo sair `139` (uma chamada por linha funciona)
+
+MEDIDO (app @ `fca0b84`):
+* `EnoisComposerBarE2ETest` nativo: `h=46` (`pt-3` 12 + pílula 34), `g=8/6/12/32/12/176`, `t0=Escolha o assunto`, `t1=Tecnologia|Pets|NAO_EXISTE` (assunto desconhecido cai no CÓDIGO, como `TOPIC_LABELS[t] ?? t`), `ch=false/true`, `n=44`, `hint=Obrigatório. Coloca o post nos filtros certos do feed.`, `s=Enviando...|Publicando...`, `p=Publicar`, `c=false/false/true` (`canPublish` = texto E assunto).
+* `libs/Topics.kf`: os 44 `TOPICS` de `constants/community-topics.ts` com os rótulos de `texts.ts` › `communities.topics` (`Todas` = "Todas", `IDIOMAS` = "Idiomas"); `libs/TextsCommon.kf`: os 14 textos de `common`; `libs/ComposerBar.kf`: a geometria e as regras do `<div data-composer-toolbar>`. A suíte do composer (`TextsComposer`, `PostTypes`, `PostTypePicker`, `ComposerBar`) é 4/4.
+* FORMA NOVA do compilador medida: `println("l0=" + Topics.label("Todas") + "|" + Topics.label("IDIOMAS"))` → o binário sai `139` antes de imprimir; o mesmo com uma chamada por linha fica verde. NOMEADA (entra na família de truncamento dos §159/§160); o teste que entrou usa uma chamada por linha.
+* REGRA DA MANTENEDORA (03/12): "stub" é palavra proibida — toda implementação é REAL; a face que ainda não pode ser real é medida e fica de fora. Registrado no `AGENTS.md`/`AGENTS.pt_BR.md` em `constraint: no-stubs` e respeitado aqui: a pintura da caixa de texto da barra NÃO foi escrita (depende do `139` do shim do FreeType do host, §158), está nomeada.
+
+ESTADO: o app carrega os textos, assuntos, geometria do seletor e a barra do composer; a árvore está limpa para esta lane.
+
+PRÓXIMO (nomeado): a geometria da CAIXA DE TEXTO do composer (a forma do `MentionTextarea`: `rounded-2xl px-3 py-2 text-sm`, a linha da barra, o limite máximo por tipo de `post-content-limits.ts`: QUESTION 1200, DIVERTIDO 400, MOMENT/INSTANTE 500, POLL 400, REVIEW 600, PROJECT/NEWS 2000, OPPORTUNITY 1500, TUTORIAL 5000, padrão 1200) como `EnoisComposerTextareaE2ETest` — medida pura, sem fonte do host.
+
+APP: `fca0b84`.

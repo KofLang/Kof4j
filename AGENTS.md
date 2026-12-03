@@ -14,7 +14,7 @@ constraint:
 
 * quality-first
 * no-bug-ships
-* no-stubs
+* no-stubs — **"stub" is a FORBIDDEN word in this repo** (maintainer, 03/12): every implementation is REAL; a face that cannot be real yet is NOT written — it is measured, named in the plan/issue with the exact failing shape, and left out (no placeholder class, no empty method pretending support, no note asking for one)
 * zero-regression
 * additive-compatibility
 * compile-before-delivery
