@@ -2853,3 +2853,16 @@ STATE: the tree is clean for this lane; the app checkout must be re-cloned befor
 NEXT (named): re-clone the app, run `EnoisPostTypePickerE2ETest` with ONLY the pure measure half (`rows`/`panelHeight`/`sideOffset`/`triggerWidth` from integer widths, no `Font`, no `Sdl3Backend`) — that must be green on this host; then bisect the 139 with `DesktopHarness` on a `Font`-only `Main.kf` (`kt_open` path) and file it as the named host/SIGSEGV pending with the exact failing call.
 
 APP: `a0d037d` (unchanged this round).
+
+## §159 (30/11) — THE PICKER GEOMETRY LANDED (`0f00cd5`) and THREE COMPILER TRUNCATION PATTERNS WERE MEASURED AND LEFT NAMED: a call to a method with a RECORD parameter in another file, a static label concatenated inside another class, and a filter whose `listOf` empties — each truncates the output on the JVM; everything else in the picker is green on native
+
+MEASURED (app `/tmp/enois-kof-desktop` @ `0f00cd5`; compiler from the tree):
+* `EnoisPostTypePickerE2ETest` 1/1 native: `pill=34`, `pw=352/304/336/184` (`min(352, vw-16)`), `w1=106/46`, the 14 widths, a two-pill wrap `r2s=2`, `ph0=18` (empty panel = p-2 x2 + 1 border each side), `off=4/34`, `radius=16`, `cur=1` (`currentIndex` on ARTICLE), `curNao=-1`. `EnoisPostTypesE2ETest` still 1/1.
+* compiler-side truncations (each isolated by the test itself): (a) `println("B=" + B.label(r))` where `B.label` lives in another file and takes the module's `record` parameter → JVM `frame crash … NegativeArraySizeException -1` (probe parked `/var/tmp/eno/159/`); (b) `triggerLabel` doing `PostTypes.triggerLabel() + ": " + label` inside another class prints `t1=Tipo` (the rest lost, also with step-wise `+=`); (c) `shownIndex` (a `while` filter `ids.get(i) == value` over a `listOf<String>()` built in `main`) makes every later `println` vanish (`shown=0` never printed) with `success=true`; the call to the same helper exists in the file and is uncalled, so the print is dropped silently.
+* the forms that DO work, used by the landed test: `println("X=" + f(intOrList-size))`, `println("X=" + f(record))` with the method in the entry's file, and one list-typed call per `println`.
+
+STATE: the app carries the picker's geometry; the missing pieces (the trigger's composed label and the `find(...) ?? options[0]` helper) are blocked by (b)/(c) above and stay NAMED — they need an issue each with the probes as RED tests, not more app-side workarounds.
+
+NEXT (named): file the three shapes as one compiler issue with the `/var/tmp/eno/159` probe and the (b)/(c) fragments as RED tests; after the fix, add `triggerLabel` and `shownIndex` back to `EnoisPostTypePickerE2ETest` and then the picker's canvas painting (still blocked by the host's `139` on the FreeType shim, §158).
+
+APP: `0f00cd5`.

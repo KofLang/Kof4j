@@ -2551,3 +2551,16 @@ ESTADO: a árvore está limpa para esta lane; o checkout do app precisa ser recl
 PRÓXIMO (nomeado): reclonar o app, rodar o `EnoisPostTypePickerE2ETest` com SÓ a metade de medida pura (`rows`/`panelHeight`/`sideOffset`/`triggerWidth` a partir de larguras inteiras, sem `Font`, sem `Sdl3Backend`) — isso tem de ser verde neste host; depois bissectar o 139 com o `DesktopHarness` num `Main.kf` só com `Font` (caminho do `kt_open`) e registrá-lo como a pendência nomeada do SIGSEGV de host com a chamada exata.
 
 APP: `a0d037d` (sem mudança nesta rodada).
+
+## §159 (30/11) — A GEOMETRIA DO SELETOR ENTROU (`0f00cd5`) E TRÊS PADRÕES DE TRUNCAMENTO DO COMPILADOR FORAM MEDIDOS E FICARAM NOMEADOS: uma chamada a método com parâmetro de RECORD em outro arquivo, um rótulo estático concatenado dentro de outra classe e um filtro cujo `listOf` esvazia — cada um trunca a saída na JVM; todo o resto do seletor está verde no nativo
+
+MEDIDO (app `/tmp/enois-kof-desktop` @ `0f00cd5`; compilador da árvore):
+* `EnoisPostTypePickerE2ETest` 1/1 nativo: `pill=34`, `pw=352/304/336/184` (`min(352, vw-16)`), `w1=106/46`, as 14 larguras, a quebra de duas pílulas `r2s=2`, `ph0=18` (painel vazio = p-2 x2 + 1 de borda de cada lado), `off=4/34`, `radius=16`, `cur=1` (`currentIndex` em ARTICLE), `curNao=-1`. O `EnoisPostTypesE2ETest` segue 1/1.
+* truncamentos do compilador (cada um isolado pelo próprio teste): (a) `println("B=" + B.label(r))` onde `B.label` mora em outro arquivo e recebe o `record` do módulo → `frame crash … NegativeArraySizeException -1` na JVM (probe guardado em `/var/tmp/eno/159/`); (b) `triggerLabel` fazendo `PostTypes.triggerLabel() + ": " + label` dentro de outra classe imprime `t1=Tipo` (o resto se perde, também com `+=` por passos); (c) `shownIndex` (um `while` `ids.get(i) == value` sobre um `listOf<String>()` montado no `main`) faz todo `println` posterior sumir (`shown=0` nunca impresso) com `success=true`; a chamada ao mesmo helper existe no arquivo e não é usada, então o print é descartado em silêncio.
+* as formas que FUNCIONAM, usadas pelo teste que entrou: `println("X=" + f(inteiro ou tamanho de lista))`, `println("X=" + f(record))` com o método no arquivo da entrada, e uma chamada com lista por `println`.
+
+ESTADO: o app carrega a geometria do seletor; as peças que faltam (o rótulo composto do gatilho e o helper `find(...) ?? options[0]`) estão barradas por (b)/(c) e ficam NOMEADAS — cada uma precisa de um issue com os probes como testes RED, não de mais contorno no app.
+
+PRÓXIMO (nomeado): abrir um issue do compilador com as três formas, o probe do `/var/tmp/eno/159` e os fragmentos (b)/(c) como testes RED; depois da correção, devolver o `triggerLabel` e o `shownIndex` ao `EnoisPostTypePickerE2ETest` e então a pintura do seletor (ainda barrada pelo `139` do shim do FreeType neste host, §158).
+
+APP: `0f00cd5`.
