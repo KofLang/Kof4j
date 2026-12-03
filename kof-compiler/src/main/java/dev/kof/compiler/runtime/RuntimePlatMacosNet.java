@@ -194,6 +194,44 @@ kof_plat_net_send:
     popq %rdx
     popq %rcx
     ret
+            .globl kof_plat_net_recv
+            .type kof_plat_net_recv, @function
+            kof_plat_net_recv:
+                pushq %r15
+                movq %rsp, %r15
+                andq $-16, %rsp
+                movq %r10, %rcx
+                call recvfrom
+                testl %eax, %eax
+                jns .Lpnr_ret
+                call __error
+                movl (%rax), %eax
+                negl %eax
+            .Lpnr_ret:
+                subq %rsp, %r15
+                addq %r15, %rsp
+                popq %r15
+                ret
+
+            .globl kof_plat_setsockopt
+            .type kof_plat_setsockopt, @function
+            kof_plat_setsockopt:
+                pushq %r15
+                movq %rsp, %r15
+                andq $-16, %rsp
+                movq %r10, %rcx
+                call setsockopt
+                testl %eax, %eax
+                jns .Lpso_ret
+                call __error
+                movl (%rax), %eax
+                negl %eax
+            .Lpso_ret:
+                subq %rsp, %r15
+                addq %r15, %rsp
+                popq %r15
+                ret
+
             """);
     }
 

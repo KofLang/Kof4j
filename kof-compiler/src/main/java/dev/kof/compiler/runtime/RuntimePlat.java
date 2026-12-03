@@ -549,48 +549,6 @@ public final class RuntimePlat {
             RuntimePlatMacosNet.emitNet(sb);
             return;
         }
-        sb.append("""
-            .globl kof_plat_net_socket
-            .type kof_plat_net_socket, @function
-            kof_plat_net_socket:
-                movq $41, %rax           # socket(domain, type, proto)
-                syscall
-                ret
-
-            .globl kof_plat_net_connect
-            .type kof_plat_net_connect, @function
-            kof_plat_net_connect:
-                movq $42, %rax           # connect(fd, addr, len)
-                syscall
-                ret
-
-            .globl kof_plat_net_bind
-            .type kof_plat_net_bind, @function
-            kof_plat_net_bind:
-                movq $49, %rax           # bind(fd, addr, len)
-                syscall
-                ret
-
-            .globl kof_plat_net_listen
-            .type kof_plat_net_listen, @function
-            kof_plat_net_listen:
-                movq $50, %rax           # listen(fd, backlog)
-                syscall
-                ret
-
-            .globl kof_plat_net_accept
-            .type kof_plat_net_accept, @function
-            kof_plat_net_accept:
-                movq $43, %rax           # accept(fd, addr, lenp)
-                syscall
-                ret
-
-            .globl kof_plat_net_send
-            .type kof_plat_net_send, @function
-            kof_plat_net_send:
-                movq $44, %rax           # sendto(fd, buf, len, flags, 0, 0)
-                syscall
-                ret
-            """);
+        RuntimePlatNet.emitNet(sb);
     }
 }

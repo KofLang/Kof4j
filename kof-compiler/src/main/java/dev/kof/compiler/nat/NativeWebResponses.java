@@ -73,8 +73,7 @@ public final class NativeWebResponses {
                 movq %rdi, %rdx
                 subq %rsi, %rdx
                 movq %rbx, %rdi
-                movl $1, %eax                    # SYS_write
-                syscall
+                call kof_plat_write                    # SYS_write
                 popq %rbx
                 ret
 
@@ -108,8 +107,7 @@ public final class NativeWebResponses {
                 movq %rdi, %rdx
                 subq %rsi, %rdx
                 movq %rbx, %rdi
-                movl $1, %eax
-                syscall
+                call kof_plat_write
                 popq %rbx
                 ret
 
