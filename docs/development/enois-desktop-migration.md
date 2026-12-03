@@ -2989,3 +2989,16 @@ STATE: the feed route now has its composer (card/bar/textarea) and its tabs meas
 NEXT (named): the feed route's first screen (`FeedScreen`): `<h1 sr-only>` + tabs + composer card stacked in `space-y-4` inside `AppContainer`, as `EnoisFeedScreenE2ETest` asserting the vertical order and the geometry sum (no colour claims).
 
 APP: `2fd79df`.
+
+## §169 (30/11) — THE FEED ROUTE'S FIRST SCREEN LANDED (`libs/FeedScreen.kf`, app `b28ac68`): accessible title "Início", tabs, composer card stacked with `gap-4` inside the app shell (`max-w-7xl` 1280, `px-3/pt-4` → `sm:px-6 sm:pt-6`, `pb-20` → `lg:pb-6`), content column = shell − 48 − sidebar 320 − `gap-6`
+
+MEASURED (app @ `b28ac68`):
+* `EnoisFeedScreenE2ETest` native: `t=Início`, `g=16/24/1280/320`, `px=12/24`, `pt=16/24`, `pb=80/24`, `cw=888/752/888` (1280/800/1600 capped), `h=242/274` (tabs 36 + gap 16 + card 190/222), and `paint=242` — the painted column returns the same height.
+* source: `src/routes/feed.tsx` (`<h1 className="sr-only">{texts.navigation.items.feed}</h1>`, `AppContainer`, the `space-y-4` column), `patterns/app-shell/app-layout.tsx` (`mx-auto flex max-w-7xl gap-6 px-3 pb-20 pt-4 sm:px-6 sm:pt-6 lg:pb-6`, `Main gap="md"` = `flex flex-col gap-4`).
+* feed + composer suite together: 5/5 (`FeedScreen`, `FeedTabs`, `ComposerCard`, `ComposerBar`, `ComposerTextarea`).
+
+STATE: the feed route's header area (title + tabs + composer) is migrated; the rest (LinkedIn/saci banners, post list, right sidebar) is named, not done.
+
+NEXT (named): the feed route's post list container: `space-y-4` under the column, the `PostCard` list measured from `components/post-card.tsx` (surface-card, `p-4`, header 44 avatar + name/time, body RichText, media, actions row) — start with the EMPTY state (`texts.feed.empty`-family) as a pure measure test.
+
+APP: `b28ac68`.

@@ -2687,3 +2687,16 @@ ESTADO: a rota do feed tem agora o composer (cartão/barra/caixa) e as abas medi
 PRÓXIMO (nomeado): a primeira tela da rota do feed (`FeedScreen`): o `<h1 sr-only>` + as abas + o cartão do composer empilhados em `space-y-4` dentro do `AppContainer`, como `EnoisFeedScreenE2ETest` afirmando a ordem vertical e a soma da geometria (sem afirmar cor).
 
 APP: `2fd79df`.
+
+## §169 (30/11) — A PRIMEIRA TELA DA ROTA DO FEED ENTROU (`libs/FeedScreen.kf`, app `b28ac68`): título acessível "Início", abas e cartão do composer empilhados com `gap-4` dentro da casca (`max-w-7xl` 1280, `px-3/pt-4` → `sm:px-6 sm:pt-6`, `pb-20` → `lg:pb-6`), coluna de conteúdo = casca − 48 − barra 320 − `gap-6`
+
+MEDIDO (app @ `b28ac68`):
+* `EnoisFeedScreenE2ETest` nativo: `t=Início`, `g=16/24/1280/320`, `px=12/24`, `pt=16/24`, `pb=80/24`, `cw=888/752/888` (1280/800/1600 com teto), `h=242/274` (abas 36 + gap 16 + cartão 190/222), e `paint=242` — a coluna pintada devolve a mesma altura.
+* fonte: `src/routes/feed.tsx` (`<h1 className="sr-only">{texts.navigation.items.feed}</h1>`, `AppContainer`, a coluna `space-y-4`), `patterns/app-shell/app-layout.tsx` (`mx-auto flex max-w-7xl gap-6 px-3 pb-20 pt-4 sm:px-6 sm:pt-6 lg:pb-6`, `Main gap="md"` = `flex flex-col gap-4`).
+* a suíte do feed + composer junta: 5/5 (`FeedScreen`, `FeedTabs`, `ComposerCard`, `ComposerBar`, `ComposerTextarea`).
+
+ESTADO: a área de cabeçalho da rota do feed (título + abas + composer) está migrada; o resto (banners do LinkedIn/saci, lista de posts, barra lateral direita) está nomeado, não feito.
+
+PRÓXIMO (nomeado): o contêiner da lista de posts da rota do feed: `space-y-4` sob a coluna, o `PostCard` medido do `components/post-card.tsx` (surface-card, `p-4`, cabeçalho com avatar 44 + nome/hora, corpo RichText, mídia, linha de ações) — começar pelo estado VAZIO (família `texts.feed.empty`) como teste de medida pura.
+
+APP: `b28ac68`.
