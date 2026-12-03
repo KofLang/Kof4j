@@ -55,26 +55,11 @@ class NativeAarch64E2ETest implements NativeToolchainAssumptions {
     }
 
     static String qemuPrefix(String arch) {
-        String env = System.getenv("KOF_CROSS_SYSROOT");
-        String loader = arch.equals("riscv64") ? "ld-linux-riscv64-lp64d.so.1" : "ld-linux-aarch64.so.1";
-        if (env != null && !env.isBlank()
-                && Files.exists(Path.of(env, "usr", arch + "-linux-gnu", "lib", loader))) {
-            return env + "/usr/" + arch + "-linux-gnu";
-        }
-        for (String root : new String[]{"/tmp/opencode/x", "/"}) {
-            Path p = Path.of(root, "usr", arch + "-linux-gnu");
-            if (Files.exists(p.resolve("lib").resolve(loader))) {
-                return root.equals("/") ? p.toString() : root + "/usr/" + arch + "-linux-gnu";
-            }
-        }
-        // O layout SUSE (o zypper cross-*: /usr/<arch>-suse-linux/sys-root
-        // com lib/ld-* — o mesmo fallback do helper riscv, medido 15/11; a
-        // cópia do aarch64 nunca o ganhou → os 3 spawn-fails ambientais).
-        Path suse = Path.of("/usr", arch + "-suse-linux", "sys-root");
-        if (Files.exists(suse.resolve("lib").resolve(loader))) {
-            return suse.toString();
-        }
-        return null;
+        // §1259 (03/12): o espelho foi para o PRODUTOR — a ordem
+        // (env > sistema > staging > SUSE > kof-cross) vive em
+        // NativeCrossLink.qemuPrefixFor e um espelho que não aprende
+        // a convenção nova produz o falso-vermelho "loader ausente".
+        return dev.kof.compiler.nat.NativeCrossLink.qemuPrefixFor(arch);
     }
 
     private String runAarch64(Path tempDir, String source) throws IOException {

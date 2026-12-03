@@ -165,7 +165,7 @@ public final class NativeCrossLink {
     /** Prefixo para `QEMU_LD_PREFIX` ao rodar o binário dinâmico: o loader
      *  resolve-se em {@code <prefix>/lib/<loader>} (layout Debian). É a pasta
      *  {@code <arch>-linux-gnu} do sysroot, ou {@code null} se não há libc. */
-    static String qemuPrefixFor(String arch) {
+    public static String qemuPrefixFor(String arch) {
         String sysroot = sysrootFor(arch);
         if (sysroot == null) return null;
         // o prefixo do QEMU_LD_PREFIX = a pasta D tal que D/lib/<loader>

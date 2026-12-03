@@ -101,25 +101,11 @@ class NativeRiscv64E2ETest implements NativeToolchainAssumptions {
     }
 
     static String qemuPrefix(String arch) {
-        String env = System.getenv("KOF_CROSS_SYSROOT");
-        String loader = arch.equals("riscv64") ? "ld-linux-riscv64-lp64d.so.1" : "ld-linux-aarch64.so.1";
-        if (env != null && !env.isBlank()
-                && Files.exists(Path.of(env, "usr", arch + "-linux-gnu", "lib", loader))) {
-            return env + "/usr/" + arch + "-linux-gnu";
-        }
-        for (String root : new String[]{"/tmp/opencode/x", "/"}) {
-            Path p = Path.of(root, "usr", arch + "-linux-gnu");
-            if (Files.exists(p.resolve("lib").resolve(loader))) {
-                return root.equals("/") ? p.toString() : root + "/usr/" + arch + "-linux-gnu";
-            }
-        }
-        // O layout SUSE (o zypper cross-*-gcc15: /usr/<arch>-suse-linux/sys-root
-        // com lib/ld-* — o host desta lane; medido 15/11).
-        Path suse = Path.of("/usr", arch + "-suse-linux", "sys-root");
-        if (Files.exists(suse.resolve("lib").resolve(loader))) {
-            return suse.toString();
-        }
-        return null;
+        // §1259 (03/12): o espelho foi para o PRODUTOR — a ordem
+        // (env > sistema > staging > SUSE > kof-cross) vive em
+        // NativeCrossLink.qemuPrefixFor e um espelho que não aprende
+        // a convenção nova produz o falso-vermelho "loader ausente".
+        return dev.kof.compiler.nat.NativeCrossLink.qemuPrefixFor(arch);
     }
 
     /** §418: qemu nunca sobrevive à rodada — espera bounded (180s), mata se
