@@ -2794,3 +2794,16 @@ MEDIDO: só com os meus arquivos no worktree (`NativeEntryEmitter.java` novo; `N
 PRÓXIMO: nenhum para esta lane (estável); o app está em `eb38534` e a próxima fatia da migração é a fileira de tags do cartão.
 
 APP: `eb38534`.
+
+## §178 (01/12) — A FILEIRA DE TAGS DO CARTÃO ENTROU (`libs/PostTags.kf`, app `39385a6`): `mt-4` 16, `flex flex-wrap gap-1.5` 6, o chip `px-2.5` 10 / `py-0.5` 2 / `text-xs` 16 com `rounded-full` vencendo o `rounded-md` base do badge, o rótulo `#<tag>`, e a fileira só desenhada com pelo menos uma tag
+
+MEDIDO (app @ `39385a6`, `post-card.tsx` + `badge-variants.ts`):
+* `EnoisPostTagsE2ETest` nativo: `m=16/6/10/2/16`, `h=20/20/70` (altura do chip, e largura com texto 0/50), `l=#kof|#desktop`, `r=[2, 1, 1]` (150 de conteúdo: `60+6+70` cabe, o 80 não), `r2=[4]`, `hh=88/36/0` (três linhas `16 + 3×20 + 2×6`; uma linha; sem tags → 0).
+* a fileira é condicional (`post.tags.length > 0`), então um post sem tags soma zero de altura.
+* a primeira execução afirmava `r=[2, 2]` e pegou a quebra com a capacidade errada — corrigida para as três linhas medidas.
+
+ESTADO: o cartão de post tem agora superfície, autor, corpo, mídia, ações e tags medidos; faltam os blocos de enquete/página e os comentários; na rota do feed, os banners e a barra lateral.
+
+PRÓXIMO (nomeado): feito o das tags → o bloco de ENQUETE do cartão (`PollCard`, pergunta + opções + os controles de múltipla escolha/fim) como peça de medida, e depois a conversa de comentários.
+
+APP: `39385a6`.

@@ -3096,3 +3096,16 @@ MEASURED: with only my files in the worktree (`NativeEntryEmitter.java` new; `Na
 NEXT: none for this lane (stable); the app is at `eb38534` and the next migration slice is the card's tags row.
 
 APP: `eb38534`.
+
+## §178 (01/12) — THE CARD'S TAGS ROW LANDED (`libs/PostTags.kf`, app `39385a6`): `mt-4` 16, `flex flex-wrap gap-1.5` 6, the chip `px-2.5` 10 / `py-0.5` 2 / `text-xs` 16 with `rounded-full` winning over the badge's base `rounded-md`, the label `#<tag>`, and the row rendered only with at least one tag
+
+MEASURED (app @ `39385a6`, `post-card.tsx` + `badge-variants.ts`):
+* `EnoisPostTagsE2ETest` native: `m=16/6/10/2/16`, `h=20/20/70` (chip height, and chip width with 0/50 text), `l=#kof|#desktop`, `r=[2, 1, 1]` (150 inner: `60+6+70` fits, the 80 does not), `r2=[4]`, `hh=88/36/0` (three rows `16 + 3×20 + 2×6`; one row; no tags → 0).
+* the row is conditionally rendered (`post.tags.length > 0`), so a post without tags adds zero height.
+* the first run asserted `r=[2, 2]` and caught the wrap at the wrong capacity — fixed to the measured three rows.
+
+STATE: the post card now has surface, author, body, media, actions and tags measured; remaining: poll/page blocks and comments; the feed route's banners and right sidebar.
+
+NEXT (named): the post's tags done → the card's POLL block (`PollCard`, question + options + the multi-choice/ends-at controls) as a measure piece, then the comments thread.
+
+APP: `39385a6`.
