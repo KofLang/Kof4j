@@ -67,15 +67,20 @@ class NativeX86GcMarkScopeTest {
 
     @Test
     void startRecordsStackBottomBeforeAnyUse() throws Exception {
-        // O _start e emitido por NativeMethodEmitter.emitStart (package-private,
-        // exige IRClass real) — o guard roda na FONTE: a gravação do fundo da
-        // pilha deve existir e vir ANTES da gravação do tid no bloco _start.
+        // O _start e emitido por NativeEntryEmitter.emitStart (package-private,
+        // exige IRClass real) — o §176 moveu o corpo para lá (o
+        // NativeMethodEmitter mantém o delegate). O guard roda na FONTE do
+        // DONO atual: a gravação do fundo da pilha deve existir e vir ANTES da
+        // gravação do tid no bloco _start.
         Path base = Path.of(System.getProperty("user.dir"),
-                "src/main/java/dev/kof/compiler/nat/NativeMethodEmitter.java");
+                "src/main/java/dev/kof/compiler/nat/NativeEntryEmitter.java");
         String src = Files.readString(base);
         int startBlock = src.indexOf("\"_start:\\n\"");
         assertTrue(startBlock >= 0, "bloco _start ausente do emissor");
-        String block = src.substring(startBlock, Math.min(src.length(), startBlock + 1600));
+        // o bloco vai do `_start:` ao FIM do arquivo: os comentários do entry
+        // (macOS + args + freestanding) cresceram e uma janela fixa de 1600
+        // chars truncava antes do `kof_main_tid` — a ordem é o que importa.
+        String block = src.substring(startBlock);
         int b = block.indexOf("movq %rsp, kof_main_stack_bottom(%rip)");
         int t = block.indexOf("kof_main_tid");
         assertTrue(b >= 0, "emitStart deve gravar o fundo da pilha no _start (§260 G-6b)");
