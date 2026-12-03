@@ -2539,3 +2539,15 @@ ESTADO: o app carrega o primeiro objeto real da fatia do composer; a árvore do 
 PRÓXIMO (nomeado): o widget `PostTypePicker` em si (`components/feed/post-type-picker.tsx`): gatilho pílula `px-3 py-1.5 text-sm rounded-full` com o tipo atual, popover `flex flex-wrap gap-1.5`, `max-h-[60vh]`, pílula ativa `bg-primary text-primary-foreground`, de repouso `border border-border-soft text-text-subtle` — prender a quebra/geometria no `EnoisPostTypePickerE2ETest`; depois a barra do composer.
 
 APP: `a0d037d`.
+
+## §158 (30/11) — O WIDGET DO SELETOR FOI ESCRITO MAS NÃO REPRODUZ (`139`): o teste do app com `Font` real + `measure("Tipo: Artigo")` no nativo sai 139 (SIGSEGV) NESTE host, o mesmo caminho que `EnoisApplicationsE2ETest`/`EnoisBlogCuerpoStickerE2ETest` já tinham — então a prova da PINTURA do seletor está barrada por esse SIGSEGV de host, não pelo widget; a metade de MEDIDA (linhas, altura do painel, sideOffset, larguras) é pura e verificável sem janela
+
+MEDIDO (app `/tmp/enois-kof-desktop` @ `a0d037d`; o checkout foi apagado de novo no meio da rodada, reclone pendente):
+* `EnoisPostTypePickerE2ETest` com `Sdl3Backend + Font + measure`, depois com a janela movida para `libs/` (`paintInWindow`), depois só `Font` + `measure` sem janela: toda variante sai **139**; `EnoisApplicationsE2ETest` e `EnoisBlogCuerpoStickerE2ETest` saem 139 no mesmo host SEM nenhum dos meus arquivos (baseline do §157) — o binário nativo quebra antes/de o shim do FreeType carregar aqui.
+* notas do compilador medidas no caminho (custaram esta rodada): um `Font(...)` nu num teste sem `import enois.Text` resolve contra OUTRO `Font` (SEM025 `'Font' does not have method 'measure'` — a mensagem não nomeia o dono, o que enganou); o asset é `Manrope-Regular.ttf` (não existe `Manrope.ttf`); `?.` não é Kof (PARSE043) e receptor anulável precisa ser estreitado antes (SEM049); um `}` sobrando depois da classe dá PARSE007 na coluna 1 da declaração seguinte.
+
+ESTADO: a árvore está limpa para esta lane; o checkout do app precisa ser reclonado antes de qualquer teste rodar. O fonte do seletor rascunhado nesta rodada NÃO está no repo — precisa de uma rodada verde antes.
+
+PRÓXIMO (nomeado): reclonar o app, rodar o `EnoisPostTypePickerE2ETest` com SÓ a metade de medida pura (`rows`/`panelHeight`/`sideOffset`/`triggerWidth` a partir de larguras inteiras, sem `Font`, sem `Sdl3Backend`) — isso tem de ser verde neste host; depois bissectar o 139 com o `DesktopHarness` num `Main.kf` só com `Font` (caminho do `kt_open`) e registrá-lo como a pendência nomeada do SIGSEGV de host com a chamada exata.
+
+APP: `a0d037d` (sem mudança nesta rodada).

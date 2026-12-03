@@ -2841,3 +2841,15 @@ STATE: the app carries the first real object of the composer slice; the Kof4j tr
 NEXT (named): the `PostTypePicker` widget itself (`components/feed/post-type-picker.tsx`): trigger pílula `px-3 py-1.5 text-sm rounded-full` with the current type, popover `flex flex-wrap gap-1.5`, `max-h-[60vh]`, active pill `bg-primary text-primary-foreground`, resting `border border-border-soft text-text-subtle` — pin the wrap/geometry in `EnoisPostTypePickerE2ETest`; then the composer bar.
 
 APP: `a0d037d`.
+
+## §158 (30/11) — THE PICKER WIDGET WAS WRITTEN BUT DOES NOT REPRODUCE (`139`): the app test with a real `Font` + `measure("Tipo: Artigo")` on native exits 139 (SIGSEGV) on THIS host, the same code path `EnoisApplicationsE2ETest`/`EnoisBlogCuerpoStickerE2ETest` already have — so the picker's PICTURE proof is blocked by that host-level SIGSEGV, not by the widget; the MEASURE half (rows, panel height, sideOffset, widths) is pure and verifiable without a window
+
+MEASURED (app `/tmp/enois-kof-desktop` @ `a0d037d`; the checkout was wiped again mid-round, re-clone pending):
+* `EnoisPostTypePickerE2ETest` with `Sdl3Backend + Font + measure`, then with the window open moved into `libs/` (`paintInWindow`), then with only `Font` + `measure` and no window: every variant exits **139**; `EnoisApplicationsE2ETest` and `EnoisBlogCuerpoStickerE2ETest` exit 139 on the same host WITHOUT any of my files (§157 baseline) — the native binary crashes before/at the FreeType shim load here.
+* compiler-side notes measured on the way (they cost this round): a bare `Font(...)` in a test without `import enois.Text` resolves against a DIFFERENT `Font` (SEM025 `'Font' does not have method 'measure'` — the error names no owner, which misled); the asset is `Manrope-Regular.ttf` (no `Manrope.ttf`); `?.` is not Kof (PARSE043) and a nullable receiver must be narrowed first (SEM049); a stray `}` after the class yields PARSE007 at column 1 of the next top-level declaration.
+
+STATE: the tree is clean for this lane; the app checkout must be re-cloned before any app test runs. The picker source drafted this round is NOT in the repo — it needs a green run first.
+
+NEXT (named): re-clone the app, run `EnoisPostTypePickerE2ETest` with ONLY the pure measure half (`rows`/`panelHeight`/`sideOffset`/`triggerWidth` from integer widths, no `Font`, no `Sdl3Backend`) — that must be green on this host; then bisect the 139 with `DesktopHarness` on a `Font`-only `Main.kf` (`kt_open` path) and file it as the named host/SIGSEGV pending with the exact failing call.
+
+APP: `a0d037d` (unchanged this round).
