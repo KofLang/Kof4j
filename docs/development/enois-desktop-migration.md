@@ -3014,3 +3014,15 @@ STATE: the feed route's header (title/tabs/composer), the shell and the list's e
 NEXT (named): `PostCard` (the base of the list): `surface-card` + radius, header (avatar 44, name `text-sm font-medium`, time `text-xs text-text-subtle`), body `RichText` (already available in the app), the actions row (`flex gap-*`, icon buttons) — measurement from `components/post-card.tsx`, as `EnoisPostCardE2ETest` (header + body heights, no colour claims).
 
 APP: `b2aac4d`.
+
+## §171 (30/11) — THE POST CARD'S AUTHOR HEADER IS NOW THE MEASURED ONE (`libs/PostCard.kf`, app `0bc9175`): the PRE-EXISTING card said `rounded-xl`, `text-xs font-medium` author and no date line; the design system says `rounded-2xl sm:rounded-3xl`, `text-sm font-bold` name, `h-12` avatar, `gap-3` and a `--text-date` timestamp — and the `format-time.ts` labels with the `·` only when the label does NOT start with "há"
+
+MEASURED (app @ `0bc9175`, `domain/post/author-info.tsx` + `services post/format-time.ts`):
+* `EnoisPostCardE2ETest` now 2/2: the pre-existing paint test (surface + real text) and a new measure test: `a=48/12/20/16/2` (avatar, gap, name line, date line, `mt-0.5`), `h=48` (header), `t0=agora`, `t5=há 5 min`, `t60=há 1 h`, `t24=há 1 dia`, `t6=há 6 dias`, `t7=18/10/2026`, `dateLine`: `· agora`, `há 5 min` (raw), `· 18/10/2026`.
+* NAMED DIVERGENCE found in the pre-existing card (`PostCard.paint`): it uses `rounded-xl` (20) with a 1 px full border and a `text-xs font-medium` author — the site's card is `rounded-2xl sm:rounded-3xl` with `shadow-table` and NO border, the author name is `text-sm font-bold`, and the body is `text-base`. The paint routine is NOT rewritten this round (its own paint test asserts the old surface); the divergence is recorded here and is the next named fix.
+
+STATE: card text/geometry measured; the paint routine still carries the older geometry (named); feed list/screens green.
+
+NEXT (named): bring `PostCard.paint` to the measured DS geometry (radius 16/24 by breakpoint, `shadow-table` instead of the border, author via the header geometry, body `text-base` 24 line) with its paint test updated — then the actions row.
+
+APP: `0bc9175`.

@@ -2712,3 +2712,15 @@ ESTADO: o cabeçalho da rota do feed (título/abas/composer), a casca e o estado
 PRÓXIMO (nomeado): o `PostCard` (a base da lista): `surface-card` + raio, cabeçalho (avatar 44, nome `text-sm font-medium`, hora `text-xs text-text-subtle`), corpo `RichText` (já disponível no app), a linha de ações (`flex gap-*`, botões de ícone) — medição do `components/post-card.tsx`, como `EnoisPostCardE2ETest` (alturas do cabeçalho + corpo, sem afirmar cor).
 
 APP: `b2aac4d`.
+
+## §171 (30/11) — O CABEÇALHO DO AUTOR DO CARTÃO DE POST AGORA É O MEDIDO (`libs/PostCard.kf`, app `0bc9175`): o cartão PRÉ-EXISTENTE dizia `rounded-xl`, autor `text-xs font-medium` e não tinha linha de data; o design system diz `rounded-2xl sm:rounded-3xl`, nome `text-sm font-bold`, avatar `h-12`, `gap-3` e uma data em `--text-date` — e os rótulos do `format-time.ts` com o `·` só quando o rótulo NÃO começa com "há"
+
+MEDIDO (app @ `0bc9175`, `domain/post/author-info.tsx` + `post/format-time.ts`):
+* `EnoisPostCardE2ETest` agora 2/2: o teste de pintura já existente (superfície + texto real) e um novo de medida: `a=48/12/20/16/2` (avatar, gap, linha do nome, linha da data, `mt-0.5`), `h=48` (cabeçalho), `t0=agora`, `t5=há 5 min`, `t60=há 1 h`, `t24=há 1 dia`, `t6=há 6 dias`, `t7=18/10/2026`, `dateLine`: `· agora`, `há 5 min` (cru), `· 18/10/2026`.
+* DIVERGÊNCIA NOMEADA no cartão pré-existente (`PostCard.paint`): ele usa `rounded-xl` (20) com borda de 1 px inteira e autor `text-xs font-medium` — o cartão do site é `rounded-2xl sm:rounded-3xl` com `shadow-table` e SEM borda, o nome é `text-sm font-bold` e o corpo `text-base`. A rotina de pintura NÃO é reescrita nesta rodada (o teste de pintura dela prende a superfície antiga); a divergência está registrada aqui e é o próximo fix nomeado.
+
+ESTADO: texto/geometria do cartão medidos; a rotina de pintura ainda carrega a geometria antiga (nomeada); lista/telas do feed verdes.
+
+PRÓXIMO (nomeado): levar o `PostCard.paint` à geometria do DS medida (raio 16/24 por breakpoint, `shadow-table` no lugar da borda, autor pelo cabeçalho medido, corpo `text-base` 24 de linha) atualizando o teste de pintura — depois a linha de ações.
+
+APP: `0bc9175`.
