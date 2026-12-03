@@ -2724,3 +2724,16 @@ ESTADO: texto/geometria do cartão medidos; a rotina de pintura ainda carrega a 
 PRÓXIMO (nomeado): levar o `PostCard.paint` à geometria do DS medida (raio 16/24 por breakpoint, `shadow-table` no lugar da borda, autor pelo cabeçalho medido, corpo `text-base` 24 de linha) atualizando o teste de pintura — depois a linha de ações.
 
 APP: `0bc9175`.
+
+## §172 (30/11) — A DIVERGÊNCIA NOMEADA DO §171 CORRIGIDA (`PostCard.paint`, app `2d9c039`): a superfície do cartão segue o DS — `Draw.roundRect` em `rounded-2xl` 16 com `Draw.shadow` (`--shadow-table`), SEM a borda de 1 px (era `rounded-xl` 20 + borda inteira); e uma armadilha da classe §1197 medida: o readPixel da superfície teve de ir para o MIOLO do cartão, porque o canto de um `roundRect` novo é, corretamente, FUNDO
+
+MEDIDO (app @ `2d9c039`):
+* pintura: camada de sombra e depois `roundRect(x,y,w,h,16,surface-card)`; o contorno `border-border-soft` antigo saiu (o cartão do site não tem borda, só `shadow-[var(--shadow-table)]`); autor/corpo iguais (`--text-strong`).
+* o teste de pintura falhou em `card=247,244,251` com raio 16: `readPixel(30,30)` — 10 px dentro do cartão em (20,20) — está FORA do arco de raio 16, então lê o fundo da página. Comportamento correto (o canto é fundo, por desenho); a sonda foi para `(30+40, 30+40)`. É a família do §1197 vista pelo lado da pintura: numa superfície arredondada, pixels de canto são fundo, e só o miolo prova o preenchimento.
+* `EnoisPostCardE2ETest` 2/2; a família do feed junta 5/5 (`PostCard`, `FeedList`, `FeedScreen`, `FeedTabs`).
+
+ESTADO: a superfície (com sombra) e o cabeçalho do autor estão na geometria do DS; a linha de ações e a altura de linha do corpo (`text-base` 24) seguem nomeadas.
+
+PRÓXIMO (nomeado): a altura de linha do corpo do `PostCard` em `text-base` 24 (`leading-normal`) — o `PostMetrics.bodyLine()` já é 24; verificar o `paint` com uma quebra de 3 linhas e depois a linha de ações (`flex items-center gap-*`, botões de ícone, contadores) do rodapé do `post-card.tsx` do DS.
+
+APP: `2d9c039`.

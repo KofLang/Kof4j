@@ -3026,3 +3026,16 @@ STATE: card text/geometry measured; the paint routine still carries the older ge
 NEXT (named): bring `PostCard.paint` to the measured DS geometry (radius 16/24 by breakpoint, `shadow-table` instead of the border, author via the header geometry, body `text-base` 24 line) with its paint test updated — then the actions row.
 
 APP: `0bc9175`.
+
+## §172 (30/11) — §171's NAMED DIVERGENCE FIXED (`PostCard.paint`, app `2d9c039`): the card surface now follows the DS — `Draw.roundRect` at `rounded-2xl` 16 with `Draw.shadow` (`--shadow-table`), NO 1 px border (was `rounded-xl` 20 + full border); and a §1197-class trap measured: the surface readPixel had to move to the card's INNER area, because a fresh `roundRect` corner is correctly BACKGROUND
+
+MEASURED (app @ `2d9c039`):
+* paint: shadow layer then `roundRect(x,y,w,h,16,surface-card)`; the old `border-border-soft` outline removed (the site's card carries no border, only `shadow-[var(--shadow-table)]`); author/body unchanged (`--text-strong`).
+* the paint test failed at `card=247,244,251` with radius 16: `readPixel(30,30)` — 10 px inside the card at (20,20) — is OUTSIDE the 16-radius arc, so it reads the page background. Correct behaviour (the corner is background by design); the probe moved to `(30+40, 30+40)`. This is the §1197 family seen from the paint side: on a rounded surface, corner pixels are background, and only inner pixels prove the fill.
+* `EnoisPostCardE2ETest` 2/2; feed family together 5/5 (`PostCard`, `FeedList`, `FeedScreen`, `FeedTabs`).
+
+STATE: card surface (with shadow) and author header are on the DS geometry; the actions row and the body `text-base` line height remain named.
+
+NEXT (named): `PostCard` body line height to `text-base` 24 (`leading-normal`) — the current `PostMetrics.bodyLine()` is already 24; verify `paint` against a wrap of 3 lines and then the actions row (`flex items-center gap-*`, icon buttons, counts) from the DS `post-card.tsx` footer.
+
+APP: `2d9c039`.
