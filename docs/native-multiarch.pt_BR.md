@@ -784,6 +784,33 @@ compila e roda **idêntico** em `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` e
   isso que a NATIVE004 recusa sem. **AS PRÓXIMAS LINHAS:** a família "stat"
   da costura (o `struct stat` do Darwin), o runner M-7, a face arm64 (o
   emissor cross aarch64 + a sua prova Mach-O); depois #1159 keep-alive
+  **M-7 FATIA 2 POUSADA 03/12 — um programa Kof INTEIRO compila num executável
+  Mach-O de verdade NESTE host.** As duas lacunas de link que o primeiro
+  cross-link mediu estão fechadas. O `_end` (o topo das raízes estáticas do
+  GC) é um símbolo real no fim da `__DATA,__bss` seguido de 8 bytes de
+  sentinela zerados — o assembler do Mach-O recusa um rótulo no fim exato de
+  uma seção ("symbol _end not attached to any (sub)section", medido), então o
+  `_end` marca o fim do .bss REAL e a sentinela nunca é varrida. O entry é o
+  `main` (LC_MAIN: o dyld o chama com a ABI C — `%edi=argc`, `%rsi=argv`),
+  nunca o `_start` cru do ELF ("undefined symbol: _main", medido); o método Kof
+  mantém o símbolo próprio `<Classe>_main`, sem colisão, e o `andq $-16`
+  restaura a invariante de alinhamento do entry Linux (o dyld entra com
+  rsp ≡ 8 mod 16), então todo `call` do entry mantém o mesmo contrato. O
+  `NativeMachoToolchain` escolhe a rota: o `zig cc -target x86_64-macos-none`
+  monta E linka num passo num host não-Apple (o artefato importa `_write`/
+  `_mmap` de `/usr/lib/libSystem.B.dylib`); o `as`/`ld` da Apple continua a
+  rota Apple; sem toolchain a recusa NATIVE004 honesta permanece. O texto
+  traduzido vai para um `.macho.s` próprio, então o `.s` do `KOF_KEEP_ASM`
+  continua o texto GNU que os testes da costura medem. **PROVA (executada):**
+  `NativeMacOSProgramLinkE2ETest` 1/1 — RED-first (a árvore antiga morre em
+  NATIVE004 sem artefato); o artefato é MH_MAGIC_64 `0xFEEDFACF`, linkado
+  contra a libSystem e carregando `_kof_plat_exit_group`; a bateria macOS
+  **80 testes 0F**. **O QUE NÃO PROVA (honesto):** a EXECUÇÃO — o runner
+  macos-14 (M-7) continua seu dono; este host prova traduzir → montar →
+  linkar → formato. **AS PRÓXIMAS LINHAS:** o RUN do M-7, a face arm64 (o
+  emissor cross aarch64 + a sua prova Mach-O), depois o #1159 keep-alive
+  HTTP/1.1.
+
   **M-6 FATIA 24 POUSADA 28/11 — a tradução Mach-O descartou o bloco DWARF
   do ELF (known-bugs §1259).** As seções de debug do Mach-O NÃO carregam
   símbolos, então o assembler recusou o texto traduzido com "symbol

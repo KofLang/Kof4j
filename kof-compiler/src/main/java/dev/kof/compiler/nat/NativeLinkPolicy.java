@@ -66,18 +66,20 @@ final class NativeLinkPolicy {
                 throw new IOException(msg.toString());
             }
         }
-        // M-1 (#1135, D-NATIVE-MACOS): o perfil macOS exige o TOOLCHAIN macOS
-        // (o assembler Mach-O e o linker da libSystem). Numa frota Linux o
-        // `as`/`ld` do GNU NÃO falam Mach-O — o link daria um erro confuso
-        // (ou um binário GNU). A recusa é HONESTA e nomeada (R6): o perfil
-        // macOS é emitido e medido (o texto + a linha de link), mas o LINK
-        // exige o runner macOS (a etapa M-7).
+        // M-7 (#1135, D-NATIVE-MACOS): o perfil macOS exige um toolchain
+        // Mach-O. Ele pode ser o do host Apple (as/ld do Xcode) OU o
+        // cross-toolchain do zig (`scripts/provision-macho-toolchain.sh`) —
+        // que monta E linka um executável Mach-O de verdade neste host Linux
+        // (o artefato importa da libSystem; só o RUN exige o macos-14).
+        // Sem NENHUM dos dois a recusa continua HONESTA e nomeada (R6).
         if (NativeProfile.active.isMacos()
-                && !System.getProperty("os.name", "").toLowerCase().contains("mac")) {
-            throw new IOException("NATIVE004: o perfil macOS exige o toolchain macOS "
-                    + "(o assembler Mach-O + o linker da libSystem); este host nao o tem "
-                    + "— a etapa M-7 (o runner macos-14) e o que prova o link; "
-                    + "use o perfil host neste host");
+                && !NativeMachoToolchain.hostIsApple()
+                && NativeMachoToolchain.zig() == null) {
+            throw new IOException("NATIVE004: o perfil macOS exige um toolchain Mach-O "
+                    + "(o as/ld do host Apple, ou o cross-toolchain do zig) — este host nao o tem "
+                    + "— provisione-o com scripts/provision-macho-toolchain.sh "
+                    + "(KOF_MACHO_HOME aponta a instalacao) ou use o perfil host; "
+                    + "a EXECUCAO do artefato exige o runner macos-14 (a etapa M-7)");
         }
         // R2 fatia 1 (20/09): -lm AGORA é by-use como sqlite/mariadb/pthread —
         // o shim `call pow` do monolito virou WEAK (RuntimeMath `.weak pow`),

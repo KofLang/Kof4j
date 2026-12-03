@@ -782,6 +782,32 @@ compiles and runs **identical** on `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` 
   is what NATIVE004 refuses without. **THE NEXT ROWS:** the "stat" family of
   the seam (the Darwin `struct stat`), the M-7 runner, the arm64 face (the
   cross aarch64 emitter + its Mach-O proof); then #1159 keep-alive HTTP/1.1.
+  **M-7 FACE 2 LANDED 03/12 — a WHOLE Kof program compiles into a real Mach-O
+  executable on THIS host.** The two link gaps the first cross-link measured
+  are closed. `_end` (the GC's static-root top) is a real symbol at the end of
+  `__DATA,__bss` followed by 8 zeroed sentinel bytes — the Mach-O assembler
+  refuses a label at the exact end of a section ("symbol _end not attached to
+  any (sub)section", measured), so `_end` marks the end of the REAL bss and
+  the sentinel is never scanned. The entry is `main` (LC_MAIN: the dyld calls
+  it with the C ABI — `%edi=argc`, `%rsi=argv`), never the raw ELF `_start`
+  ("undefined symbol: _main", measured); the Kof method keeps its own
+  `<Class>_main` symbol, so there is no collision, and `andq $-16` restores
+  the Linux entry's alignment invariant (dyld enters with rsp ≡ 8 mod 16) so
+  every entry `call` keeps the same contract. `NativeMachoToolchain` picks the
+  route: `zig cc -target x86_64-macos-none` assembles AND links in one step
+  on a non-Apple host (the artifact imports `_write`/`_mmap` from
+  `/usr/lib/libSystem.B.dylib`); the Apple `as`/`ld` remains the Apple route;
+  no toolchain keeps the honest NATIVE004. The translated text goes to its own
+  `.macho.s`, so the `KOF_KEEP_ASM` `.s` stays the GNU text the seam tests
+  measure. **PROOF (executed):** `NativeMacOSProgramLinkE2ETest` 1/1 —
+  RED-first (the old tree dies in NATIVE004 with no artifact); the artifact is
+  MH_MAGIC_64 `0xFEEDFACF`, linked against libSystem and carrying
+  `_kof_plat_exit_group`; the macOS battery **80 tests 0F**. **WHAT IT DOES
+  NOT PROVE (honest):** the RUN — the macos-14 runner (M-7) still owns it;
+  this host proves translate → assemble → link → format. **THE NEXT ROWS:**
+  the M-7 RUN, the arm64 face (the cross aarch64 emitter + its Mach-O proof),
+  then #1159 keep-alive HTTP/1.1.
+
   **M-6 SLICE 24 LANDED 28/11 — the Mach-O translation dropped the ELF
   DWARF block (known-bugs §1259).** The Mach-O debug sections carry NO
   symbols, so the assembler refused the translated text with "symbol

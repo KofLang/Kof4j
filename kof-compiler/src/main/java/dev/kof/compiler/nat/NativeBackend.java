@@ -456,6 +456,19 @@ public class NativeBackend implements Backend {
         // trocar o topo por root_end encolheria o intervalo e under-marcaria
         // (regressao). O topo fica _end; a correcao do bug e so o root_start
         // (abaixo, na abertura do .data do programa).
+        // M-7 (#1135, D-NATIVE-MACOS): o Mach-O nao tem linker script — o
+        // `_end` (o TOPO da varredura de raizes estaticas do GC, ao lado do
+        // `kof_heap_root_start` do .data) e' um simbolo de verdade no FIM da
+        // `__DATA,__bss`: o marcador e' a ULTIMA contribuicao do unico objeto.
+        // O assembler do Mach-O exige o simbolo DENTRO da secao (um rotulo no
+        // fim exato falhou com "symbol _end not attached to any (sub)section",
+        // medido), entao ele vem seguido de 8 bytes de sentinela zerados —
+        // `_end` fica no fim do conteudo REAL do .bss e a sentinela nao e'
+        // varrida. So no perfil macOS — os perfis ELF recebem o `_end` do
+        // linker script (duplicar o simbolo seria um erro de definicao).
+        if (NativeProfile.active.isMacos()) {
+            sb.append("\n.section .bss\n.balign 8\n.globl end\nend:\n.quad 0\n");
+        }
         String mainClassName = mainClass != null ? mainClass.name() : module.classes().getFirst().name();
         Path asmFile = outputDir.resolve(mainClassName + ".s");
         Path binFile = outputDir.resolve(mainClassName);
