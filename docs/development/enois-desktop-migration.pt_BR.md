@@ -2737,3 +2737,13 @@ ESTADO: a superfície (com sombra) e o cabeçalho do autor estão na geometria d
 PRÓXIMO (nomeado): a altura de linha do corpo do `PostCard` em `text-base` 24 (`leading-normal`) — o `PostMetrics.bodyLine()` já é 24; verificar o `paint` com uma quebra de 3 linhas e depois a linha de ações (`flex items-center gap-*`, botões de ícone, contadores) do rodapé do `post-card.tsx` do DS.
 
 APP: `2d9c039`.
+
+## §173 (30/11) — A LINHA DE AÇÕES DO CARTÃO FOI AUDITADA (`libs/PostActions.kf`, app `91e1915`): o arquivo já tinha a fileira medida (do `post-actions.tsx`: `mt-4`/`border-t`/`pt-3`, botão `px-2 py-1.5 rounded-lg gap-1.5`, contadores `text-xs`, o repostar opcional, a área de toque) — mas a prova carregava um número ERRADO e uma palavra de espaço reservado: `btn12` afirmava 48 (mensagem terminando em "9 -- hmm") enquanto o valor MEDIDO é **49**. Corrigido ao valor medido, e o título `seeWho` (`"Ver quem reagiu (1 reação)"` / `"(N reações)"`) do `messages/post.ts` entrou.
+
+MEDIDO (app @ `91e1915`): `EnoisPostActionsE2ETest`: `m=16/1/12/20/16/8/6`, `comp=20/12`, `altura=61/32` (`mt-4` 16 + o fio 1 + `pt-3` 12 + os 32 do botão), `esqR=4/3/repost`, `btn0=32`, `btn12=49` (como medido), `dots0/1/3` = 0/16/40, `see1=Ver quem reagiu (1 reação)|Ver quem reagiu (4 reações)`, `pintado=61`; com o cartão 3/3.
+
+ESTADO: a linha de ações está medida e pintada a partir dos valores do DS; o arquivo de ações do app precisou só do conserto da prova e do título que faltava.
+
+PRÓXIMO (nomeado): o corpo do cartão — verificar o `PostMetrics.bodyLine()` 24 contra uma quebra de 3 linhas e o `gapAuthorBody` (10) contra o DS (o corpo do DS usa `mt-1`/`mt-2` entre elementos; medir as margens do bloco de texto no `post-card.tsx`).
+
+APP: `91e1915`.

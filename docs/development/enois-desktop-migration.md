@@ -3039,3 +3039,13 @@ STATE: card surface (with shadow) and author header are on the DS geometry; the 
 NEXT (named): `PostCard` body line height to `text-base` 24 (`leading-normal`) — the current `PostMetrics.bodyLine()` is already 24; verify `paint` against a wrap of 3 lines and then the actions row (`flex items-center gap-*`, icon buttons, counts) from the DS `post-card.tsx` footer.
 
 APP: `2d9c039`.
+
+## §173 (30/11) — THE POST CARD'S ACTIONS ROW AUDITED (`libs/PostActions.kf`, app `91e1915`): the file already had the measured row (from `post-actions.tsx`: `mt-4`/`border-t`/`pt-3`, button `px-2 py-1.5 rounded-lg gap-1.5`, counters `text-xs`, the optional repost, the hit area) — but its proof carried a WRONG number and a placeholder word: `btn12` asserted 48 (message ending in "9 -- hmm") while the measured value is **49**. Fixed to the measured value, and the `seeWho` title (`"Ver quem reagiu (1 reação)"` / `"(N reações)"`) from `messages/post.ts` added.
+
+MEASURED (app @ `91e1915`): `EnoisPostActionsE2ETest`: `m=16/1/12/20/16/8/6`, `comp=20/12`, `altura=61/32` (`mt-4` 16 + the rule 1 + `pt-3` 12 + the button's 32), `esqR=4/3/repost`, `btn0=32`, `btn12=49` (as measured), `dots0/1/3` = 0/16/40, `see1=Ver quem reagiu (1 reação)|Ver quem reagiu (4 reações)`, `pintado=61`; with the card 3/3.
+
+STATE: the actions row is measured and painted from the DS values; the app's POST-action file needed only the proof fix and the missing title.
+
+NEXT (named): the card body paragraph — verify `PostMetrics.bodyLine()` 24 against a 3-line wrap and the `gapAuthorBody` (10) against the DS (the DS body uses `mt-1`/`mt-2` between elements; measure the text block's margins in `post-card.tsx`).
+
+APP: `91e1915`.
