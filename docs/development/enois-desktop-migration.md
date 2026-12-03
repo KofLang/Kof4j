@@ -3063,3 +3063,15 @@ STATE: card surface, author header, body and actions row are on measured DS valu
 NEXT (named): the card's MEDIA block (`mt-3 rounded-2xl overflow-hidden`, image aspect handling) as a measure-only piece, and then the post tags row (`mt-4 flex flex-wrap gap-1.5`, badge `rounded-full border-border-soft text-text-subtle`).
 
 APP: `bf8d33e`.
+
+## §175 (30/11) — THE CARD'S MEDIA GRID LANDED (`libs/PostMedia.kf`, app `eb38534`): the wrapper `mt-4`, `grid gap-2` with ONE column for a single media and TWO for the rest, `rounded-xl` cells, the single image capped at `max-h-[36rem]` 576 (280 in the compact repost) and `aspect-square` from two on
+
+MEASURED (app @ `eb38534`, `media-grid.tsx` + `post-card.tsx`):
+* `EnoisPostMediaE2ETest` native: `m=16/8/12/576/280/280`, `c=1/1/2/2`, `cw=888/440/440` (`(888-8)/2`), `gw=888/280/200` (`max-w-[280px]` only when it fits), `sh=499/576/280` (a 1600×900 image at 888 wide → 499; a 900×1600 → the 576 cap; compact 592 → 280), `sq=440/888` (two squares; 3 items = 2 rows with the 8 gap).
+* the wrapper renders the grid only when `mediaIds.length > 0` and excludes the ids embedded in the rich text (`inlineMediaIds`).
+
+STATE: the post card now has surface, author, body, media and actions measured; remaining: tags row, poll/page blocks, comments, and the right sidebar/banners on the feed route.
+
+NEXT (named): the post card's TAGS row (`mt-4 flex flex-wrap gap-1.5`, Badge `rounded-full border border-border-soft bg-transparent font-normal text-text-subtle`, label `#<tag>` from `messages.postCard.tag`), then the poll block.
+
+APP: `eb38534`.

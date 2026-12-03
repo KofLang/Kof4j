@@ -2761,3 +2761,15 @@ ESTADO: superfície, cabeçalho do autor, corpo e linha de ações estão em val
 PRÓXIMO (nomeado): o bloco de MÍDIA do cartão (`mt-3 rounded-2xl overflow-hidden`, proporção da imagem) como peça só de medida, e depois a fileira de tags do post (`mt-4 flex flex-wrap gap-1.5`, badge `rounded-full border-border-soft text-text-subtle`).
 
 APP: `bf8d33e`.
+
+## §175 (30/11) — A GRADE DE MÍDIA DO CARTÃO ENTROU (`libs/PostMedia.kf`, app `eb38534`): o wrapper `mt-4`, `grid gap-2` com UMA coluna para uma mídia e DUAS para as demais, células `rounded-xl`, a imagem sozinha presa a `max-h-[36rem]` 576 (280 no repost compacto) e `aspect-square` a partir de duas
+
+MEDIDO (app @ `eb38534`, `media-grid.tsx` + `post-card.tsx`):
+* `EnoisPostMediaE2ETest` nativo: `m=16/8/12/576/280/280`, `c=1/1/2/2`, `cw=888/440/440` (`(888-8)/2`), `gw=888/280/200` (`max-w-[280px]` só quando cabe), `sh=499/576/280` (uma imagem 1600×900 a 888 de largura → 499; uma 900×1600 → o teto 576; compacto 592 → 280), `sq=440/888` (dois quadrados; 3 itens = 2 linhas com o gap de 8).
+* o wrapper só desenha a grade com `mediaIds.length > 0` e exclui os ids embutidos no rich text (`inlineMediaIds`).
+
+ESTADO: o cartão de post tem agora superfície, autor, corpo, mídia e ações medidos; faltam a fileira de tags, os blocos de enquete/página, os comentários e, na rota do feed, a barra lateral/banners.
+
+PRÓXIMO (nomeado): a fileira de TAGS do cartão (`mt-4 flex flex-wrap gap-1.5`, Badge `rounded-full border border-border-soft bg-transparent font-normal text-text-subtle`, rótulo `#<tag>` do `messages.postCard.tag`) e depois o bloco de enquete.
+
+APP: `eb38534`.
