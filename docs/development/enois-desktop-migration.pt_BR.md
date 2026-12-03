@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: Fase 0+1 POUSADAS — os TOKENS (`libs/enois/Tokens.kf`, 61 cores + raios, gerados do CSS) E o SHELL do app (`libs/enois/Shell.kf`: header de 44 px, aside de 320 px, conteudo `--background`, o grid medido `h-11` / `gap-6` / `[1fr_320px]`) rodam no nativo e batem com o site
-next: em `enois-kof-desktop` — a descricao do `EmptyState` quebra por palavra e pinta cada linha (app `b8a63c8`, `heightN(f, texto)`), bateria 11/11; continua nomeado: os cantos dos glifos do lucide, o esqueleto de carga (§1207/§1209), os valores do cartao da API; no Kof4j a semente da busca do §1209 e a face do §1207
+doing: §182 (03/12, app `5f1b201`) — o ESTADO do campo do comentário (`canSend` = texto aparado ou mídia, o vazio/reply, o teto de 800 com o contador da DS a partir de 700 e o aviso em 20, os rótulos das ferramentas) entrou com `EnoisCommentComposerStateE2ETest` 1/1, e o `CommentItem.paint/height` que a §180 tinha derrubado (e que quebrou a COMPILAÇÃO de três testes) está restaurado; suíte do app 128 testes, 127 verdes (o ÚNICO vermelho anterior é o `EnoisText`, toda `readPixel` = −1 aqui; o `EnoisBlogCuerpo` é argumento: conteúdo verde, 139 em 1 de 6 execuções)
+next: os banners do feed (LinkedIn/saci) — medir os componentes/textos em `enois-frontend/src` e pintá-los; pendências nomeadas: o nome do vazio da resposta (o site passa o id), a atribuição do 139 do `EnoisBlogCuerpo` (precisa do `.s` cru + gdb), a leitura do `EnoisText`
 location: repository
 state: active
 
@@ -2830,6 +2830,22 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §182 (03/12) — O ESTADO DO CAMPO DO COMENTÁRIO ENTROU (`libs/CommentComposer.kf`, app `5f1b201`: `canSend`, o vazio da resposta, o teto de 800 com o contador a partir de 700), e o `CommentItem.paint/height` que a §180 tinha derrubado foi restaurado
+
+MEDIDO (app @ `5f1b201`; DS `post-comments.tsx` grid 312–445, app `post-comments.tsx:419–447` o `MentionTextarea` no `PostForm`; `constants/post-content-limits.ts` 39–42; `ui/char-counter.tsx` `WARNING_AT` 20; `messages/defaults/ui.ts` o texto do contador; `texts.ts:1916–1917`; `messages/defaults/post.ts:289–299`):
+* `EnoisCommentComposerStateE2ETest` nativo 1/1: `lim=800/700/20`; `can=false/false/false/true/true/true` (""; "   "; `\t\n`; "oi"; mídia sem texto; espaço+mídia); `en=false/true` (o envio desliga); `trim=[bom dia]` (`"  bom dia \u00A0"`); `vis=false/true/true` (quieto até 699); `acc=true/false`; `col=0/1/1/2/2` (subtle / primary ≤20 / destructive ≤0); `c700=700 / 800 caracteres`, `c780=… · faltam 20 caracteres`, `c799=… · falta 1 caractere`, `c800=… · limite de caracteres atingido`; `hdr=22` (`PostComments.replyHeader()` 6+16, já devolvia o valor); `err=22/97`; `ind=830` (888 − 40 − 16 − 2); os vazios `Escreva um comentário` / `Responder Maria…`; as ferramentas `Anexos e formatação` / `Fechar anexos e formatação`.
+* A REGRESSÃO DA §180 REPARADA (medido): a reescrita do `CommentItem` na §180 derrubou o `height`/`paint` que o `PostComments.paintSection` e o `BlogPostPage` chamam e todo leitor de `CommentItem.height` — `EnoisPostComments`, `EnoisPostCommentsSection` e `EnoisCommentComposer` deixaram de COMPILAR na árvore. Restaurados pelo markup da DS (`comment-item.tsx` 133–260: balão `rounded-xl bg-surface-1 px-3 py-2`, autor `text-xs`, corpo `text-sm leading-relaxed` 23 com `mt-0.5` 2, ações `mt-1` 4 + o botão `h-7` 28): o item é `rowHeight(8·2+16+2+23)+4+28 = 89` (era 87 com corpo de 16 — o corpo da DS é `text-sm` 23). `EnoisPostCommentsSection` 184/285/95, `EnoisBlogPostPage` `pagina=622/723/662`.
+
+ESTADO / SUÍTE: suíte inteira do app 128 testes, 127 verdes.
+* UM VERMELHO CONHECIDO, anterior: `EnoisTextE2ETest` — toda `readPixel` devolve `-1,…` aqui (sonda `q1..q4=-1`), então nada de tinta é amostrável.
+* UM VERMELHO-ARGUMENTO por construção: `EnoisBlogCuerpoWrapInsideE2ETest` — as asserções de conteúdo passam; o processo terminou 139 (SIGSEGV) em 1 de 6 execuções iguais de uma sonda guardada e passou na suíte inteira desta rodada (a família §1240/§1239; não atribuída nesta rodada).
+
+PENDÊNCIAS (nomeadas): (1) o vazio da resposta recebe o id do comentário no site (`ReplyToName` da DS); o `remember` medido não tem função de nome — o campo guarda o nome que a tela entregar; (2) a atribuição do 139 do `EnoisBlogCuerpo` (precisa do `.s` cru + `gdb` de uma execução que caia); (3) a tinta do `EnoisText`: a capacidade de leitura, não um defeito de tela.
+
+PRÓXIMO (nomeado): os banners do feed (LinkedIn/saci) — medir os componentes de banner da rota no `enois-frontend/src` (textos + geometria) e então pintá-los.
+
+APP: `5f1b201`.
 
 ## §181 (01/12) — A BARRA LATERAL DIREITA DO FEED ENTROU (`libs/FeedSidebar.kf`, app `c7b742e`): `hidden lg:block` (1024), 320 com o `gap-6` do grid, `sticky top-20` 80, `max-h-[calc(100vh-10rem)]`, `space-y-4` 16, os cartões `surface-card p-4 sm:p-5` e os rótulos `texts.feed.sidebar.*`
 
