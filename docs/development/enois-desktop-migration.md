@@ -2920,3 +2920,17 @@ STATE: the app carries the textarea measure + counter; the tree is clean for thi
 NEXT (named): the composer card's container (`rounded-2xl border p-3` etc. around the avatar/textarea/bar) and the `TODOs` row — then the feed route's first screen; the compile/scan family (truncations + this link failure) is the next Kof4j issue with the probes as RED tests.
 
 APP: `76bdd1b`.
+
+## §164 (30/11) — THE COMPOSER CARD DID NOT LAND: a MEASURED native crash bounds the whole "static calls" family — the second static call of the same class from the same `main` exits 139 — and geometry that needs its constants back is now data, not code
+
+MEASURED (app's own harness, native, `SDL_VIDEODRIVER=dummy`):
+* probe class `ZzProbe` (statics `a(Int x) { val y = x + 1; return y }`, `b(Int x) { return x + 1 }`): `println("a=" + ZzProbe.a(10))` alone → `a=11` and exit 0; adding a second line `println("b=" + ZzProbe.b(10))` → prints `a=11`, then **139**. So the §162 shape ("two calls in one println") is really "a second cross-file static call in the same function" — every multi-line geometry test that calls 2+ statics hits it.
+* the `ComposerCard` measure (paddings 16/20, gap 12, avatar 44, banner 32, height sum) had its own silent wrong values along the way (`pad(1280)` → 8, because the local `val` initialised from a static of another class lost its value; `ComposerBar.height()` from another class → `17.055.852`): withdrawn.
+* compiler-side probes (`ZzIntProbeTest`, native, JVM fine): `pad(Int) { if (v >= 640) { return 20 } return 16 }`, `add(Int,Int)`, cross-file calls, same-name statics in two files — all correct on native, so the trigger is the SECOND call site in one function, not the bodies.
+* no card source is committed; the scratch (`/var/tmp/eno/164/`) and the reverted `ComposerBar` import are the record.
+
+STATE: the app is at `76bdd1b` (composer 5/5) — unchanged this round; the tree is clean for this lane.
+
+NEXT (named): file this crash (plus the §159/§160/§162/§163 family) as the Kof4j issue with `ZzProbe`-shaped RED tests; until it is fixed, represent the card's constants as DATA (a `record`/list read once in `main`) rather than as multiple statics, and only then land the card.
+
+APP: `76bdd1b` (unchanged).

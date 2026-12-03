@@ -2618,3 +2618,17 @@ ESTADO: o app carrega a medida da caixa + contador; a árvore está limpa para e
 PRÓXIMO (nomeado): o CARTÃO do composer (a moldura `rounded-2xl border p-3` em volta do avatar/caixa/barra) e a linha de `TODOs` — depois a primeira tela da rota do feed; a família de compilação (truncamentos + esta falha de link) é o próximo issue do Kof4j com os probes como testes RED.
 
 APP: `76bdd1b`.
+
+## §164 (30/11) — O CARTÃO DO COMPOSER NÃO ENTROU: um crash MEDIDO no nativo delimita a família inteira das "chamadas estáticas" — a SEGUNDA chamada estática da mesma classe no mesmo `main` sai 139 — e a geometria que precisa das constantes volta a ser DADO, não código
+
+MEDIDO (harness do próprio app, nativo, `SDL_VIDEODRIVER=dummy`):
+* classe de probe `ZzProbe` (estáticos `a(Int x) { val y = x + 1; return y }`, `b(Int x) { return x + 1 }`): `println("a=" + ZzProbe.a(10))` sozinho → `a=11` e saída 0; com uma segunda linha `println("b=" + ZzProbe.b(10))` → imprime `a=11` e **139**. Ou seja a forma do §162 ("duas chamadas no mesmo println") é, na verdade, "uma segunda chamada estática entre arquivos na mesma função" — todo teste de geometria em várias linhas que chama 2+ estáticos cai nela.
+* a medida do `ComposerCard` (paddings 16/20, gap 12, avatar 44, banner 32, soma das alturas) passou por valores silenciosamente errados no caminho (`pad(1280)` → 8, porque o `val` local inicializado por um estático de outra classe perdeu o valor; `ComposerBar.height()` de outra classe → `17.055.852`): retirada.
+* probes do compilador (`ZzIntProbeTest`, nativo, JVM ok): `pad(Int) { if (v >= 640) { return 20 } return 16 }`, `add(Int,Int)`, chamadas entre arquivos, estáticos de mesmo nome em dois arquivos — tudo correto no nativo, então o gatilho é o SEGUNDO ponto de chamada numa função, não os corpos.
+* nenhum fonte do cartão commitado; o rascunho (`/var/tmp/eno/164/`) e o import revertido do `ComposerBar` são o registro.
+
+ESTADO: o app está em `76bdd1b` (composer 5/5) — sem mudança nesta rodada; a árvore está limpa para esta lane.
+
+PRÓXIMO (nomeado): abrir este crash (junto da família §159/§160/§162/§163) como o issue do Kof4j com testes RED na forma do `ZzProbe`; até a correção, representar as constantes do cartão como DADO (`record`/lista lida uma vez no `main`) em vez de vários estáticos, e só então aterrissar o cartão.
+
+APP: `76bdd1b` (sem mudança).
