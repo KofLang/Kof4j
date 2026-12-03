@@ -2807,3 +2807,14 @@ ESTADO: o cartão de post tem agora superfície, autor, corpo, mídia, ações e
 PRÓXIMO (nomeado): feito o das tags → o bloco de ENQUETE do cartão (`PollCard`, pergunta + opções + os controles de múltipla escolha/fim) como peça de medida, e depois a conversa de comentários.
 
 APP: `39385a6`.
+
+## §179 (01/12) — A ENQUETE DO CARTÃO ENTROU (`libs/PollCard.kf`, app `c826730`): o bloco do `EnqueteCard` (`mt-3`, `rounded-2xl`, `p-3`), a fileira de alternativas (`gap-1.5`, `px-3 py-2`, `text-sm`, `rounded-xl`, a barra `enquete-barra` com a porcentagem depois do voto e o `Check`), o rodapé (múltipla escolha + prazo) e os comandos do DS (`Confirmar voto`/`Registrando voto…`/`Trocar voto`/`Manter meu voto`)
+
+MEDIDO (app @ `c826730`, `enquete-card.tsx` + `messages/defaults/enquetes.ts`):
+* `EnoisPollCardE2ETest` nativo: `m=12/16/12/6/12/8/20/12/14`, `h=36/180/114/306` (alternativa, 3+rodapé, 2 sem rodapé, 6+rodapé), `v=1 voto|4 votos|Nenhum voto ainda`, `m2=Múltipla escolha/Confirmar voto/Registrando voto…/Trocar voto/Manter meu voto`, `d=Termina em 12/03|Encerrada em 12/03`, `p=33/67/0/100` (`Math.round(contagem/total*100)`, 0 sem votos).
+
+ESTADO: o cartão de post tem agora superfície, autor, corpo, mídia, ações, tags e enquete medidos; faltam dentro do cartão o bloco de página embutida e a conversa de comentários; na rota do feed, os banners e a barra lateral.
+
+PRÓXIMO (nomeado): a conversa de comentários (`comment-item.tsx` + o composer de comentário reusando o `MentionTextarea`) como peça de medida; depois a barra lateral do feed (`sidebar/connections`, `followers`, `suggestions`, `happeningNow`).
+
+APP: `c826730`.

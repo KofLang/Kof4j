@@ -3109,3 +3109,14 @@ STATE: the post card now has surface, author, body, media, actions and tags meas
 NEXT (named): the post's tags done → the card's POLL block (`PollCard`, question + options + the multi-choice/ends-at controls) as a measure piece, then the comments thread.
 
 APP: `39385a6`.
+
+## §179 (01/12) — THE CARD'S POLL LANDED (`libs/PollCard.kf`, app `c826730`): the `EnqueteCard` block (`mt-3`, `rounded-2xl`, `p-3`), the option row (`gap-1.5`, `px-3 py-2`, `text-sm`, `rounded-xl`, the post-vote `enquete-barra` percentage and the `Check`), the footer (multiple choice + deadline) and the DS commands (`Confirmar voto`/`Registrando voto…`/`Trocar voto`/`Manter meu voto`)
+
+MEASURED (app @ `c826730`, `enquete-card.tsx` + `messages/defaults/enquetes.ts`):
+* `EnoisPollCardE2ETest` native: `m=12/16/12/6/12/8/20/12/14`, `h=36/180/114/306` (option, 3+footer, 2 w/o footer, 6+footer), `v=1 voto|4 votos|Nenhum voto ainda`, `m2=Múltipla escolha/Confirmar voto/Registrando voto…/Trocar voto/Manter meu voto`, `d=Termina em 12/03|Encerrada em 12/03`, `p=33/67/0/100` (`Math.round(count/total*100)`, 0 with no votes).
+
+STATE: the post card now has surface, author, body, media, actions, tags and poll measured; remaining inside the card: the page-embed block and the comments thread; on the feed route, the banners and the right sidebar.
+
+NEXT (named): the comments thread (`comment-item.tsx` + the comment composer reuse of `MentionTextarea`) as a measure piece; then the feed's right sidebar (`sidebar/connections`, `followers`, `suggestions`, `happeningNow`).
+
+APP: `c826730`.
