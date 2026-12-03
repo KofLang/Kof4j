@@ -213,8 +213,7 @@ public final class NativeNetFrontUdp {
                 xorl %r10d, %r10d
                 movq %rsp, %r8
                 movl $16, %r9d
-                movl $44, %eax
-                syscall
+                call kof_plat_net_send
                 addq $32, %rsp
                 testq %rax, %rax
                 js .Lnet_sendto_fail
@@ -275,8 +274,7 @@ public final class NativeNetFrontUdp {
                 xorl %r10d, %r10d
                 leaq 16(%rsp), %r8
                 movq %rsp, %r9
-                movl $45, %eax
-                syscall
+                call kof_plat_net_recv
                 testq %rax, %rax
                 jle .Lnet_recvfrom_fail_sp
                 movzbl 20(%rsp), %ecx

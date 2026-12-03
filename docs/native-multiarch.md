@@ -782,6 +782,28 @@ compiles and runs **identical** on `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` 
   is what NATIVE004 refuses without. **THE NEXT ROWS:** the "stat" family of
   the seam (the Darwin `struct stat`), the M-7 runner, the arm64 face (the
   cross aarch64 emitter + its Mach-O proof); then #1159 keep-alive HTTP/1.1.
+  **M-6 SLICE 23 LANDED 28/11 — THE SEAM RATCHET REACHES ZERO (known-bugs
+  §1257).** The last 12 raw syscalls of the x86-64 face were the `nat/`
+  package — the web listen/responses (`NativeWebListen`,
+  `NativeWebResponses`) and the net front/UDP (`NativeNetFront`,
+  `NativeNetFrontUdp`): `socket` (41), `bind` (49), `listen` (50),
+  `accept` (43), `sendto` (44), `recvfrom` (45), `setsockopt` (54),
+  `write`/`read`/`close`. All 12 sites call the seam; two faces are NEW
+  (`kof_plat_net_recv`, `kof_plat_setsockopt` — the 4th argument goes in
+  `%rcx` on the Darwin, as measured for the other socket faces). The Linux
+  NET family moved out of `RuntimePlat` (which was at the `check_500`
+  limit, 596 lines) into `RuntimePlatNet`, mirroring
+  `RuntimePlatEnv`/`Proc`/`IoAt`. **PROOF (executed):** `NetNativeE2ETest`
+  9/9 + `KofWebNativeE2ETest` 11/11 + the whole runtime still ASSEMBLING
+  and LINKING in the real Mach-O toolchain; the gate prints
+  **`x86-64: total=52 seam=52 fora-da-costura=0`**. **WHAT ZERO MEANS
+  (honest):** every system access of the x86-64 runtime now goes through
+  the seam — the per-platform bodies are the only place a syscall or a
+  libSystem call exists. What remains for the macOS target is the program's
+  own text (the M-4 TLS face), the M-7 runner (the RUN) and the arm64 face.
+  **THE SEQUENCE:** 148 → 127 → 103 → 78 → 49 → 39 → 27 → 23 → 20 → 16 →
+  12 → 0.
+
   **M-6 SLICE 22 LANDED 24/11 — the LAST raw syscalls of the `runtime/`
   package left the seam (known-bugs §1255).** The timezone/file faces
   (`RuntimeTime`: the `read` of a line, the `openat` and the `fstat`), the

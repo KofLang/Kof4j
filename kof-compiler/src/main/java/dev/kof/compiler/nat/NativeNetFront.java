@@ -114,8 +114,7 @@ public final class NativeNetFront {
                 movl $2, %edx
                 movq %rsp, %r10
                 movl $4, %r8d
-                movl $54, %eax
-                syscall
+                call kof_plat_setsockopt
                 addq $16, %rsp
             .Lnet_tcp_sock_done:
                 movq %rbx, %rax

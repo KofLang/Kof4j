@@ -784,6 +784,28 @@ compila e roda **idêntico** em `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` e
   isso que a NATIVE004 recusa sem. **AS PRÓXIMAS LINHAS:** a família "stat"
   da costura (o `struct stat` do Darwin), o runner M-7, a face arm64 (o
   emissor cross aarch64 + a sua prova Mach-O); depois #1159 keep-alive
+  **M-6 FATIA 23 POUSADA 28/11 — O RATCHET DA COSTURA CHEGA A ZERO
+  (known-bugs §1257).** Os últimos 12 syscalls crus da face x86-64 eram o
+  pacote `nat/` — o web listen/responses (`NativeWebListen`,
+  `NativeWebResponses`) e o net front/UDP (`NativeNetFront`,
+  `NativeNetFrontUdp`): `socket` (41), `bind` (49), `listen` (50),
+  `accept` (43), `sendto` (44), `recvfrom` (45), `setsockopt` (54),
+  `write`/`read`/`close`. Os 12 sítios chamam a costura; duas faces são
+  NOVAS (`kof_plat_net_recv`, `kof_plat_setsockopt` — a 4ª argumento vai em
+  `%rcx` no Darwin, como medido para as outras faces de socket). A família
+  NET do Linux saiu do `RuntimePlat` (que estava no limite do `check_500`,
+  596 linhas) para o `RuntimePlatNet`, espelhando
+  `RuntimePlatEnv`/`Proc`/`IoAt`. **PROVA (executada):**
+  `NetNativeE2ETest` 9/9 + `KofWebNativeE2ETest` 11/11 + o runtime inteiro
+  ainda MONTANDO e LINKANDO no toolchain real do Mach-O; o gate imprime
+  **`x86-64: total=52 seam=52 fora-da-costura=0`**. **O QUE O ZERO
+  SIGNIFICA (honesto):** todo acesso a sistema do runtime x86-64 passa pela
+  costura — os corpos por plataforma são o único lugar onde existe um
+  syscall ou uma chamada da libSystem. O que resta para o alvo macOS é o
+  texto do próprio programa (a face TLS da M-4), o runner M-7 (a EXECUÇÃO)
+  e a face arm64. **A SEQUÊNCIA:** 148 → 127 → 103 → 78 → 49 → 39 → 27 →
+  23 → 20 → 16 → 12 → 0.
+
   **M-6 FATIA 22 POUSADA 24/11 — os ÚLTIMOS syscalls crus do pacote
   `runtime/` saíram da costura (known-bugs §1255).** As faces do fuso/arquivo
   (`RuntimeTime`: o `read` de uma linha, o `openat` e o `fstat`), o
