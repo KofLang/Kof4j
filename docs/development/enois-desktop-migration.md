@@ -2934,3 +2934,17 @@ STATE: the app is at `76bdd1b` (composer 5/5) — unchanged this round; the tree
 NEXT (named): file this crash (plus the §159/§160/§162/§163 family) as the Kof4j issue with `ZzProbe`-shaped RED tests; until it is fixed, represent the card's constants as DATA (a `record`/list read once in `main`) rather than as multiple statics, and only then land the card.
 
 APP: `76bdd1b` (unchanged).
+
+## §165 (30/11) — TWO STALE-TREE TRAPS MEASURED AND THE §164 CRASH SET ASIDE (NOT REPRODUCIBLE IN ISOLATION): the harness/classpath can run the WRONG compiler (a `-cp` run picked `~/.m2` ahead of `target/classes`, so `target` was stale), and the app's "second static call → 139" did NOT reproduce outside the Maven run (manual `main` with two prints and two `Tokens` calls: fine; every candidate card body on its own: fine) — so the §164 conclusion is withdrawn as NOT PROVEN; meanwhile the card's trivial real defect was found and fixed: `ComposerBar` used `Topics` without importing it (the bar tests passed only because their entry never reached that import)
+
+MEASURED:
+* stale classpath: `/tmp/cp.txt` starts with `~/.m2/.../kof-compiler-0.8.1.jar`, and `java -cp target/test-classes:target/classes:<cp>` loads the FIRST match → a run that "compiles with the tree" can silently use the installed jar; `mvn test-compile` skips when timestamps look fresh. Rule: build/install the compiler, then run through Maven, and record `jar ok` time.
+* §164 probe repeated outside Maven: `main { println("a=11"); println("b=12") }` → `a=11 b=12`; `Tokens.Surface1()` twice → `249`, `248`; the card's `rowHeight`/`height` bodies compiled and answered alone. The 139 in §162/§164 remains UNEXPLAINED and is NOT claimed as a compiler bug.
+* `ComposerCard` with real statics still printed `h=16/240` inside the surefire run (its own methods answer correctly alone; inside that run they don't) — source parked at `/var/tmp/eno/164/ComposerCard.not-landed.kf`, test parked alongside; NOT committed.
+* real fix landed: `ComposerBar` imports `enois.Topics` (app `c496062`; bar + textarea tests green after it).
+
+STATE: the app is at `c496062` with the composer 5/5; the card is still pending with a NAMED blocker ("the surefire-run behaviour of statics calling each other inside one expression is unexplained"), and §164's claim is retracted.
+
+NEXT (named): reproduce the card's wrong answer in a plain `kof build` (the `/tmp/g17` shape answered 222 correctly, so the difference is harness-specific: inject the same module into a `@TempDir` with the full `libs/` and compare) — the harness must not be trusted for numbers until that is explained; the compiler-side family issue stays open with only the §159/§160 shapes that reproduce.
+
+APP: `c496062`.

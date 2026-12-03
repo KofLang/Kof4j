@@ -2632,3 +2632,17 @@ ESTADO: o app está em `76bdd1b` (composer 5/5) — sem mudança nesta rodada; a
 PRÓXIMO (nomeado): abrir este crash (junto da família §159/§160/§162/§163) como o issue do Kof4j com testes RED na forma do `ZzProbe`; até a correção, representar as constantes do cartão como DADO (`record`/lista lida uma vez no `main`) em vez de vários estáticos, e só então aterrissar o cartão.
 
 APP: `76bdd1b` (sem mudança).
+
+## §165 (30/11) — DUAS ARMADILHAS DE ÁRVORE VELHA MEDIDAS E O CRASH DO §164 POSTO DE LADO (NÃO REPRODUZ FORA DO MAVEN): o harness/classpath pode rodar o compilador ERRADO (um run com `-cp` pegou o `~/.m2` antes do `target/classes`, e o `target` estava velho), e o "segunda chamada estática → 139" do app NÃO reproduziu fora do run do Maven (um `main` manual com dois prints e duas chamadas a `Tokens`: ok; cada corpo candidato do cartão sozinho: ok) — então a conclusão do §164 fica RETIRADA como NÃO PROVADA; no caminho, o defeito real e trivial do cartão foi achado e corrigido: o `ComposerBar` usava `Topics` sem importar (os testes da barra passavam só porque a entrada deles nunca alcançava o import)
+
+MEDIDO:
+* classpath velho: o `/tmp/cp.txt` começa com `~/.m2/.../kof-compiler-0.8.1.jar`, e `java -cp target/test-classes:target/classes:<cp>` carrega a PRIMEIRA correspondência → um run que "compila com a árvore" pode usar em silêncio o jar instalado; o `mvn test-compile` pula quando os timestamps parecem novos. Regra: compilar/instalar o compilador, e então rodar pelo Maven, registrando a hora do `jar ok`.
+* probe do §164 repetido fora do Maven: `main { println("a=11"); println("b=12") }` → `a=11 b=12`; `Tokens.Surface1()` duas vezes → `249`, `248`; os corpos de `rowHeight`/`height` do cartão compilaram e responderam sozinhos. O 139 dos §162/§164 segue SEM EXPLICAÇÃO e NÃO é reivindicado como bug do compilador.
+* `ComposerCard` com estáticos de verdade ainda imprimiu `h=16/240` dentro do run do surefire (os próprios métodos respondem certo sozinhos; dentro daquele run não) — fonte guardada em `/var/tmp/eno/164/ComposerCard.not-landed.kf`, teste ao lado; NÃO commitado.
+* correção real aterrissada: `ComposerBar` importa `enois.Topics` (app `c496062`; barra + caixa de texto verdes depois dela).
+
+ESTADO: o app está em `c496062` com o composer 5/5; o cartão segue pendente com um bloqueador NOMEADO ("o comportamento, dentro do run do surefire, de estáticos chamando estáticos dentro de uma expressão, não está explicado"), e a afirmação do §164 está retirada.
+
+PRÓXIMO (nomeado): reproduzir a resposta errada do cartão num `kof build` puro (a forma do `/tmp/g17` respondeu 222 certo, então a diferença é específica do harness: injetar o mesmo módulo num `@TempDir` com o `libs/` inteiro e comparar) — o harness não deve ser usado para números até isso ser explicado; o issue do compilador fica aberto só com as formas do §159/§160 que reproduzem.
+
+APP: `c496062`.
