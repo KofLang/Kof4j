@@ -2604,3 +2604,17 @@ ESTADO: o app carrega os textos, assuntos, geometria do seletor e a barra do com
 PRÓXIMO (nomeado): a geometria da CAIXA DE TEXTO do composer (a forma do `MentionTextarea`: `rounded-2xl px-3 py-2 text-sm`, a linha da barra, o limite máximo por tipo de `post-content-limits.ts`: QUESTION 1200, DIVERTIDO 400, MOMENT/INSTANTE 500, POLL 400, REVIEW 600, PROJECT/NEWS 2000, OPPORTUNITY 1500, TUTORIAL 5000, padrão 1200) como `EnoisComposerTextareaE2ETest` — medida pura, sem fonte do host.
 
 APP: `fca0b84`.
+
+## §163 (30/11) — A CAIXA DE TEXTO DO COMPOSER ENTROU (`76bdd1b`): mínimo 4 linhas, teto 240, padding/raio, limites por tipo e o contador do DS — `EnoisComposerTextareaE2ETest` nativo; suíte do composer 5/5; e uma falha de LINK nova medida: um estático de OUTRA classe chamado de dentro de um estático desta (`minRows()` em `minHeight`) → `ld: undefined reference to "minRows"` (o modelo de fontes paralelas precisa do próprio probe antes de ser chamado de bug do compilador)
+
+MEDIDO (app @ `76bdd1b`):
+* `EnoisComposerTextareaE2ETest` nativo: `g=4/240/12/8/16`, `m0=104` (`4×22+16`), `m2=104` (rows<4 → 4), `m6=148`, `h1=104`, `h3=104`, `h9=214`, `h20=240` (teto), `s9=false/true`, `l=5000/600/1200` (TUTORIAL/REVIEW/desconhecido), `ph=Escreva sua publicação`, contadores `12 / 1.200 caracteres`, `1.181 / 1.200 caracteres · faltam 19 caracteres`, `1.199 / 1.200 caracteres · falta 1 caractere`, `1.200 / 1.200 caracteres · limite de caracteres atingido`, `350 / 5.000 caracteres`.
+* fonte: `@rede-enois/design-system` `src/domain/post/editor/mention-textarea.tsx` (MIN_ROWS 4, `max-h-[240px]`, `py-2`, `text-base md:text-sm`), `src/ui/char-counter.tsx` + `src/messages/defaults/ui.ts`, `@/constants/post-content-limits.ts`; o token `muted-foreground` convertido pelo algoritmo do CSS Color 4 bate com o `Tokens.MutedForeground()` do app = `(91,93,105)`.
+* a suíte do composer (`TextsComposer`, `PostTypes`, `PostTypePicker`, `ComposerBar`, `ComposerTextarea`) é 5/5.
+* NOVA: `static Int minHeight(...) { if (rows < minRows()) { minRows() } … }` (estático de OUTRA classe) linkou como `undefined reference to "minRows"`; a constante local é a forma que funciona. NOMEADA junto da família de truncamento dos §159/§160/§162.
+
+ESTADO: o app carrega a medida da caixa + contador; a árvore está limpa para esta lane.
+
+PRÓXIMO (nomeado): o CARTÃO do composer (a moldura `rounded-2xl border p-3` em volta do avatar/caixa/barra) e a linha de `TODOs` — depois a primeira tela da rota do feed; a família de compilação (truncamentos + esta falha de link) é o próximo issue do Kof4j com os probes como testes RED.
+
+APP: `76bdd1b`.

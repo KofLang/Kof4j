@@ -2906,3 +2906,17 @@ STATE: the app carries the composer's texts, topics, picker geometry and bar; th
 NEXT (named): the composer's textarea geometry (the `MentionTextarea` shape: `rounded-2xl px-3 py-2 text-sm`, toolbar row, max length by type from `post-content-limits.ts`: QUESTION 1200, DIVERTIDO 400, MOMENT/INSTANTE 500, POLL 400, REVIEW 600, PROJECT/NEWS 2000, OPPORTUNITY 1500, TUTORIAL 5000, default 1200) as `EnoisComposerTextareaE2ETest` — pure measure, no host font needed.
 
 APP: `fca0b84`.
+
+## §163 (30/11) — THE COMPOSER TEXTAREA LANDED (`76bdd1b`): min 4 rows, 240 cap, padding/radius, per-type limits and the DS char counter — `EnoisComposerTextareaE2ETest` native; composer suite 5/5; and a NEW link failure measured: a static of ANOTHER class called from inside a static of this one (`minRows()` in `minHeight`) → `ld: undefined reference to "minRows"` (the parallel-source model needs its own probe before it can be called a compiler bug)
+
+MEASURED (app @ `76bdd1b`):
+* `EnoisComposerTextareaE2ETest` native: `g=4/240/12/8/16`, `m0=104` (`4×22+16`), `m2=104` (rows<4 → 4), `m6=148`, `h1=104`, `h3=104`, `h9=214`, `h20=240` (cap), `s9=false/true`, `l=5000/600/1200` (TUTORIAL/REVIEW/unknown), `ph=Escreva sua publicação`, counters `12 / 1.200 caracteres`, `1.181 / 1.200 caracteres · faltam 19 caracteres`, `1.199 / 1.200 caracteres · falta 1 caractere`, `1.200 / 1.200 caracteres · limite de caracteres atingido`, `350 / 5.000 caracteres`.
+* source: `@rede-enois/design-system` `src/domain/post/editor/mention-textarea.tsx` (MIN_ROWS 4, `max-h-[240px]`, `py-2`, `text-base md:text-sm`), `src/ui/char-counter.tsx` + `src/messages/defaults/ui.ts`, `@/constants/post-content-limits.ts`; the `muted-foreground` token converted with the CSS Color 4 algorithm matches the app's `Tokens.MutedForeground()` = `(91,93,105)`.
+* the composer suite (`TextsComposer`, `PostTypes`, `PostTypePicker`, `ComposerBar`, `ComposerTextarea`) is 5/5.
+* NEW: `static Int minHeight(...) { if (rows < minRows()) { minRows() } … }` (a static of ANOTHER class) linked to `undefined reference to "minRows"`; the local constant is the working form. NAMED together with the §159/§160/§162 truncation family.
+
+STATE: the app carries the textarea measure + counter; the tree is clean for this lane.
+
+NEXT (named): the composer card's container (`rounded-2xl border p-3` etc. around the avatar/textarea/bar) and the `TODOs` row — then the feed route's first screen; the compile/scan family (truncations + this link failure) is the next Kof4j issue with the probes as RED tests.
+
+APP: `76bdd1b`.
