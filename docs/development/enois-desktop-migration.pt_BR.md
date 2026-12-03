@@ -2564,3 +2564,16 @@ ESTADO: o app carrega a geometria do seletor; as peças que faltam (o rótulo co
 PRÓXIMO (nomeado): abrir um issue do compilador com as três formas, o probe do `/var/tmp/eno/159` e os fragmentos (b)/(c) como testes RED; depois da correção, devolver o `triggerLabel` e o `shownIndex` ao `EnoisPostTypePickerE2ETest` e então a pintura do seletor (ainda barrada pelo `139` do shim do FreeType neste host, §158).
 
 APP: `0f00cd5`.
+
+## §160 (30/11) — O INVENTÁRIO TEXTUAL FOI MEDIDO (`texts.ts` = 85 blocos de primeiro nível, 3 622 strings em aspas duplas + 11 em aspas simples) e o truncamento do §159 ganhou o probe RED: um `println("A=" + R.label(r))` num arquivo NÃO-entrada, chamando helper de `package p` com parâmetro `record`, aborta o backend JVM (`COMP002 frame crash … NegativeArraySizeException -1`); o probe está em `/var/tmp/eno/160/CrossFileStringValueBuiltinE2ETest.java`
+
+MEDIDO:
+* `/tmp/enois-frontend` @ `534fdad`: `texts.ts` é `export const texts = { … } as const` com 85 chaves de primeiro nível e 3 622 literais em aspas duplas (11 em aspas simples) — um porte mecânico de `texts.*` para Kof é um arquivo gerado de ~3,6k linhas por namespace, que é a ESCALA que as telas restantes consomem; nada inventado, é um parse.
+* compilador (árvore em `b2185d343`): a forma do `CrossFileStringValueBuiltinE2ETest` (entrada importa `p.B`; `p/R.kf` declara `record R` + classe `Rr.label(R)`; `p/B.kf` declara `B.label(R)` e `B.two()`; `main` imprime `"A=" + R.label(r)`, `"B=" + B.label(r)` e `"n=" + B.two()`): `COMP002 frame crash in Default/Main.main`, `ASM NegativeArraySizeException: -1` em `Main.kf:7` (`B.label`). O mesmo print com `Rr.label(r)` compila. O padrão é o mesmo do §159 — a caixa do `valueOf` (`TypeEmitter.boxPrimitive`) depois da chamada dentro de uma expressão de `PrintStream.println` numa unidade mesclada.
+* o teste do seletor (`EnoisPostTypePickerE2ETest`) segue verde no app (`0f00cd5`) com os contornos (argumentos `Int`/`String` diretos e uma chamada por print).
+
+ESTADO: nenhuma mudança de código nesta rodada (o probe é o entregável); a árvore está limpa para esta lane.
+
+PRÓXIMO (nomeado): abrir o truncamento como issue do Kof4j com o `/var/tmp/eno/160` como teste RED e, enquanto ele está aberto, portar o `texts.ts` namespace por namespace para `libs/Texts<Bloco>.kf` (só chaves/literais medidos), começando pelo bloco do composer.
+
+APP: `0f00cd5` (sem mudança).

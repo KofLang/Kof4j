@@ -2866,3 +2866,16 @@ STATE: the app carries the picker's geometry; the missing pieces (the trigger's 
 NEXT (named): file the three shapes as one compiler issue with the `/var/tmp/eno/159` probe and the (b)/(c) fragments as RED tests; after the fix, add `triggerLabel` and `shownIndex` back to `EnoisPostTypePickerE2ETest` and then the picker's canvas painting (still blocked by the host's `139` on the FreeType shim, §158).
 
 APP: `0f00cd5`.
+
+## §160 (30/11) — THE TEXT INVENTORY IS MEASURED (`texts.ts` = 85 first-level blocks, 3 622 double-quoted strings + 11 single-quoted) and the §159 truncation got its RED probe: a `println("A=" + R.label(r))` expression in a NON-entry file, calling a helper of `package p` with a `record` parameter, aborts the JVM backend (`COMP002 frame crash … NegativeArraySizeException -1`); the probe is preserved at `/var/tmp/eno/160/CrossFileStringValueBuiltinE2ETest.java`
+
+MEASURED:
+* `/tmp/enois-frontend` @ `534fdad`: `texts.ts` is `export const texts = { … } as const` with 85 first-level keys and 3 622 double-quoted literals (11 single-quoted) — so a mechanical `texts.*` Kof port is a ~3.6k-line generated file per namespace, which is the SCALE the remaining screens consume; nothing invented, it is a parse.
+* compiler (tree @ `b2185d343`): the `CrossFileStringValueBuiltinE2ETest` shape (entry imports `p.B`; `p/R.kf` declares `record R` + class `Rr.label(R)`; `p/B.kf` declares `B.label(R)` and `B.two()`; `main` prints `"A=" + R.label(r)` — `R.label` resolved through `Rr`? — `"B=" + B.label(r)` and `"n=" + B.two()`): `COMP002 frame crash in Default/Main.main`, `ASM NegativeArraySizeException: -1` at `Main.kf:7` (`B.label`). The same print with `Rr.label(r)` (the record's own file? the entry's class) compiles. The pattern is unchanged from §159 — the `valueOf` box (`TypeEmitter.boxPrimitive`) after the call inside a `PrintStream.println` expression in a merged unit.
+* the picker test (`EnoisPostTypePickerE2ETest`) stays green on the app (`0f00cd5`) with the workarounds (direct `Int`/`String` arguments and one call per print).
+
+STATE: no code change this round (the probe is the deliverable); the tree is clean for this lane.
+
+NEXT (named): file the truncation as a Kof4j issue with `/var/tmp/eno/160` as the RED test, then, while it is open, port `texts.ts` namespace-by-namespace to `libs/Texts<Bloco>.kf` (measured keys/literals only), starting with the composer block.
+
+APP: `0f00cd5` (unchanged).
