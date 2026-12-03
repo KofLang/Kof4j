@@ -2747,3 +2747,17 @@ ESTADO: a linha de ações está medida e pintada a partir dos valores do DS; o 
 PRÓXIMO (nomeado): o corpo do cartão — verificar o `PostMetrics.bodyLine()` 24 contra uma quebra de 3 linhas e o `gapAuthorBody` (10) contra o DS (o corpo do DS usa `mt-1`/`mt-2` entre elementos; medir as margens do bloco de texto no `post-card.tsx`).
 
 APP: `91e1915`.
+
+## §174 (30/11) — O CORPO DO CARTÃO MEDIDO E OS DOIS VALORES INVENTADOS SUBSTITUÍDOS (`libs/PostCard.kf`, app `bf8d33e`): o `PostMetrics` antigo tinha `gapAuthorBody` 10 e `bodyLine` 24 SEM fonte no DS; o corpo real é `mt-3.5 sm:mt-4` (14/16), `text-[15px] sm:text-base` (15/16) e `leading-relaxed` (26 a 16 px, 24 a 15)
+
+MEDIDO (app @ `bf8d33e`, `post-card.tsx`):
+* a classe do corpo: `"mt-3.5 sm:mt-4 w-full whitespace-pre-line break-words text-[15px] sm:text-base font-normal leading-relaxed text-text-strong"`.
+* `EnoisPostCardE2ETest` 2/2: `body=14/16/15/16/26/24/26` (gap/gap wide/tamanho/tamanho wide/leading/leading@400/leading@640), `hf=172` (`heightFor(3)` = `p-4` 32 + cabeçalho 48 + 14 + 3×26).
+* o `heightFor` agora usa o cabeçalho medido (48) no lugar do `authorLine` 16 antigo — a fórmula antiga subestimava TODO cartão em 32 px.
+* a família do feed com cartão + ações + lista: 4/4 no conjunto tocado.
+
+ESTADO: superfície, cabeçalho do autor, corpo e linha de ações estão em valores medidos do DS; os blocos de mídia/página/enquete e a conversa de comentários estão nomeados, não feitos.
+
+PRÓXIMO (nomeado): o bloco de MÍDIA do cartão (`mt-3 rounded-2xl overflow-hidden`, proporção da imagem) como peça só de medida, e depois a fileira de tags do post (`mt-4 flex flex-wrap gap-1.5`, badge `rounded-full border-border-soft text-text-subtle`).
+
+APP: `bf8d33e`.

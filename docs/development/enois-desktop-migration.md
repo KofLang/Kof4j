@@ -3049,3 +3049,17 @@ STATE: the actions row is measured and painted from the DS values; the app's POS
 NEXT (named): the card body paragraph — verify `PostMetrics.bodyLine()` 24 against a 3-line wrap and the `gapAuthorBody` (10) against the DS (the DS body uses `mt-1`/`mt-2` between elements; measure the text block's margins in `post-card.tsx`).
 
 APP: `91e1915`.
+
+## §174 (30/11) — THE CARD BODY MEASURED AND THE TWO INVENTED VALUES REPLACED (`libs/PostCard.kf`, app `bf8d33e`): the old `PostMetrics` had `gapAuthorBody` 10 and `bodyLine` 24 with NO source in the DS; the real body is `mt-3.5 sm:mt-4` (14/16), `text-[15px] sm:text-base` (15/16) and `leading-relaxed` (26 at 16 px, 24 at 15)
+
+MEASURED (app @ `bf8d33e`, `post-card.tsx`):
+* body class: `"mt-3.5 sm:mt-4 w-full whitespace-pre-line break-words text-[15px] sm:text-base font-normal leading-relaxed text-text-strong"`.
+* `EnoisPostCardE2ETest` 2/2: `body=14/16/15/16/26/24/26` (gap/wide gap/size/size wide/leading/leading@400/leading@640), `hf=172` (`heightFor(3)` = `p-4` 32 + header 48 + 14 + 3×26).
+* `heightFor` now uses the measured header (48) instead of the old `authorLine` 16 — the old formula under-counted every card by 32 px.
+* feed family with the card + actions + list: 4/4 on the touched set.
+
+STATE: card surface, author header, body and actions row are on measured DS values; the media/page/poll blocks and the comment thread are named, not done.
+
+NEXT (named): the card's MEDIA block (`mt-3 rounded-2xl overflow-hidden`, image aspect handling) as a measure-only piece, and then the post tags row (`mt-4 flex flex-wrap gap-1.5`, badge `rounded-full border-border-soft text-text-subtle`).
+
+APP: `bf8d33e`.
