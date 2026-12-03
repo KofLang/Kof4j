@@ -3132,3 +3132,15 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §181 (01/12) — THE FEED ROUTE'S RIGHT SIDEBAR LANDED (`libs/FeedSidebar.kf`, app `c7b742e`): `hidden lg:block` (1024), 320 wide with the grid's `gap-6`, `sticky top-20` 80, `max-h-[calc(100vh-10rem)]`, `space-y-4` 16, the `surface-card p-4 sm:p-5` cards and the `texts.feed.sidebar.*` labels
+
+MEASURED (app @ `c7b742e`, `feed.tsx` `<aside>` + the grid `lg:grid-cols-[minmax(0,1fr)_320px]`):
+* `EnoisFeedSidebarE2ETest` native: `g=320/24/1024/80/160/16`, `v=false/true/0/320` (hidden at 1023, shown at 1024), `mh=920/560` (1080−160, 720−160), `c=84/124` (`p-4` 32 + title 20 + 2×16; `p-5` 40 + 20 + 4×16), labels `Acontecendo agora|Ver todos os eventos|Sugestões para você|Ver outras sugestões|Interesses e objetivos em comum.|Conexões|Seguidores|Conectar`.
+* the sidebar is the SECOND column of the feed grid; with it, the route's three measured zones (content, right bar, and the content's own stack) are all migrated.
+
+STATE: the feed route now has the shell, the header (title/tabs/composer), the list (empty state + post card with surface/author/body/media/actions/tags/poll/comments) and the right sidebar measured. Remaining on the route: the banners (LinkedIn/saci), the comment composer and the page embed.
+
+NEXT (named): the comment COMPOSER inside the card (the `MentionTextarea` reuse: `min-h` from the textarea geometry already measured, the `send` label "Enviar comentário") — then the banners.
+
+APP: `c7b742e`.

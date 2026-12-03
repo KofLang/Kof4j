@@ -2830,3 +2830,15 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §181 (01/12) — A BARRA LATERAL DIREITA DO FEED ENTROU (`libs/FeedSidebar.kf`, app `c7b742e`): `hidden lg:block` (1024), 320 com o `gap-6` do grid, `sticky top-20` 80, `max-h-[calc(100vh-10rem)]`, `space-y-4` 16, os cartões `surface-card p-4 sm:p-5` e os rótulos `texts.feed.sidebar.*`
+
+MEDIDO (app @ `c7b742e`, o `<aside>` do `feed.tsx` + o grid `lg:grid-cols-[minmax(0,1fr)_320px]`):
+* `EnoisFeedSidebarE2ETest` nativo: `g=320/24/1024/80/160/16`, `v=false/true/0/320` (escondida em 1023, visível em 1024), `mh=920/560` (1080−160, 720−160), `c=84/124` (`p-4` 32 + título 20 + 2×16; `p-5` 40 + 20 + 4×16), rótulos `Acontecendo agora|Ver todos os eventos|Sugestões para você|Ver outras sugestões|Interesses e objetivos em comum.|Conexões|Seguidores|Conectar`.
+* a barra é a SEGUNDA coluna do grid do feed; com ela, as três zonas medidas da rota (conteúdo, barra direita e o empilhamento do conteúdo) estão migradas.
+
+ESTADO: a rota do feed tem agora casca, cabeçalho (título/abas/composer), lista (estado vazio + cartão com superfície/autor/corpo/mídia/ações/tags/enquete/comentários) e a barra lateral direita medidas. Faltam na rota: os banners (LinkedIn/saci), o compositor de comentário e a página embutida.
+
+PRÓXIMO (nomeado): o COMPOSITOR de comentário dentro do cartão (o reuso do `MentionTextarea`: o `min-h` da geometria da caixa já medida, o rótulo `send` "Enviar comentário") — depois os banners.
+
+APP: `c7b742e`.
