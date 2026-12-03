@@ -2818,3 +2818,15 @@ ESTADO: o cartão de post tem agora superfície, autor, corpo, mídia, ações, 
 PRÓXIMO (nomeado): a conversa de comentários (`comment-item.tsx` + o composer de comentário reusando o `MentionTextarea`) como peça de medida; depois a barra lateral do feed (`sidebar/connections`, `followers`, `suggestions`, `happeningNow`).
 
 APP: `c826730`.
+
+## §180 (01/12) — O COMENTÁRIO DO CARTÃO ENTROU (`libs/CommentItem.kf`, app `0aa2d2f`): a linha `flex gap-3` com o avatar `h-8`, o balão `rounded-xl px-3 py-2`, a marca "Resposta aceita" (check 12, `mb-1`), as ações `gap-2` e os rótulos do DS
+
+MEDIDO (app @ `0aa2d2f`, `comments/comment-item.tsx` + `messages/defaults/post.ts`):
+* `EnoisCommentItemE2ETest` nativo: `m=12/32/12/12/8/16/8/12`, `b=32/64/68/52` (1 linha, 3 linhas, 2 linhas + aceita, 1 linha + aceita), `r=32/60` (a linha é o maior entre o avatar e o balão), `w=844` (888 − 32 − 12), rótulos `Enviar comentário|Responder|Fixar comentário|Desafixar comentário|Editar|Excluir|Denunciar|Resposta aceita`.
+* nota da fonte: a VIEW do comentário é do design system (`domain/post/comments/comment-item.tsx`); o arquivo do frontend só costura (a única classe dele é o campo de edição).
+
+ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários do cartão estão medidos; faltam o bloco de página embutida, o compositor de comentário (reusa o `MentionTextarea`) e, na rota do feed, os banners e a barra lateral direita.
+
+PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
+
+APP: `0aa2d2f`.

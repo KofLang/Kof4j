@@ -3120,3 +3120,15 @@ STATE: the post card now has surface, author, body, media, actions, tags and pol
 NEXT (named): the comments thread (`comment-item.tsx` + the comment composer reuse of `MentionTextarea`) as a measure piece; then the feed's right sidebar (`sidebar/connections`, `followers`, `suggestions`, `happeningNow`).
 
 APP: `c826730`.
+
+## §180 (01/12) — THE CARD'S COMMENT ITEM LANDED (`libs/CommentItem.kf`, app `0aa2d2f`): the row `flex gap-3` with the `h-8` avatar, the bubble `rounded-xl px-3 py-2`, the "Resposta aceita" marker (check 12, `mb-1`), the `gap-2` actions and the DS labels
+
+MEASURED (app @ `0aa2d2f`, `comments/comment-item.tsx` + `messages/defaults/post.ts`):
+* `EnoisCommentItemE2ETest` native: `m=12/32/12/12/8/16/8/12`, `b=32/64/68/52` (1 line, 3 lines, 2 lines + accepted, 1 line + accepted), `r=32/60` (row = max of avatar and bubble), `w=844` (888 − 32 − 12), labels `Enviar comentário|Responder|Fixar comentário|Desafixar comentário|Editar|Excluir|Denunciar|Resposta aceita`.
+* source note: the DESIGN SYSTEM owns the comment view (`domain/post/comments/comment-item.tsx`); the frontend file is the wiring (its only class is the edit textarea).
+
+STATE: the card's surface, author, body, media, actions, tags, poll and comments are measured; remaining: the page-embed block, the comment composer (reuses the `MentionTextarea`), and the feed route's banners and right sidebar.
+
+NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
+
+APP: `0aa2d2f`.
