@@ -784,6 +784,24 @@ compila e roda **idêntico** em `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` e
   isso que a NATIVE004 recusa sem. **AS PRÓXIMAS LINHAS:** a família "stat"
   da costura (o `struct stat` do Darwin), o runner M-7, a face arm64 (o
   emissor cross aarch64 + a sua prova Mach-O); depois #1159 keep-alive
+  **M-6 FATIA 24 POUSADA 28/11 — a tradução Mach-O descartou o bloco DWARF
+  do ELF (known-bugs §1259).** As seções de debug do Mach-O NÃO carregam
+  símbolos, então o assembler recusou o texto traduzido com "symbol
+  .Lkof_info_end not attached to any (sub)section" — e o nome da subseção
+  que o tradutor emitia (`__DWARF,_info`) não existe (é
+  `__DWARF,__debug_info`). O tradutor agora DESCARTA o bloco DWARF (o
+  marcador é estável no emissor) e nomeia a subseção de debug do jeito
+  Mach-O; o debug info é um nicô, não parte do contrato do programa.
+  **PROVA (executada):** a bateria macOS **118 testes 0F** — o runtime
+  traduzido inteiro ainda MONTA e LINCA no toolchain real do Mach-O. **O
+  QUE A PRÓXIMA MEDIÇÃO DISSE (nomeado):** com o runtime em ZERO syscalls
+  crus a recusa NATIVE005 do perfil não dispara mais — o perfil macOS agora
+  emite um programa de texto limpo, e o único bloqueio que falta para um
+  binário num host não-Apple é o LINK: o toolchain do zig tem um linker
+  Mach-O (um hello em C linka num executável Mach-O aqui), e a primeira
+  tentativa de cross-link mediu as duas lacunas que restam — o marcador de
+  linker script `_end` e o símbolo de entrada (`_main`).
+
   **M-6 FATIA 23 POUSADA 28/11 — O RATCHET DA COSTURA CHEGA A ZERO
   (known-bugs §1257).** Os últimos 12 syscalls crus da face x86-64 eram o
   pacote `nat/` — o web listen/responses (`NativeWebListen`,

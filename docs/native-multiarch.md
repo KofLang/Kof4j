@@ -782,6 +782,24 @@ compiles and runs **identical** on `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` 
   is what NATIVE004 refuses without. **THE NEXT ROWS:** the "stat" family of
   the seam (the Darwin `struct stat`), the M-7 runner, the arm64 face (the
   cross aarch64 emitter + its Mach-O proof); then #1159 keep-alive HTTP/1.1.
+  **M-6 SLICE 24 LANDED 28/11 — the Mach-O translation dropped the ELF
+  DWARF block (known-bugs §1259).** The Mach-O debug sections carry NO
+  symbols, so the assembler refused the translated text with "symbol
+  .Lkof_info_end not attached to any (sub)section" — and the sub-section
+  name the translator emitted (`__DWARF,_info`) does not exist (it is
+  `__DWARF,__debug_info`). The translator now DROPS the DWARF block (the
+  marker is stable in the emitter) and names the debug sub-section the
+  Mach-O way; the debug info is a nicety, not part of the program's
+  contract. **PROOF (executed):** the macOS battery **118 tests 0F** — the
+  whole translated runtime still ASSEMBLES and LINKS in the real Mach-O
+  toolchain. **WHAT THE NEXT MEASUREMENT SAID (named):** with the runtime
+  at ZERO raw syscalls the profile's NATIVE005 refusal no longer fires —
+  the macOS profile now emits a program whose text is clean, and the only
+  blocker left for a binary on a non-Apple host is the LINK: the zig
+  toolchain has a Mach-O linker (a C hello links into a Mach-O executable
+  here), and the first cross-link attempt measured the two remaining gaps —
+  the ELF linker-script marker `_end` and the entry symbol (`_main`).
+
   **M-6 SLICE 23 LANDED 28/11 — THE SEAM RATCHET REACHES ZERO (known-bugs
   §1257).** The last 12 raw syscalls of the x86-64 face were the `nat/`
   package — the web listen/responses (`NativeWebListen`,
