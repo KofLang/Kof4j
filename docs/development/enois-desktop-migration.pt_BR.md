@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §182 (03/12, app `5f1b201`) — o ESTADO do campo do comentário (`canSend` = texto aparado ou mídia, o vazio/reply, o teto de 800 com o contador da DS a partir de 700 e o aviso em 20, os rótulos das ferramentas) entrou com `EnoisCommentComposerStateE2ETest` 1/1, e o `CommentItem.paint/height` que a §180 tinha derrubado (e que quebrou a COMPILAÇÃO de três testes) está restaurado; suíte do app 128 testes, 127 verdes (o ÚNICO vermelho anterior é o `EnoisText`, toda `readPixel` = −1 aqui; o `EnoisBlogCuerpo` é argumento: conteúdo verde, 139 em 1 de 6 execuções)
-next: os banners do feed (LinkedIn/saci) — medir os componentes/textos em `enois-frontend/src` e pintá-los; pendências nomeadas: o nome do vazio da resposta (o site passa o id), a atribuição do 139 do `EnoisBlogCuerpo` (precisa do `.s` cru + gdb), a leitura do `EnoisText`
+doing: §183 (03/12, app `b7fd484`) — os BANNERS da rota do feed: o cartão do duelo Saci × Halloween (`cos-event` 16/18, `--radius` 16, `--muted`, etiqueta/título/texto, pílulas `.cos-duel__team`, o arredondamento do `saciShare`, a barra de 6 e a ordem de estado do componente) e o ponto `cos-hidden-saci` da caça (32, `-top-4 right-4`, foco 2+2, `is-found`) com `EnoisSaciDuelBannerE2ETest` 1/1; suíte do app 129 testes, 128 verdes (o único vermelho é a leitura conhecida do `EnoisText`)
+next: o `ProfessionalComposerNotice` do feed e depois a página embutida do post; pendências nomeadas: os glifos do `HiddenSaci`/pílulas (`COSMETIC_ICONS`), o nome do vazio da resposta, a atribuição do 139 do `EnoisBlogCuerpo` (precisa do `.s` cru + gdb), a leitura do `EnoisText`
 location: repository
 state: active
 
@@ -2830,6 +2830,20 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §183 (03/12) — OS BANNERS DA ROTA DO FEED ENTRARAM (`libs/SaciDuelBanner.kf` + `libs/SaciSpot.kf`, app `b7fd484`): o cartão do duelo Saci × Halloween que abre a coluna de conteúdo e o ponto da caça no canto do cartão do post
+
+MEDIDO (app @ `b7fd484`; `routes/feed.tsx:1151–1153` o grid com `<SaciDuelBanner />` primeiro, `:1204` `<SaciSpot spot="feed" className="absolute -top-4 right-4" />`; `components/events/saci-duel-banner.tsx` (fechar `absolute right-2 top-2`, 32, `h-4` 16, `texts.cosmetics.duelBannerDismiss` "Fechar o duelo"); `SaciDuelPanel` → o `SaciHalloweenDuel` da DS; `domain/cosmetics/saci-halloween-duel.tsx`; `styles.css` 5119–5212; `messages/defaults/cosmetics.ts` 80–97; `domain/cosmetics/saci-share.ts`; `domain/cosmetics/hidden-saci.tsx`):
+* `EnoisSaciDuelBannerE2ETest` nativo 1/1: `m=16/18/16/11/10/10/24/38/180/6` (o padding do `.cos-event`, o `--radius` 16, a etiqueta 11, o `.cos-duel` `mt-10`/`gap-10`, o ícone do time 24, a pílula 38, a contagem 180, a barra 6); `sh=-1/33/50/67/100/0` (`saciShare` `Math.round`, −1 sem voto); `ta=Ninguém escolheu um time ainda. | 33% Saci, 67% Halloween`; `en=true/false/false/false`; `st=` os oito ramos NA ordem do componente (upcoming → winner saci → winner halloween → tie → closed → chosen saci → chosen halloween → choose); `alt=274/238`; `equipe=120>120` (a soma da própria pílula; o texto Manrope 14 mede 68); `h=274`; `ponto=32/-16/16`; `pos=820/84` (868 − 16 − 32; `100 − 16`); `vis=true/false/false`; `rot=Você achou o Saci! Clique pra pegar.|Saci encontrado`; `pintou=32`; os rótulos do `saciHalloweenDuel` (etiqueta, título, times, fechar).
+* as cores seguem rastreáveis até os tokens (`--muted`, `--card`, `--border`, `--primary`, `--growth`, `--foreground`, `--muted-foreground`) e as duas hex cruas da barra do CSS (`#f97316`/`#16a34a`) — nenhuma cor amostrada é afirmada (§1197).
+
+ESTADO / SUÍTE: suíte inteira do app 129 testes, 128 verdes (o único vermelho é a leitura conhecida do `EnoisText`, `readPixel` = −1 aqui).
+
+PENDÊNCIAS (nomeadas): o glifo do `HiddenSaci` (o SVG da carapuça + cachimbo do `COSMETIC_ICONS` com o `cos-bob`) não está migrado — o ponto pinta só o alvo medido (sem fundo nem glifo inventados); os ícones das pílulas (`carapuca`/`morcegoRoxo`) idem; o duelo só existe enquanto o servidor diz `active` (o cartão é dirigido por dados; a função de estado está provada em todos os ramos).
+
+PRÓXIMO (nomeado): o aviso do composer profissional do feed (`ProfessionalComposerNotice`) e depois a página embutida do post.
+
+APP: `b7fd484`.
 
 ## §182 (03/12) — O ESTADO DO CAMPO DO COMENTÁRIO ENTROU (`libs/CommentComposer.kf`, app `5f1b201`: `canSend`, o vazio da resposta, o teto de 800 com o contador a partir de 700), e o `CommentItem.paint/height` que a §180 tinha derrubado foi restaurado
 

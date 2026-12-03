@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §182 (03/12, app `5f1b201`) — the comment field's STATE (`canSend` = trimmed text or media, the empty/reply placeholder, the 800 ceiling with the DS counter from 700 and the warning at 20, the tool labels) landed with `EnoisCommentComposerStateE2ETest` 1/1, and the `CommentItem.paint/height` the §180 had dropped (and that broke three tests' COMPILATION) is restored; app suite 128 tests, 127 green (the ONE pre-existing red is `EnoisText`, every `readPixel` = −1 here; `EnoisBlogCuerpo` is argument: content green, 139 in 1 of 6 runs)
-next: the feed's banners (LinkedIn/saci) — measure their components/texts in `enois-frontend/src` and paint them; named pendings: the reply placeholder name (the site passes the comment id), the `EnoisBlogCuerpo` 139 attribution (needs the raw `.s` + gdb), the `EnoisText` readback
+doing: §183 (03/12, app `b7fd484`) — the feed route's BANNERS: the Saci × Halloween duel card (`cos-event` 16/18, `--radius` 16, `--muted`, tag/title/text, `.cos-duel__team` pills, `saciShare` rounding, the 6 px bar, the component's state order) and the hunt's `cos-hidden-saci` spot (32, `-top-4 right-4`, focus 2+2, `is-found`) landed with `EnoisSaciDuelBannerE2ETest` 1/1; app suite 129 tests, 128 green (the known `EnoisText` readback is the only red)
+next: the feed's `ProfessionalComposerNotice` and then the post's page embed; named pendings: the `HiddenSaci`/pill glyphs (`COSMETIC_ICONS`), the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution (needs the raw `.s` + gdb), the `EnoisText` readback
 location: repository
 state: active
 
@@ -3132,6 +3132,20 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §183 (03/12) — THE FEED ROUTE'S BANNERS LANDED (`libs/SaciDuelBanner.kf` + `libs/SaciSpot.kf`, app `b7fd484`): the Saci × Halloween duel card that opens the content column and the hunt's spot in the post card's corner
+
+MEASURED (app @ `b7fd484`; `routes/feed.tsx:1151–1153` the grid with `<SaciDuelBanner />` first, `:1204` `<SaciSpot spot="feed" className="absolute -top-4 right-4" />`; `components/events/saci-duel-banner.tsx` (dismiss `absolute right-2 top-2`, 32, `h-4` 16, `texts.cosmetics.duelBannerDismiss` "Fechar o duelo"); `SaciDuelPanel` → the DS `SaciHalloweenDuel`; `domain/cosmetics/saci-halloween-duel.tsx`; `styles.css` 5119–5212; `messages/defaults/cosmetics.ts` 80–97; `domain/cosmetics/saci-share.ts`; `domain/cosmetics/hidden-saci.tsx`):
+* `EnoisSaciDuelBannerE2ETest` native 1/1: `m=16/18/16/11/10/10/24/38/180/6` (`.cos-event` padding, the `--radius` 16, tag 11, `.cos-duel` `mt-10`/`gap-10`, the team icon 24, the pill 38, the tally 180, the bar 6); `sh=-1/33/50/67/100/0` (`saciShare` `Math.round`, −1 with no votes); `ta=Ninguém escolheu um time ainda. | 33% Saci, 67% Halloween`; `en=true/false/false/false`; `st=` the eight branches IN the component's order (upcoming → winner saci → winner halloween → tie → closed → chosen saci → chosen halloween → choose); `alt=274/238`; `equipe=120>120` (the pill's own sum, the Manrope 14 text measuring 68); `h=274`; `ponto=32/-16/16`; `pos=820/84` (868 − 16 − 32; `100 − 16`); `vis=true/false/false`; `rot=Você achou o Saci! Clique pra pegar.|Saci encontrado`; `pintou=32`; the labels of `saciHalloweenDuel` (tag, title, teams, dismiss).
+* the colours stay traceable to the tokens (`--muted`, `--card`, `--border`, `--primary`, `--growth`, `--foreground`, `--muted-foreground`) and the bar's two raw hexes of the CSS (`#f97316`/`#16a34a`) — no sampled colour is asserted (§1197).
+
+STATE / SUITE: app full suite 129 tests, 128 green (the one red is the known `EnoisText` readback, `readPixel` = −1 here).
+
+PENDINGS (named): the `HiddenSaci` glyph (the `COSMETIC_ICONS` carapuça + cachimbo SVG with the `cos-bob` animation) is not migrated — the spot paints only its measured target (no invented background or glyph); the pill icons (`carapuca`/`morcegoRoxo`) likewise; the duel only exists while the server says `active` (the card is data-driven, the state function is proven for every branch).
+
+NEXT (named): the feed's professional composer notice (`ProfessionalComposerNotice`) and then the post's page embed.
+
+APP: `b7fd484`.
 
 ## §182 (03/12) — THE COMMENT FIELD'S STATE LANDED (`libs/CommentComposer.kf`, app `5f1b201`: `canSend`, empty/reply placeholder, the 800 ceiling with the counter from 700), and the `CommentItem.paint/height` the §180 had dropped is restored
 
