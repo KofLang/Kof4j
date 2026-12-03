@@ -76,6 +76,7 @@ final class NativeMethodEmitter {
 
         String mangled = NativeSymbolMangling.fnSymbol(clazz.name(), method, nb.allClassesMap);
         nb.functionMangleMap.put(NativeSymbolMangling.fnKey(clazz.name(), method, nb.allClassesMap), mangled);
+        nb.functionMangleMap.put(NativeSymbolMangling.ownedKey(clazz.name(), method.name(), method.parameterTypes(), nb.allClassesMap), mangled);
         sb.append("\n.globl ").append(mangled).append("\n");
         sb.append(".type ").append(mangled).append(", @function\n");
         sb.append(mangled).append(":\n");

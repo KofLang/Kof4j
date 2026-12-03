@@ -419,6 +419,7 @@ public class NativeBackend implements Backend {
                 if ("<clinit>".equals(method.name())) continue;
                 String mangled = NativeSymbolMangling.fnSymbol(clazz.name(), method, allClassesMap);
                 functionMangleMap.putIfAbsent(NativeSymbolMangling.fnKey(clazz.name(), method, allClassesMap), mangled);
+                functionMangleMap.putIfAbsent(NativeSymbolMangling.ownedKey(clazz.name(), method.name(), method.parameterTypes(), allClassesMap), mangled);
             }
         }
         for (IRClass clazz : module.classes()) {

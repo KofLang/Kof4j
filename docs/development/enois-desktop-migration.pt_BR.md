@@ -2661,3 +2661,17 @@ ESTADO: o cartão NÃO está commitado (guardado em `/var/tmp/eno/164/ComposerCa
 PRÓXIMO (nomeado): tornar os runs de teste do app herméticos (`mvn -o clean test-compile` ou `-Dmaven.compiler.useIncrementalCompilation=false` por run), re-rodar o teste do cartão, e só tratar o `16/240` do `height` como real se sobreviver ao run limpo; o probe mínimo do compilador está verde, então nenhum teste do Kof4j é adicionado.
 
 APP: `c496062` (sem mudança).
+
+## §167 (30/11) — CAUSA-RAIZ ENCONTRADA E CORRIGIDA NO KOF4J: o mapa de mangle do nativo é indexado pelo nome SIMPLES do membro, então uma chamada estática a membro de classe pode ligar num membro HOMÔNIMO de OUTRA classe (`B.height(3,4)` → `p_A_height`); a resolução semântica sempre esteve certa. Correção: chaves com dono em todos os produtores + busca pelo dono primeiro. O cartão do app entra (`43377af`); GITHUB #1214 aberto
+
+MEDIDO (`CrossClassSameNameArityBindE2ETest`, vermelho na árvore, verde com a correção):
+* `A.height()` (58) e `B.height(Int,Int)` no mesmo módulo → o binário imprimiu `a=58 b=58`; asm: AMBOS `call p_A_height`; mapa `{A#height=p_A_height, B#height=p_B_height, height=p_A_height}`; `getResolvedMethod` era `B/2` na chamada de B — a perda está no `NativeOpHelpers.resolveCalleeName`.
+* correção: `NativeSymbolMangling.ownedKey(Classe#membro[#tag])` registrada junto à chave crua nos três produtores (`NativeBackend`, `NativeMethodEmitter`, `NativeArchEmitter`), consultada PRIMEIRO no ramo FUNCTION e no fallback de instância; o ramo STATIC resolve base-do-dono → chave-do-dono → chave crua. Mais: o receptor fica restrito aos membros da própria classe no `ExpressionMethodCallLowerer` (caminho SEM) — `A.w()` era resolvido como `B.w`.
+* regressões: `NativeStaticOverloadCallSiteE2ETest` 2/2, `LibraryTypeInSiblingParameterE2ETest` 1/1, `PackagesE2ETest` 12/12, `ProjectModuleResolutionTest` 7/7; a suíte do composer do Énois 6/6 (cartão 190/222/214).
+* por que as sondas anteriores falharam: o jar do `~/.m2` do app era o compilador velho (§a suspeita do `target/` do §166 era só metade da história) — depois do `install`, os números do app ficaram certos.
+
+ESTADO: as mudanças do Kof4j estão na árvore (não commitadas): `NativeOpHelpers`, `NativeSymbolMangling`, `ExpressionMethodCallLowerer`, e os dois emissores, mais o `CrossClassSameNameArityBindE2ETest`. App `43377af`.
+
+PRÓXIMO (nomeado): rodar a família de imports/módulo do compilador em lote e então commitar a correção com o teste RED e push; comentar o #1214.
+
+APP: `43377af`.

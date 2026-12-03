@@ -2963,3 +2963,17 @@ STATE: the card is NOT committed (parked at `/var/tmp/eno/164/ComposerCard.v166.
 NEXT (named): make the app's test runs hermetic (`mvn -o clean test-compile` or `-Dmaven.compiler.useIncrementalCompilation=false` per run), re-run the card test, and only treat `height`'s `16/240` as real if it survives the clean run; the compiler-side minimal probe is green, so no Kof4j test is added.
 
 APP: `c496062` (unchanged).
+
+## §167 (30/11) — ROOT CAUSE FOUND AND FIXED IN KOF4J: the native mangle map is keyed by the member's SIMPLE name, so a static call to a class member can link to a HOMONYMOUS member of ANOTHER class (`B.height(3,4)` → `p_A_height`); the semantic resolution was correct all along. Fix: owner-qualified keys in every producer + owner-first lookup. App card now lands (`43377af`); GITHUB #1214 filed
+
+MEASURED (`CrossClassSameNameArityBindE2ETest`, RED on the tree, green with the fix):
+* `A.height()` (58) and `B.height(Int,Int)` in the same module → the binary printed `a=58 b=58`; asm: BOTH `call p_A_height`; map `{A#height=p_A_height, B#height=p_B_height, height=p_A_height}`; `getResolvedMethod` was `B/2` for the B call — the loss is in `NativeOpHelpers.resolveCalleeName`.
+* fix: `NativeSymbolMangling.ownedKey(Class#member[#tag])` registered alongside the bare key in all three producers (`NativeBackend`, `NativeMethodEmitter`, `NativeArchEmitter`), consulted FIRST in the FUNCTION branch and the instance fallback; the STATIC branch resolves owner-base → owner key → bare key. Plus the receiver is restricted to the class's own members in `ExpressionMethodCallLowerer` (SEM path) — `A.w()` was being resolved as `B.w`.
+* regressions: `NativeStaticOverloadCallSiteE2ETest` 2/2, `LibraryTypeInSiblingParameterE2ETest` 1/1, `PackagesE2ETest` 12/12, `ProjectModuleResolutionTest` 7/7; the Énois composer suite 6/6 (card 190/222/214).
+* why the earlier probes failed: the app's `~/.m2` jar was the stale compiler (§166's `target/` suspicion was only half the story) — after `install`, the app numbers became correct.
+
+STATE: Kof4j changes are in the tree (uncommitted): `NativeOpHelpers`, `NativeSymbolMangling`, `ExpressionMethodCallLowerer`, and the two emitters, plus `CrossClassSameNameArityBindE2ETest`. App `43377af`.
+
+NEXT (named): run the compiler's import/module family as a batch, then commit the fix with the RED test and push; comment #1214.
+
+APP: `43377af`.

@@ -59,6 +59,7 @@ final class NativeArchEmitter {
                 if ("<clinit>".equals(m.name())) continue;
                 String mg = NativeSymbolMangling.fnSymbol(c.name(), m, nb.allClassesMap);
                 nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.fnKey(c.name(), m, nb.allClassesMap), mg);
+                nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.ownedKey(c.name(), m.name(), m.parameterTypes(), nb.allClassesMap), mg);
             }
         }
 
@@ -297,6 +298,7 @@ final class NativeArchEmitter {
                 if ("<clinit>".equals(m.name())) continue;
                 String mg = NativeSymbolMangling.fnSymbol(c.name(), m, nb.allClassesMap);
                 nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.fnKey(c.name(), m, nb.allClassesMap), mg);
+                nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.ownedKey(c.name(), m.name(), m.parameterTypes(), nb.allClassesMap), mg);
             }
         }
         StringBuilder riscvSb = new StringBuilder();
