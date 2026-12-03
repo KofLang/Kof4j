@@ -2879,3 +2879,16 @@ STATE: no code change this round (the probe is the deliverable); the tree is cle
 NEXT (named): file the truncation as a Kof4j issue with `/var/tmp/eno/160` as the RED test, then, while it is open, port `texts.ts` namespace-by-namespace to `libs/Texts<Bloco>.kf` (measured keys/literals only), starting with the composer block.
 
 APP: `0f00cd5` (unchanged).
+
+## §161 (30/11) — FIRST TEXT NAMESPACE LANDED IN THE APP (`libs/TextsComposer.kf`, 77 literals + 8 template functions, parsed from `texts.ts` @ `534fdad`) with `EnoisTextsComposerE2ETest` native; the parser's line-based limit was found and closed by hand (71 of the 77 came from the line parse, 6 long entries were multi-line and checked one by one)
+
+MEASURED (app @ `fc37a85`):
+* `EnoisTextsComposerE2ETest` 1/1 native: placeholder, `Tipo`/`Trocar o tipo da publicação`, the type labels+hints (`Artigo|Momento|O momento some em 24 horas.|O campo de cima é a pergunta. Abaixo, de 2 a 6 alternativas.`), the schedule block, article body, video limit, `mediaCount(1/3)` = `1 mídia|3 mídias`, `uploadProgress(42)` = `Enviando… 42%`, `scheduleDone/scheduledFor` with a date, `scheduledTitle(1/4)` = `1 post agendado|4 posts agendados`, `corporateDestination("Mel")`, `videoLimitDuration(15)`.
+* the three composer tests together: 3/3 (`PostTypes`, `PostTypePicker`, `TextsComposer`).
+* parse: 85 first-level blocks / 3 622 double-quoted literals; the line-based parse gave 71 of the 77 `feed.composer` entries — the 6 multi-line ones (`crossPost.byType`, `pageDescription`, `professionalSetupBody`, `professionalLoadErrorBody`, `imageProhibitedMessage`, `scheduledEditNote`) were read from the source one by one. A future generated port must use the AST (or a JSON export) rather than the line regex.
+
+STATE: the app carries the composer's texts; the tree is clean for this lane.
+
+NEXT (named): the composer bar widget (textarea placeholder, `Tipo: …` picker reuse, `Agendar`/`Publicar` actions with the texts above) as `EnoisComposerBarE2ETest`, and the next text namespace (`feed.*` outside `composer`) using an AST-based extraction.
+
+APP: `fc37a85`.
