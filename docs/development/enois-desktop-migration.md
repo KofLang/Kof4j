@@ -2977,3 +2977,15 @@ STATE: Kof4j changes are in the tree (uncommitted): `NativeOpHelpers`, `NativeSy
 NEXT (named): run the compiler's import/module family as a batch, then commit the fix with the RED test and push; comment #1214.
 
 APP: `43377af`.
+
+## §168 (30/11) — FIRST FEED-ROUTE PIECE LANDED (`libs/FeedTabs.kf`, app `2fd79df`): the six HOME_TABS with the `texts.feed.tabs.*` labels and the DS `ui/tabs.tsx` geometry, painted in a REAL window (Manrope via the shim) — and the card's numbers plus paint both run in the same harness run, so the §166 "harness numbers" scare was the stale `~/.m2` compiler, not the harness
+
+MEASURED (app @ `2fd79df`):
+* `EnoisFeedTabsE2ETest` native: `n=6`, labels `Tudo/Para você/Ainda não vi/Em Alta/Interações/Corporativo`, icons `layers/flame`, geometry `g=36/6/12/8/16/4/4`, `w=46/96` (`px-3` 24 + icon 16 + gap 6 + text), `s=204` (100 + `gap-1` 4 + 100), and `paint=` > 276 — the strip was painted into an `Sdl3Backend` window with the FreeType shim and the returned width matches `stripWidth` of the measured tabs.
+* source: `src/routes/feed.tsx` `HOME_TABS` + `TAB_LABELS` + `TAB_ICONS`, `@rede-enois/design-system` `src/ui/tabs.tsx` (`h-9`, `gap-1.5`, `rounded-lg`, `px-3`, `text-xs`, `data-[state=active]:bg-primary-soft text-primary-text ring-1`).
+
+STATE: the feed route now has its composer (card/bar/textarea) and its tabs measured and painted; the tree is clean for this lane.
+
+NEXT (named): the feed route's first screen (`FeedScreen`): `<h1 sr-only>` + tabs + composer card stacked in `space-y-4` inside `AppContainer`, as `EnoisFeedScreenE2ETest` asserting the vertical order and the geometry sum (no colour claims).
+
+APP: `2fd79df`.

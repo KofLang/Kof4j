@@ -2675,3 +2675,15 @@ ESTADO: as mudanças do Kof4j estão na árvore (não commitadas): `NativeOpHelp
 PRÓXIMO (nomeado): rodar a família de imports/módulo do compilador em lote e então commitar a correção com o teste RED e push; comentar o #1214.
 
 APP: `43377af`.
+
+## §168 (30/11) — A PRIMEIRA PEÇA DA ROTA DO FEED ENTROU (`libs/FeedTabs.kf`, app `2fd79df`): as seis HOME_TABS com os rótulos de `texts.feed.tabs.*` e a geometria do DS `ui/tabs.tsx`, pintada numa JANELA REAL (Manrope pelo shim) — e os números do cartão e a pintura rodam no MESMO run do harness, então o susto dos "números do harness" do §166 era o compilador velho no `~/.m2`, não o harness
+
+MEDIDO (app @ `2fd79df`):
+* `EnoisFeedTabsE2ETest` nativo: `n=6`, rótulos `Tudo/Para você/Ainda não vi/Em Alta/Interações/Corporativo`, ícones `layers/flame`, geometria `g=36/6/12/8/16/4/4`, `w=46/96` (`px-3` 24 + ícone 16 + gap 6 + texto), `s=204` (100 + `gap-1` 4 + 100), e `paint=` > 276 — a faixa foi pintada numa janela `Sdl3Backend` com o shim do FreeType e a largura devolvida bate com o `stripWidth` das abas medidas.
+* fonte: `src/routes/feed.tsx` `HOME_TABS` + `TAB_LABELS` + `TAB_ICONS`, `@rede-enois/design-system` `src/ui/tabs.tsx` (`h-9`, `gap-1.5`, `rounded-lg`, `px-3`, `text-xs`, `data-[state=active]:bg-primary-soft text-primary-text ring-1`).
+
+ESTADO: a rota do feed tem agora o composer (cartão/barra/caixa) e as abas medidas e pintadas; a árvore está limpa para esta lane.
+
+PRÓXIMO (nomeado): a primeira tela da rota do feed (`FeedScreen`): o `<h1 sr-only>` + as abas + o cartão do composer empilhados em `space-y-4` dentro do `AppContainer`, como `EnoisFeedScreenE2ETest` afirmando a ordem vertical e a soma da geometria (sem afirmar cor).
+
+APP: `2fd79df`.
