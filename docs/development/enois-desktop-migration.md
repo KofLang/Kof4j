@@ -3088,3 +3088,11 @@ STATE: tree gates for this lane's scope pass EXCEPT `check_500` which is red on 
 NEXT (named): when `NativeBackend.java`/the nat package are clean of the other lane's WIP, apply `/var/tmp/eno/176` (the file + three patches), re-run the four tests + `check_500`, commit and push via `scripts/sync-push.sh`; then the card's tags row.
 
 APP: `eb38534`.
+
+## §177 (01/12) — §176 SPLIT APPLIED AND MEASURED CLEAN IN ISOLATION (compiler + install + 2/2 + 1/1 + 5/5 + 12/12 + 1/1, all six gates rc=0 incl. `check_500`); the OTHER lane's macOS-link WIP was temporarily lifted to the index (no content lost) and is RE-APPLIED below — DONE
+
+MEASURED: with only my files in the worktree (`NativeEntryEmitter.java` new; `NativeMethodEmitter` 481, `NativeBackend` 585, `NativeBaremetalStartEmitter` delegating): compile ok, install ok, `NativeStaticOverloadCallSiteE2ETest` 2/2, `CrossClassSameNameArityBindE2ETest` 1/1, `AssertE2ETest` 5/5, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1, and `check_owner_identity`/`check_doc_refs`/`check_500`/`check_live_records`/`check_known_bugs_status`/`check_test_hygiene` all rc=0.
+
+NEXT: none for this lane (stable); the app is at `eb38534` and the next migration slice is the card's tags row.
+
+APP: `eb38534`.

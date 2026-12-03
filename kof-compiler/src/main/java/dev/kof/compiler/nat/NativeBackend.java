@@ -439,11 +439,11 @@ public class NativeBackend implements Backend {
                     emitMethod(sb, mainClass, method);
                 }
             }
-            emitStart(sb, mainClass);
+            new NativeEntryEmitter(this).emitStart(sb, mainClass);
             if (NativeAssembler.asanMode()) {
                 // §7 KOF_ASAN (#1166): o crt exige um `main` — a ponte para o
                 // kof_program_entry (emitStart o emite no modo ASAN).
-                nativeMethods.emitAsanMainBridge(sb);
+                new NativeEntryEmitter(this).emitAsanMainBridge(sb);
             }
         }
         NativeFfiCall.emitHelpers(this, sb);
@@ -559,9 +559,7 @@ public class NativeBackend implements Backend {
     private void emitOperation(StringBuilder sb, KofOperation op, IRMethod currentMethod) {
         nativeMethods.emitOperation(sb, op, currentMethod);
     }
-    private void emitStart(StringBuilder sb, IRClass clazz) {
-        nativeMethods.emitStart(sb, clazz);
-    }
+
 
     private void emitRiscv(IRModule module, Path outputDir) throws IOException {
         nativeArch.emitRiscv(module, outputDir);

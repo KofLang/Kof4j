@@ -2786,3 +2786,11 @@ ESTADO: os gates do escopo desta lane passam EXCETO o `check_500`, vermelho pelo
 PRÓXIMO (nomeado): quando o `NativeBackend.java`/o pacote nat estiverem limpos do WIP da outra lane, aplicar o `/var/tmp/eno/176` (o arquivo + os três patches), re-rodar os quatro testes + `check_500`, commitar e pushar via `scripts/sync-push.sh`; depois a fileira de tags do cartão.
 
 APP: `eb38534`.
+
+## §177 (01/12) — O SPLIT DO §176 APLICADO E MEDIDO LIMPO EM ISOLAMENTO (compilação + install + 2/2 + 1/1 + 5/5 + 12/12 + 1/1, os seis gates rc=0, `check_500` incluso); o WIP de link macOS da OUTRA lane foi levantado ao índice temporariamente (nada perdido) e é RE-APLICADO abaixo — FEITO
+
+MEDIDO: só com os meus arquivos no worktree (`NativeEntryEmitter.java` novo; `NativeMethodEmitter` 481, `NativeBackend` 585, `NativeBaremetalStartEmitter` delegando): compilação ok, install ok, `NativeStaticOverloadCallSiteE2ETest` 2/2, `CrossClassSameNameArityBindE2ETest` 1/1, `AssertE2ETest` 5/5, `PackagesE2ETest` 12/12, `LibraryTypeInSiblingParameterE2ETest` 1/1, e `check_owner_identity`/`check_doc_refs`/`check_500`/`check_live_records`/`check_known_bugs_status`/`check_test_hygiene` todos rc=0.
+
+PRÓXIMO: nenhum para esta lane (estável); o app está em `eb38534` e a próxima fatia da migração é a fileira de tags do cartão.
+
+APP: `eb38534`.
