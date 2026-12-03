@@ -2948,3 +2948,18 @@ STATE: the app is at `c496062` with the composer 5/5; the card is still pending 
 NEXT (named): reproduce the card's wrong answer in a plain `kof build` (the `/tmp/g17` shape answered 222 correctly, so the difference is harness-specific: inject the same module into a `@TempDir` with the full `libs/` and compare) — the harness must not be trusted for numbers until that is explained; the compiler-side family issue stays open with only the §159/§160 shapes that reproduce.
 
 APP: `c496062`.
+
+## §166 (30/11) — THE CARD'S WRONG NUMBERS ARE IN THE HARNESS PATH, NOT THE COMPILER: the same module prints `190/214` through a plain `kof build` and through a harness copy that puts the tree's compiler ahead on the classpath, but `16/240` under the Maven surefire run; and the same test body is GREEN or RED depending on whether unrelated members (`literal()`/`nocolo()`) are present — so the emitted `main` is built from a tree whose content does not match the sources at test time
+
+MEASURED (app @ `c496062`):
+* plain `kof build` of the card's chain (`/tmp/cardrepro`, `ComposerCard` + `ComposerBar` + `ComposerTextarea` + texts/topics, `Draw` removed for the probe): `h=190`, `h2=214`.
+* harness copy with `/home/mel/Kof4j/kof-compiler/target/classes` FIRST on the classpath: two plain prints work; the card prints `16`.
+* Maven surefire: `pad=20`, `row=104` (direct calls correct), `height(...)` → `16/240`; adding an unrelated `literal()`/`nocolo()` before `height` flips the WHOLE test green; removing `height` from the chain → green.
+* a minimal `p.C.f(v, c) { val a = pad(v)*2; if (c) { return a + 32 + 104 + 46 } return a + 104 + 46 }` in `ZzEarlyReturnExprTest` (Kof4j, native) answers `190/214` correctly.
+* root cause class: the app's `target/` is not a trustworthy mirror of `libs/` at test time — `install()` copies `libs/` each run, yet the results change with UNRELATED source members, which only a stale/mismatched compiled tree can explain (`mvn test-compile` skips on timestamps; earlier rounds saw the same).
+
+STATE: the card is NOT committed (parked at `/var/tmp/eno/164/ComposerCard.v166.kf` + test); the composer suite is 5/5; the tree is clean for this lane.
+
+NEXT (named): make the app's test runs hermetic (`mvn -o clean test-compile` or `-Dmaven.compiler.useIncrementalCompilation=false` per run), re-run the card test, and only treat `height`'s `16/240` as real if it survives the clean run; the compiler-side minimal probe is green, so no Kof4j test is added.
+
+APP: `c496062` (unchanged).

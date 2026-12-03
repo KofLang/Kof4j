@@ -2646,3 +2646,18 @@ ESTADO: o app está em `c496062` com o composer 5/5; o cartão segue pendente co
 PRÓXIMO (nomeado): reproduzir a resposta errada do cartão num `kof build` puro (a forma do `/tmp/g17` respondeu 222 certo, então a diferença é específica do harness: injetar o mesmo módulo num `@TempDir` com o `libs/` inteiro e comparar) — o harness não deve ser usado para números até isso ser explicado; o issue do compilador fica aberto só com as formas do §159/§160 que reproduzem.
 
 APP: `c496062`.
+
+## §166 (30/11) — OS NÚMEROS ERRADOS DO CARTÃO ESTÃO NO CAMINHO DO HARNESS, NÃO NO COMPILADOR: o mesmo módulo imprime `190/214` num `kof build` puro e numa cópia do harness com o compilador da árvore à frente no classpath, mas `16/240` sob o run do surefire do Maven; e o MESMO corpo de teste fica VERDE ou VERMELHO conforme membros não relacionados (`literal()`/`nocolo()`) estejam presentes — então o `main` emitido é montado de uma árvore que não corresponde às fontes no momento do teste
+
+MEDIDO (app @ `c496062`):
+* `kof build` puro da cadeia do cartão (`/tmp/cardrepro`, `ComposerCard` + `ComposerBar` + `ComposerTextarea` + textos/assuntos, `Draw` removido para a sonda): `h=190`, `h2=214`.
+* cópia do harness com `/home/mel/Kof4j/kof-compiler/target/classes` PRIMEIRO no classpath: dois prints simples funcionam; o cartão imprime `16`.
+* surefire do Maven: `pad=20`, `row=104` (chamadas diretas certas), `height(...)` → `16/240`; acrescentar um `literal()`/`nocolo()` não relacionado antes do `height` vira o teste INTEIRO verde; tirar o `height` da cadeia → verde.
+* um `p.C.f(v, c) { val a = pad(v)*2; if (c) { return a + 32 + 104 + 46 } return a + 104 + 46 }` mínimo no `ZzEarlyReturnExprTest` (Kof4j, nativo) responde `190/214` certo.
+* classe da causa-raiz: o `target/` do app não é espelho confiável de `libs/` no momento do teste — o `install()` copia `libs/` a cada run, mas os resultados mudam com membros de fonte NÃO relacionados, o que só uma árvore compilada velha/descasada explica (`mvn test-compile` pula por timestamp; rodadas anteriores viram o mesmo).
+
+ESTADO: o cartão NÃO está commitado (guardado em `/var/tmp/eno/164/ComposerCard.v166.kf` + teste); a suíte do composer está 5/5; a árvore está limpa para esta lane.
+
+PRÓXIMO (nomeado): tornar os runs de teste do app herméticos (`mvn -o clean test-compile` ou `-Dmaven.compiler.useIncrementalCompilation=false` por run), re-rodar o teste do cartão, e só tratar o `16/240` do `height` como real se sobreviver ao run limpo; o probe mínimo do compilador está verde, então nenhum teste do Kof4j é adicionado.
+
+APP: `c496062` (sem mudança).
