@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §199 (03/12, app `be20ca4`) — the login route `/entrar`: the lg two-column grid, the `max-w-md` column (448), the Criar conta/Entrar tabs, the closed-signup card (SIGNUP_OPEN = true on the site), the Bem-vindo de volta. login header, the 62/84 Fields, Esqueci minha senha, the providers and the `ou com e-mail` divider, the terms sentence; `EnoisLoginE2ETest` 1/1; app suite 146 tests, 144 green (the two known reds)
-next: the static pages (`termos`, `privacidade`, `sobre`), then the account screen; named pendings carry over (the login form's full painting incl. Turnstile/2FA/recovery, the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
+doing: §200 (03/12, app `9ebe1dd`) — the legal pages (`termos`, `sobre`, `privacidade`): the shell `max-w-4xl` with the 56 header, the `p-6/sm:p-10 space-y-8` card, the `text-2xl` title + `Última atualização: 9 de novembro de 2026`, the section `28 + 23·N + 8·(N−1)` and the `© ano Énóis · Rede humana gratuita` footer; two first-draft measurements corrected against the source; `EnoisLegalE2ETest` 1/1; app suite 147 tests, 146 green (the known `EnoisText` readback)
+next: the account screen (`conta`), then `suporte`/`contato`; named pendings carry over (the legal shell's painting and the full section texts, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §200 (03/12) — THE LEGAL PAGES LANDED (`libs/Legal.kf`, app `9ebe1dd`): the legal shell (`termos`, `sobre`, `privacidade`)
+
+MEASURED (app @ `9ebe1dd`; the DS `domain/legal/legal-layout.tsx` (`LegalLayout`, `LegalSection`, `LegalLastUpdated`), the app's `components/legal-layout.tsx`, the routes `termos` (52 lines) and `sobre` (56), `messages/defaults/legal.ts` 4–14, `texts.ts › legal` (`updatedAt` "9 de novembro de 2026", the about texts)):
+* `EnoisLegalE2ETest` native 1/1: `m=896/56/36/16/24/40/56/24/40/32/28/23` (`max-w-4xl`, the `h-14` header, the `h-9` mark, the `px-4/sm:px-6`, the `py-10/sm:py-14`, the `p-6/sm:p-10`, the `space-y-8`, the `text-lg` section title and the 23 body line); `w=896/800/375`; `p=16/24 40/56 24/40` (all three switch at 640); `h=56/51/113` (the document header and the section with 1 and 3 paragraphs: `28 + 23·N + 8·(N−1)`); `u=Última atualização: 9 de novembro de 2026`; `c=© 2026 Énóis · Rede humana gratuita`; the titles (`Termos de Uso`, `Sobre o énóis`, `Projeto independente`, `Voltar para a página inicial`), the intro verbatim and the `Contato` link.
+* MEASUREMENT CORRECTIONS recorded: my first draft wrote "Voltar ao início" — the site says "Voltar para a página inicial"; and my first `sectionHeight` added one extra `space-y-2` per paragraph (the measured formula is `28 + 23·N + 8·(N−1)`). Both were fixed against the source, not guessed.
+* `termos` and `sobre` were in the §198 table's "no piece" list; they now have one (and `privacidade`, which uses the same shell, is covered by it).
+
+PENDINGS (named): the shell's painting and the full section text (`texts.legal.terms.sections` has 4 sections; `privacidade` has its own text tree).
+
+NEXT (named): the account screen (`conta`), then the static `suporte`/`contato` pair.
+
+APP: `9ebe1dd`.
 
 ## §199 (03/12) — THE LOGIN ROUTE LANDED (`libs/Login.kf`, app `be20ca4`): `/entrar` measured, texts and geometry
 

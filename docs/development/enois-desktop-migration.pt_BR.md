@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §199 (03/12, app `be20ca4`) — a rota de entrada `/entrar`: a grelha lg de duas colunas, a coluna `max-w-md` (448), as abas Criar conta/Entrar, o card de cadastros fechados (SIGNUP_OPEN = true no site), o cabeçalho Bem-vindo de volta., os Fields 62/84, Esqueci minha senha, os provedores e o divider `ou com e-mail`, a frase dos termos; `EnoisLoginE2ETest` 1/1; suíte do app 146 testes, 144 verdes (os dois vermelhos nomeados)
-next: as páginas estáticas (`termos`, `privacidade`, `sobre`), depois a tela da conta; as pendências nomeadas continuam (a pintura do formulário de login incl. Turnstile/2FA/recuperação, o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §200 (03/12, app `9ebe1dd`) — as páginas legais (`termos`, `sobre`, `privacidade`): a casca `max-w-4xl` com o cabeçalho de 56, o cartão `p-6/sm:p-10 space-y-8`, o título `text-2xl` + `Última atualização: 9 de novembro de 2026`, a seção `28 + 23·N + 8·(N−1)` e o rodapé `© ano Énóis · Rede humana gratuita`; duas medidas de primeiro rascunho corrigidas contra o fonte; `EnoisLegalE2ETest` 1/1; suíte do app 147 testes, 146 verdes (a leitura conhecida do `EnoisText`)
+next: a tela da conta (`conta`), depois `suporte`/`contato`; as pendências nomeadas continuam (a pintura da casca legal e o texto completo das seções, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §200 (03/12) — AS PÁGINAS LEGAIS ENTRARAM (`libs/Legal.kf`, app `9ebe1dd`): a casca legal (`termos`, `sobre`, `privacidade`)
+
+MEDIDO (app @ `9ebe1dd`; o `LegalLayout`/`LegalSection`/`LegalLastUpdated` da DS em `domain/legal/legal-layout.tsx`, o `components/legal-layout.tsx` do app, as rotas `termos` (52 linhas) e `sobre` (56), `messages/defaults/legal.ts` 4–14, `texts.ts › legal` (`updatedAt` "9 de novembro de 2026", os textos do sobre)):
+* `EnoisLegalE2ETest` nativo 1/1: `m=896/56/36/16/24/40/56/24/40/32/28/23` (`max-w-4xl`, o cabeçalho `h-14`, a marca `h-9`, os `px-4/sm:px-6`, os `py-10/sm:py-14`, os `p-6/sm:p-10`, o `space-y-8`, o `text-lg` da seção e a linha de 23); `w=896/800/375`; `p=16/24 40/56 24/40` (os três trocam em 640); `h=56/51/113` (o cabeçalho do documento e a seção com 1 e 3 parágrafos: `28 + 23·N + 8·(N−1)`); `u=Última atualização: 9 de novembro de 2026`; `c=© 2026 Énóis · Rede humana gratuita`; os títulos (`Termos de Uso`, `Sobre o énóis`, `Projeto independente`, `Voltar para a página inicial`), a introdução literal e o link `Contato`.
+* CORREÇÕES DE MEDIÇÃO registradas: o primeiro rascunho dizia "Voltar ao início" — o site diz "Voltar para a página inicial"; e o primeiro `sectionHeight` somava um `space-y-2` a mais por parágrafo (a fórmula medida é `28 + 23·N + 8·(N−1)`). As duas foram corrigidas contra o fonte, não chutadas.
+* `termos` e `sobre` estavam na lista "sem peça" da tabela da §198; agora têm (e a `privacidade`, que usa a mesma casca, fica coberta por ela).
+
+PENDÊNCIAS (nomeadas): a pintura da casca e o texto completo das seções (`texts.legal.terms.sections` tem 4 seções; a `privacidade` tem a própria árvore de textos).
+
+PRÓXIMO (nomeado): a tela da conta (`conta`) e depois o par estático `suporte`/`contato`.
+
+APP: `9ebe1dd`.
 
 ## §199 (03/12) — A ROTA DE ENTRADA ENTROU (`libs/Login.kf`, app `be20ca4`): `/entrar` medida, os textos e a geometria
 
