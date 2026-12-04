@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §200 (03/12, app `9ebe1dd`) — as páginas legais (`termos`, `sobre`, `privacidade`): a casca `max-w-4xl` com o cabeçalho de 56, o cartão `p-6/sm:p-10 space-y-8`, o título `text-2xl` + `Última atualização: 9 de novembro de 2026`, a seção `28 + 23·N + 8·(N−1)` e o rodapé `© ano Énóis · Rede humana gratuita`; duas medidas de primeiro rascunho corrigidas contra o fonte; `EnoisLegalE2ETest` 1/1; suíte do app 147 testes, 146 verdes (a leitura conhecida do `EnoisText`)
-next: a tela da conta (`conta`), depois `suporte`/`contato`; as pendências nomeadas continuam (a pintura da casca legal e o texto completo das seções, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §201 (03/12, app `1d6466e`) — a tela da conta `/conta`: a coluna `max-w-2xl`, as seções `text-[13px]` em `--text-date` com a lista `rounded-3xl` dividida, as linhas `min-h-12` (a de excluir em `--destructive`), a linha com dica de 66 e os cinco grupos na ordem do componente (o Supervisão parental opcional); a altura da linha foi separada em dois auxiliares distintos (sem sobrecarga, pelo defeito da §198); `EnoisAccountSettingsE2ETest` 1/1; suíte do app 148 testes, 146 verdes (os dois vermelhos nomeados)
+next: `suporte`/`contato`, depois `diretrizes`; as pendências nomeadas continuam (a pintura da tela da conta e os cinco diálogos e o `Switch` funcionando, a pintura da casca legal e o texto completo das seções, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §201 (03/12) — A TELA DA CONTA ENTROU (`libs/AccountSettings.kf`, app `1d6466e`): `/conta`
+
+MEDIDO (app @ `1d6466e`; o `AccountSettings` da DS em `domain/account/account-settings.tsx` (`ROW_CLASS`, `Section`, `ToggleRow`), a rota `conta.tsx` (os diálogos que ela liga), `messages/defaults/account.ts` 16–41):
+* `EnoisAccountSettingsE2ETest` nativo 1/1: `m=672/16/8/8/16/24/48/16/14/15/20/16` (`max-w-2xl`, o `gap-4`, `px-2 pb-2` do `h2`, os 13/16, o `rounded-3xl`, o `min-h-12`, o `px-4`, o `gap-3.5`, os 15, o `h-5`, o `h-4`); `r=48/66` (a linha simples e a com dica); `acc=4 priv=4/5 pref=4 prj=1 dng=1` (os grupos na ordem do componente e o "Supervisão parental" opcional); `s=216/264/282/234` (a seção com 4/5 linhas e a linha de dica); os rótulos (`Alterar e-mail` … `Segurança e verificação`, `Penalidades|Supervisão parental|Pessoas silenciadas`); `h=Excluir conta|true` (a linha destrutiva); o título e a descrição literais; os títulos dos grupos e a dica do interruptor.
+* FORMA: a altura da linha foi separada em `rowHeight()` e `rowHeightWithHint()` — sem sobrecarga no mesmo arquivo, a forma que a §198 encontrou quebrada no link.
+
+PENDÊNCIAS (nomeadas): a pintura da tela e os cinco diálogos (e-mail, senha, contas vinculadas, uso saudável, excluir conta) e o `Switch` funcionando.
+
+PRÓXIMO (nomeado): `suporte`/`contato`, depois `diretrizes`.
+
+APP: `1d6466e`.
 
 ## §200 (03/12) — AS PÁGINAS LEGAIS ENTRARAM (`libs/Legal.kf`, app `9ebe1dd`): a casca legal (`termos`, `sobre`, `privacidade`)
 

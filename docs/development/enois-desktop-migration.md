@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §200 (03/12, app `9ebe1dd`) — the legal pages (`termos`, `sobre`, `privacidade`): the shell `max-w-4xl` with the 56 header, the `p-6/sm:p-10 space-y-8` card, the `text-2xl` title + `Última atualização: 9 de novembro de 2026`, the section `28 + 23·N + 8·(N−1)` and the `© ano Énóis · Rede humana gratuita` footer; two first-draft measurements corrected against the source; `EnoisLegalE2ETest` 1/1; app suite 147 tests, 146 green (the known `EnoisText` readback)
-next: the account screen (`conta`), then `suporte`/`contato`; named pendings carry over (the legal shell's painting and the full section texts, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
+doing: §201 (03/12, app `1d6466e`) — the account screen `/conta`: the `max-w-2xl` column, the `text-[13px]` sections on `--text-date` with the `rounded-3xl` split list, the `min-h-12` rows (the delete one in `--destructive`), the 66 toggled row and the five groups in the component's order (the optional Supervisão parental); the row height is split into two distinct helpers (no overload, per the §198 defect); `EnoisAccountSettingsE2ETest` 1/1; app suite 148 tests, 146 green (the two known reds)
+next: `suporte`/`contato`, then `diretrizes`; named pendings carry over (the account screen's painting and the five dialogs and the working Switch, the legal shell's painting and full section texts, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §201 (03/12) — THE ACCOUNT SCREEN LANDED (`libs/AccountSettings.kf`, app `1d6466e`): `/conta`
+
+MEASURED (app @ `1d6466e`; the DS `domain/account/account-settings.tsx` (`ROW_CLASS`, `Section`, `ToggleRow`), the route `conta.tsx` (the dialogs it wires), `messages/defaults/account.ts` 16–41):
+* `EnoisAccountSettingsE2ETest` native 1/1: `m=672/16/8/8/16/24/48/16/14/15/20/16` (`max-w-2xl`, the `gap-4`, the `h2`'s `px-2 pb-2`, the 13/16, the `rounded-3xl`, the `min-h-12`, the `px-4`, the `gap-3.5`, the 15, the `h-5`, the `h-4`); `r=48/66` (a plain row and the toggled one with its hint); `acc=4 priv=4/5 pref=4 prj=1 dng=1` (the groups in the component's order and the optional "Supervisão parental"); `s=216/264/282/234` (a section with 4/5 rows and the hint row); the labels (`Alterar e-mail` … `Segurança e verificação`, `Penalidades|Supervisão parental|Pessoas silenciadas`); `h=Excluir conta|true` (the destructive row); the title and description verbatim; the group titles and the toggle hint.
+* SHAPE: the row height was split into `rowHeight()` and `rowHeightWithHint()` — no overload in the same file, the shape §198 found broken at link.
+
+PENDINGS (named): the screen's painting and the five dialogs (email, password, linked accounts, healthy usage, delete account) and the working `Switch`.
+
+NEXT (named): `suporte`/`contato`, then `diretrizes`.
+
+APP: `1d6466e`.
 
 ## §200 (03/12) — THE LEGAL PAGES LANDED (`libs/Legal.kf`, app `9ebe1dd`): the legal shell (`termos`, `sobre`, `privacidade`)
 
