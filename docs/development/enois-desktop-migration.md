@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §201 (03/12, app `1d6466e`) — the account screen `/conta`: the `max-w-2xl` column, the `text-[13px]` sections on `--text-date` with the `rounded-3xl` split list, the `min-h-12` rows (the delete one in `--destructive`), the 66 toggled row and the five groups in the component's order (the optional Supervisão parental); the row height is split into two distinct helpers (no overload, per the §198 defect); `EnoisAccountSettingsE2ETest` 1/1; app suite 148 tests, 146 green (the two known reds)
-next: `suporte`/`contato`, then `diretrizes`; named pendings carry over (the account screen's painting and the five dialogs and the working Switch, the legal shell's painting and full section texts, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
+doing: §202 (03/12, app `e1c1cf3`) — the support/contact pair: `/suporte` (the `max-w-2xl` column, the `LifeBuoy` + `text-2xl` card, `texts.post.back` = Voltar and the suggestions link) and `/contato` (the two cards Com uma conta / Sem conta with their measured heights 176/168); both labels read from `texts.ts` (first drafts corrected); `EnoisSupportE2ETest` 1/1; app suite 149 tests, 147 green (the two known reds)
+next: `diretrizes`, then `auth.reset`/`auth.verify`; named pendings carry over (the SupportForm submission and 'Meus pedidos', the account screen's dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §202 (03/12) — THE SUPPORT/CONTACT PAIR LANDED (`libs/Support.kf`, app `e1c1cf3`): `/suporte` and `/contato`
+
+MEASURED (app @ `e1c1cf3`; the routes `suporte.tsx` (56) and `contato.tsx` (127), `texts.ts › support` 3357–3372, `texts.post.back` (2251) and `texts.suggestions.link` (3409)):
+* `EnoisSupportE2ETest` native 1/1: `m=672/24/16/24/32/20/4/20/64/20/16/12` (`max-w-2xl`, the `space-y-6`, the `p-4`/`sm:p-6`, the 32 title, the `h-5`, the `mt-1` 4, the 20 line, the `py-16`, the `text-base` 20, the `space-y-4`/`space-y-3`); `h=56/88/104/176/168` (the header, the support card at 375 and 640, the "Com uma conta" card and the e-mail card); the title/subtitle verbatim; the contact and the two card titles; `b=Voltar|Quer sugerir uma melhoria? Envie uma sugestão`; the e-mail description verbatim.
+* SOURCE READ, NOT GUESSED: the back label is `texts.post.back` = "Voltar" (not the `about` page's "Voltar para a página inicial") and the link is `texts.suggestions.link` = "Quer sugerir uma melhoria? Envie uma sugestão" — my first draft guessed both and both were corrected against `texts.ts`.
+* `suporte` and `contato` were in the §198 table's "no piece" list; they now have one.
+
+PENDINGS (named): the `SupportForm` submission and "Meus pedidos"; the contact card's `p-4` mobile padding is proven at the `sm` value (24).
+
+NEXT (named): `diretrizes`, then `entrar`'s siblings (`auth.reset`, `auth.verify`).
+
+APP: `e1c1cf3`.
 
 ## §201 (03/12) — THE ACCOUNT SCREEN LANDED (`libs/AccountSettings.kf`, app `1d6466e`): `/conta`
 

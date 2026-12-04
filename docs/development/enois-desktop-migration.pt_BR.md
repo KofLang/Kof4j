@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §201 (03/12, app `1d6466e`) — a tela da conta `/conta`: a coluna `max-w-2xl`, as seções `text-[13px]` em `--text-date` com a lista `rounded-3xl` dividida, as linhas `min-h-12` (a de excluir em `--destructive`), a linha com dica de 66 e os cinco grupos na ordem do componente (o Supervisão parental opcional); a altura da linha foi separada em dois auxiliares distintos (sem sobrecarga, pelo defeito da §198); `EnoisAccountSettingsE2ETest` 1/1; suíte do app 148 testes, 146 verdes (os dois vermelhos nomeados)
-next: `suporte`/`contato`, depois `diretrizes`; as pendências nomeadas continuam (a pintura da tela da conta e os cinco diálogos e o `Switch` funcionando, a pintura da casca legal e o texto completo das seções, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §202 (03/12, app `e1c1cf3`) — o par suporte/contato: `/suporte` (a coluna `max-w-2xl`, o cartão `LifeBuoy` + `text-2xl`, `texts.post.back` = Voltar e o link de sugestões) e `/contato` (os dois cartões Com uma conta / Sem conta com as alturas medidas 176/168); os dois rótulos lidos do `texts.ts` (rascunhos corrigidos); `EnoisSupportE2ETest` 1/1; suíte do app 149 testes, 147 verdes (os dois vermelhos nomeados)
+next: `diretrizes`, depois `auth.reset`/`auth.verify`; as pendências nomeadas continuam (o envio do SupportForm e 'Meus pedidos', os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §202 (03/12) — O PAR SUPORTE/CONTATO ENTROU (`libs/Support.kf`, app `e1c1cf3`): `/suporte` e `/contato`
+
+MEDIDO (app @ `e1c1cf3`; as rotas `suporte.tsx` (56) e `contato.tsx` (127), `texts.ts › support` 3357–3372, `texts.post.back` (2251) e `texts.suggestions.link` (3409)):
+* `EnoisSupportE2ETest` nativo 1/1: `m=672/24/16/24/32/20/4/20/64/20/16/12` (`max-w-2xl`, o `space-y-6`, o `p-4`/`sm:p-6`, o título 32, o `h-5`, o `mt-1` 4, a linha 20, o `py-16`, o `text-base` 20, o `space-y-4`/`space-y-3`); `h=56/88/104/176/168` (o cabeçalho, o cartão do suporte em 375 e 640, o cartão "Com uma conta" e o do e-mail); o título/subtítulo literais; o contato e os dois títulos dos cartões; `b=Voltar|Quer sugerir uma melhoria? Envie uma sugestão`; a descrição do e-mail literal.
+* LIDO NO FONTE, NÃO DEDUZIDO: o rótulo do voltar é `texts.post.back` = "Voltar" (não o "Voltar para a página inicial" da página `sobre`) e o link é `texts.suggestions.link` = "Quer sugerir uma melhoria? Envie uma sugestão" — o primeiro rascunho chutou os dois e os dois foram corrigidos contra o `texts.ts`.
+* `suporte` e `contato` estavam na lista "sem peça" da tabela da §198; agora têm.
+
+PENDÊNCIAS (nomeadas): o envio do `SupportForm` e "Meus pedidos"; o `p-4` mobile do cartão do contato está provado no valor do `sm` (24).
+
+PRÓXIMO (nomeado): `diretrizes`, depois os irmãos do `entrar` (`auth.reset`, `auth.verify`).
+
+APP: `e1c1cf3`.
 
 ## §201 (03/12) — A TELA DA CONTA ENTROU (`libs/AccountSettings.kf`, app `1d6466e`): `/conta`
 
