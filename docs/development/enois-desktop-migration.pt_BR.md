@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §192 (03/12, app `abff8c4`) — a dica do tipo Pergunta (`text-xs` em `--text-subtle`, `mt-2 pl-14` na rota, só QUESTION), `EnoisQuestionComposerHintE2ETest` 1/1; as lacunas nomeadas restantes do composer são o `ComposerCrossPost`, o `PollComposer` e o `HtmlEditor`; suíte do app 137 testes, 135 verdes (a leitura conhecida do `EnoisText` e o argumento `EnoisBlogCuerpo` 139)
-next: o `QuestionStatusFilter` e depois o `ComposerCrossPost`; as pendências nomeadas continuam (glifos, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
+doing: §193 (03/12, app `2fb04a4`) — o filtro de estado das perguntas: o grupo `rounded-full border-soft bg-surface-1 p-0.5` com três opções `h-8 px-3.5 text-xs` (a ativa `surface-2`/`text-strong`) e o mapeamento `RESOLVED_FILTER`; `EnoisQuestionStatusFilterE2ETest` 1/1; o inventário da §190 está fechado (as quatro peças da rota migradas); suíte do app 138 testes, 136 verdes (a leitura conhecida do `EnoisText` e o `EnoisBlogCuerpo` 139)
+next: o `ComposerCrossPost` e depois o `PollComposer`; as pendências nomeadas continuam (o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, os glifos incl. `Plus`/`Moon`/`Check`, os alfas, os diálogos, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §193 (03/12) — O FILTRO DE ESTADO DAS PERGUNTAS ENTROU (`libs/QuestionStatusFilter.kf`, app `2fb04a4`) — as quatro peças do inventário da §190 estão todas migradas
+
+MEDIDO (app @ `2fb04a4`; o `QuestionStatusFilter` da DS em `domain/post/question-status-filter.tsx`; `messages/defaults/post.ts` 332–337; a rota `feed.tsx:1788` e o `RESOLVED_FILTER` em `feed.tsx:306–310`):
+* `EnoisQuestionStatusFilterE2ETest` nativo 1/1: `m=2/2/32/14/12/1` (`p-0.5`, `gap-0.5`, `h-8`, `px-3.5`, `text-xs`, `border`); `n=3 all/open/resolved`; `r=Todas/Abertas/Resolvidas`; `i=0/1/2/-1`; `rf=-1/0/1` (`RESOLVED_FILTER`); `h=38`; `w=228=228` (a largura do grupo é exatamente a soma das três opções medidas mais a borda/padding/gaps); o `aria-label` "Filtrar perguntas".
+* O INVENTÁRIO FECHA: as quatro peças da rota que o inventário da §190 nomeou (`NightRestReminder`, `CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`) têm todas lib e teste nativo agora.
+
+PENDÊNCIAS (nomeadas): as lacunas do próprio composer — o `ComposerCrossPost` (a pílula profissional), o `PollComposer` e o `HtmlEditor` (a caixa do HTML da página) — são o próximo trabalho da rota; as pendências transversais continuam (glifos, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador).
+
+PRÓXIMO (nomeado): o `ComposerCrossPost` e depois o `PollComposer`.
+
+APP: `2fb04a4`.
 
 ## §192 (03/12) — A DICA DO TIPO PERGUNTA ENTROU (`libs/QuestionComposerHint.kf`, app `abff8c4`) + as linhas restantes do composer nomeadas
 

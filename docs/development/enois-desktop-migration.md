@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §192 (03/12, app `abff8c4`) — the QUESTION composer hint (`text-xs` in `--text-subtle`, `mt-2 pl-14` on the route, QUESTION only), `EnoisQuestionComposerHintE2ETest` 1/1; the composer's remaining named gaps are `ComposerCrossPost`, `PollComposer` and `HtmlEditor`; app suite 137 tests, 135 green (the known `EnoisText` readback and the `EnoisBlogCuerpo` 139 argument)
-next: `QuestionStatusFilter`, then `ComposerCrossPost`; named pendings carry over (glyphs, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §193 (03/12, app `2fb04a4`) — the QUESTION status filter: the `rounded-full border-soft bg-surface-1 p-0.5` group with three `h-8 px-3.5 text-xs` options (active `surface-2`/`text-strong`) and the `RESOLVED_FILTER` mapping; `EnoisQuestionStatusFilterE2ETest` 1/1; the §190 inventory is closed (all four missing route pieces migrated); app suite 138 tests, 136 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139)
+next: `ComposerCrossPost`, then the `PollComposer`; named pendings carry over (the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, the glyphs incl. `Plus`/`Moon`/`Check`, the alphas, the dialogs, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §193 (03/12) — THE QUESTION STATUS FILTER LANDED (`libs/QuestionStatusFilter.kf`, app `2fb04a4`) — the four pieces the §190 inventory found are now all migrated
+
+MEASURED (app @ `2fb04a4`; the DS `domain/post/question-status-filter.tsx`; `messages/defaults/post.ts` 332–337; the route `feed.tsx:1788` and the `RESOLVED_FILTER` at `feed.tsx:306–310`):
+* `EnoisQuestionStatusFilterE2ETest` native 1/1: `m=2/2/32/14/12/1` (`p-0.5`, `gap-0.5`, `h-8`, `px-3.5`, `text-xs`, `border`); `n=3 all/open/resolved`; `r=Todas/Abertas/Resolvidas`; `i=0/1/2/-1`; `rf=-1/0/1` (`RESOLVED_FILTER`); `h=38`; `w=228=228` (the group width is exactly the sum of the three measured options plus the border/padding/gaps); the `aria-label` "Filtrar perguntas".
+* THE INVENTORY CLOSES: the four route pieces the §190 inventory named (`NightRestReminder`, `CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`) all have a lib and a native test now.
+
+PENDINGS (named): the composer's own gaps — `ComposerCrossPost` (the professional pill), the `PollComposer` and the `HtmlEditor` (the page HTML box) — are the next route work; the cross-cutting pendings carry over (glyphs, alphas, dialogs, the page engine, the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, the `EnoisText` readback, the §187/§188 RED for the compiler lane).
+
+NEXT (named): `ComposerCrossPost`, then the `PollComposer`.
+
+APP: `2fb04a4`.
 
 ## §192 (03/12) — THE QUESTION COMPOSER HINT LANDED (`libs/QuestionComposerHint.kf`, app `abff8c4`) + the composer's remaining lines named
 
