@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §185 (03/12, app `7c4feb4`) — the post's embedded page: the full-bleed 360 frame, the `Abrir página` button (`mt-2`, `px-2 py-1.5`, `text-xs`) and the 200.000-character ceiling with the counter, `EnoisPostPageE2ETest` 1/1; app suite 131 tests, 130 green (the known `EnoisText` readback the only red this run)
-next: the author header extras and the remaining card pieces (`PostNotes`, the seals picker), then a line-by-line inventory of `feed.tsx`; named pendings: the page/frame engine (iframe isolated origin + `SandboxedHtmlFrame`), the `Maximize2` glyph, the full-screen page dialog, the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5`, the `HiddenSaci`/pill glyphs, the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution, the `EnoisText` readback
+doing: §186 (03/12, app `8b3f06e`) — the post's community notes: the pending/denied/discarded bands, the `Adicionar nota de rodapé` shortcut, the approved note (`rounded-xl`, `BadgeCheck`, `· Verificada…`) and the 10–500 dialog (`rows=4`), `EnoisPostNotesE2ETest` 1/1; app suite 132 tests, 131 green (the known `EnoisText` readback)
+next: the seals picker (`PostSealPicker`) and the author-header extras, then a line-by-line inventory of `feed.tsx` against `libs/`; named pendings: the notes dialog, the `StickyNote`/`BadgeCheck`/`Maximize2`/`HiddenSaci` glyphs, the CSS alphas, the page/frame engine, the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5`, the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution, the `EnoisText` readback
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §186 (03/12) — THE POST'S COMMUNITY NOTES LANDED (`libs/PostNotes.kf`, app `8b3f06e`): the pending/denied/discarded bands, the "Adicionar nota de rodapé" shortcut, the approved note and the 10–500 dialog
+
+MEASURED (app @ `8b3f06e`; `components/post-card.tsx:321` (`<PostNotes post={post} />`); `components/post/post-notes.tsx` (the app wrapper: the derived `canAdd` and the state); the DS `domain/post/post-notes.tsx` (`POST_NOTE_MAX` 500, `POST_NOTE_MIN` 10, the disabled guard `sending || length < MIN || length > MAX`); `messages/defaults/post.ts` 302–319):
+* `EnoisPostNotesE2ETest` native 1/1: `m=10/500/12/8/8/16/8/12`; `hid=true/false/false/false` (nothing to show → `null`); `send=false/true/true/false`; `ctr=0/500/123/500`; `band=32`; `add=32/155>155` (the shortcut's width is its own icon + gap + the measured text); `note=78/118` (`py-2` 16 + title 16 + `mt-1` 4 + body 20·N + `mt-1.5` 6 + the 16 footer); `stack=12+110+8=130` (`mt-3` + the pieces + `space-y-2`); `ta=96` (the dialog's `rows={4}`); `h=32/32/155/78`; all the `postNotes` texts verbatim (`denied(reason)`, the `title|verified|time` line, the dialog labels, `pending`, `discarded`, the placeholder).
+* the borders keep their token colours; the CSS alphas (`--destructive/30`, `--primary/30`) are not sampled (§1197) — recorded as a named pending.
+
+PENDINGS (named): the dialog itself (open/close, the amber warning and the send button are measured, not painted), the `StickyNote`/`BadgeCheck` glyphs, the alphas above.
+
+NEXT (named): the seals picker (`PostSealPicker`) and the author-header extras, then a line-by-line inventory of `feed.tsx` against the app's `libs/`.
+
+APP: `8b3f06e`.
 
 ## §185 (03/12) — THE POST'S EMBEDDED PAGE LANDED (`libs/PostPage.kf`, app `7c4feb4`): the `PAGE` post's block in the card — the full-bleed frame of `PAGE_EMBED_HEIGHT` 360, the "Abrir página" button and the 200 000-character ceiling
 

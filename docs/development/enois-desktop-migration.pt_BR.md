@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §185 (03/12, app `7c4feb4`) — a página embutida do post: o quadro de sangria de 360, o botão `Abrir página` (`mt-2`, `px-2 py-1.5`, `text-xs`) e o teto de 200.000 caracteres com o contador, `EnoisPostPageE2ETest` 1/1; suíte do app 131 testes, 130 verdes (só o `EnoisText` conhecido nesta execução)
-next: os extras do cabeçalho do autor e as peças restantes do cartão (`PostNotes`, o seletor de selos), depois o inventário do `feed.tsx` linha a linha; pendências nomeadas: o motor de página (iframe de origem isolada + `SandboxedHtmlFrame`), o glifo `Maximize2`, o diálogo de página em tela cheia, a `--shadow-table` no `Draw.shadow`, o `sm:p-5` do aviso, os glifos do `HiddenSaci`/pílulas, o nome do vazio da resposta, a atribuição do 139 do `EnoisBlogCuerpo`, a leitura do `EnoisText`
+doing: §186 (03/12, app `8b3f06e`) — as notas de rodapé do post: as faixas pendente/negada/descartada, o atalho `Adicionar nota de rodapé`, a nota aprovada (`rounded-xl`, `BadgeCheck`, `· Verificada…`) e o diálogo de 10–500 (`rows=4`), `EnoisPostNotesE2ETest` 1/1; suíte do app 132 testes, 131 verdes (o `EnoisText` conhecido)
+next: o seletor de selos (`PostSealPicker`) e os extras do cabeçalho do autor, depois o inventário do `feed.tsx` linha a linha contra o `libs/`; pendências nomeadas: o diálogo das notas, os glifos `StickyNote`/`BadgeCheck`/`Maximize2`/`HiddenSaci`, os alfas do CSS, o motor de página/quadro, a `--shadow-table` no `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a atribuição do 139 do `EnoisBlogCuerpo`, a leitura do `EnoisText`
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §186 (03/12) — AS NOTAS DE RODAPÉ DO POST ENTRARAM (`libs/PostNotes.kf`, app `8b3f06e`): as faixas pendente/negada/descartada, o atalho "Adicionar nota de rodapé", a nota aprovada e o diálogo de 10–500
+
+MEDIDO (app @ `8b3f06e`; `components/post-card.tsx:321` (`<PostNotes post={post} />`); `components/post/post-notes.tsx` (o invólucro do app: o `canAdd` derivado e o estado); o `PostNotes` da DS em `domain/post/post-notes.tsx` (`POST_NOTE_MAX` 500, `POST_NOTE_MIN` 10, a guarda `sending || length < MIN || length > MAX`); `messages/defaults/post.ts` 302–319):
+* `EnoisPostNotesE2ETest` nativo 1/1: `m=10/500/12/8/8/16/8/12`; `hid=true/false/false/false` (nada a mostrar → `null`); `send=false/true/true/false`; `ctr=0/500/123/500`; `band=32`; `add=32/155>155` (a largura do atalho é o próprio ícone + gap + o texto medido); `note=78/118` (`py-2` 16 + título 16 + `mt-1` 4 + corpo 20·N + `mt-1.5` 6 + o rodapé de 16); `stack=12+110+8=130` (`mt-3` + as peças + `space-y-2`); `ta=96` (o `rows={4}` do diálogo); `h=32/32/155/78`; os textos `postNotes` literais (`denied(reason)`, a linha `title|verified|time`, os rótulos do diálogo, `pending`, `discarded`, o placeholder).
+* as bordas mantêm a cor dos tokens; os alfas do CSS (`--destructive/30`, `--primary/30`) não são amostrados (§1197) — registrado como pendência nomeada.
+
+PENDÊNCIAS (nomeadas): o diálogo em si (abrir/fechar, o aviso âmbar e o botão de envio estão medidos, não pintados), os glifos `StickyNote`/`BadgeCheck`, os alfas acima.
+
+PRÓXIMO (nomeado): o seletor de selos (`PostSealPicker`) e os extras do cabeçalho do autor, e então o inventário do `feed.tsx` linha a linha contra o `libs/` do app.
+
+APP: `8b3f06e`.
 
 ## §185 (03/12) — A PÁGINA EMBUTIDA DO POST ENTROU (`libs/PostPage.kf`, app `7c4feb4`): o bloco do post `PAGE` no cartão — o quadro de sangria com `PAGE_EMBED_HEIGHT` 360, o botão "Abrir página" e o teto de 200.000 caracteres
 
