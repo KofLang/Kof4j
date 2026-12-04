@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §204 (03/12, app `92f598b`) — the recovery routes: `/auth/reset` on the login grid (the new-password field, the 8–128 rule, the destructive form error, the success with the 48 icon) and `/auth/verify` (the four states confirm/verifying/done/failed with the expired/used/invalid causes and the actions); two descriptions were rewritten from the source after the first draft differed; `EnoisAuthRecoveryE2ETest` 1/1; app suite 151 tests, 149 green (the two known reds)
-next: the home (`index`, the landing) — the largest remaining route without a piece; named pendings carry over (the recovery submission/validation and resend, the guidelines' full text and links, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
+doing: §205 (03/12, app `cc9f3c3`) — the landing hero: the 20 badge, the 4xl/5xl/6xl title at a Java-equivalent rounded 1.08 leading (118/104), the 18/29 description read from the source after a first draft cut it short, the two `size=lg` 44 actions and the facts band with the rule and three columns from 640; `EnoisLandingE2ETest` 1/1; app suite 152 tests, 151 green (the known `EnoisText` readback)
+next: the remaining 'no piece' routes, smallest first (`boas-vindas`, `seguranca`, `silenciados`); named pendings carry over (the landing's other sections, the recovery validation/resend, the guidelines' full text and links, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §205 (03/12) — THE LANDING HERO LANDED (`libs/Landing.kf`, app `cc9f3c3`): `index`
+
+MEASURED (app @ `cc9f3c3`; the route `index.tsx` (844 lines — the hero and the facts band; the other sections are the named pending), `texts.landing.hero` (texts.ts 1331–1343)):
+* `EnoisLandingE2ETest` native 1/1: `m=1152/768/672/56/80/20/29/44/28/56/28/32` (`max-w-6xl`, `max-w-3xl`, `max-w-2xl`, `pt-14`/`sm:pt-20`, the 20 badge, the 29 description line, the 44 `size=lg` button, its `px-7`, the `mt-14`, the `pt-7`, the `gap-x-8`); `ts=36/48/60` (4xl/5xl/6xl); `p=16/24 56/80 64/80` (all switch at 640); `c=1152/900`; `b=118/104` (the title block at 1.08); `f=177/105/237` (the facts band stacked, 3 columns, 2-line rows); the badge/title, the two actions, the three facts and the description verbatim.
+* SOURCE READ, NOT GUESSED: the hero description ends "…nem plano pago, e o feed avisa quando acaba." — my first draft cut it short. The title block follows Java's integer arithmetic (`lines * (size*108 + 50) / 100` = 118 for 3 lines of 36); I briefly "simplified" it to intermediate variables and got 117 (truncation) — reverted and verified against `javac`.
+* `index` was in the §198 table's "no piece" list; the hero and the facts are now measured.
+
+PENDINGS (named): the landing's other sections (community stats, proposal, principles, product), the hero painting and the videos.
+
+NEXT (named): the remaining "no piece" routes, smallest first: `boas-vindas`, `seguranca`, `silenciados`.
+
+APP: `cc9f3c3`.
 
 ## §204 (03/12) — THE RECOVERY ROUTES LANDED (`libs/AuthRecovery.kf`, app `92f598b`): `/auth/reset` and `/auth/verify`
 

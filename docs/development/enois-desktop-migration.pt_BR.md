@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §204 (03/12, app `92f598b`) — as rotas de recuperação: `/auth/reset` na grelha do login (o campo de nova senha, a regra 8–128, o erro destrutivo do form, o sucesso com o ícone de 48) e `/auth/verify` (os quatro estados confirmar/confirmando/feito/falha com as causas expirado/usado/inválido e as ações); duas descrições reescritas do fonte depois do primeiro rascunho diferir; `EnoisAuthRecoveryE2ETest` 1/1; suíte do app 151 testes, 149 verdes (os dois vermelhos nomeados)
-next: a `index` (a landing) — a maior rota que ainda não tem peça; as pendências nomeadas continuam (o envio/validação e o reenvio da recuperação, o texto integral e os links das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §205 (03/12, app `cc9f3c3`) — o herói da landing: o selo de 20, o título 4xl/5xl/6xl com o `leading` de 1.08 arredondado como no Java (118/104), a descrição 18/29 lida do fonte depois de um rascunho cortá-la, as duas ações `size=lg` de 44 e a faixa de fatos com o fio e três colunas a partir de 640; `EnoisLandingE2ETest` 1/1; suíte do app 152 testes, 151 verdes (a leitura conhecida do `EnoisText`)
+next: as rotas restantes 'sem peça', as menores primeiro (`boas-vindas`, `seguranca`, `silenciados`); as pendências nomeadas continuam (as outras seções da landing, a validação/reenvio da recuperação, o texto integral e os links das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §205 (03/12) — O HERÓI DA LANDING ENTROU (`libs/Landing.kf`, app `cc9f3c3`): a `index`
+
+MEDIDO (app @ `cc9f3c3`; a rota `index.tsx` (844 linhas — o herói e a faixa de fatos; as outras seções são a pendência nomeada), `texts.landing.hero` (texts.ts 1331–1343)):
+* `EnoisLandingE2ETest` nativo 1/1: `m=1152/768/672/56/80/20/29/44/28/56/28/32` (`max-w-6xl`, `max-w-3xl`, `max-w-2xl`, `pt-14`/`sm:pt-20`, o selo de 20, a linha de 29 da descrição, o botão `size=lg` de 44, o `px-7`, o `mt-14`, o `pt-7`, o `gap-x-8`); `ts=36/48/60` (4xl/5xl/6xl); `p=16/24 56/80 64/80` (tudo troca em 640); `c=1152/900`; `b=118/104` (o bloco do título a 1.08); `f=177/105/237` (a faixa de fatos empilhada, 3 colunas, linhas de 2); o selo/título, as duas ações, os três fatos e a descrição literais.
+* LIDO NO FONTE, NÃO DEDUZIDO: a descrição do herói termina "…nem plano pago, e o feed avisa quando acaba." — o primeiro rascunho cortava o fim. O bloco do título segue a aritmética INTEIRA do Java (`lines * (size*108 + 50) / 100` = 118 para 3 linhas de 36); EU "simplifiquei" para variáveis intermediárias uma vez e deu 117 (truncamento) — revertido e conferido contra o `javac`.
+* `index` estava na lista "sem peça" da tabela da §198; o herói e os fatos estão medidos agora.
+
+PENDÊNCIAS (nomeadas): as outras seções da landing (comunidade/estatísticas, proposta, princípios, produto), a pintura do herói e os vídeos.
+
+PRÓXIMO (nomeado): as rotas restantes "sem peça", as menores primeiro: `boas-vindas`, `seguranca`, `silenciados`.
+
+APP: `cc9f3c3`.
 
 ## §204 (03/12) — AS ROTAS DE RECUPERAÇÃO ENTRARAM (`libs/AuthRecovery.kf`, app `92f598b`): `/auth/reset` e `/auth/verify`
 
