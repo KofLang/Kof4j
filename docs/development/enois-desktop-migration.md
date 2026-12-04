@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §187 (03/12, app `00c6639`) — the post seal picker: the `Tag` trigger (36), the `w-64 p-3` popover, the 3×3 grid of the nine `POST_SEALS` (mine in `--primary-soft`), the hint and `Tirar meus selos`, `EnoisPostSealPickerE2ETest` 1/1; app suite 133 tests, 131 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139). NAMED RED for the compiler lane: the ternary with a record accessor in the else branch typed as `String` inside this class (minimal reproducer next)
-next: a MINIMAL reproducer of the §187 ternary/accessor typing defect (RED-first in `kof-compiler/src/test/java`), the author-header extras, then a line-by-line inventory of `feed.tsx`; named pendings: the glyphs (`POST_SEALS`, `StickyNote`, `BadgeCheck`, `Maximize2`, `HiddenSaci`), the CSS alphas, the notes/page dialogs, the page/frame engine, the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5`, the reply placeholder name, the `EnoisBlogCuerpo` 139, the `EnoisText` readback
+doing: §188 (03/12, app `a0221c6`) — the §187 RED measured, not fixed: the if-expression with the record accessor in a branch of `PostSealPicker.cell` types `ink` as `String` (JVM and Native) while every isolated form measured (the `abc.r()` family, the theme ternary, the reduced cell with the same ternary) PASSES; the missing context element was not found and the trigger is NOT reduced. The app does not depend on the form (direct expressions, `a0221c6`); widget suite green
+next: from `a0221c6`'s `PostSealPicker.cell`, a file-level binary search (delete ONE element at a time in the real file) until the failure disappears; then a RED-first test with that exact file and a resolver fix; the author-header extras afterwards; named pendings carry over (glyphs, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback)
 location: repository
 state: active
 
@@ -3132,6 +3132,21 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §188 (03/12) — THE §187 RED MEASURED, NOT FIXED (app `a0221c6`): the if-expression carrying a record accessor in one branch is typed as the accessor's return in `PostSealPicker.cell`
+
+MEASURED (app harness, scripts of the `ZZ` probe, removed; the failing form is `cell` of `libs/PostSealPicker.kf`):
+* THE FAILING FORM: `val ink = if (isMine) { Tokens.Primary() } else { selo.texto() }` followed by `ink.r()` → `Cannot resolve method 'r' on type 'String'` (JVM CLI and Native), with the `else` branch carrying the accessor.
+* THE MINIMAL COUNTER-FORMS THAT PASS: `class H { static String s() { return "a" } static Int f() { return H.s().r() } }`; `"abc".length()`; `record P(String id, String texto) { }` + `val x = q.texto(); return x.length()`; `Tokens.Primary().r()`; `val x = if (k) { Tokens.TextStrong() } else { Tokens.Primary() }; return x.r()` (a bare theme ternary, `ok=103`); the same `cell` stripped to `val h = cellHeight(lines); val ink = if (isMine) { Tokens.Primary() } else { zz.texto() }; draw(… ink.r() …)`.
+* RENAMING the parameter away from the type name (`Selo selo` → `Selo zz`) did NOT change the failure.
+* THE JVM TARGET also rejects `"abc".r()` — this is NOT a native-typing divergence; it is a shared resolver behaviour.
+* The prior entry's claim "the same shape compiles isolated" is REPLACED by these measurements: the isolated forms above pass, and the exact missing context element of the failing `cell` was not found (the bisection halts at the ternary in the small form, which passes; three ternary `val`s with accessors also pass). Recorded as measured, not explained.
+
+STATE: no fix is written — the trigger is not reduced. The app does not depend on the defective form: `cell` paints through the direct `val ink = PostSealPicker.inkOf(selo, isMine)`/direct expressions, and the suite is green for the widget (app `a0221c6`).
+
+NEXT (named): from `a0221c6`'s `PostSealPicker.cell`, binary-search by deleting ONE element at a time on the FILE (not a copy) until the failure disappears; then a RED-first test in `kof-compiler/src/test/java` with that exact file and a fix in the resolver.
+
+APP: `a0221c6`.
 
 ## §187 (03/12) — THE POST SEAL PICKER LANDED (`libs/PostSealPicker.kf`, app `00c6639`): the `Tag` trigger in the action row and the 256 px popover with the nine `POST_SEALS` in a 3×3 grid
 

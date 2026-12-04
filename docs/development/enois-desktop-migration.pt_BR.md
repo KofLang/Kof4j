@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §187 (03/12, app `00c6639`) — o seletor de selos: o gatilho `Tag` (36), o popover `w-64 p-3`, a grade 3×3 dos nove `POST_SEALS` (o meu em `--primary-soft`), a dica e `Tirar meus selos`, `EnoisPostSealPickerE2ETest` 1/1; suíte do app 133 testes, 131 verdes (o `EnoisText` conhecido e `EnoisBlogCuerpo` 139). VERMELHO NOMEADO para a lane do compilador: o ternário com o accessor do record no ramo `else` tipado como `String` dentro desta classe (reprodutor mínimo a seguir)
-next: um reprodutor MÍNIMO do defeito de tipagem do ternário/accessor da §187 (RED-first em `kof-compiler/src/test/java`), os extras do cabeçalho do autor, depois o inventário do `feed.tsx` linha a linha; pendências nomeadas: os glifos (`POST_SEALS`, `StickyNote`, `BadgeCheck`, `Maximize2`, `HiddenSaci`), os alfas do CSS, os diálogos das notas/página, o motor de página/quadro, a `--shadow-table` no `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`
+doing: §188 (03/12, app `a0221c6`) — o RED da §187 medido, não corrigido: o if-expr com o accessor do record num ramo do `PostSealPicker.cell` tipa `ink` como `String` (JVM e Native), enquanto TODAS as formas isoladas medidas (a família abc.r(), o ternário de tema, o cell reduzido com o mesmo ternário) PASSAM; o elemento de contexto que falta não foi encontrado e o gatilho NÃO está reduzido. O app não depende da forma (expressões diretas, `a0221c6`); suíte do widget verde
+next: a partir do `PostSealPicker.cell` de `a0221c6`, busca binária NO ARQUIVO (apagar UM elemento por vez no arquivo real) até a falha sumir; então o teste RED-first com esse arquivo exato e o fix no resolvedor; depois os extras do cabeçalho do autor; as pendências nomeadas continuam (glifos, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`)
 location: repository
 state: active
 
@@ -2830,6 +2830,21 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §188 (03/12) — O RED DA §187 MEDIDO, NÃO CORRIGIDO (app `a0221c6`): o if-expr com o accessor do record num ramo tipa `String` em `PostSealPicker.cell`
+
+MEDIDO (harness do app, sondas `ZZ` removidas; a forma que falha é o `cell` de `libs/PostSealPicker.kf`):
+* A FORMA QUE FALHA: `val ink = if (isMine) { Tokens.Primary() } else { selo.texto() }` seguido de `ink.r()` → `Cannot resolve method 'r' on type 'String'` (CLI JVM e Native), com o ramo `else` carregando o accessor.
+* AS FORMAS MÍNIMAS QUE PASSAM: `class H { static String s() { return "a" } static Int f() { return H.s().r() } }`; `"abc".length()`; `record P(String id, String texto) { }` + `val x = q.texto(); return x.length()`; `Tokens.Primary().r()`; `val x = if (k) { Tokens.TextStrong() } else { Tokens.Primary() }; return x.r()` (o ternário de tema sozinho, `ok=103`); o mesmo `cell` reduzido a `val h = cellHeight(lines); val ink = if (isMine) { Tokens.Primary() } else { zz.texto() }; draw(… ink.r() …)`.
+* Renomear o parâmetro para longe do nome do tipo (`Selo selo` → `Selo zz`) NÃO mudou a falha.
+* O ALVO JVM também rejeita `"abc".r()` — isso NÃO é divergência de tipagem nativa; é um comportamento compartilhado do resolvedor.
+* A afirmação da entrada anterior "a mesma forma compila isolada" fica SUBSTITUÍDA por estas medições: as formas isoladas acima passam e o elemento de contexto que falta no `cell` que falha não foi encontrado (a bissecção para no ternário na forma pequena, que passa; três `val` ternários com accessores também passam). Registrado como medido, não explicado.
+
+ESTADO: nenhum fix escrito — o gatilho não está reduzido. O app não depende da forma defeituosa: o `cell` pinta pela forma direta (`inkOf`/expressões diretas) e a suíte do widget está verde (app `a0221c6`).
+
+PRÓXIMO (nomeado): a partir do `PostSealPicker.cell` de `a0221c6`, busca binária apagando UM elemento por vez NO ARQUIVO (não numa cópia) até a falha sumir; então o teste RED-first em `kof-compiler/src/test/java` com esse arquivo exato e o fix no resolvedor.
+
+APP: `a0221c6`.
 
 ## §187 (03/12) — O SELETOR DE SELOS DO POST ENTROU (`libs/PostSealPicker.kf`, app `00c6639`): o gatilho `Tag` na fileira das ações e o popover de 256 px com os nove `POST_SEALS` numa grade 3×3
 
