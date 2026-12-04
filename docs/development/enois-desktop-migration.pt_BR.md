@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §208 (03/12, app `0ca1ecf`) — a rota de sugestões `/sugestoes` na casca do suporte: o cartão com a lâmpada e o 2xl, o form de três campos com os três alvos e as validações de 5/20 caracteres, o aviso público e o bloco de sucesso com o ícone de 40; `EnoisSuggestionsE2ETest` 1/1; suíte do app 155 testes, 153 verdes (os dois vermelhos nomeados)
-next: `termometro` (o painel da DS sob o `PageHeader`), depois `wrapped`; as pendências nomeadas continuam (o envio/validação das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §209 (03/12, app `6cbfe9e`) — o termômetro `/termometro`: o `PageHeader` da rota (título Termômetro) e o painel da DS (título Termômetro da comunidade — dois títulos diferentes na página), as quatro janelas, o carregando/erro, os plurais de manifestações/pessoas, a variação com sinal, as seis emoções e o aviso de privacidade; `EnoisThermometerE2ETest` 1/1; suíte do app 156 testes, 155 verdes (a leitura conhecida do `EnoisText`)
+next: `wrapped`, depois `rede`/`responsavel`; as pendências nomeadas continuam (o indicador de emoções do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §209 (03/12) — O TERMÔMETRO ENTROU (`libs/Thermometer.kf`, app `6cbfe9e`): `/termometro`
+
+MEDIDO (app @ `6cbfe9e`; `termometro.tsx` (57 linhas), o `TermometroPanel` da DS em `domain/termometro/termometro-panel.tsx` (134), `messages/defaults/termometro.ts`, `texts.termometro` (texts.ts 446–452)):
+* `EnoisThermometerE2ETest` nativo 1/1: `m=16/16/16/36/16/12/6/12` (o `space-y-4`, o `rounded-2xl`, o `p-4`, o círculo de 36, o `h-4`, o `px-3`/`py-1.5` das abas, o `pt-3` do rodapé); `p=Hoje|24 horas|7 dias|30 dias`; `h=32/36` (a aba e o cabeçalho); as larguras medidas das abas; os plurais (`1 manifestação analisada|4 manifestações analisadas|1 pessoa distinta|3 pessoas distintas`); a linha de variação com sinal (`Aumentou 7%`/`Caiu 3%`/`Sem mudança`); os DOIS títulos — o da rota "Termômetro" e o do painel "Termômetro da comunidade", ambos na página; as emoções e o aviso de privacidade literais.
+* DIFERENÇA MEDIDA que vale registrar: o cabeçalho da rota e o painel da DS usam TÍTULOS diferentes (`Termômetro` vs `Termômetro da comunidade`) e subtítulos diferentes; o app espelha os dois como a página renderiza.
+
+PENDÊNCIAS (nomeadas): o indicador de porcentagens por emoção (a pintura) e o carregamento real.
+
+PRÓXIMO (nomeado): `wrapped`, depois `rede`/`responsavel`.
+
+APP: `6cbfe9e`.
 
 ## §208 (03/12) — A ROTA DE SUGESTÕES ENTROU (`libs/Suggestions.kf`, app `0ca1ecf`): `/sugestoes` sobre a casca do suporte da §202
 

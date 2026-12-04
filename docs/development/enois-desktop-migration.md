@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §208 (03/12, app `0ca1ecf`) — the suggestions route `/sugestoes` on the support shell: the lightbulb card with the 2xl title, the three-field form with the three targets and the 5/20-character validations, the public notice and the success block with the 40 icon; `EnoisSuggestionsE2ETest` 1/1; app suite 155 tests, 153 green (the two known reds)
-next: `termometro` (the DS panel under the `PageHeader`), then `wrapped`; named pendings carry over (the suggestions submission/validation, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §209 (03/12, app `6cbfe9e`) — the thermometer `/termometro`: the route's `PageHeader` (title Termômetro) and the DS panel (title Termômetro da comunidade — two different titles on the page), the four windows, the loading/error, the plurals of manifestations/people, the signed delta, the six emotions and the privacy notice; `EnoisThermometerE2ETest` 1/1; app suite 156 tests, 155 green (the known `EnoisText` readback)
+next: `wrapped`, then `rede`/`responsavel`; named pendings carry over (the thermometer's emotion indicator, the suggestions submission, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §209 (03/12) — THE THERMOMETER LANDED (`libs/Thermometer.kf`, app `6cbfe9e`): `/termometro`
+
+MEASURED (app @ `6cbfe9e`; `termometro.tsx` (57 lines), the DS `domain/termometro/termometro-panel.tsx` (134), `messages/defaults/termometro.ts`, `texts.termometro` (texts.ts 446–452)):
+* `EnoisThermometerE2ETest` native 1/1: `m=16/16/16/36/16/12/6/12` (the `space-y-4`, the `rounded-2xl`, the `p-4`, the 36 circle, the `h-4`, the tab `px-3`/`py-1.5`, the footer `pt-3`); `p=Hoje|24 horas|7 dias|30 dias`; `h=32/36` (the tab and the header); the measured tab widths; the plurals (`1 manifestação analisada|4 manifestações analisadas|1 pessoa distinta|3 pessoas distintas`); the delta line with sign (`Aumentou 7%` / `Caiu 3%` / `Sem mudança`); the two titles — the route's "Termômetro" and the panel's "Termômetro da comunidade", both on the page; the emotions and the privacy notice verbatim.
+* MEASURED DIFFERENCE worth recording: the route's header and the DS panel use DIFFERENT titles (`Termômetro` vs `Termômetro da comunidade`) and different subtitles; the app mirrors both as the page renders them.
+
+PENDINGS (named): the emotion-percentage indicator (its painting) and the real loading.
+
+NEXT (named): `wrapped`, then `rede`/`responsavel`.
+
+APP: `6cbfe9e`.
 
 ## §208 (03/12) — THE SUGGESTIONS ROUTE LANDED (`libs/Suggestions.kf`, app `0ca1ecf`): `/sugestoes` on the §202 support shell
 
