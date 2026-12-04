@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §210 (03/12, app `773c500`) — the wrapped retrospective `/wrapped`: the 640 stage with its 12 gap, the 'Tela N de M' step, the 8/24 dots, the 416 slide with a 28 radius and the per-slide palette, the conditional slides in the component's order (ten with content, four minimal); two guessed values (the dot size and the stage gap count) replaced by the CSS; `EnoisWrappedE2ETest` 1/1; app suite 157 tests, 156 green (the known `EnoisText` readback)
-next: `rede`/`responsavel`; named pendings carry over (the wrapped slides' content and share, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §211 (03/12, app `9271dbb`) — the network route `/rede`: the PageHeader with the two Stat cards (the pending Invites one in primary-soft), the suggestions in a 1/2/3 grid with the connect/requested button, the connections with the count in the title, the mutual plural and the remove dialog with the name; `EnoisNetworkE2ETest` 1/1; app suite 158 tests, 156 green (the two known reds)
+next: `responsavel` (the guardian route); named pendings carry over (the network's real requests and avatars, the wrapped slides' content, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §211 (03/12) — THE NETWORK ROUTE LANDED (`libs/Network.kf`, app `9271dbb`): `/rede`
+
+MEASURED (app @ `9271dbb`; `rede.tsx` (291), `texts.network`):
+* `EnoisNetworkE2ETest` native 1/1: `m=24/20/12/16/12/32/28/12/16` (the `space-y-6`, the stats `mt-5`, the `gap-3`, the `p-4`/`rounded-xl` Stat, the `text-2xl` value, the `text-lg` sections, the `mb-3`, the `gap-4` grid); `h=80/100/40/256` (the Stat, the stats band, a list header, a two-row grid); the title/description and the two labels; the suggestions and actions (`Pessoas que você pode conhecer|Conectar|Convite enviado|Remover|Manter`); the connections title with the count in it (`Suas conexões (1)`), and the mutual plural (`1 conexão em comum|3 conexões em comum`); the remove dialog title with the name; the suggestions empty state.
+* The "Convites" Stat is the one that changes look when there are pending requests (`border-primary/30 bg-primary-soft`, the value in `--primary`) — recorded, painted by the token.
+
+PENDINGS (named): the real requests/accepts, the loaded lists and the avatars.
+
+NEXT (named): `responsavel` (the guardian route), then `contato`'s sibling `empresas`.
+
+APP: `9271dbb`.
 
 ## §210 (03/12) — THE WRAPPED RETROSPECTIVE LANDED (`libs/Wrapped.kf`, app `773c500`): `/wrapped`
 

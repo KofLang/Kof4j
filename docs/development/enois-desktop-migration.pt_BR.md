@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §210 (03/12, app `773c500`) — a retrospectiva `/wrapped`: o palco de 640 com o gap de 12, a etapa 'Tela N de M', os pontos de 8/24, a tela de 416 com raio 28 e a paleta por tela, as telas condicionais na ordem do componente (dez com conteúdo, quatro mínimas); dois valores chutados (o tamanho do ponto e a contagem de gaps do palco) trocados pelos do CSS; `EnoisWrappedE2ETest` 1/1; suíte do app 157 testes, 156 verdes (a leitura conhecida do `EnoisText`)
-next: `rede`/`responsavel`; as pendências nomeadas continuam (o conteúdo e o compartilhar das telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §211 (03/12, app `9271dbb`) — a rota da rede `/rede`: o PageHeader com os dois Stat (o de Convites pendentes em primary-soft), as sugestões numa grade 1/2/3 com o botão conectar/convite enviado, as conexões com a contagem no título, o plural de conexões em comum e o diálogo de remover com o nome; `EnoisNetworkE2ETest` 1/1; suíte do app 158 testes, 156 verdes (os dois vermelhos nomeados)
+next: `responsavel` (a rota do tutor); as pendências nomeadas continuam (os pedidos e fotos reais da rede, o conteúdo das telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §211 (03/12) — A ROTA DA REDE ENTROU (`libs/Network.kf`, app `9271dbb`): `/rede`
+
+MEDIDO (app @ `9271dbb`; `rede.tsx` (291), `texts.network`):
+* `EnoisNetworkE2ETest` nativo 1/1: `m=24/20/12/16/12/32/28/12/16` (o `space-y-6`, o `mt-5` das estatísticas, o `gap-3`, o `Stat` `p-4`/`rounded-xl`, o valor `text-2xl`, o `text-lg` das seções, o `mb-3`, o `gap-4` da grade); `h=80/100/40/256` (o `Stat`, a faixa das estatísticas, o cabeçalho de uma lista, uma grade de duas linhas); o título/descrição e os dois rótulos; as sugestões e ações (`Pessoas que você pode conhecer|Conectar|Convite enviado|Remover|Manter`); o título das conexões com a contagem nele (`Suas conexões (1)`), e o plural de conexões em comum (`1 conexão em comum|3 conexões em comum`); o título do diálogo de remover com o nome; o vazio das sugestões.
+* O `Stat` "Convites" é o que muda de aparência com pedidos pendentes (`border-primary/30 bg-primary-soft`, o valor em `--primary`) — registrado, pintado pelo token.
+
+PENDÊNCIAS (nomeadas): os pedidos/aceites reais, as listas carregadas e as fotos.
+
+PRÓXIMO (nomeado): `responsavel` (a rota do tutor) e depois o par `contato`/`empresas`.
+
+APP: `9271dbb`.
 
 ## §210 (03/12) — A RETROSPECTIVA ENTROU (`libs/Wrapped.kf`, app `773c500`): `/wrapped`
 
