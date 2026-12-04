@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §205 (03/12, app `cc9f3c3`) — the landing hero: the 20 badge, the 4xl/5xl/6xl title at a Java-equivalent rounded 1.08 leading (118/104), the 18/29 description read from the source after a first draft cut it short, the two `size=lg` 44 actions and the facts band with the rule and three columns from 640; `EnoisLandingE2ETest` 1/1; app suite 152 tests, 151 green (the known `EnoisText` readback)
-next: the remaining 'no piece' routes, smallest first (`boas-vindas`, `seguranca`, `silenciados`); named pendings carry over (the landing's other sections, the recovery validation/resend, the guidelines' full text and links, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §206 (03/12, app `0b587a3`) — the muted users route `/silenciados`: the text-xl header, the rounded-2xl list with 64-px rows (40 avatar), the dates with and without a value, the Remove silence button with the Undo2 and the hint with the VolumeX; `EnoisMutedUsersE2ETest` 1/1; the small-route scan found `boas-vindas` to be the large onboarding flow (named pending) and `seguranca` (545 lines) the next large route; app suite 153 tests, 151 green (the two known reds)
+next: `seguranca` (the account security route), then `boas-vindas` via the onboarding flow; named pendings carry over (the onboarding flow, the dataCurta date formatting, the landing's other sections, the recovery validation/resend, the guidelines' full text, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,21 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §206 (03/12) — THE MUTED USERS ROUTE LANDED (`libs/MutedUsers.kf`, app `0b587a3`): `/silenciados`
+
+MEASURED (app @ `0b587a3`; `silenciados.tsx` (114 lines), `texts.profile` 2002–2021):
+* `EnoisMutedUsersE2ETest` native 1/1: `m=16/20/28/16/40/12/16/12/16` (the `space-y-4`, the `text-xl` 20/28, the `rounded-2xl`, the 40 avatar, the `gap-3`, the `px-4`/`py-3`, the `text-xs`); `h=52/72/64/66/196/16` (the header with 1/2 description lines, the 64 row, the list with 1 and 3 rows incl. the dividers, the hint line); the dates with and without a value (`Silenciado em 12 de out|Silenciado|Volta em 20 de nov|Até remover`); the title, the empty state and the action; the description and the hint verbatim.
+* First-draft correction: the 3-row list is `2 + 64·3 + 2 = 196` (I had forgotten a divider and wrote 194).
+* `silenciados` was in the §198 table's list; it now has a piece.
+
+SCAN OF THE REMAINING SMALL ROUTES: `boas-vindas` is a `py-2 sm:py-6` wrapper around the onboarding flow — a large multi-step flow, recorded as the named pending rather than treated as a small screen; `seguranca` (545 lines) is the next large route.
+
+PENDINGS (named): the onboarding flow behind `boas-vindas`, the security route, and the `dataCurta` date formatting used by the muted row.
+
+NEXT (named): `seguranca` (the account security route), then `boas-vindas` via the onboarding flow.
+
+APP: `0b587a3`.
 
 ## §205 (03/12) — THE LANDING HERO LANDED (`libs/Landing.kf`, app `cc9f3c3`): `index`
 

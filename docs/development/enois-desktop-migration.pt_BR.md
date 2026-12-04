@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §205 (03/12, app `cc9f3c3`) — o herói da landing: o selo de 20, o título 4xl/5xl/6xl com o `leading` de 1.08 arredondado como no Java (118/104), a descrição 18/29 lida do fonte depois de um rascunho cortá-la, as duas ações `size=lg` de 44 e a faixa de fatos com o fio e três colunas a partir de 640; `EnoisLandingE2ETest` 1/1; suíte do app 152 testes, 151 verdes (a leitura conhecida do `EnoisText`)
-next: as rotas restantes 'sem peça', as menores primeiro (`boas-vindas`, `seguranca`, `silenciados`); as pendências nomeadas continuam (as outras seções da landing, a validação/reenvio da recuperação, o texto integral e os links das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §206 (03/12, app `0b587a3`) — a rota de usuários silenciados `/silenciados`: o cabeçalho text-xl, a lista rounded-2xl com linhas de 64 (avatar 40), as datas com e sem valor, o botão Remover silêncio com o Undo2 e a dica com o VolumeX; `EnoisMutedUsersE2ETest` 1/1; a varredura das rotas pequenas achou `boas-vindas` sendo o fluxo grande de onboarding (pendência nomeada) e `seguranca` (545 linhas) a próxima grande; suíte do app 153 testes, 151 verdes (os dois vermelhos nomeados)
+next: a `seguranca` (a rota de segurança da conta), depois `boas-vindas` via o fluxo de onboarding; as pendências nomeadas continuam (o fluxo de onboarding, a formatação `dataCurta`, as outras seções da landing, a validação/reenvio da recuperação, o texto integral das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,21 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §206 (03/12) — A ROTA DE USUÁRIOS SILENCIADOS ENTROU (`libs/MutedUsers.kf`, app `0b587a3`): `/silenciados`
+
+MEDIDO (app @ `0b587a3`; `silenciados.tsx` (114 linhas), `texts.profile` 2002–2021):
+* `EnoisMutedUsersE2ETest` nativo 1/1: `m=16/20/28/16/40/12/16/12/16` (o `space-y-4`, o `text-xl` 20/28, o `rounded-2xl`, o avatar de 40, o `gap-3`, o `px-4`/`py-3`, o `text-xs`); `h=52/72/64/66/196/16` (o cabeçalho com 1/2 linhas de descrição, a linha de 64, a lista com 1 e 3 linhas incl. os fios, a linha da dica); as datas com e sem valor (`Silenciado em 12 de out|Silenciado|Volta em 20 de nov|Até remover`); o título, o vazio e a ação; a descrição e a dica literais.
+* Correção de rascunho: a lista de 3 linhas é `2 + 64·3 + 2 = 196` (eu tinha esquecido um fio e escrito 194).
+* `silenciados` estava na lista da tabela da §198; agora tem peça.
+
+VARREDURA DAS ROTAS PEQUENAS RESTANTES: `boas-vindas` é um `py-2 sm:py-6` em volta do fluxo de onboarding — um fluxo multi-passo grande, registrado como a pendência nomeada em vez de tratado como tela pequena; a `seguranca` (545 linhas) é a próxima grande.
+
+PENDÊNCIAS (nomeadas): o fluxo de onboarding por trás de `boas-vindas`, a rota de segurança e o `dataCurta` que formata a data da linha silenciada.
+
+PRÓXIMO (nomeado): a `seguranca` (a rota de segurança da conta), depois `boas-vindas` via o fluxo de onboarding.
+
+APP: `0b587a3`.
 
 ## §205 (03/12) — O HERÓI DA LANDING ENTROU (`libs/Landing.kf`, app `cc9f3c3`): a `index`
 
