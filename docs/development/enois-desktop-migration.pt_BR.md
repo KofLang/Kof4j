@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §198 (03/12, app `6cc35df`) — a tabela medida rota→peça (50 das 101 rotas têm peça no libs/; as 51 sem estão listadas por família), o `Main.kf` reconferido (só a casca por sessão, ainda sem despacho de rota) e as duas últimas provas do libs/ (`PageSearch` 36/14/36, `PageHeader` altura max-bloco 104/124/84); suíte do app 145 testes, 144 verdes. RED NOMEADO do compilador: o if/else em bloco num método sobrecarregado linkou com `buttonHeight` indefinido no nativo (não reduzido; o app usa o if por instrução + chamada qualificada)
-next: a tela de autenticação (`entrar`) e as páginas estáticas da lista 'sem peça' da tabela; o RED do compilador acima é para a lane do compilador; as pendências nomeadas continuam (o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`)
+doing: §199 (03/12, app `be20ca4`) — a rota de entrada `/entrar`: a grelha lg de duas colunas, a coluna `max-w-md` (448), as abas Criar conta/Entrar, o card de cadastros fechados (SIGNUP_OPEN = true no site), o cabeçalho Bem-vindo de volta., os Fields 62/84, Esqueci minha senha, os provedores e o divider `ou com e-mail`, a frase dos termos; `EnoisLoginE2ETest` 1/1; suíte do app 146 testes, 144 verdes (os dois vermelhos nomeados)
+next: as páginas estáticas (`termos`, `privacidade`, `sobre`), depois a tela da conta; as pendências nomeadas continuam (a pintura do formulário de login incl. Turnstile/2FA/recuperação, o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §199 (03/12) — A ROTA DE ENTRADA ENTROU (`libs/Login.kf`, app `be20ca4`): `/entrar` medida, os textos e a geometria
+
+MEDIDO (app @ `be20ca4`; a rota `src/routes/entrar.tsx` (a grelha, a coluna, as abas `TabBtn`, o card de cadastros fechados, os `Field`s do formulário, os provedores sociais e o `Divider`, a linha dos termos), `texts.ts › auth`/`common`, `constants/account.ts` (`SIGNUP_OPEN = true`), o `Input` (`h-9`) e o `PasswordInput` da DS):
+* `EnoisLoginE2ETest` nativo 1/1: `m=1024/448/40/16/8/12/32/32/36/10/24` (`lg` 1024, `max-w-md` 448, `py-10` 40, `px-4` 16, `py-2` 8, `py-3` 12, `mt-8` 32, `text-2xl` 32, o input `h-9` 36, `py-2.5` 10, `mt-6` 24); `g=false/true` (duas colunas a partir de 1024); `p=24/48` (`px-6` → `sm:px-12` em 640); `o=true` (`SIGNUP_OPEN`); `h=36/44/88/56/62/84/164/40` (a aba, as abas, o card de cadastros fechados com 2 linhas, o cabeçalho do login, o Field com/sem erro, o form de 2 campos, o botão do provedor); os textos (`Criar conta`, `Entrar`, `Bem-vindo de volta.`, `Continue de onde parou.`, `E-mail`, `voce@exemplo.com`, `Senha`, `Sua senha`, `Esqueci minha senha`, `ou com e-mail`, o título de fechado, a frase dos termos montada das partes).
+* A `/entrar` era uma das 51 rotas da tabela da §198 sem peça; agora tem.
+
+PENDÊNCIAS (nomeadas): a pintura do formulário inteiro (campos, substituição progressiva, Turnstile/captcha, recuperação de senha, 2FA) é a próxima fatia; os glifos da seta/cadeado/envelope e o seletor de tema do cabeçalho.
+
+PRÓXIMO (nomeado): as páginas estáticas (`termos`, `privacidade`, `sobre`) da lista da tabela, depois a tela da conta.
+
+APP: `be20ca4`.
 
 ## §198 (03/12) — A TABELA ROTA→PEÇA E AS ÚLTIMAS PROVAS DO `libs/` (app `6cc35df`)
 

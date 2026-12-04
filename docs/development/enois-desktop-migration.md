@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §198 (03/12, app `6cc35df`) — the measured route→piece table (50 of 101 routes have a libs/ piece; the 51 without listed by family), `Main.kf` re-checked (session shell only, no route dispatch yet), and the last two libs/ proofs (`PageSearch` 36/14/36, `PageHeader` max-block height 104/124/84); app suite 145 tests, 144 green. NAMED compiler RED: the block if/else in an overloaded method linked with an undefined `buttonHeight` at native (not reduced; the app uses the statement-if + qualified call)
-next: the auth screen (`entrar`) and the static pages from the table's 'no piece' list; the compiler RED above is for the compiler lane; named pendings carry over (the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback)
+doing: §199 (03/12, app `be20ca4`) — the login route `/entrar`: the lg two-column grid, the `max-w-md` column (448), the Criar conta/Entrar tabs, the closed-signup card (SIGNUP_OPEN = true on the site), the Bem-vindo de volta. login header, the 62/84 Fields, Esqueci minha senha, the providers and the `ou com e-mail` divider, the terms sentence; `EnoisLoginE2ETest` 1/1; app suite 146 tests, 144 green (the two known reds)
+next: the static pages (`termos`, `privacidade`, `sobre`), then the account screen; named pendings carry over (the login form's full painting incl. Turnstile/2FA/recovery, the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §199 (03/12) — THE LOGIN ROUTE LANDED (`libs/Login.kf`, app `be20ca4`): `/entrar` measured, texts and geometry
+
+MEASURED (app @ `be20ca4`; the route `src/routes/entrar.tsx` (the grid, the column, the tabs `TabBtn`, the closed-signup card, the login form's `Field`s, the social providers and the `Divider`, the terms line), `texts.ts › auth`/`common`, `constants/account.ts` (`SIGNUP_OPEN = true`), the DS `Input` (`h-9`) and `PasswordInput`):
+* `EnoisLoginE2ETest` native 1/1: `m=1024/448/40/16/8/12/32/32/36/10/24` (the `lg` breakpoint, `max-w-md`, `py-10`, `px-4`, `py-2`, `py-3`, `mt-8`, `text-2xl`, the `h-9` input, `py-2.5`, `mt-6`); `g=false/true` (two columns from 1024); `p=24/48` (`px-6` → `sm:px-12` at 640); `o=true` (`SIGNUP_OPEN`); `h=36/44/88/56/62/84/164/40` (the tab, the tabs row, the closed card with a 2-line body, the login header, a Field without/with an error, the 2-field form, the provider button); the labels (`Criar conta`, `Entrar`, `Bem-vindo de volta.`, `Continue de onde parou.`, `E-mail`, `voce@exemplo.com`, `Senha`, `Sua senha`, `Esqueci minha senha`, `ou com e-mail`, the closed title, the terms sentence assembled from its parts).
+* The `/entrar` route was one of the 51 in the §198 table without a piece; it now has one.
+
+PENDINGS (named): the form's full painting (fields, progressive replacement, Turnstile/captcha, password recovery, 2FA) is the next slice; the arrow/lock/mail glyphs and the theme toggle.
+
+NEXT (named): the static pages (`termos`, `privacidade`, `sobre`) from the table's list, then the account screen.
+
+APP: `be20ca4`.
 
 ## §198 (03/12) — THE ROUTE→PIECE TABLE AND THE LAST LIB PROOFS (app `6cc35df`)
 
