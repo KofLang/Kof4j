@@ -66,6 +66,26 @@ final class NativeLinkPolicy {
                 throw new IOException(msg.toString());
             }
         }
+        // M-6 (#1135, D-NATIVE-MACOS): as faces de DB e de FFI AINDA NÃO têm
+        // corpo macOS: o sqlite/mariadb e os `.so` dos `extern` não existem na
+        // libSystem, e a linha de link do Mach-O não os carrega — o zig
+        // responderia "undefined symbol: _sqlite3_*" (erro CRU). A recusa
+        // NOMEIA a etapa (R6): a M-6 do plano #1135 é quem traz essas libs.
+        // (A concorrência, o pow e os sockets SÃO libSystem — não entram aqui.)
+        if (NativeProfile.active.isMacos()
+                && (backend.usesDb || backend.usesOrm || !backend.ffiLibs.isEmpty())) {
+            StringBuilder msg = new StringBuilder("NATIVE006: o perfil macOS ainda nao tem a face de ");
+            if (backend.usesDb || backend.usesOrm) {
+                msg.append("DB (sqlite) ");
+            }
+            if (!backend.ffiLibs.isEmpty()) {
+                msg.append("FFI/extern ");
+            }
+            msg.append("— a etapa M-6 do plano #1135 (as libs do host nao estao na libSystem; "
+                    + "o link Mach-O nao as carrega). Use o perfil host ou remova a dependencia; "
+                    + "o alvo macOS sem ela compila e linka (as demais faces sao libSystem)");
+            throw new IOException(msg.toString());
+        }
         // M-7 (#1135, D-NATIVE-MACOS): o perfil macOS exige um toolchain
         // Mach-O. Ele pode ser o do host Apple (as/ld do Xcode) OU o
         // cross-toolchain do zig (`scripts/provision-macho-toolchain.sh`) —

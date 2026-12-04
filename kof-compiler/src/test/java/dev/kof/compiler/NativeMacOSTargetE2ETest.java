@@ -98,4 +98,38 @@ class NativeMacOSTargetE2ETest {
         assertTrue(raw.contains("_kof_plat_exit_group"),
                 "the Kof runtime seam is IN the artifact");
     }
+
+    /**
+     * M-6 (#1135): a face de FFI não existe no perfil macOS — o `.so` do
+     * `extern` não está na libSystem e a linha de link do Mach-O não o
+     * carrega, então o zig responderia "undefined symbol" cru. O perfil
+     * RECUSA PELO NOME (NATIVE006), nomeando a etapa M-6. A recusa dispara
+     * ANTES do toolchain (não exige zig).
+     *
+     * <p>(A face de DB é recusada ANTES, na camada de capacidade:
+     * {@code db.connect ... (DB001)} — as duas recusas são nomeadas e
+     * nenhuma deixa o link cru aparecer.)
+     */
+    @Test
+    void theFfiFaceIsRefusedByNameOnTheMacTarget(@TempDir Path tmp) throws Exception {
+        Path src = tmp.resolve("ffi.kf");
+        Files.writeString(src, """
+                extern "libm.so.6" cos(Double x): Double
+
+                main() {
+                    println(cos(0.0))
+                }
+                """);
+        CompilerDriver driver = new CompilerDriver();
+        CompilationResult r = driver.compile(src, tmp.resolve("out"), Target.NATIVE_MACOS);
+        StringBuilder diags = new StringBuilder();
+        r.diagnostics().getDiagnostics().forEach(d -> diags.append(d.message()).append("\n"));
+        assertTrue(!r.success(), () -> "a face de FFI nao pode linkar no Mach-O: " + diags);
+        assertTrue(diags.toString().contains("NATIVE006"),
+                () -> "a recusa NOMEADA NATIVE006: " + diags);
+        assertTrue(diags.toString().contains("#1135"),
+                () -> "a recusa nomeia a etapa do plano: " + diags);
+        assertTrue(!diags.toString().contains("undefined symbol"),
+                () -> "nunca o erro CRU do linker: " + diags);
+    }
 }
