@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §195 (03/12, app `f32f6c7`) — the poll options row: the `mt-3 rounded-2xl p-3` box, the label + hint, 2–6 rows of 38 (X above 2, `Adicionar` below 6, 120 chars), the optional multiple-choice and the deadline; `EnoisPollComposerE2ETest` 1/1; app suite 140 tests, 138 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139)
-next: the `HtmlEditor` (the page HTML box); named pendings carry over (glyphs incl. `X`/`Plus`/`ListChecks`/`CalendarClock`/`Briefcase`, the checkbox marks, the datetime picker, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §196 (03/12, app `4f203e6`) — the page HTML box: the DS `HtmlEditor` frame (Code2 label + the Editar HTML/Pré-visualizar toggle, the description, the `min-h-[160px]` field, the `Pré visualização` label or the dashed empty box) inside the route's `mt-3 rounded-2xl p-3` box; the composer's lib gaps are closed; `EnoisHtmlEditorE2ETest` 1/1; app suite 141 tests, 140 green (the known `EnoisText` readback)
+next: a global `libs/`-vs-routes inventory so the next slices come from a measured list; named pendings carry over (the page/iframe engine, the MONO face, the glyphs incl. `Code2`/`Eye`, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §196 (03/12) — THE PAGE HTML BOX LANDED (`libs/HtmlEditor.kf`, app `4f203e6`), closing the composer's lib gaps
+
+MEASURED (app @ `4f203e6`; the app `components/html-editor.tsx` (a thin wrapper of the DS with the live `SandboxedHtmlFrame`), the DS `patterns/editor/html-editor.tsx`, `messages/defaults/editor.ts` 19–25, the route `feed.tsx:1292–1294` (the `mt-3 overflow-hidden rounded-2xl border border-border-soft bg-surface-1 p-3` box)):
+* `EnoisHtmlEditorE2ETest` native 1/1: `m=12/16/12/8/160/12` (`mt-3`, `rounded-2xl`, `p-3`, `mt-2`, the `min-h-[160px]` field, the `rounded-xl` empty state); the toggle and preview labels (`Editar HTML` / `Pré-visualizar`, and the MEASURED `Pré visualização` — no hyphen); `e=64/160`; `in=280/204/204` (a value + preview shows the labelled preview row; an EMPTY value shows only the editor plus the dashed empty box — the first draft summed both and the component's branch says one or the other); `box=316/240/240`; the toggle width.
+* THE COMPOSER'S LIB GAPS CLOSE: the cross-post line (§194), the poll options (§195) and the page HTML box (§196) all landed; the composer's own pieces are migrated.
+
+PENDINGS (named): the page engine (`SandboxedHtmlFrame`/iframe) is not rendered; the field's MONO face is not proven (labels drawn in Regular); the `Code2`/`Eye` glyphs.
+
+NEXT (named): a global check of the app's `libs/` against the routes inventory (which screens and components still have no lib), so the next slices come from that measured list.
+
+APP: `4f203e6`.
 
 ## §195 (03/12) — THE POLL OPTIONS ROW LANDED (`libs/PollComposer.kf`, app `f32f6c7`)
 

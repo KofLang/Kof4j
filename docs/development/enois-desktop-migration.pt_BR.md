@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §195 (03/12, app `f32f6c7`) — a linha das alternativas da enquete: a caixa `mt-3 rounded-2xl p-3`, o rótulo + dica, 2–6 linhas de 38 (X acima de 2, `Adicionar` abaixo de 6, 120 caracteres), a múltipla e o prazo opcionais; `EnoisPollComposerE2ETest` 1/1; suíte do app 140 testes, 138 verdes (a leitura conhecida do `EnoisText` e o `EnoisBlogCuerpo` 139)
-next: o `HtmlEditor` (a caixa do HTML da página); as pendências nomeadas continuam (glifos incl. `X`/`Plus`/`ListChecks`/`CalendarClock`/`Briefcase`, as marcas de checkbox, o seletor de data/hora, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
+doing: §196 (03/12, app `4f203e6`) — a caixa do HTML da página: o quadro do `HtmlEditor` da DS (rótulo Code2 + toggle Editar HTML/Pré-visualizar, a descrição, o campo `min-h-[160px]`, o rótulo `Pré visualização` ou o vazio pontilhado) dentro da caixa `mt-3 rounded-2xl p-3` da rota; as lacunas de lib do composer fecharam; `EnoisHtmlEditorE2ETest` 1/1; suíte do app 141 testes, 140 verdes (a leitura conhecida do `EnoisText`)
+next: uma conferência GLOBAL do `libs/` contra as rotas para as próximas fatias virem de uma lista medida; as pendências nomeadas continuam (o motor de página/iframe, a face MONO, os glifos incl. `Code2`/`Eye`, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §196 (03/12) — A CAIXA DO HTML DA PÁGINA ENTROU (`libs/HtmlEditor.kf`, app `4f203e6`), fechando as lacunas de lib do composer
+
+MEDIDO (app @ `4f203e6`; o `components/html-editor.tsx` do app (um invólucro fino da DS com o `SandboxedHtmlFrame` ao vivo), o `HtmlEditor` da DS em `patterns/editor/html-editor.tsx`, `messages/defaults/editor.ts` 19–25, a rota `feed.tsx:1292–1294` (a caixa `mt-3 overflow-hidden rounded-2xl border border-border-soft bg-surface-1 p-3`)):
+* `EnoisHtmlEditorE2ETest` nativo 1/1: `m=12/16/12/8/160/12` (`mt-3`, `rounded-2xl`, `p-3`, `mt-2`, o campo `min-h-[160px]`, o vazio `rounded-xl`); os rótulos do toggle e da prévia (`Editar HTML` / `Pré-visualizar`, e o MEDIDO `Pré visualização` — sem hífen); `e=64/160`; `in=280/204/204` (o valor com a prévia mostra o rótulo; o valor VAZIO mostra só o editor mais a caixa pontilhada — o primeiro rascunho somava os dois e o ramo do componente diz um ou outro); `box=316/240/240`; a largura do toggle.
+* AS LACUNAS DE LIB DO COMPOSER FECHAM: a linha de cross-post (§194), as alternativas da enquete (§195) e a caixa do HTML da página (§196) entraram; as peças do próprio composer estão migradas.
+
+PENDÊNCIAS (nomeadas): o motor de página (`SandboxedHtmlFrame`/iframe) não é renderizado; a face MONO do campo não está provada (os rótulos são desenhados na Regular); os glifos `Code2`/`Eye`.
+
+PRÓXIMO (nomeado): uma conferência GLOBAL do `libs/` do app contra o inventário das rotas (quais telas e componentes ainda não têm lib), para que as próximas fatias venham dessa lista medida.
+
+APP: `4f203e6`.
 
 ## §195 (03/12) — A LINHA DAS ALTERNATIVAS DA ENQUETE ENTROU (`libs/PollComposer.kf`, app `f32f6c7`)
 
