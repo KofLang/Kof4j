@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §191 (03/12, app `09e0a3f`) — o separador 'você está em dia': `py-6`, os dois fios `--border-soft` em volta do círculo de 28 (`Check` 14), o título `text-sm` e a sublinha `text-xs` centralizados e o aria-label juntando os dois; `EnoisCaughtUpE2ETest` 1/1; suíte do app 136 testes, 135 verdes (a leitura conhecida do `EnoisText`)
-next: o `QuestionComposerHint`, depois o `QuestionStatusFilter` (as últimas peças da rota sem lib); as pendências nomeadas continuam (glifos incl. `Plus`/`Moon`/`Check`, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
+doing: §192 (03/12, app `abff8c4`) — a dica do tipo Pergunta (`text-xs` em `--text-subtle`, `mt-2 pl-14` na rota, só QUESTION), `EnoisQuestionComposerHintE2ETest` 1/1; as lacunas nomeadas restantes do composer são o `ComposerCrossPost`, o `PollComposer` e o `HtmlEditor`; suíte do app 137 testes, 135 verdes (a leitura conhecida do `EnoisText` e o argumento `EnoisBlogCuerpo` 139)
+next: o `QuestionStatusFilter` e depois o `ComposerCrossPost`; as pendências nomeadas continuam (glifos, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,16 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §192 (03/12) — A DICA DO TIPO PERGUNTA ENTROU (`libs/QuestionComposerHint.kf`, app `abff8c4`) + as linhas restantes do composer nomeadas
+
+MEDIDO (app @ `abff8c4`; o `QuestionComposerHint` da DS em `domain/post/question-composer-hint.tsx`; `messages/defaults/post.ts` 338; a rota `feed.tsx:1274` (`postType === "QUESTION" && <QuestionComposerHint className="mt-2 pl-14" />`)):
+* `EnoisQuestionComposerHintE2ETest` nativo 1/1: `m=8/56/12/16` (`mt-2`, `pl-14` = 3.5rem, `text-xs` 12/16); `v=true/false/false` (só QUESTION); `alt=24`; o texto medido contra a coluna (cabe em `56 + w`, `-1` um pixel curto); a mensagem literal.
+* AS PRÓXIMAS LACUNAS NOMEADAS DO COMPOSER (medidas, não migradas): o `ComposerCrossPost` (`mt-2 space-y-1`, a pílula `rounded-xl bg-primary-soft px-3 py-2` com o `Briefcase` 14 e o `label` "Publicar também no feed profissional", o `hint` "Mesma publicação, assinada pelo seu perfil profissional." e o `unavailableByType` em `--destructive`), o `PollComposer` e o `HtmlEditor` (a caixa do HTML da página) — o `ComposerCard` do app ainda não tem nenhum deles.
+
+PRÓXIMO (nomeado): o `QuestionStatusFilter` e depois o `ComposerCrossPost`.
+
+APP: `abff8c4`.
 
 ## §191 (03/12) — O SEPARADOR "VOCÊ ESTÁ EM DIA" ENTROU (`libs/CaughtUp.kf`, app `09e0a3f`): o separador do feed
 

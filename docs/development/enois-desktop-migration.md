@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §191 (03/12, app `09e0a3f`) — the caught-up divider: `py-6`, the two `--border-soft` hairlines around the 28 circle (`Check` 14), the `text-sm` title and the `text-xs` subline, centered, with the aria-label joining both; `EnoisCaughtUpE2ETest` 1/1; app suite 136 tests, 135 green (the known `EnoisText` readback)
-next: `QuestionComposerHint`, then `QuestionStatusFilter` (the last route pieces without a lib); named pendings carry over (glyphs incl. `Plus`/`Moon`/`Check`, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §192 (03/12, app `abff8c4`) — the QUESTION composer hint (`text-xs` in `--text-subtle`, `mt-2 pl-14` on the route, QUESTION only), `EnoisQuestionComposerHintE2ETest` 1/1; the composer's remaining named gaps are `ComposerCrossPost`, `PollComposer` and `HtmlEditor`; app suite 137 tests, 135 green (the known `EnoisText` readback and the `EnoisBlogCuerpo` 139 argument)
+next: `QuestionStatusFilter`, then `ComposerCrossPost`; named pendings carry over (glyphs, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,16 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §192 (03/12) — THE QUESTION COMPOSER HINT LANDED (`libs/QuestionComposerHint.kf`, app `abff8c4`) + the composer's remaining lines named
+
+MEASURED (app @ `abff8c4`; the DS `domain/post/question-composer-hint.tsx`; `messages/defaults/post.ts` 338; the route `feed.tsx:1274` (`postType === "QUESTION" && <QuestionComposerHint className="mt-2 pl-14" />`)):
+* `EnoisQuestionComposerHintE2ETest` native 1/1: `m=8/56/12/16` (`mt-2`, `pl-14` = 3.5rem, `text-xs` 12/16); `v=true/false/false` (QUESTION only); `alt=24`; the text measured against the column (fits at `56 + w`, `-1` one pixel short); the message verbatim.
+* THE NEXT NAMED GAPS IN THE COMPOSER (measured, not migrated): `ComposerCrossPost` (`mt-2 space-y-1`, the `rounded-xl bg-primary-soft px-3 py-2` pill with the `Briefcase` 14 and `label` "Publicar também no feed profissional", the `hint` "Mesma publicação, assinada pelo seu perfil profissional." and the `unavailableByType` in `--destructive`), the `PollComposer` and the `HtmlEditor` (the page HTML box) — the app's `ComposerCard` has none of them yet.
+
+NEXT (named): `QuestionStatusFilter`, then `ComposerCrossPost`.
+
+APP: `abff8c4`.
 
 ## §191 (03/12) — THE CAUGHT-UP DIVIDER LANDED (`libs/CaughtUp.kf`, app `09e0a3f`): the "you are all caught up" separator of the feed
 
