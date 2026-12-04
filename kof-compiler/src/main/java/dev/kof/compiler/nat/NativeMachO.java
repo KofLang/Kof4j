@@ -200,52 +200,10 @@ public final class NativeMachO {
     }
 
     /**
-     * M-7 arm64 (#1135): os NOMES DE REGISTRADOR do aarch64 (sem prefixo —
-     * ao contrário do x86, que usa {@code %}) NUNCA levam o {@code _} do
-     * Mach-O. Sem isto o texto aarch64 real era corrompido (medido: "sub
-     * _sp, _sp, #16 — invalid operand for instruction").
+     * M-7 arm64 (#1135): o léxico do aarch64 (registradores e condition
+     * codes) vive em {@link NativeMachOAarch64} — extraído pelo gate
+     * {@code check_500} quando a face arm64 levou esta classe a 621 linhas.
      */
-    static boolean isAarch64Register(String token) {
-        if (token == null || token.isEmpty()) return false;
-        // registradores GPR (x0..x30, w0..w30) e VECTOR/FP (v/d/s/q/h/b 0..31)
-        char head = token.charAt(0);
-        if (token.length() >= 2 && (head == 'x' || head == 'w' || head == 'v'
-                || head == 'd' || head == 's' || head == 'q' || head == 'h' || head == 'b')
-                && isAllDigits(token.substring(1))) {
-            int n;
-            try {
-                n = Integer.parseInt(token.substring(1));
-            } catch (NumberFormatException e) {
-                return false;
-            }
-            return n >= 0 && n <= 31;
-        }
-        return switch (token) {
-            case "sp", "xzr", "wzr", "fp", "lr", "pc" -> true;
-            default -> false;
-        };
-    }
-
-    /**
-     * M-7 arm64 (#1135): as CONDITION CODES do aarch64 ({@code eq}, {@code ne},
-     * …) — operandos de {@code cset}/{@code csel}, nunca símbolos (medido:
-     * "cset x10, _eq — invalid condition code").
-     */
-    static boolean isAarch64Condition(String token) {
-        return switch (token) {
-            case "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl", "vs", "vc",
-                 "hi", "ls", "ge", "lt", "gt", "le", "al", "nv" -> true;
-            default -> false;
-        };
-    }
-
-    static boolean isAllDigits(String s) {
-        if (s.isEmpty()) return false;
-        for (int i = 0; i < s.length(); i++) {
-            if (!Character.isDigit(s.charAt(i))) return false;
-        }
-        return true;
-    }
 
 
     /** A linha {@code .section} GNU → a seção Mach-O correspondente. */
@@ -463,7 +421,7 @@ public final class NativeMachO {
                     // depois de um prefixo (`lock _cmpxchg`).
                     inMnemonic = isInstructionPrefix(token);
                     pagePending = token.equals("adrp");
-                } else if (isAarch64Register(token) || isAarch64Condition(token)) {
+                } else if (NativeMachOAarch64.isRegister(token) || NativeMachOAarch64.isCondition(token)) {
                     // M-7 arm64 (#1135): registrador aarch64 (sem `%`) e
                     // CONDITION CODE — nunca prefixados (medido: "sub _sp,
                     // _sp, #16" e "cset x10, _eq" eram inválidos).
