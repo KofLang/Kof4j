@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §188 (03/12, app `a0221c6`) — the §187 RED measured, not fixed: the if-expression with the record accessor in a branch of `PostSealPicker.cell` types `ink` as `String` (JVM and Native) while every isolated form measured (the `abc.r()` family, the theme ternary, the reduced cell with the same ternary) PASSES; the missing context element was not found and the trigger is NOT reduced. The app does not depend on the form (direct expressions, `a0221c6`); widget suite green
-next: from `a0221c6`'s `PostSealPicker.cell`, a file-level binary search (delete ONE element at a time in the real file) until the failure disappears; then a RED-first test with that exact file and a resolver fix; the author-header extras afterwards; named pendings carry over (glyphs, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback)
+doing: §189 (03/12, app `10507bc`) — the author header extras: the community/bio line (headline → bio → 'publicou em <comunidade>'), the time line in `--text-date` with the `startsWith('há')` rule and the `+ Seguir`/`Seguindo`/`Enviando...` action (`justify-between`), `EnoisAuthorInfoE2ETest` 1/1; app suite 134 tests, 133 green (the known `EnoisText` readback)
+next: a line-by-line inventory of `feed.tsx` against `libs/` to find the last unmeasured route pieces; named pendings carry over (glyphs incl. `Plus`, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §189 (03/12) — THE AUTHOR HEADER EXTRAS LANDED (`libs/AuthorInfo.kf`, app `10507bc`): the community/bio line, the time line in `--text-date` and the `+ Seguir` / `Seguindo` / `Enviando...` action at the top right
+
+MEASURED (app @ `10507bc`; the DS `domain/post/author-info.tsx` 41–148 and the DS `post-card.tsx` 229 (the header `flex flex-wrap items-start justify-between gap-3` and the `AuthorInfo` call); `messages/defaults/post.ts` 59–64; `styles.css` `--text-date` #6a5f75):
+* `EnoisAuthorInfoE2ETest` native 1/1: `m=12/48/20/16/2/16/4/20/2`; `sec=publicou em Comunidade X | Engenheira | bio | []` (headline → bio → community, and the `(headline || bio || community)` emptiness); `has=true/false/true`; `t=há 5 min|· agora|· 18/10/2026` (the `startsWith("há")` rule); `f=Seguir/Seguindo/Seguir/Enviando...` (the author action wins; the community action uses `sending`); `sh=true/true/false/false` (it hides once followed); `alt=38/56/22/48/56/48` (block without/with line 2, the 22 follow row, the header max with the 48 avatar); `fw` (the label width is its own icon + gap + the measured text); `fx=620` (`justify-between`); the `authorInfo` messages.
+* the name (`text-sm font-bold` 20), the avatar (48) and the time label's `· ` rule were already agreed with the app's `PostCard` — this slice adds the missing lines and the action.
+
+PENDINGS (named): the `Plus` glyph is not drawn; the disabled `opacity-60` is recorded (not sampled, §1197); the birthday/humanity seals and the badges of line 1 remain.
+
+NEXT (named): a line-by-line inventory of `feed.tsx` against `libs/` to find the last unmeasured pieces of the route.
+
+APP: `10507bc`.
 
 ## §188 (03/12) — THE §187 RED MEASURED, NOT FIXED (app `a0221c6`): the if-expression carrying a record accessor in one branch is typed as the accessor's return in `PostSealPicker.cell`
 

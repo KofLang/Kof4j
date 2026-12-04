@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §188 (03/12, app `a0221c6`) — o RED da §187 medido, não corrigido: o if-expr com o accessor do record num ramo do `PostSealPicker.cell` tipa `ink` como `String` (JVM e Native), enquanto TODAS as formas isoladas medidas (a família abc.r(), o ternário de tema, o cell reduzido com o mesmo ternário) PASSAM; o elemento de contexto que falta não foi encontrado e o gatilho NÃO está reduzido. O app não depende da forma (expressões diretas, `a0221c6`); suíte do widget verde
-next: a partir do `PostSealPicker.cell` de `a0221c6`, busca binária NO ARQUIVO (apagar UM elemento por vez no arquivo real) até a falha sumir; então o teste RED-first com esse arquivo exato e o fix no resolvedor; depois os extras do cabeçalho do autor; as pendências nomeadas continuam (glifos, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`)
+doing: §189 (03/12, app `10507bc`) — os extras do cabeçalho do autor: a linha da comunidade/biografia (headline → bio → 'publicou em <comunidade>'), a linha do tempo em `--text-date` com a regra do `startsWith('há')` e a ação `+ Seguir`/`Seguindo`/`Enviando...` (`justify-between`), `EnoisAuthorInfoE2ETest` 1/1; suíte do app 134 testes, 133 verdes (a leitura conhecida do `EnoisText`)
+next: o inventário do `feed.tsx` linha a linha contra o `libs/` para achar as últimas peças não medidas da rota; as pendências nomeadas continuam (glifos incl. `Plus`, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §189 (03/12) — OS EXTRAS DO CABEÇALHO DO AUTOR ENTRARAM (`libs/AuthorInfo.kf`, app `10507bc`): a linha da comunidade/biografia, a linha do tempo em `--text-date` e a ação `+ Seguir` / `Seguindo` / `Enviando...` no topo à direita
+
+MEDIDO (app @ `10507bc`; o `AuthorInfo` da DS em `domain/post/author-info.tsx` 41–148 e o `post-card.tsx` 229 da DS (o header `flex flex-wrap items-start justify-between gap-3` e a chamada do `AuthorInfo`); `messages/defaults/post.ts` 59–64; `styles.css` `--text-date` #6a5f75):
+* `EnoisAuthorInfoE2ETest` nativo 1/1: `m=12/48/20/16/2/16/4/20/2`; `sec=publicou em Comunidade X | Engenheira | bio | []` (headline → bio → comunidade, e o `(headline || bio || community)` do vazio); `has=true/false/true`; `t=há 5 min|· agora|· 18/10/2026` (a regra do `startsWith("há")`); `f=Seguir/Seguindo/Seguir/Enviando...` (a ação do autor manda; a da comunidade usa `sending`); `sh=true/true/false/false` (some ao seguir); `alt=38/56/22/48/56/48` (bloco sem/com a linha 2, a fileira do follow 22, o cabeçalho máximo com o avatar de 48); `fw` (a largura do rótulo é o próprio ícone + gap + o texto medido); `fx=620` (`justify-between`); as mensagens `authorInfo`.
+* o nome (`text-sm font-bold` 20), o avatar (48) e a regra do `· ` do `timeLabel` já estavam acertados no `PostCard` do app — esta fatia acrescenta as linhas que faltavam e a ação.
+
+PENDÊNCIAS (nomeadas): o glifo `Plus` não é desenhado; o `opacity-60` desabilitado fica registrado (não amostrado, §1197); os selos de aniversário/verificação e os emblemas da linha 1 continuam pendentes.
+
+PRÓXIMO (nomeado): o inventário do `feed.tsx` linha a linha contra o `libs/` para achar as últimas peças não medidas da rota.
+
+APP: `10507bc`.
 
 ## §188 (03/12) — O RED DA §187 MEDIDO, NÃO CORRIGIDO (app `a0221c6`): o if-expr com o accessor do record num ramo tipa `String` em `PostSealPicker.cell`
 
