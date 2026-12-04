@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §183 (03/12, app `b7fd484`) — the feed route's BANNERS: the Saci × Halloween duel card (`cos-event` 16/18, `--radius` 16, `--muted`, tag/title/text, `.cos-duel__team` pills, `saciShare` rounding, the 6 px bar, the component's state order) and the hunt's `cos-hidden-saci` spot (32, `-top-4 right-4`, focus 2+2, `is-found`) landed with `EnoisSaciDuelBannerE2ETest` 1/1; app suite 129 tests, 128 green (the known `EnoisText` readback is the only red)
-next: the feed's `ProfessionalComposerNotice` and then the post's page embed; named pendings: the `HiddenSaci`/pill glyphs (`COSMETIC_ICONS`), the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution (needs the raw `.s` + gdb), the `EnoisText` readback
+doing: §184 (03/12, app `2768a39`) — the professional composer notice: the `surface-card` panel (raio 24, `p-4`, `--shadow-table`), the `text-sm` title/body and the default Button (`px-8/py-2` 36, `rounded-full`) in both states (SETUP → CTA; ERROR → retry disabled while retrying), `EnoisProfessionalComposerNoticeE2ETest` 1/1; app suite 130 tests, 128 green (the known `EnoisText` readback and the `EnoisBlogCuerpo` argument red)
+next: the post's page embed (the `PAGE` post: `pageLabel`/`pageDescription`/`pageEmpty`); named pendings: the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5` and wrap point, the `HiddenSaci`/pill glyphs, the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution, the `EnoisText` readback
 location: repository
 state: active
 
@@ -3132,6 +3132,20 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §184 (03/12) — THE PROFESSIONAL COMPOSER NOTICE LANDED (`libs/ProfessionalComposerNotice.kf`, app `2768a39`): the panel that takes the composer's place in the professional feed when it cannot publish — setup (CTA) or load error (retry)
+
+MEASURED (app @ `2768a39`; `routes/feed.tsx:1155–1159` (`composerLocked && (ERROR || NOT_READY)`); `components/feed/professional-composer-notice.tsx`; the `@utility surface-card` of `styles.css` 285 (fundo `--surface-card`, raio `var(--radius-2xl)` = `--radius` 16 + 8 = 24, `--shadow-table` `0 1px 2px rgb(40 20 60/.05)` + `0 4px 8px -4px rgb(40 20 60/.14)`); `ui/button-variants.ts` (default `h-auto px-8 py-2` → 36, `text-sm`); `texts.ts` 1734–1741):
+* `EnoisProfessionalComposerNoticeE2ETest` native 1/1: `m=24/16/20/12/20/4/36/32`; `f=true/false/false` (only `ERROR` → retry); the six texts (`professionalSetupTitle/Body/Cta`, `professionalLoadErrorTitle/Body/Retry`) verbatim; `en=true/true/false` (the retry disables only while retrying); `alt=124/144/44` (16·2 + title 20 + `space-y-1` 4 + body 20 + `gap-3` 12 + the 36 button; 96 → 144 with a 2-line title); `btn=252>252/167` (the button is `px-8` + the measured text); `h=124`.
+* the desktop lays out the two columns STACKED (the button goes under the text with `gap-3`): the measured Tailwind set (`flex flex-wrap` with a full-width text block) puts the button on its own row — recorded, not called pixel-parity. The `sm:p-5` height (20) is a named pending; the panel is proven at `p-4`.
+
+STATE / SUITE: app full suite 130 tests, 128 green; two named reds — `EnoisText` (the readback, `readPixel` = −1 here) and `EnoisBlogCuerpo` (the `saida limpa` argument: 2 of 3 runs green, 1 with 139 — the §1240/§1239 family; its content assertions pass).
+
+PENDINGS (named): the `--shadow-table` inside `Draw.shadow` (the helper paints its own offsets); the `sm` padding; the wrap point (see above).
+
+NEXT (named): the post's page embed (the `PAGE` post: `texts.ts` `pageLabel`, `pageDescription`, `pageEmpty`, the measured iframe/player block).
+
+APP: `2768a39`.
 
 ## §183 (03/12) — THE FEED ROUTE'S BANNERS LANDED (`libs/SaciDuelBanner.kf` + `libs/SaciSpot.kf`, app `b7fd484`): the Saci × Halloween duel card that opens the content column and the hunt's spot in the post card's corner
 

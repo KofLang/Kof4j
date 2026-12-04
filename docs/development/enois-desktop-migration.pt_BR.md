@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §183 (03/12, app `b7fd484`) — os BANNERS da rota do feed: o cartão do duelo Saci × Halloween (`cos-event` 16/18, `--radius` 16, `--muted`, etiqueta/título/texto, pílulas `.cos-duel__team`, o arredondamento do `saciShare`, a barra de 6 e a ordem de estado do componente) e o ponto `cos-hidden-saci` da caça (32, `-top-4 right-4`, foco 2+2, `is-found`) com `EnoisSaciDuelBannerE2ETest` 1/1; suíte do app 129 testes, 128 verdes (o único vermelho é a leitura conhecida do `EnoisText`)
-next: o `ProfessionalComposerNotice` do feed e depois a página embutida do post; pendências nomeadas: os glifos do `HiddenSaci`/pílulas (`COSMETIC_ICONS`), o nome do vazio da resposta, a atribuição do 139 do `EnoisBlogCuerpo` (precisa do `.s` cru + gdb), a leitura do `EnoisText`
+doing: §184 (03/12, app `2768a39`) — o aviso do composer profissional: o painel `surface-card` (raio 24, `p-4`, `--shadow-table`), o título/corpo `text-sm` e o Button default (`px-8/py-2` 36, `rounded-full`) nos dois estados (SETUP → CTA; ERROR → retry desabilitado durante a tentativa), `EnoisProfessionalComposerNoticeE2ETest` 1/1; suíte do app 130 testes, 128 verdes (o `EnoisText` conhecido e o argumento `EnoisBlogCuerpo`)
+next: a página embutida do post (o post `PAGE`: `pageLabel`/`pageDescription`/`pageEmpty`); pendências nomeadas: a `--shadow-table` no `Draw.shadow`, o `sm:p-5` e o ponto de quebra do aviso, os glifos do `HiddenSaci`/pílulas, o nome do vazio da resposta, a atribuição do 139 do `EnoisBlogCuerpo`, a leitura do `EnoisText`
 location: repository
 state: active
 
@@ -2830,6 +2830,20 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §184 (03/12) — O AVISO DO COMPOSER PROFISSIONAL ENTROU (`libs/ProfessionalComposerNotice.kf`, app `2768a39`): o painel que toma o lugar do composer no feed profissional quando ele não pode publicar — configuração (CTA) ou falha de carga (tentar de novo)
+
+MEDIDO (app @ `2768a39`; `routes/feed.tsx:1155–1159` (`composerLocked && (ERROR || NOT_READY)`); `components/feed/professional-composer-notice.tsx`; o `@utility surface-card` de `styles.css` 285 (fundo `--surface-card`, raio `var(--radius-2xl)` = `--radius` 16 + 8 = 24, `--shadow-table` `0 1px 2px rgb(40 20 60/.05)` + `0 4px 8px -4px rgb(40 20 60/.14)`); `ui/button-variants.ts` (default `h-auto px-8 py-2` → 36, `text-sm`); `texts.ts` 1734–1741):
+* `EnoisProfessionalComposerNoticeE2ETest` nativo 1/1: `m=24/16/20/12/20/4/36/32`; `f=true/false/false` (só `ERROR` → retry); os seis textos (`professionalSetupTitle/Body/Cta`, `professionalLoadErrorTitle/Body/Retry`) literais; `en=true/true/false` (o retry desabilita só durante a tentativa); `alt=124/144/44` (16·2 + título 20 + `space-y-1` 4 + corpo 20 + `gap-3` 12 + botão 36; 96 → 144 com o título em 2 linhas); `btn=252>252/167` (o botão é `px-8` + o texto medido); `h=124`.
+* o desktop empilha as duas colunas (o botão vai abaixo do texto com o `gap-3`): o conjunto Tailwind medido (`flex flex-wrap` com o bloco de texto de largura inteira) põe o botão na própria linha — registrado, sem declarar paridade de pixel. A altura com `sm:p-5` (20) fica pendência nomeada; o painel está provado no `p-4`.
+
+ESTADO / SUÍTE: suíte inteira do app 130 testes, 128 verdes; dois vermelhos nomeados — `EnoisText` (a leitura, `readPixel` = −1 aqui) e `EnoisBlogCuerpo` (o argumento `saida limpa`: 2 de 3 execuções verdes, 1 com 139 — a família §1240/§1239; as asserções de conteúdo passam).
+
+PENDÊNCIAS (nomeadas): a `--shadow-table` dentro do `Draw.shadow` (o helper pinta os próprios deslocamentos); o padding do `sm`; o ponto de quebra (acima).
+
+PRÓXIMO (nomeado): a página embutida do post (o post `PAGE`: `texts.ts` `pageLabel`, `pageDescription`, `pageEmpty`, o bloco iframe/player medido).
+
+APP: `2768a39`.
 
 ## §183 (03/12) — OS BANNERS DA ROTA DO FEED ENTRARAM (`libs/SaciDuelBanner.kf` + `libs/SaciSpot.kf`, app `b7fd484`): o cartão do duelo Saci × Halloween que abre a coluna de conteúdo e o ponto da caça no canto do cartão do post
 
