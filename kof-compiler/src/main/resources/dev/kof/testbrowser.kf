@@ -9,9 +9,11 @@
 // KofJsBrowserE2ETest). O host isolado mantem kof.test puro.
 //
 // O binario e varrido na MESMA ordem do ChromeHeadlessProvider (o SPI do §6.1):
-// o PATH + os caminhos padrao + o cache do Playwright
-// (~/.cache/ms-playwright/chromium-N/chrome-linux64/chrome — instalado por
-// npx playwright install chromium). Sem browser: o helper lanca String com o
+// o PATH + os caminhos padrao + o cache do Playwright. A revisao do cache
+// NAO e chumbada: o diretorio ~/.cache/ms-playwright e varrido (io.list) e o
+// MAIOR chromium-N vence (§1263: o 1248 chumbado ficou STALE quando o
+// playwright subiu para 1.65 → cache 1254 — o teste falhava honesto com
+// "no browser binary found"). Sem browser: o helper lanca String com o
 // motivo nomeado — o teste falha honesto, nunca um PASS falso (Q7).
 //
 //   var dom = browserContent("http://127.0.0.1:8080/")
@@ -29,14 +31,28 @@ String chromeBinary() {
     }
     var home = "/home/" + shell.run("whoami", listOf()).stdout.trim()
     var pw = home + "/.cache/ms-playwright"
-    var p1 = pw + "/chromium-1248/chrome-linux64/chrome"
-    var p2 = pw + "/chromium-1248/chrome-linux/chrome"
-    var j = 0
-    var paths = listOf(p1, p2)
-    while (j < paths.length()) {
-        var r2 = shell.run(paths[j], listOf("--version"))
-        if (shell.ok(r2)) { return paths[j] }
-        j = j + 1
+    if (Directory(pw).exists()) {
+        // a revisao NAO e chumbada: o maior chromium-N do cache vence
+        var revs = listOf<String>()
+        var entries = Directory(pw).list()
+        var k = 0
+        while (k < entries.length()) {
+            var e = entries[k]
+            if (e.startsWith("chromium-")) { revs.add(e) }
+            k = k + 1
+        }
+        revs.sort()
+        var j = revs.length() - 1
+        while (j >= 0) {
+            var dir = revs[j]
+            var cand = pw + "/" + dir + "/chrome-linux64/chrome"
+            var r1 = shell.run(cand, listOf("--version"))
+            if (shell.ok(r1)) { return cand }
+            cand = pw + "/" + dir + "/chrome-linux/chrome"
+            var r2 = shell.run(cand, listOf("--version"))
+            if (shell.ok(r2)) { return cand }
+            j = j - 1
+        }
     }
     throw "no browser binary found (PATH + playwright cache swept)"
 }
