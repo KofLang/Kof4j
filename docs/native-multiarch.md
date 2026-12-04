@@ -782,6 +782,20 @@ compiles and runs **identical** on `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` 
   is what NATIVE004 refuses without. **THE NEXT ROWS:** the "stat" family of
   the seam (the Darwin `struct stat`), the M-7 runner, the arm64 face (the
   cross aarch64 emitter + its Mach-O proof); then #1159 keep-alive HTTP/1.1.
+  **ARM64 TRANSLATION FACE LANDED 04/12 — the aarch64 text translates and
+  ASSEMBLES as Mach-O arm64.** The cross target's REAL 196 KB text (runtime +
+  hello) is accepted whole by the real Mach-O arm64 assembler
+  (`zig cc -target aarch64-macos-none -c`), object MH_MAGIC_64 with cputype
+  ARM64. Four measured gaps closed in the translator: (1) the aarch64
+  REGISTERS (x0..x30/w0..w30, the vector/FP v/d/s/q/h/b 0..31, sp/xzr/wzr/fp/lr/pc)
+  and the CONDITION CODES (eq..nv) are never prefixed (they were: "sub _sp,
+  _sp, #16"); (2) `adrp Xd, sym` → `sym@PAGE`; (3) `add Xd, Xn, :lo12:sym` →
+  `sym@PAGEOFF`; (4) `.arch`/debug `.loc` are dropped. PROOF: 
+  `NativeMachOAarch64E2ETest` 1/1 + the x86 translator battery green (14/14
+  with the macOS assembly/link/target tests). **NOT PROVEN (honest):** the
+  LINK/RUN of the arm64 binary — the runtime still speaks `svc` (the arm64
+  seam bodies are the next row) and the run needs the macos-14 runner (M-7).
+
   **M-8 TARGET ENTRY LANDED 03/12 — `native.mac` (MACOS_X64) is a TARGET of the
   matrix.** `D-NATIVE-MACOS` names the x86-64 stage as in scope, not optional;
   until now only the `--profile macos` flag reached the Mach-O path. The target

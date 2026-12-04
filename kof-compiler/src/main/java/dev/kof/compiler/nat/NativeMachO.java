@@ -129,6 +129,13 @@ public final class NativeMachO {
                 if (trimmed.startsWith(".Lkof_info_end:")) inDebug = false;
                 continue;
             }
+            // M-7 arm64 (#1135): o `.arch` do GNU (a arquitetura vem do
+            // `-target` no Mach-O) e a LINHA DE DEBUG `.loc` (o Mach-O
+            // descreve o debug de outro jeito) sao DESCARTADAS — medido no
+            // assembler real: o `.arch` prefixado virava "unknown arch name"
+            // e o debug e' nicô (mesma regra do bloco DWARF).
+            if (trimmed.startsWith(".arch ") || trimmed.equals(".arch")) continue;
+            if (trimmed.startsWith(".loc ")) continue;
             if (trimmed.startsWith(".type ") || trimmed.startsWith(".size ")) {
                 // o Mach-O não tem .type/.size — o symtab do assembler carrega
                 // o tipo do símbolo (o clang: "unknown directive").
@@ -190,6 +197,54 @@ public final class NativeMachO {
             out.append(referenceSymbols(line)).append('\n');
         }
         return out.toString();
+    }
+
+    /**
+     * M-7 arm64 (#1135): os NOMES DE REGISTRADOR do aarch64 (sem prefixo —
+     * ao contrário do x86, que usa {@code %}) NUNCA levam o {@code _} do
+     * Mach-O. Sem isto o texto aarch64 real era corrompido (medido: "sub
+     * _sp, _sp, #16 — invalid operand for instruction").
+     */
+    static boolean isAarch64Register(String token) {
+        if (token == null || token.isEmpty()) return false;
+        // registradores GPR (x0..x30, w0..w30) e VECTOR/FP (v/d/s/q/h/b 0..31)
+        char head = token.charAt(0);
+        if (token.length() >= 2 && (head == 'x' || head == 'w' || head == 'v'
+                || head == 'd' || head == 's' || head == 'q' || head == 'h' || head == 'b')
+                && isAllDigits(token.substring(1))) {
+            int n;
+            try {
+                n = Integer.parseInt(token.substring(1));
+            } catch (NumberFormatException e) {
+                return false;
+            }
+            return n >= 0 && n <= 31;
+        }
+        return switch (token) {
+            case "sp", "xzr", "wzr", "fp", "lr", "pc" -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * M-7 arm64 (#1135): as CONDITION CODES do aarch64 ({@code eq}, {@code ne},
+     * …) — operandos de {@code cset}/{@code csel}, nunca símbolos (medido:
+     * "cset x10, _eq — invalid condition code").
+     */
+    static boolean isAarch64Condition(String token) {
+        return switch (token) {
+            case "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl", "vs", "vc",
+                 "hi", "ls", "ge", "lt", "gt", "le", "al", "nv" -> true;
+            default -> false;
+        };
+    }
+
+    static boolean isAllDigits(String s) {
+        if (s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            if (!Character.isDigit(s.charAt(i))) return false;
+        }
+        return true;
     }
 
 
@@ -323,6 +378,12 @@ public final class NativeMachO {
         StringBuilder out = new StringBuilder(code.length() + 8);
         int i = 0;
         boolean inMnemonic = true;
+        // M-7 arm64 (#1135): o `adrp Xd, sym` do ELF/GNU precisa de `@PAGE`
+        // no símbolo e o `add Xd, Xn, :lo12:sym` precisa de `@PAGEOFF`
+        // (o Mach-O não conhece o modificador `:lo12:` — medido: "expect
+        // relocation specifier in operand after ':'").
+        boolean pagePending = false;
+        boolean pageOffPending = false;
         while (i < code.length()) {
             char c = code.charAt(i);
             if (c == '"') {
@@ -401,13 +462,41 @@ public final class NativeMachO {
                     // um símbolo. O defeito do meu M-1 prefixava o mnemônico
                     // depois de um prefixo (`lock _cmpxchg`).
                     inMnemonic = isInstructionPrefix(token);
-                } else if (NativeMachODirectives.C_LEADING_UNDERSCORE.contains(token) || isGlobalSymbol(token)) {
-                    // o nome C que ja comeca com '_' (__error) precisa do
-                    // prefixo EXTRA — `isGlobalSymbol` o recusaria.
-                    out.append('_');
+                    pagePending = token.equals("adrp");
+                } else if (isAarch64Register(token) || isAarch64Condition(token)) {
+                    // M-7 arm64 (#1135): registrador aarch64 (sem `%`) e
+                    // CONDITION CODE — nunca prefixados (medido: "sub _sp,
+                    // _sp, #16" e "cset x10, _eq" eram inválidos).
+                } else {
+                    if (NativeMachODirectives.C_LEADING_UNDERSCORE.contains(token) || isGlobalSymbol(token)) {
+                        // o nome C que ja comeca com '_' (__error) precisa do
+                        // prefixo EXTRA — `isGlobalSymbol` o recusaria.
+                        out.append('_');
+                    }
+                    out.append(token);
+                    if (pagePending) {
+                        // M-7 arm64: `adrp Xd, sym` → `... sym@PAGE`
+                        out.append("@PAGE");
+                        pagePending = false;
+                    }
+                    if (pageOffPending) {
+                        // M-7 arm64: `add Xd, Xn, :lo12:sym` → `... sym@PAGEOFF`
+                        out.append("@PAGEOFF");
+                        pageOffPending = false;
+                    }
+                    i = j;
+                    continue;
                 }
                 out.append(token);
                 i = j;
+                continue;
+            }
+            if (c == ':' && code.startsWith(":lo12:", i)) {
+                // M-7 arm64: o modificador ELF `:lo12:` não existe no Mach-O —
+                // o símbolo seguinte leva `@PAGEOFF` (medido: "expect
+                // relocation specifier in operand after ':'").
+                i += ":lo12:".length();
+                pageOffPending = true;
                 continue;
             }
             out.append(c);
