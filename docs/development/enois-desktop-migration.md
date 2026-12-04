@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §207 (03/12, app `371b22d`) — the security route `/seguranca`: the `max-w-2xl space-y-5` column, the `ShieldCheck` title, the status card (96) with the recovery-code plural, the E-mail/authenticator/e-mail-code sections and the error/resend bands; two trimmed strings corrected against the source; `EnoisSecurityE2ETest` 1/1; app suite 154 tests, 153 green (the known `EnoisText` readback)
-next: `boas-vindas` via the onboarding flow, then the remaining static routes (`termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`); named pendings carry over (the security steps and TOTP, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §208 (03/12, app `0ca1ecf`) — the suggestions route `/sugestoes` on the support shell: the lightbulb card with the 2xl title, the three-field form with the three targets and the 5/20-character validations, the public notice and the success block with the 40 icon; `EnoisSuggestionsE2ETest` 1/1; app suite 155 tests, 153 green (the two known reds)
+next: `termometro` (the DS panel under the `PageHeader`), then `wrapped`; named pendings carry over (the suggestions submission/validation, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §208 (03/12) — THE SUGGESTIONS ROUTE LANDED (`libs/Suggestions.kf`, app `0ca1ecf`): `/sugestoes` on the §202 support shell
+
+MEASURED (app @ `0ca1ecf`; `sugestoes.tsx` (52 lines), `components/suggestion-form.tsx`, `texts.suggestions` (3374+)):
+* `EnoisSuggestionsE2ETest` native 1/1: `m=672/24/16/24/32/24/16/6/36/32/40` (`max-w-2xl`, the `space-y-6`, the `p-4`/`sm:p-6`, the 32 title, the `mt-6`, the `space-y-4`, the `space-y-1.5`, the `h-9` input, the `py-8` success, the 40 success icon); `h=56/76/62/310/252` (the header with 1/2 subtitle lines, a field, the four-field form including the public notice, the success block); the labels in the form's order; the three targets; the two placeholders; the success/sending/validation text and the subtitle verbatim.
+* First-draft correction: my form height used 3 fields; the form has four stacked pieces (target, title, body, notice) before the button — the measured total is 310.
+* `sugestoes` was in the §198 table's list; it now has a piece.
+
+PENDINGS (named): the real submission and validation (5/20 characters), and "Minhas sugestões".
+
+NEXT (named): `termometro` (the DS panel under the `PageHeader`), then `wrapped`.
+
+APP: `0ca1ecf`.
 
 ## §207 (03/12) — THE SECURITY ROUTE LANDED (`libs/Security.kf`, app `371b22d`): `/seguranca` (545 lines), the largest remaining route without a piece
 

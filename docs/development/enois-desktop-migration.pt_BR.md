@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §207 (03/12, app `371b22d`) — a rota de segurança `/seguranca`: a coluna `max-w-2xl space-y-5`, o título com `ShieldCheck`, o cartão de estado (96) com o plural dos códigos de recuperação, as seções E-mail/authenticator/código por e-mail e as faixas de erro/reenvio; duas frases aparadas corrigidas contra o fonte; `EnoisSecurityE2ETest` 1/1; suíte do app 154 testes, 153 verdes (a leitura conhecida do `EnoisText`)
-next: `boas-vindas` via o fluxo de onboarding, depois as rotas estáticas restantes (`termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`); as pendências nomeadas continuam (os passos de segurança e o TOTP, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §208 (03/12, app `0ca1ecf`) — a rota de sugestões `/sugestoes` na casca do suporte: o cartão com a lâmpada e o 2xl, o form de três campos com os três alvos e as validações de 5/20 caracteres, o aviso público e o bloco de sucesso com o ícone de 40; `EnoisSuggestionsE2ETest` 1/1; suíte do app 155 testes, 153 verdes (os dois vermelhos nomeados)
+next: `termometro` (o painel da DS sob o `PageHeader`), depois `wrapped`; as pendências nomeadas continuam (o envio/validação das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §208 (03/12) — A ROTA DE SUGESTÕES ENTROU (`libs/Suggestions.kf`, app `0ca1ecf`): `/sugestoes` sobre a casca do suporte da §202
+
+MEDIDO (app @ `0ca1ecf`; `sugestoes.tsx` (52 linhas), `components/suggestion-form.tsx`, `texts.suggestions` (3374+)):
+* `EnoisSuggestionsE2ETest` nativo 1/1: `m=672/24/16/24/32/24/16/6/36/32/40` (`max-w-2xl`, o `space-y-6`, o `p-4`/`sm:p-6`, o título 32, o `mt-6`, o `space-y-4`, o `space-y-1.5`, o input `h-9`, o `py-8` do sucesso, o ícone de 40); `h=56/76/62/310/252` (o cabeçalho com 1/2 linhas de subtítulo, um campo, o form de quatro peças com o aviso público, o bloco do sucesso); os rótulos na ordem do form; os três alvos; os dois vazios; o sucesso/envio/validação e o subtítulo literais.
+* Correção de rascunho: a minha altura do form usava 3 campos; o form tem quatro peças empilhadas (alvo, título, descrição, aviso) antes do botão — o total medido é 310.
+* `sugestoes` estava na lista da tabela da §198; agora tem peça.
+
+PENDÊNCIAS (nomeadas): o envio e a validação reais (5/20 caracteres) e o "Minhas sugestões".
+
+PRÓXIMO (nomeado): `termometro` (o painel da DS sob o `PageHeader`), depois `wrapped`.
+
+APP: `0ca1ecf`.
 
 ## §207 (03/12) — A ROTA DE SEGURANÇA ENTROU (`libs/Security.kf`, app `371b22d`): `/seguranca` (545 linhas), a maior rota restante sem peça
 
