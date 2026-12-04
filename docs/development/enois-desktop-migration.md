@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §211 (03/12, app `9271dbb`) — the network route `/rede`: the PageHeader with the two Stat cards (the pending Invites one in primary-soft), the suggestions in a 1/2/3 grid with the connect/requested button, the connections with the count in the title, the mutual plural and the remove dialog with the name; `EnoisNetworkE2ETest` 1/1; app suite 158 tests, 156 green (the two known reds)
-next: `responsavel` (the guardian route); named pendings carry over (the network's real requests and avatars, the wrapped slides' content, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §212 (03/12, app `146eb04`) — the guardian route `/responsavel`: the 40-shield header, the accepted/rejected decision band, the invite card with the three bullets and the Check/X actions, the supervised-profiles list with Revoke, and the terms footer; `EnoisResponsavelE2ETest` 1/1; app suite 159 tests, 157 green (the two known reds)
+next: `empresas`, then `roleplay`; named pendings carry over (the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §212 (03/12) — THE GUARDIAN ROUTE LANDED (`libs/Responsavel.kf`, app `146eb04`): `/responsavel`
+
+MEASURED (app @ `146eb04`; `responsavel.tsx` (267), `texts.guardian`):
+* `EnoisResponsavelE2ETest` native 1/1: `m=672/16/24/40/20/12/28/20/16/4` (the `max-w-2xl`, the `space-y-4`, the `py-6`, the 40 shield, the `h-5`, the `gap-3`, the `text-xl` title, the `p-5`, the card `space-y-4`, the bullets' `space-y-1`); `h=40/252/272/52` (the header, the invite card with a 2/3-line body, the profile row); the decision texts with an empty third case (no decision → no band); the profile line (`@ana · autorizado em 12 de out de 2026`); the titles and actions (`Supervisão parental`, `Pedido de autorização`, `Perfis que eu supervisiono`, `Autorizar uso`, `Recusar`, `Revogar`); the bullets and the footer verbatim.
+* First-draft correction: my expectation comment said the profile row was 64; the lib computes 52 (16 + 20 + 16) and the measured value confirms 52.
+
+PENDINGS (named): the real decisions and revocation, and the `dataCurta` date.
+
+NEXT (named): `empresas`, then `roleplay`.
+
+APP: `146eb04`.
 
 ## §211 (03/12) — THE NETWORK ROUTE LANDED (`libs/Network.kf`, app `9271dbb`): `/rede`
 

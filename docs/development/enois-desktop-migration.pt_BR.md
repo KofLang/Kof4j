@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §211 (03/12, app `9271dbb`) — a rota da rede `/rede`: o PageHeader com os dois Stat (o de Convites pendentes em primary-soft), as sugestões numa grade 1/2/3 com o botão conectar/convite enviado, as conexões com a contagem no título, o plural de conexões em comum e o diálogo de remover com o nome; `EnoisNetworkE2ETest` 1/1; suíte do app 158 testes, 156 verdes (os dois vermelhos nomeados)
-next: `responsavel` (a rota do tutor); as pendências nomeadas continuam (os pedidos e fotos reais da rede, o conteúdo das telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §212 (03/12, app `146eb04`) — a rota do tutor `/responsavel`: o cabeçalho com o escudo de 40, a faixa de decisão aceita/recusada, o cartão do convite com os três pontos e as ações Check/X, a lista dos perfis supervisionados com o Revogar e o rodapé dos termos; `EnoisResponsavelE2ETest` 1/1; suíte do app 159 testes, 157 verdes (os dois vermelhos nomeados)
+next: `empresas`, depois `roleplay`; as pendências nomeadas continuam (as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §212 (03/12) — A ROTA DO TUTOR ENTROU (`libs/Responsavel.kf`, app `146eb04`): `/responsavel`
+
+MEDIDO (app @ `146eb04`; `responsavel.tsx` (267), `texts.guardian`):
+* `EnoisResponsavelE2ETest` nativo 1/1: `m=672/16/24/40/20/12/28/20/16/4` (o `max-w-2xl`, o `space-y-4`, o `py-6`, o escudo de 40, o `h-5`, o `gap-3`, o `text-xl` do título, o `p-5`, o `space-y-4` do cartão, o `space-y-1` dos pontos); `h=40/252/272/52` (o cabeçalho, o cartão do convite com um corpo de 2/3 linhas, o item do perfil); os textos da decisão com o terceiro caso vazio (sem decisão → sem faixa); a linha do perfil (`@ana · autorizado em 12 de out de 2026`); os títulos e ações (`Supervisão parental`, `Pedido de autorização`, `Perfis que eu supervisiono`, `Autorizar uso`, `Recusar`, `Revogar`); os pontos e o rodapé literais.
+* Correção de rascunho: o meu comentário de expectativa dizia que o item do perfil era 64; a lib calcula 52 (16 + 20 + 16) e o valor medido confirma 52.
+
+PENDÊNCIAS (nomeadas): as decisões e a revogação reais, e o `dataCurta`.
+
+PRÓXIMO (nomeado): `empresas`, depois `roleplay`.
+
+APP: `146eb04`.
 
 ## §211 (03/12) — A ROTA DA REDE ENTROU (`libs/Network.kf`, app `9271dbb`): `/rede`
 
