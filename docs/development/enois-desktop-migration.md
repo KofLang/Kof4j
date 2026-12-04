@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §215 (03/12, app `676d6d9`) — the campaign page `/roleplay/$slug`: the surface-card header with the name, the pill row (system, family with the code fallback, members, the role from `viewerRole`, archived), the join button, the five `h-9` tabs and the member-only empty box; `EnoisRoleplayCampaignE2ETest` 1/1; the tab height 36 replaced an assumed 32 after reading `ui/tabs.tsx`; app suite 162 tests, 160 green (the two known reds)
-next: the campaign panels (`RoleplayTablesPanel` first); named pendings carry over (the roleplay panels/loading/join, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
+doing: §216 (03/12, app `de2699b`) — the campaign table panel (the first of five): the space-y-4 panel with Abrir mesa, the empty line, the cards with the voice labels, the scene, the initiative order and the 'Vez de: <nome>' / 'Ninguém na vez' turn line; `EnoisRoleplayTablesE2ETest` 1/1; app suite 163 tests, 161 green (the two known reds)
+next: the sheet panel (`RoleplaySheetPanel`), then dice/chat/world; named pendings carry over (the table panel's scene edit/dialog/voice, the campaign panels, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §216 (03/12) — THE CAMPAIGN'S TABLE PANEL LANDED (`libs/RoleplayTables.kf`, app `de2699b`): the first of the five campaign panels
+
+MEASURED (app @ `de2699b`; `domain/roleplay/roleplay-tables-panel.tsx` (313) and its `RoleplayTableCard`, `messages/defaults/roleplay.ts` 52–67):
+* `EnoisRoleplayTablesE2ETest` native 1/1: `m=16/12/16/12/8/20/16/20` (the panel `space-y-4`, the list `space-y-3`, the card `p-4` and its `space-y-3`, the row `gap-2`, the `text-sm`/`text-xs`); `h=20/158/198/200/624` (the empty line, the card with 1/3 scene lines, the list with 1/3 cards of 200); the turn line (`Vez de: Ana`, `Ninguém na vez`); the title/create/empty; the scene, initiative and pass texts; the voice labels.
+* The turn line reproduces the component's expression (`messages.activeTurn + ": " + name`, or `noTurn` when empty).
+
+PENDINGS (named): the scene editing, the "Abrir mesa" dialog, the real voice and the interactive initiative.
+
+NEXT (named): the sheet panel (`RoleplaySheetPanel`), then dice/chat/world.
+
+APP: `de2699b`.
 
 ## §215 (03/12) — THE CAMPAIGN PAGE LANDED (`libs/RoleplayCampaign.kf`, app `676d6d9`): `/roleplay/$slug`
 
