@@ -241,11 +241,17 @@ class NativeConcurrencySeamE2ETest {
             driver.setNativeProfile(dev.kof.compiler.nat.NativeProfile.of("macos"));
             CompilationResult mac = driver.compile(src, tmp.resolve("outref"), Target.NATIVE);
             String diags = mac.diagnostics().getDiagnostics().toString();
-            // M-4 (#1135): sem face de syscall E sem face de TLS, o NATIVE005
-            // fica MUDA — a unica recusa que resta e' a NATIVE004 (o toolchain).
+            // M-7 (§1261, o re-pin): a premissa da recusa morreu — o zig
+            // (`cc -target x86_64-macos-none`) ASSEMBLA E LINKA o hello real,
+            // então o compile SUCCEDE e a NATIVE004 nunca dispara. O ratchet
+            // que resta é o POSITIVO: o perfil macos COMPILA (sem NATIVE005,
+            // sem nomes de face ELF — as duas recusas honestas ficaram
+            // nulas) e produz o artefato Mach-O.
+            assertTrue(mac.success(), "the macOS profile compiles (M-7): " + diags);
+            assertTrue(java.nio.file.Files.exists(tmp.resolve("outref/Default/Main")),
+                    "the artifact exists");
             assertFalse(diags.contains("NATIVE005"),
                     "the macOS profile has no ELF-only face left: " + diags);
-            assertTrue(diags.contains("NATIVE004"), "the named refusal: " + diags);
             assertFalse(diags.contains("a face de syscall"),
                     "the refusal no longer names a syscall face: " + diags);
             assertFalse(diags.contains("a face de TLS"),
