@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §189 (03/12, app `10507bc`) — os extras do cabeçalho do autor: a linha da comunidade/biografia (headline → bio → 'publicou em <comunidade>'), a linha do tempo em `--text-date` com a regra do `startsWith('há')` e a ação `+ Seguir`/`Seguindo`/`Enviando...` (`justify-between`), `EnoisAuthorInfoE2ETest` 1/1; suíte do app 134 testes, 133 verdes (a leitura conhecida do `EnoisText`)
-next: o inventário do `feed.tsx` linha a linha contra o `libs/` para achar as últimas peças não medidas da rota; as pendências nomeadas continuam (glifos incl. `Plus`, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
+doing: §190 (03/12, app `f2a2988`) — o lembrete de descanso (janela 00:00–04:59, `nightKey` local, `shouldShowNightRest` com a preferência `=== true`, o diálogo `max-w-md` com a `Moon` e os dois botões), `EnoisNightRestE2ETest` 1/1; o inventário do `feed.tsx` achou três peças ainda faltando (`CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`); suíte do app 135 testes, 134 verdes (a leitura conhecida do `EnoisText`)
+next: o `CaughtUpDivider`, depois o `QuestionComposerHint`, depois o `QuestionStatusFilter` (cada um medido no componente da DS, provado no nativo); as pendências nomeadas continuam (glifos incl. `Plus`/`Moon`, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,16 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §190 (03/12) — O LEMBRETE DE DESCANSO ENTROU (`libs/NightRest.kf`, app `f2a2988`) + O INVENTÁRIO DO `feed.tsx`: quatro peças da rota faltavam e três continuam
+
+MEDIDO (app @ `f2a2988`; `src/lib/night-rest.ts` (janela, `nightKey`, `shouldShowNightRest`), `src/components/night-rest-reminder.tsx` (só no `/feed`, tick de 30 s, dispensa gravada), o `NightRestReminder` da DS em `domain/wellbeing/night-rest-reminder.tsx`, `messages/defaults/wellbeing.ts` 4–9):
+* `EnoisNightRestE2ETest` nativo 1/1: `m=0/5/448/20/23/36`; `w=true/true/false/false/false` (04:59 dentro, 05:00 fora); `k=2026-12-03/2027-01-10`; `s=true/true/false/false/false/false` (aceita; noite passada; dispensada hoje; de dia; preferência off; preferência undefined); `h=145/168`; as larguras dos rótulos; os textos literais.
+* O INVENTÁRIO: cruzando os componentes da rota com o `libs/`, quatro estavam sem peça — `NightRestReminder` (entrou aqui), `CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`. O resto das peças da rota (composer, abas, cartão do post com superfície/autor/corpo/mídia/ações/tags/enquete/comentários/notas/seletor de selos/página, barra lateral, banners, aviso profissional) já tem lib e teste nativo.
+
+PRÓXIMO (nomeado): o `CaughtUpDivider` (o separador de "você chegou ao fim"), depois o `QuestionComposerHint`, depois o `QuestionStatusFilter` — cada um medido no componente da DS e provado no nativo.
+
+APP: `f2a2988`.
 
 ## §189 (03/12) — OS EXTRAS DO CABEÇALHO DO AUTOR ENTRARAM (`libs/AuthorInfo.kf`, app `10507bc`): a linha da comunidade/biografia, a linha do tempo em `--text-date` e a ação `+ Seguir` / `Seguindo` / `Enviando...` no topo à direita
 

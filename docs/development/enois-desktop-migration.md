@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §189 (03/12, app `10507bc`) — the author header extras: the community/bio line (headline → bio → 'publicou em <comunidade>'), the time line in `--text-date` with the `startsWith('há')` rule and the `+ Seguir`/`Seguindo`/`Enviando...` action (`justify-between`), `EnoisAuthorInfoE2ETest` 1/1; app suite 134 tests, 133 green (the known `EnoisText` readback)
-next: a line-by-line inventory of `feed.tsx` against `libs/` to find the last unmeasured route pieces; named pendings carry over (glyphs incl. `Plus`, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §190 (03/12, app `f2a2988`) — the night-rest reminder (window 00:00–04:59, local `nightKey`, `shouldShowNightRest` with the preference `=== true`, the `max-w-md` dialog with the `Moon` and the two buttons), `EnoisNightRestE2ETest` 1/1; the `feed.tsx` inventory found three pieces still missing (`CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`); app suite 135 tests, 134 green (the known `EnoisText` readback)
+next: `CaughtUpDivider`, then `QuestionComposerHint`, then `QuestionStatusFilter` (each measured in its DS component, proven natively); named pendings carry over (glyphs incl. `Plus`/`Moon`, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,16 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §190 (03/12) — THE NIGHT-REST REMINDER LANDED (`libs/NightRest.kf`, app `f2a2988`) + THE `feed.tsx` INVENTORY: four route pieces were missing, three remain
+
+MEASURED (app @ `f2a2988`; `src/lib/night-rest.ts` (window, `nightKey`, `shouldShowNightRest`), `src/components/night-rest-reminder.tsx` (per `/feed`, 30 s tick, dismissal stored), the DS `domain/wellbeing/night-rest-reminder.tsx`, `messages/defaults/wellbeing.ts` 4–9):
+* `EnoisNightRestE2ETest` native 1/1: `m=0/5/448/20/23/36`; `w=true/true/false/false/false` (04:59 in, 05:00 out); `k=2026-12-03/2027-01-10`; `s=true/true/false/false/false/false` (accepted; a past night; dismissed tonight; daytime; preference off; preference undefined); `h=145/168`; the label widths; the texts verbatim.
+* THE INVENTORY: cross-checking the route's components against `libs/` found four without a piece — `NightRestReminder` (landed here), `CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`. The rest of the route's pieces (composer, tabs, post card with surface/author/body/media/actions/tags/poll/comments/notes/seal picker/page, sidebar, banners, professional notice) already have a lib and a native test.
+
+NEXT (named): `CaughtUpDivider` (the "you reached the end" separator), then `QuestionComposerHint`, then `QuestionStatusFilter` — each measured in its DS component and proven natively.
+
+APP: `f2a2988`.
 
 ## §189 (03/12) — THE AUTHOR HEADER EXTRAS LANDED (`libs/AuthorInfo.kf`, app `10507bc`): the community/bio line, the time line in `--text-date` and the `+ Seguir` / `Seguindo` / `Enviando...` action at the top right
 
