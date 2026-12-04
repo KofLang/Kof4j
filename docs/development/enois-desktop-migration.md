@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §216 (03/12, app `de2699b`) — the campaign table panel (the first of five): the space-y-4 panel with Abrir mesa, the empty line, the cards with the voice labels, the scene, the initiative order and the 'Vez de: <nome>' / 'Ninguém na vez' turn line; `EnoisRoleplayTablesE2ETest` 1/1; app suite 163 tests, 161 green (the two known reds)
-next: the sheet panel (`RoleplaySheetPanel`), then dice/chat/world; named pendings carry over (the table panel's scene edit/dialog/voice, the campaign panels, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
+doing: §217 (03/12, app `493ef6b`) — the campaign sheet panel (the second of five): the form with the character name and the 'Calculados pelo sistema' pills (`<label>: <value>`, `h-8`), the save button, the board of cards with publish/unpublish and their field pills; the Pill sm height (32) replaced an assumed 20 after reading `ui/pill.tsx`; `EnoisRoleplaySheetE2ETest` 1/1; app suite 164 tests, 163 green (the known `EnoisText` readback)
+next: the dice panel (`RoleplayDicePanel`), then chat and world; named pendings carry over (the sheet save/publish, the table panel's scene edit/voice, the campaign panels, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §217 (03/12) — THE CAMPAIGN'S SHEET PANEL LANDED (`libs/RoleplaySheet.kf`, app `493ef6b`): the second of the five campaign panels
+
+MEASURED (app @ `493ef6b`; `domain/roleplay/roleplay-sheet-panel.tsx` (190), `domain/roleplay/form-field.tsx`, `ui/pill.tsx`, `messages/defaults/roleplay.ts` 68–76):
+* `EnoisRoleplaySheetE2ETest` native 1/1: `m=24/8/16/16/4/20/12/32/12/6/8` (the panel `space-y-6`, the list `space-y-2`, the form `p-4`/`space-y-4`, the derived block `space-y-1`, the `text-sm`, the board card `p-3`, the `Pill sm` `h-8`/`px-3`, the `FormField` `space-y-1.5`, the pill `gap-2`); `h=246/140/256/72` (the form with 2 derived pills, the board card, a 2-card list, six pills in two rows); `p=Força: 14|Iniciativa: 3` (the `<label>: <value>` format the pills use); the board/empty/derived/name texts; the save/publish actions; the name placeholder.
+* MEASUREMENT CORRECTION: `Pill size="sm"` is `h-8` (32) with `px-3` and `text-[13px]` — I had assumed 20 before reading `ui/pill.tsx`; corrected to the measured values (and the form/board heights follow).
+
+PENDINGS (named): the real save/publish and the full `FormField`.
+
+NEXT (named): the dice panel (`RoleplayDicePanel`), then chat and world.
+
+APP: `493ef6b`.
 
 ## §216 (03/12) — THE CAMPAIGN'S TABLE PANEL LANDED (`libs/RoleplayTables.kf`, app `de2699b`): the first of the five campaign panels
 

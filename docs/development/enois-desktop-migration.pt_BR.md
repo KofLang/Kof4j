@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §216 (03/12, app `de2699b`) — o painel da mesa da campanha (o primeiro de cinco): o painel space-y-4 com o Abrir mesa, o vazio, os cartões com os rótulos da voz, a cena, a ordem de iniciativa e a linha 'Vez de: <nome>' / 'Ninguém na vez'; `EnoisRoleplayTablesE2ETest` 1/1; suíte do app 163 testes, 161 verdes (os dois vermelhos nomeados)
-next: o painel da ficha (`RoleplaySheetPanel`), depois dados/chat/mundo; as pendências nomeadas continuam (a edição/voz/diálogo do painel da mesa, os painéis da campanha, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §217 (03/12, app `493ef6b`) — o painel da ficha da campanha (o segundo de cinco): o form com o nome do personagem e as pílulas 'Calculados pelo sistema' (`<rótulo>: <valor>`, `h-8`), o salvar, a prancha de cartões com o publicar/retirar e as pílulas dos campos; a altura da Pill sm (32) substituiu um 20 assumido depois de ler o `ui/pill.tsx`; `EnoisRoleplaySheetE2ETest` 1/1; suíte do app 164 testes, 163 verdes (a leitura conhecida do `EnoisText`)
+next: o painel dos dados (`RoleplayDicePanel`), depois chat e mundo; as pendências nomeadas continuam (o salvar/publicar da ficha, a edição/voz do painel da mesa, os painéis da campanha, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §217 (03/12) — O PAINEL DA FICHA DA CAMPANHA ENTROU (`libs/RoleplaySheet.kf`, app `493ef6b`): o segundo dos cinco painéis
+
+MEDIDO (app @ `493ef6b`; `domain/roleplay/roleplay-sheet-panel.tsx` (190), `domain/roleplay/form-field.tsx`, `ui/pill.tsx`, `messages/defaults/roleplay.ts` 68–76):
+* `EnoisRoleplaySheetE2ETest` nativo 1/1: `m=24/8/16/16/4/20/12/32/12/6/8` (o `space-y-6` do painel, o `space-y-2` da lista, o `p-4`/`space-y-4` do form, o `space-y-1` do derivado, o `text-sm`, o `p-3` do cartão, a `Pill sm` `h-8`/`px-3`, o `space-y-1.5` do `FormField`, o `gap-2` das pílulas); `h=246/140/256/72` (o form com 2 pílulas derivadas, o cartão, uma lista de 2, seis pílulas em duas linhas); `p=Força: 14|Iniciativa: 3` (o formato `<rótulo>: <valor>` das pílulas); os textos da prancha/vazio/derivado/nome; as ações de salvar/publicar; o vazio do nome.
+* CORREÇÃO DE MEDIÇÃO: a `Pill size="sm"` é `h-8` (32) com `px-3` e `text-[13px]` — eu tinha assumido 20 antes de ler o `ui/pill.tsx`; corrigido para os valores medidos (e as alturas do form/cartão seguem).
+
+PENDÊNCIAS (nomeadas): o salvar/publicar reais e o `FormField` completo.
+
+PRÓXIMO (nomeado): o painel dos dados (`RoleplayDicePanel`), depois chat e mundo.
+
+APP: `493ef6b`.
 
 ## §216 (03/12) — O PAINEL DA MESA DA CAMPANHA ENTROU (`libs/RoleplayTables.kf`, app `de2699b`): o primeiro dos cinco painéis
 
