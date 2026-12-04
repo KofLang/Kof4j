@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §214 (03/12, app `35fcb79`) — the roleplay directory `/roleplay`: the max-w-5xl column, the surface-card header with the Dices and the 2xl title, the pl-9 search, the sections with the dashed empty state and the error band, the cards with the 48 square, the role/archived pills and the empties. There are TWO roleplay text blocks and the screen renders the DS one; the route's variant is recorded as not rendered; `EnoisRoleplayE2ETest` 1/1; app suite 161 tests, 159 green (the two known reds)
-next: the `roleplay.$slug` page (530 lines); named pendings carry over (the roleplay loading/dialog/pills, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
+doing: §215 (03/12, app `676d6d9`) — the campaign page `/roleplay/$slug`: the surface-card header with the name, the pill row (system, family with the code fallback, members, the role from `viewerRole`, archived), the join button, the five `h-9` tabs and the member-only empty box; `EnoisRoleplayCampaignE2ETest` 1/1; the tab height 36 replaced an assumed 32 after reading `ui/tabs.tsx`; app suite 162 tests, 160 green (the two known reds)
+next: the campaign panels (`RoleplayTablesPanel` first); named pendings carry over (the roleplay panels/loading/join, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §215 (03/12) — THE CAMPAIGN PAGE LANDED (`libs/RoleplayCampaign.kf`, app `676d6d9`): `/roleplay/$slug`
+
+MEASURED (app @ `676d6d9`; `roleplay.$slug.tsx` (530 — the data wiring), the DS `RoleplayCampaignPage` (75), `RoleplayCampaignHeader` (67), `RoleplaySystemFamilyLabel`, `ui/tabs.tsx`):
+* `EnoisRoleplayCampaignE2ETest` native 1/1: `m=1024/24/16/24/16/28/4/12/36/12/32/16` (`max-w-5xl`, the `space-y-6`, the `p-4`/`sm:p-6`, the header `space-y-4`, the `text-xl` title, the tabs' `p-1`/`rounded-xl`, the `h-9` trigger and its `px-3`, the member box `p-8`/`rounded-2xl`); `h=96/116/44/84` (the header with 1/2 description lines, the tabs row, the member-only box); the role mapping (`GAME_MASTER`→`Mestre`, `PLAYER`→`Jogador`, anything else → `Visitante`); the family with the fallback (`D20`, `D100`, `CUSTOM`→`Sistema próprio`, `FFG`→`FFG`); the five tabs in the component's order; the archived/join/plural texts; the member-only line.
+* MEASUREMENT CORRECTION: the tab trigger is `h-9` (36) and `rounded-lg`/`px-3`/`text-xs`, with the active one in `--primary-soft` and a ring — I had assumed 32 before reading `ui/tabs.tsx`; corrected to the measured values.
+
+PENDINGS (named): the five panels (table/sheet/dice/chat/world), the loading and the real join.
+
+NEXT (named): the campaign panels (`RoleplayTablesPanel` first), then the remaining routes.
+
+APP: `676d6d9`.
 
 ## §214 (03/12) — THE ROLEPLAY DIRECTORY LANDED (`libs/Roleplay.kf`, app `35fcb79`): `/roleplay`
 

@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §214 (03/12, app `35fcb79`) — o diretório de campanhas `/roleplay`: a coluna max-w-5xl, o cabeçalho surface-card com o Dices e o título 2xl, a busca pl-9, as seções com o vazio pontilhado e a faixa de erro, os cartões com o quadrado de 48, as pílulas de papel/arquivada e os vazios. Existem DOIS blocos roleplay e a tela renderiza o do DS; a variante da rota fica registrada como não renderizada; `EnoisRoleplayE2ETest` 1/1; suíte do app 161 testes, 159 verdes (os dois vermelhos nomeados)
-next: a página `roleplay.$slug` (530 linhas); as pendências nomeadas continuam (o carregamento/diálogo/pílulas do roleplay, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §215 (03/12, app `676d6d9`) — a página da campanha `/roleplay/$slug`: o cabeçalho surface-card com o nome, a linha de pílulas (sistema, família com o fallback do código, participantes, o papel do `viewerRole`, arquivada), o botão de entrar, as cinco abas `h-9` e o vazio do não-membro; `EnoisRoleplayCampaignE2ETest` 1/1; a altura da aba 36 substituiu um 32 assumido depois de ler o `ui/tabs.tsx`; suíte do app 162 testes, 160 verdes (os dois vermelhos nomeados)
+next: os painéis da campanha (o `RoleplayTablesPanel` primeiro); as pendências nomeadas continuam (os painéis/carregamento/entrar do roleplay, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §215 (03/12) — A PÁGINA DA CAMPANHA ENTROU (`libs/RoleplayCampaign.kf`, app `676d6d9`): `/roleplay/$slug`
+
+MEDIDO (app @ `676d6d9`; `roleplay.$slug.tsx` (530 — a ligação de dados), o `RoleplayCampaignPage` da DS (75), o `RoleplayCampaignHeader` (67), o `RoleplaySystemFamilyLabel`, `ui/tabs.tsx`):
+* `EnoisRoleplayCampaignE2ETest` nativo 1/1: `m=1024/24/16/24/16/28/4/12/36/12/32/16` (`max-w-5xl`, o `space-y-6`, o `p-4`/`sm:p-6`, o `space-y-4` do cabeçalho, o `text-xl` do título, o `p-1`/`rounded-xl` das abas, o gatilho `h-9` e o `px-3` dele, o `p-8`/`rounded-2xl` do vazio); `h=96/116/44/84` (o cabeçalho com 1/2 linhas de descrição, a fileira das abas, o vazio do não-membro); o mapeamento do papel (`GAME_MASTER`→`Mestre`, `PLAYER`→`Jogador`, qualquer outro → `Visitante`); a família com o fallback (`D20`, `D100`, `CUSTOM`→`Sistema próprio`, `FFG`→`FFG`); as cinco abas na ordem do componente; os textos de arquivada/entrar/plural; a linha do não-membro.
+* CORREÇÃO DE MEDIÇÃO: o gatilho da aba é `h-9` (36) e `rounded-lg`/`px-3`/`text-xs`, com a ativa em `--primary-soft` e um anel — eu tinha assumido 32 antes de ler o `ui/tabs.tsx`; corrigido para os valores medidos.
+
+PENDÊNCIAS (nomeadas): os cinco painéis (mesa/ficha/dados/chat/mundo), o carregamento e o entrar real.
+
+PRÓXIMO (nomeado): os painéis da campanha (o `RoleplayTablesPanel` primeiro), depois as rotas restantes.
+
+APP: `676d6d9`.
 
 ## §214 (03/12) — O DIRETÓRIO DE CAMPANHAS ENTROU (`libs/Roleplay.kf`, app `35fcb79`): `/roleplay`
 
