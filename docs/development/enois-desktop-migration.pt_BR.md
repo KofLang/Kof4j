@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §212 (03/12, app `146eb04`) — a rota do tutor `/responsavel`: o cabeçalho com o escudo de 40, a faixa de decisão aceita/recusada, o cartão do convite com os três pontos e as ações Check/X, a lista dos perfis supervisionados com o Revogar e o rodapé dos termos; `EnoisResponsavelE2ETest` 1/1; suíte do app 159 testes, 157 verdes (os dois vermelhos nomeados)
-next: `empresas`, depois `roleplay`; as pendências nomeadas continuam (as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §213 (03/12, app `d8d8c29`) — o diretório de empresas `/empresas`: a coluna max-w-5xl, o título 2xl/3xl e a ação de 36, a busca, as linhas de Suas páginas, os cartões com o rodapé de contagens e os plurais, os tamanhos do diálogo e os dois vazios; `EnoisEmpresasE2ETest` 1/1. A discrepância 139-vs-127 foi investigada até uma classe mínima e o JVM (os dois 139): a minha soma estava errada, não o compilador — registrado; suíte do app 160 testes, 159 verdes
+next: `roleplay`; as pendências nomeadas continuam (o carregamento/diálogo/logo/filtros das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §213 (03/12) — O DIRETÓRIO DE EMPRESAS ENTROU (`libs/Empresas.kf`, app `d8d8c29`): `/empresas`
+
+MEDIDO (app @ `d8d8c29`; `empresas.tsx` (132), o `CompanyDirectory` da DS em `domain/companies/company-directory.tsx` (329), `messages/defaults/companies.ts`, `texts.empresas`/`texts.empresa`):
+* `EnoisEmpresasE2ETest` nativo 1/1: `m=1024/32/16/36/8/32/20/16/12` (`max-w-5xl`, o `space-y-8`, o `gap-4` do cabeçalho, a ação `h-9`, o `space-y-2` da nav, o `h-8` do logo da linha, o `p-5`, o `rounded-2xl`, o `pt-3`); `h=32/36/48/139` (o título em 2xl/3xl, uma linha de "Suas páginas", um cartão de empresa); as contagens com os plurais (`1 vaga · 2 microprojetos · 0 seguidores`, `5 vagas · 1 microprojeto · 1 seguidor`); os títulos e ações; os dois vazios da busca (o da DS `Nome da empresa` e o da rota `Buscar empresa...`); os tamanhos (`1 a 10 pessoas` … `Mais de 500 pessoas`); os dois vazios; o erro do criar.
+* UMA INVESTIGAÇÃO HONESTA: o `entryCardHeight` devolvia 139 enquanto a minha soma manual dava 127. Suspeitei de bug do compilador, reduzi a uma classe mínima (nativo e JVM dão `139`) e o build do MESMO código no JVM imprimiu `h=139`: a soma certa é 139 (eu tinha somado 20 no título quando a linha 2xl é 32). A minha aritmética estava errada; o compilador estava certo. Registrado para o histórico não carregar um defeito falso.
+
+PENDÊNCIAS (nomeadas): o carregamento, o diálogo real, a imagem do logo (`h-12` 48 — mais alta que o bloco de texto) e os filtros.
+
+PRÓXIMO (nomeado): `roleplay`.
+
+APP: `d8d8c29`.
 
 ## §212 (03/12) — A ROTA DO TUTOR ENTROU (`libs/Responsavel.kf`, app `146eb04`): `/responsavel`
 

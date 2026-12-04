@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §212 (03/12, app `146eb04`) — the guardian route `/responsavel`: the 40-shield header, the accepted/rejected decision band, the invite card with the three bullets and the Check/X actions, the supervised-profiles list with Revoke, and the terms footer; `EnoisResponsavelE2ETest` 1/1; app suite 159 tests, 157 green (the two known reds)
-next: `empresas`, then `roleplay`; named pendings carry over (the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §213 (03/12, app `d8d8c29`) — the companies directory `/empresas`: the max-w-5xl column, the 2xl/3xl title and the 36 action, the search, the Suas páginas rows, the entry cards with the counts footer and plurals, the dialog sizes and both empty states; `EnoisEmpresasE2ETest` 1/1. A 139-vs-127 discrepancy was investigated to a minimal class and the JVM (both 139): my hand sum was wrong, not the compiler — recorded; app suite 160 tests, 159 green
+next: `roleplay`; named pendings carry over (the companies loading/dialog/logo/filters, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §213 (03/12) — THE COMPANIES DIRECTORY LANDED (`libs/Empresas.kf`, app `d8d8c29`): `/empresas`
+
+MEASURED (app @ `d8d8c29`; `empresas.tsx` (132), the DS `domain/companies/company-directory.tsx` (329), `messages/defaults/companies.ts`, `texts.empresas`/`texts.empresa`):
+* `EnoisEmpresasE2ETest` native 1/1: `m=1024/32/16/36/8/32/20/16/12` (`max-w-5xl`, the `space-y-8`, the header `gap-4`, the `h-9` action, the nav `space-y-2`, the `h-8` row logo, the `p-5`, the `rounded-2xl`, the `pt-3`); `h=32/36/48/139` (the title at 2xl/3xl, a "Suas páginas" row, an entry card); the counts with plurals (`1 vaga · 2 microprojetos · 0 seguidores`, `5 vagas · 1 microprojeto · 1 seguidor`); the titles and actions; both search placeholders (the DS `Nome da empresa` and the route `Buscar empresa...`); the sizes (`1 a 10 pessoas` … `Mais de 500 pessoas`); both empty states; the create error.
+* AN HONEST INVESTIGATION: `entryCardHeight` returned 139 while my hand sum gave 127. I suspected a compiler bug, stripped it to a minimal class (native and JVM both `139`), and the JVM build of the SAME code printed `h=139`: the correct sum is 139 (I had added 20 for the title when the 2xl line is 32). My arithmetic was wrong; the compiler was right. Recorded so the record does not carry a false defect.
+
+PENDINGS (named): the loading, the real dialog, the logo image (`h-12` 48 — taller than the text block) and the filters.
+
+NEXT (named): `roleplay`.
+
+APP: `d8d8c29`.
 
 ## §212 (03/12) — THE GUARDIAN ROUTE LANDED (`libs/Responsavel.kf`, app `146eb04`): `/responsavel`
 
