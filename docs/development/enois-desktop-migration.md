@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §206 (03/12, app `0b587a3`) — the muted users route `/silenciados`: the text-xl header, the rounded-2xl list with 64-px rows (40 avatar), the dates with and without a value, the Remove silence button with the Undo2 and the hint with the VolumeX; `EnoisMutedUsersE2ETest` 1/1; the small-route scan found `boas-vindas` to be the large onboarding flow (named pending) and `seguranca` (545 lines) the next large route; app suite 153 tests, 151 green (the two known reds)
-next: `seguranca` (the account security route), then `boas-vindas` via the onboarding flow; named pendings carry over (the onboarding flow, the dataCurta date formatting, the landing's other sections, the recovery validation/resend, the guidelines' full text, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §207 (03/12, app `371b22d`) — the security route `/seguranca`: the `max-w-2xl space-y-5` column, the `ShieldCheck` title, the status card (96) with the recovery-code plural, the E-mail/authenticator/e-mail-code sections and the error/resend bands; two trimmed strings corrected against the source; `EnoisSecurityE2ETest` 1/1; app suite 154 tests, 153 green (the known `EnoisText` readback)
+next: `boas-vindas` via the onboarding flow, then the remaining static routes (`termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`); named pendings carry over (the security steps and TOTP, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,20 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §207 (03/12) — THE SECURITY ROUTE LANDED (`libs/Security.kf`, app `371b22d`): `/seguranca` (545 lines), the largest remaining route without a piece
+
+MEASURED (app @ `371b22d`; `seguranca.tsx` (545) and `texts.auth.twoFactor`):
+* `EnoisSecurityE2ETest` native 1/1: `m=672/20/20/32/12/16/20/16/8` (the `max-w-2xl`, the `space-y-5`, the `h-5`, the `text-2xl`, the sections' `space-y-3`, the `p-4`, the `text-base`, the error `px-4`/`py-2`); `h=56/76/96/84/104/36` (the header with 1/2 description lines, the status card, a section with 1/2 body lines, the error band); `b=` the recovery-code line in singular and plural (`0 códigos…valids`, `1 código…válido`, `3 códigos…válidos`); the statuses (`Conta verificada`, `Conta não verificada`, `E-mail confirmado: ana@exemplo.com`); the heading and the three sections; the provider text and the backup description verbatim.
+* SOURCE READ, NOT GUESSED: two long strings were trimmed in my first draft — the provider text ends "…É por isso que a conta já consta como verificada." and the backup one "…não serão mostrados de novo." Both corrected against `texts.ts` and asserted.
+* First-draft correction: the status card is 96 (not the 104 I computed — the status line is the icon row, not an extra `text-base` row).
+* `seguranca` was in the §198 table's list; it now has a piece.
+
+PENDINGS (named): the steps behind the sections (enable/confirm the email code, backup codes, resend), the painting and the real TOTP.
+
+NEXT (named): `boas-vindas` via the onboarding flow, then the remaining static routes (`termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`).
+
+APP: `371b22d`.
 
 ## §206 (03/12) — THE MUTED USERS ROUTE LANDED (`libs/MutedUsers.kf`, app `0b587a3`): `/silenciados`
 

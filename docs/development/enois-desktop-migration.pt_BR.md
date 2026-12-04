@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §206 (03/12, app `0b587a3`) — a rota de usuários silenciados `/silenciados`: o cabeçalho text-xl, a lista rounded-2xl com linhas de 64 (avatar 40), as datas com e sem valor, o botão Remover silêncio com o Undo2 e a dica com o VolumeX; `EnoisMutedUsersE2ETest` 1/1; a varredura das rotas pequenas achou `boas-vindas` sendo o fluxo grande de onboarding (pendência nomeada) e `seguranca` (545 linhas) a próxima grande; suíte do app 153 testes, 151 verdes (os dois vermelhos nomeados)
-next: a `seguranca` (a rota de segurança da conta), depois `boas-vindas` via o fluxo de onboarding; as pendências nomeadas continuam (o fluxo de onboarding, a formatação `dataCurta`, as outras seções da landing, a validação/reenvio da recuperação, o texto integral das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §207 (03/12, app `371b22d`) — a rota de segurança `/seguranca`: a coluna `max-w-2xl space-y-5`, o título com `ShieldCheck`, o cartão de estado (96) com o plural dos códigos de recuperação, as seções E-mail/authenticator/código por e-mail e as faixas de erro/reenvio; duas frases aparadas corrigidas contra o fonte; `EnoisSecurityE2ETest` 1/1; suíte do app 154 testes, 153 verdes (a leitura conhecida do `EnoisText`)
+next: `boas-vindas` via o fluxo de onboarding, depois as rotas estáticas restantes (`termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`); as pendências nomeadas continuam (os passos de segurança e o TOTP, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,20 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §207 (03/12) — A ROTA DE SEGURANÇA ENTROU (`libs/Security.kf`, app `371b22d`): `/seguranca` (545 linhas), a maior rota restante sem peça
+
+MEDIDO (app @ `371b22d`; `seguranca.tsx` (545) e `texts.auth.twoFactor`):
+* `EnoisSecurityE2ETest` nativo 1/1: `m=672/20/20/32/12/16/20/16/8` (o `max-w-2xl`, o `space-y-5`, o `h-5`, o `text-2xl`, o `space-y-3` das seções, o `p-4`, o `text-base`, o `px-4`/`py-2` do erro); `h=56/76/96/84/104/36` (o cabeçalho com 1/2 linhas, o cartão de estado, a seção com 1/2 linhas de corpo, a faixa de erro); `b=` a linha dos códigos de recuperação no singular e no plural (`0 códigos…válidos`, `1 código…válido`, `3 códigos…válidos`); os estados (`Conta verificada`, `Conta não verificada`, `E-mail confirmado: ana@exemplo.com`); o título e as três seções; o texto do provedor e a descrição do backup literais.
+* LIDO NO FONTE, NÃO DEDUZIDO: duas frases longas foram aparadas no primeiro rascunho — o texto do provedor termina "…É por isso que a conta já consta como verificada." e o do backup "…não serão mostrados de novo.". As duas foram corrigidas contra o `texts.ts` e afirmadas.
+* Correção de rascunho: o cartão de estado é 96 (não os 104 que eu calculei — a linha de estado é a do ícone, não uma linha `text-base` a mais).
+* `seguranca` estava na lista da tabela da §198; agora tem peça.
+
+PENDÊNCIAS (nomeadas): os passos por trás das seções (ativar/confirmar o código, os códigos de backup, o reenvio), a pintura e o TOTP real.
+
+PRÓXIMO (nomeado): `boas-vindas` via o fluxo de onboarding, depois as rotas estáticas restantes (`termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`).
+
+APP: `371b22d`.
 
 ## §206 (03/12) — A ROTA DE USUÁRIOS SILENCIADOS ENTROU (`libs/MutedUsers.kf`, app `0b587a3`): `/silenciados`
 
