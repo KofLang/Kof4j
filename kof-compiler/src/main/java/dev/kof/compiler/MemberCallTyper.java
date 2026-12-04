@@ -568,23 +568,6 @@ public final class MemberCallTyper {
     }
 
 
-    /**
-     * Invariante central de resolução (P0, R6): método inexistente em
-     * NAMESPACE builtin (db, log, http, mq, time, security, ...) ou tipo
-     * de plataforma (web.app/SseConnection). Regra única: primeiro SEM025,
-     * depois UNKNOWN para error recovery — UNKNOWN NUNCA declara método
-     * implícito. Todos os ramos de namespace passam aqui (não espalhar
-     * if(namespace) pelo typer).
-     */
-    private static Type unknownNamespaceMethod(SemanticAnalyzer sa, String ns,
-                                               String method) {
-        if (sa.diagnostics() != null) {
-            sa.diagnostics().error("", 0, 0, 0,
-                    "Cannot resolve method '" + method + "' on namespace '" + ns + "'",
-                    "SEM025");
-        }
-        return Type.UnknownType.UNKNOWN;
-    }
     /** §745: o tipo de elemento e NU (Object/unknown) — o erasure do nativo
      *  guardaria um primitivo sem box onde se espera uma referencia. */
     private static boolean bareElementType(Type elem) {

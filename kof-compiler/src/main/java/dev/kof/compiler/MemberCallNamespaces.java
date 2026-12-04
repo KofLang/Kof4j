@@ -370,8 +370,16 @@ final class MemberCallNamespaces {
             new Exception("[1126-NS-UNKNOWN] " + ns + "." + method).printStackTrace();
         }
         if (sa.diagnostics() != null) {
+            // #1192: a mensagem NOMEIA o catálogo do namespace — um SEM025
+            // cru esconde se o membro existe com outra aridade ou não existe
+            // de todo (a mesma lei dos ramos process/shell/ssh, que já
+            // listam os válidos).
+            java.util.List<String> members = StdCatalog.membersOf(ns);
+            String suffix = members.isEmpty() ? "" : " (valid: "
+                    + String.join(", ", members) + ")";
             sa.diagnostics().error("", 0, 0, 0,
-                    "Cannot resolve method '" + method + "' on namespace '" + ns + "'",
+                    "Cannot resolve method '" + method + "' on namespace '" + ns
+                            + "'" + suffix,
                     "SEM025");
         }
         return Type.UnknownType.UNKNOWN;
