@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §196 (03/12, app `4f203e6`) — a caixa do HTML da página: o quadro do `HtmlEditor` da DS (rótulo Code2 + toggle Editar HTML/Pré-visualizar, a descrição, o campo `min-h-[160px]`, o rótulo `Pré visualização` ou o vazio pontilhado) dentro da caixa `mt-3 rounded-2xl p-3` da rota; as lacunas de lib do composer fecharam; `EnoisHtmlEditorE2ETest` 1/1; suíte do app 141 testes, 140 verdes (a leitura conhecida do `EnoisText`)
-next: uma conferência GLOBAL do `libs/` contra as rotas para as próximas fatias virem de uma lista medida; as pendências nomeadas continuam (o motor de página/iframe, a face MONO, os glifos incl. `Code2`/`Eye`, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
+doing: §197 (03/12, app `b713d71`) — a conferência global do `libs/`: 121 peças, 93 com teste próprio, 11 telas extra cobertas por outras suítes e 2 provadas pela primeira vez (`Groups` contra texts.ts 606–613, `TopicPills` contra os 44 assuntos das comunidades); o cruzamento rota-a-rota por nome subestima e fica registrado assim; suíte do app 143 testes, 141 verdes
+next: uma tabela medida rota→`libs/` (nomear a peça que representa cada uma das 101 rotas), depois preencher as lacunas que ela mostrar; as pendências nomeadas continuam (o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,20 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §197 (03/12) — A CONFERÊNCIA GLOBAL DO `libs/` (app `b713d71`): 121 peças, 93 com teste próprio, 2 provadas pela primeira vez
+
+MEDIDO (app @ `b713d71`; os arquivos da própria árvore: `libs/` × `test/java/dev/enois/desktop/Enois*E2ETest`):
+* 121 arquivos em `libs/`; 93 têm o próprio `Enois<Peça>E2ETest`. Dos 20 sem, 7 são utilitários (tokens, texto, métricas, fontes) e 11 telas EXTRA estão cobertas por outras suítes (ex.: `ComunidadesPage` pela `EnoisComunidadesPageComposta`, `ShellHeader` pela `EnoisShell`) — sobrando DUAS sem prova nenhuma: `Groups` e `TopicPills`.
+* `EnoisGroupsE2ETest` nativo 1/1 (NOVO): `m=768/24/160/48/20/20`; `Entrada aberta|Entrada por aprovação` (texts.ts 607–608); `0 membros|1 membro|2 membros|12 membros` (texts.ts 606 — o plural, onde 0 e 1 diferem); `Entrar no grupo|Pedido pendente|Você participa` (609/611/613).
+* `EnoisTopicPillsE2ETest` nativo 1/1 (NOVO): `n=44 x44 x44` (os 44 assuntos de `constants/community-topics.ts` com um rótulo cada); a ordem (`Todas|TECNOLOGIA|OUTROS|IDIOMAS`); os rótulos (`Todas|Jogos|Idiomas|Qualidade de vida`); o fallback `DESCONHECIDO → DESCONHECIDO` (`TOPIC_LABELS[t] ?? t`); a faixa desce abaixo do seu `y`.
+* O CRUZAMENTO ROTA-A-ROTA foi feito POR NOME e SUBESTIMA (as telas usam muitas vezes outro nome de peça); registrado assim — a lista confiável é a do `libs/` acima.
+
+ESTADO / SUÍTE: suíte inteira do app 143 testes, 141 verdes (os dois vermelhos nomeados: a leitura do `EnoisText`, o `EnoisBlogCuerpo` 139).
+
+PRÓXIMO (nomeado): nomear, rota a rota, a peça do `libs/` que a representa (uma tabela medida neste plano), para que as lacunas restantes da rota fiquem explícitas; então preenchê-las.
+
+APP: `b713d71`.
 
 ## §196 (03/12) — A CAIXA DO HTML DA PÁGINA ENTROU (`libs/HtmlEditor.kf`, app `4f203e6`), fechando as lacunas de lib do composer
 

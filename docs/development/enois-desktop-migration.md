@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §196 (03/12, app `4f203e6`) — the page HTML box: the DS `HtmlEditor` frame (Code2 label + the Editar HTML/Pré-visualizar toggle, the description, the `min-h-[160px]` field, the `Pré visualização` label or the dashed empty box) inside the route's `mt-3 rounded-2xl p-3` box; the composer's lib gaps are closed; `EnoisHtmlEditorE2ETest` 1/1; app suite 141 tests, 140 green (the known `EnoisText` readback)
-next: a global `libs/`-vs-routes inventory so the next slices come from a measured list; named pendings carry over (the page/iframe engine, the MONO face, the glyphs incl. `Code2`/`Eye`, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §197 (03/12, app `b713d71`) — the global `libs/` audit: 121 pieces, 93 with their own test, 11 extra screens covered by other suites and 2 proven for the first time (`Groups` against texts.ts 606–613, `TopicPills` against the 44 community topics); the route-by-route cross-check by name under-counts and is recorded as such; app suite 143 tests, 141 green
+next: a measured route→`libs/` table (name the piece that represents each of the 101 routes), then fill the gaps it shows; named pendings carry over (the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,20 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §197 (03/12) — THE GLOBAL `libs/` AUDIT (app `b713d71`): 121 pieces, 93 had their own test, 2 were proven for the first time
+
+MEASURED (app @ `b713d71`; the tree's own files: `libs/` vs `test/java/dev/enois/desktop/Enois*E2ETest`):
+* 121 files in `libs/`; 93 have their own `Enois<Peça>E2ETest`. Of the 20 without, 7 are utilities (tokens, text, metrics, fonts) and 11 EXTRA screens are covered by other suites (e.g. `ComunidadesPage` by `EnoisComunidadesPageComposta`, `ShellHeader` by `EnoisShell`) — leaving TWO with no proof at all: `Groups` and `TopicPills`.
+* `EnoisGroupsE2ETest` native 1/1 (NEW): `m=768/24/160/48/20/20`; `Entrada aberta|Entrada por aprovação` (texts.ts 607–608); `0 membros|1 membro|2 membros|12 membros` (texts.ts 606 — the plural, where 0 and 1 differ); `Entrar no grupo|Pedido pendente|Você participa` (609/611/613).
+* `EnoisTopicPillsE2ETest` native 1/1 (NEW): `n=44 x44 x44` (the 44 topics of `constants/community-topics.ts` with one label each); the order (`Todas|TECNOLOGIA|OUTROS|IDIOMAS`); labels (`Todas|Jogos|Idiomas|Qualidade de vida`); the fallback `DESCONHECIDO → DESCONHECIDO` (`TOPIC_LABELS[t] ?? t`); the row descends below its `y`.
+* THE ROUTE-TO-ROUTE CROSS-CHECK was made BY NAME and UNDER-COUNTS (screens often use a different piece name); recorded as such — the reliable list is the `libs/` one above.
+
+STATE / SUITE: app full suite 143 tests, 141 green (the two named reds: `EnoisText` readback, `EnoisBlogCuerpo` 139).
+
+NEXT (named): name, route by route, the `libs/` piece that represents it (a measured table in this plan), so the remaining route gaps are explicit; then fill them.
+
+APP: `b713d71`.
 
 ## §196 (03/12) — THE PAGE HTML BOX LANDED (`libs/HtmlEditor.kf`, app `4f203e6`), closing the composer's lib gaps
 
