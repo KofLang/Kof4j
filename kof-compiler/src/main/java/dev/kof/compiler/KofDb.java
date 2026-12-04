@@ -53,7 +53,7 @@ public final class KofDb {
      *  bytecode do JVM (mesmo JvmBackend), logo as gates de namespace JVM
      *  valem para ele — "android é JVM". */
     static boolean supportedOn(Target target) {
-        return target == Target.JVM || target == Target.ANDROID || target == Target.NATIVE
+        return target == Target.JVM || target == Target.ANDROID || target == Target.NATIVE || target == Target.NATIVE_MACOS
                 || target == Target.NATIVE_RISCV64 || target == Target.NATIVE_AARCH64
                 || target == Target.JS;
     }

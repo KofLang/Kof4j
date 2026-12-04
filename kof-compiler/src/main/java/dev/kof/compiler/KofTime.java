@@ -97,7 +97,8 @@ public final class KofTime {
         // Native = gap honesto TIME003 (D1: sem TZ//etc/localtime no asm —
         // implementar seria paridade acidental/falsa). JVM/JS/SCRIPT seguem.
         if ("tzOffsetSeconds".equals(method)
-                && (target == Target.NATIVE || target == Target.NATIVE_RISCV64
+                && (target == Target.NATIVE || target == Target.NATIVE_MACOS
+                    || target == Target.NATIVE_RISCV64
                     || target == Target.NATIVE_AARCH64)) {
             return false;
         }

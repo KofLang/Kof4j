@@ -76,7 +76,7 @@ class StdParityGapAuditTest {
         // D-IMAGE-SURFACE (30/09): kof.image.decode é o escape interop JVM
         // (javax.imageio); os decoders puros cobrem o resto em libs/image/.
         // O namespace nasceu depois deste ratchet (21/09) e ficou sem pin.
-        assertEquals(Set.of(Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
+        assertEquals(Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
                 Target.JS, Target.ANDROID, Target.SCRIPT), unsupported(KofImage::supportedOn));
         assertTrue(KofImage.supportedOn(Target.JVM));
         assertEquals("IMG001", KofImage.gapCode());
@@ -92,7 +92,7 @@ class StdParityGapAuditTest {
     @Test
     @DisplayName("orm: 3 nativos + SCRIPT gated (ORM001)")
     void ormGatesNativesAndScript() {
-        assertEquals(Set.of(Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
+        assertEquals(Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
                 Target.SCRIPT), unsupported(KofOrm::supportedOn));
         assertEquals("ORM001", KofOrm.gapCode());
     }
@@ -118,7 +118,7 @@ class StdParityGapAuditTest {
     @Test
     @DisplayName("tetris: JVM-only (EGG001)")
     void tetrisGatesToJvm() {
-        assertEquals(Set.of(Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
+        assertEquals(Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
                 Target.JS, Target.ANDROID, Target.SCRIPT), unsupported(KofTetris::supportedOn));
         assertEquals("EGG001", KofTetris.gapCode());
     }
@@ -149,7 +149,7 @@ class StdParityGapAuditTest {
     @Test
     @DisplayName("observability.export_spans: 3 nativos gated (OBS003)")
     void observabilityExportSpansGatedOnNative() {
-        assertEquals(Set.of(Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64),
+        assertEquals(Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64),
                 unsupported(t -> KofObservability.supportedOn("kof_observability_export_spans", t)));
         assertEquals("OBS003", KofObservability.gapCode("kof_observability_export_spans"));
     }
@@ -157,7 +157,7 @@ class StdParityGapAuditTest {
     @Test
     @DisplayName("time.tzOffsetSeconds: 3 nativos gated (TIME003)")
     void timeTzOffsetGatedOnNative() {
-        assertEquals(Set.of(Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64),
+        assertEquals(Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64),
                 unsupported(t -> KofTime.supportedOn("tzOffsetSeconds", t)));
         assertEquals("TIME003", KofTime.gapCode("tzOffsetSeconds"));
     }
@@ -173,9 +173,9 @@ class StdParityGapAuditTest {
     @Test
     @DisplayName("security por função: chacha/cookie (JVM+JS) e auth/resource-server (JVM-only) — ANDROID = JVM (§278)")
     void securityPerFunctionGates() {
-        var jvmJsOnly = Set.of(Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
+        var jvmJsOnly = Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
                 Target.SCRIPT);
-        var jvmOnly = Set.of(Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
+        var jvmOnly = Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64,
                 Target.JS, Target.SCRIPT);
         assertEquals(jvmJsOnly,
                 unsupported(t -> KofSecurity.supportedOn("kof_sec_chacha20_encrypt", t)));
