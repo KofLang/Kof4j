@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §202 (03/12, app `e1c1cf3`) — o par suporte/contato: `/suporte` (a coluna `max-w-2xl`, o cartão `LifeBuoy` + `text-2xl`, `texts.post.back` = Voltar e o link de sugestões) e `/contato` (os dois cartões Com uma conta / Sem conta com as alturas medidas 176/168); os dois rótulos lidos do `texts.ts` (rascunhos corrigidos); `EnoisSupportE2ETest` 1/1; suíte do app 149 testes, 147 verdes (os dois vermelhos nomeados)
-next: `diretrizes`, depois `auth.reset`/`auth.verify`; as pendências nomeadas continuam (o envio do SupportForm e 'Meus pedidos', os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §203 (03/12, app `be78283`) — as diretrizes da comunidade `/diretrizes` sobre a casca legal: dez seções na ordem do componente com as contagens medidas no texts.ts (3/5/5/4/4/4/4/3), as listas em text-sm com space-y-1.5 e os dois links; o espaçamento do primeiro rascunho estava dobrado e foi corrigido para `N·23 + (N−1)·6`; `EnoisGuidelinesE2ETest` 1/1; suíte do app 150 testes, 148 verdes (os dois vermelhos nomeados)
+next: `auth.reset`/`auth.verify`, depois o diálogo de recuperação do login; as pendências nomeadas continuam (o texto integral e os links das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §203 (03/12) — AS DIRETRIZES DA COMUNIDADE ENTRARAM (`libs/Guidelines.kf`, app `be78283`): `/diretrizes` sobre a casca legal da §200
+
+MEDIDO (app @ `be78283`; a rota `diretrizes.tsx` (122 linhas) e `texts.guidelines` (texts.ts 4325+)):
+* `EnoisGuidelinesE2ETest` nativo 1/1: `m=6/20/10` (`space-y-1.5`, `pl-5`, as dez seções); `s=3/5/5/4/4/4/4/3/0` (os itens por seção na ordem do componente — bem-vindo 3, zero tolerância 5, não é bem-vindo 5, denúncias 4, chamadas 4, denúncias em chamadas 4, contas 16–17 4, consequências 3, recurso 0 itens mas um link); `l=23/81/139` (as listas em `text-sm` 23 com 6 entre, `N·23 + (N−1)·6`); os títulos das seções na ordem, o título da página e os dois links (`Ajuda e suporte`, `Voltar para a página inicial`).
+* Correções de rascunho: o primeiro `listHeight` dobrava o espaçamento (`127/169`) — a fórmula é `N·23 + (N−1)·6` (`81/139`), o que a lib calcula; e o import faltante do `LegalMetrics` deixava a lib sem compilar até ser adicionado.
+* `diretrizes` estava na lista "sem peça" da tabela da §198; agora tem, reusando a casca legal.
+
+PENDÊNCIAS (nomeadas): o texto integral de cada item e os links clicáveis.
+
+PRÓXIMO (nomeado): `auth.reset`/`auth.verify`, depois o diálogo de recuperação do `entrar`.
+
+APP: `be78283`.
 
 ## §202 (03/12) — O PAR SUPORTE/CONTATO ENTROU (`libs/Support.kf`, app `e1c1cf3`): `/suporte` e `/contato`
 

@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §202 (03/12, app `e1c1cf3`) — the support/contact pair: `/suporte` (the `max-w-2xl` column, the `LifeBuoy` + `text-2xl` card, `texts.post.back` = Voltar and the suggestions link) and `/contato` (the two cards Com uma conta / Sem conta with their measured heights 176/168); both labels read from `texts.ts` (first drafts corrected); `EnoisSupportE2ETest` 1/1; app suite 149 tests, 147 green (the two known reds)
-next: `diretrizes`, then `auth.reset`/`auth.verify`; named pendings carry over (the SupportForm submission and 'Meus pedidos', the account screen's dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
+doing: §203 (03/12, app `be78283`) — the community guidelines `/diretrizes` on the legal shell: ten sections in the component's order with the item counts measured in texts.ts (3/5/5/4/4/4/4/3), the lists at text-sm with space-y-1.5 and the two links; first-draft spacing doubled and corrected to `N·23 + (N−1)·6`; `EnoisGuidelinesE2ETest` 1/1; app suite 150 tests, 148 green (the two known reds)
+next: `auth.reset`/`auth.verify`, then the login recovery dialog; named pendings carry over (the guidelines' full item text and links, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §203 (03/12) — THE COMMUNITY GUIDELINES LANDED (`libs/Guidelines.kf`, app `be78283`): `/diretrizes` on the §200 legal shell
+
+MEASURED (app @ `be78283`; the route `diretrizes.tsx` (122 lines) and `texts.guidelines` (texts.ts 4325+)):
+* `EnoisGuidelinesE2ETest` native 1/1: `m=6/20/10` (`space-y-1.5`, `pl-5`, the ten sections); `s=3/5/5/4/4/4/4/3/0` (the item count per section in the component's order — welcome 3, zero-tolerance 5, not-welcome 5, reports 4, calls 4, call reports 4, 16–17 supervision 4, consequences 3, recourse 0 items but a link); `l=23/81/139` (the lists at `text-sm` 23 with 6 between, `N·23 + (N−1)·6`); the section titles in the component's order, the page title and both links (`Ajuda e suporte`, `Voltar para a página inicial`).
+* First-draft corrections: my first `listHeight` doubled the spacing (`127/169`) — the formula is `N·23 + (N−1)·6` (`81/139`), which is what the lib computes; and the missing `LegalMetrics` import made the lib not compile until added.
+* `diretrizes` was in the §198 table's "no piece" list; it now has one, reusing the legal shell.
+
+PENDINGS (named): the full text of each item and the clickable links.
+
+NEXT (named): `auth.reset`/`auth.verify`, then `entrar`'s recovery dialog.
+
+APP: `be78283`.
 
 ## §202 (03/12) — THE SUPPORT/CONTACT PAIR LANDED (`libs/Support.kf`, app `e1c1cf3`): `/suporte` and `/contato`
 
