@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §186 (03/12, app `8b3f06e`) — the post's community notes: the pending/denied/discarded bands, the `Adicionar nota de rodapé` shortcut, the approved note (`rounded-xl`, `BadgeCheck`, `· Verificada…`) and the 10–500 dialog (`rows=4`), `EnoisPostNotesE2ETest` 1/1; app suite 132 tests, 131 green (the known `EnoisText` readback)
-next: the seals picker (`PostSealPicker`) and the author-header extras, then a line-by-line inventory of `feed.tsx` against `libs/`; named pendings: the notes dialog, the `StickyNote`/`BadgeCheck`/`Maximize2`/`HiddenSaci` glyphs, the CSS alphas, the page/frame engine, the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5`, the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution, the `EnoisText` readback
+doing: §187 (03/12, app `00c6639`) — the post seal picker: the `Tag` trigger (36), the `w-64 p-3` popover, the 3×3 grid of the nine `POST_SEALS` (mine in `--primary-soft`), the hint and `Tirar meus selos`, `EnoisPostSealPickerE2ETest` 1/1; app suite 133 tests, 131 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139). NAMED RED for the compiler lane: the ternary with a record accessor in the else branch typed as `String` inside this class (minimal reproducer next)
+next: a MINIMAL reproducer of the §187 ternary/accessor typing defect (RED-first in `kof-compiler/src/test/java`), the author-header extras, then a line-by-line inventory of `feed.tsx`; named pendings: the glyphs (`POST_SEALS`, `StickyNote`, `BadgeCheck`, `Maximize2`, `HiddenSaci`), the CSS alphas, the notes/page dialogs, the page/frame engine, the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5`, the reply placeholder name, the `EnoisBlogCuerpo` 139, the `EnoisText` readback
 location: repository
 state: active
 
@@ -3132,6 +3132,20 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §187 (03/12) — THE POST SEAL PICKER LANDED (`libs/PostSealPicker.kf`, app `00c6639`): the `Tag` trigger in the action row and the 256 px popover with the nine `POST_SEALS` in a 3×3 grid
+
+MEASURED (app @ `00c6639`; `components/post-card.tsx:325–337` (the picker inside `PostActions`); the DS `domain/post/post-seal-picker.tsx`; `post-seals.ts` (nine ids, label keys and signalling colours); `messages/defaults/post.ts` 123–139):
+* `EnoisPostSealPickerE2ETest` native 1/1: `m=36/36/256/12/6/3 cw=73` (the trigger `px-2.5·2 + 16`; `w-64`; `p-3`; `gap-1.5`; 3 columns; the cell `(256 − 24 − 12)/3`); `cells=48/60` (`py-2` 16 + icon 16 + `gap-1` 4 + the label `leading-tight` 12·N + the `border` 2); `pop=227/263/278` (without/with "Tirar meus selos" and with a 2-line hint); `n=9`; `ids=IMPORTANTE,DUPLICADO,INSPIRADOR`; the nine `postSeals` labels verbatim; `my=true/false`; `pos=12/91/12 y=36/90`; `h=263`; the `postSealPicker` labels (`action`, `title`, `remove`).
+* the colours are the `POST_SEALS` signalling tokens on the normal state (`--destructive`, `--opportunity`, `--highlight-insight(-text)`, `--growth`, `--surface-2`, `--highlight-project(-text)`, `--highlight-article(-text)`, `--primary-soft`/`--primary`); the CSS alphas and the `mine` variant are recorded, not sampled.
+
+**NAMED RED handed to the compiler lane (measured, not fixed here):** inside `PostSealPicker`, the ternary `val ink = if (isMine) { Tokens.Primary() } else { selo.texto() }` (the record accessor from `Selo`/`Posto`) is typed as `String` on the native target — `Cannot resolve method 'r' on type 'String'` at the use — while the SAME shape compiles isolated in a probe class (`H.cell`), including with `selo.texto()`, an unqualified `W()`/`HH(lines)` before it and a positional record in `listOf`. After the bisection (record swapped → `Posto`, ternary dropped, call simplified, accessor qualified via `inkOf`), the failing form is the TERNARY carrying the accessor branch inside this class. The app works around it with the direct `PostSealPicker.inkOf(selo, isMine)`; a minimal reproducer is the next step for a RED-first test in `kof-compiler/src/test/java`.
+
+PENDINGS (named): the nine lucide glyphs of `POST_SEALS` (the labels are drawn, not the icons), the border alphas.
+
+NEXT (named): the author-header extras; then a line-by-line inventory of `feed.tsx`.
+
+APP: `00c6639`.
 
 ## §186 (03/12) — THE POST'S COMMUNITY NOTES LANDED (`libs/PostNotes.kf`, app `8b3f06e`): the pending/denied/discarded bands, the "Adicionar nota de rodapé" shortcut, the approved note and the 10–500 dialog
 
