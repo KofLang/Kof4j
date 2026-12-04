@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §193 (03/12, app `2fb04a4`) — the QUESTION status filter: the `rounded-full border-soft bg-surface-1 p-0.5` group with three `h-8 px-3.5 text-xs` options (active `surface-2`/`text-strong`) and the `RESOLVED_FILTER` mapping; `EnoisQuestionStatusFilterE2ETest` 1/1; the §190 inventory is closed (all four missing route pieces migrated); app suite 138 tests, 136 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139)
-next: `ComposerCrossPost`, then the `PollComposer`; named pendings carry over (the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, the glyphs incl. `Plus`/`Moon`/`Check`, the alphas, the dialogs, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §194 (03/12, app `760fe68`) — the composer's 'also in the professional feed' line: the unavailable `surface-2` pill with the `Briefcase`, the `primary-soft` label (checkbox, icon in `--primary`, the label) + hint, the error in `--destructive`, unchecked by default; `EnoisComposerCrossPostE2ETest` 1/1; app suite 139 tests, 137 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139)
+next: the `PollComposer`, then the `HtmlEditor`; named pendings carry over (glyphs incl. `Briefcase`, the checkbox mark, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §194 (03/12) — THE COMPOSER'S "ALSO IN THE PROFESSIONAL FEED" LINE LANDED (`libs/ComposerCrossPost.kf`, app `760fe68`)
+
+MEASURED (app @ `760fe68`; the DS `domain/post/composer-cross-post.tsx`; `messages/defaults/post.ts` 13–18; the route `feed.tsx:1265–1271`):
+* `EnoisComposerCrossPostE2ETest` native 1/1: `m=8/4/12/8/16/14/16` (`mt-2`, `space-y-1`, `px-3`, `py-2`, the text line, the `Briefcase` 14, the checkbox 16); `u=false/true` (an empty reason = available); `alt=32/32/60/40/80/60` (the pill 32 = `py-2·2 + 16`; the label 32; the available block 8+32+4+16 = 60; the unavailable 8+32 = 40; each plus the error 16+4); `lw=271>271` (the label is exactly its own padding + checkbox + gaps + icon + measured text); `tx=132` (the icon's `px-3` + 14 + `gap-1.5`); the label and hint verbatim; the two unavailability reasons (by type / no profile).
+* unchecked by default (`checked` is a prop the screen owns); the colours keep their tokens (`--surface-2`, `--primary-soft`, `--primary`, `--text-strong`, `--text-subtle`, `--destructive`).
+
+PENDINGS (named): the `Briefcase` glyph is not drawn; the checkbox is measured as a box (its checked mark is not painted); the error text is the server's string.
+
+NEXT (named): the `PollComposer` (the poll options row) — the next composer piece without a lib.
+
+APP: `760fe68`.
 
 ## §193 (03/12) — THE QUESTION STATUS FILTER LANDED (`libs/QuestionStatusFilter.kf`, app `2fb04a4`) — the four pieces the §190 inventory found are now all migrated
 
