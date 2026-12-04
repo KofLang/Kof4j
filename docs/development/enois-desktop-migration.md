@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §197 (03/12, app `b713d71`) — the global `libs/` audit: 121 pieces, 93 with their own test, 11 extra screens covered by other suites and 2 proven for the first time (`Groups` against texts.ts 606–613, `TopicPills` against the 44 community topics); the route-by-route cross-check by name under-counts and is recorded as such; app suite 143 tests, 141 green
-next: a measured route→`libs/` table (name the piece that represents each of the 101 routes), then fill the gaps it shows; named pendings carry over (the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §198 (03/12, app `6cc35df`) — the measured route→piece table (50 of 101 routes have a libs/ piece; the 51 without listed by family), `Main.kf` re-checked (session shell only, no route dispatch yet), and the last two libs/ proofs (`PageSearch` 36/14/36, `PageHeader` max-block height 104/124/84); app suite 145 tests, 144 green. NAMED compiler RED: the block if/else in an overloaded method linked with an undefined `buttonHeight` at native (not reduced; the app uses the statement-if + qualified call)
+next: the auth screen (`entrar`) and the static pages from the table's 'no piece' list; the compiler RED above is for the compiler lane; named pendings carry over (the page/iframe engine, the MONO face, the glyphs, the alphas, the dialogs, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback)
 location: repository
 state: active
 
@@ -3132,6 +3132,21 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §198 (03/12) — THE ROUTE→PIECE TABLE AND THE LAST LIB PROOFS (app `6cc35df`)
+
+MEASURED (app @ `6cc35df`; the site's route files, the app's `libs/` and `app/Main.kf`):
+* THE TABLE: of the **101 routes**, **50** have a piece in `libs/` (matched through the component files each route imports) and **51** do not: the auth/account routes (`entrar`, `auth.*`, `conta`, `seguranca`, `boas-vindas`), the editable-content routes (`colecoes*`, `murais*`, `roleplay*`, `jogos-diarios`), the game profiles (`games.$username*`, `games.painel`), the portfolios (`portfolio*`, `projetos.index`), the moderation detail (`moderacao.$reportId`), and the static pages (`sobre`, `termos`, `privacidade`, `diretrizes`, `documentos`, `suporte`, `contato`, `developers`, `apoiar`, `empresas`, `empresa.$slug`, `servicos`, `termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`, `silenciados`, `par-de-estudo`, `papo-reto`, `confessionario`, `desabafos`, `colagem`, `minhas-inscricoes`, `moderacao` sub-routes, `notificacoes.preferencias`, `agenda.$entryId`, `agenda_.assinatura`, `call.$callId`).
+* `app/Main.kf` re-checked: it paints the session shell and NO route beyond it (the header comment says "pinta o fundo e a moldura do site e desenha o cabeçalho de uma rota migrada" — there is no route dispatch yet). Recorded as the app's real state.
+* NEW PROOFS: `EnoisPageSearchE2ETest` 1/1 (`Input` 36, `--radius-md` 14 = 16 − 2, the text at `pl-9` 36) and `EnoisPageHeaderE2ETest` 1/1 (`height()=height(1)=104`, `height(2)=124`, `height(0)=84` — the height is the taller of the text block and the 36 action).
+
+**NAMED COMPILER RED (measured, not fixed here):** in `PageHeaderMetrics`, the BLOCK `if/else` with a `return` in each branch inside the OVERLOADED `height(Int)` linked with `undefined reference to 'buttonHeight'` at native; the same form in a NON-overloaded method and in a minimal file passes, and a minimal overloaded if-expression passes too — the trigger was not reduced. The app adopts the statement-`if` plus the QUALIFIED call (`PageHeaderMetrics.height(1)`; the unqualified `height(1)` from `height()` is SEM015).
+
+STATE / SUITE: app full suite 145 tests, 144 green (the known `EnoisText` readback).
+
+NEXT (named): the next slices from the table's "no piece" list, starting with the auth screen (`entrar`) and the static pages; the compiler RED above is for the compiler lane.
+
+APP: `6cc35df`.
 
 ## §197 (03/12) — THE GLOBAL `libs/` AUDIT (app `b713d71`): 121 pieces, 93 had their own test, 2 were proven for the first time
 

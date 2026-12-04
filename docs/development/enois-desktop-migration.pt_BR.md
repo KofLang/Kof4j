@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §197 (03/12, app `b713d71`) — a conferência global do `libs/`: 121 peças, 93 com teste próprio, 11 telas extra cobertas por outras suítes e 2 provadas pela primeira vez (`Groups` contra texts.ts 606–613, `TopicPills` contra os 44 assuntos das comunidades); o cruzamento rota-a-rota por nome subestima e fica registrado assim; suíte do app 143 testes, 141 verdes
-next: uma tabela medida rota→`libs/` (nomear a peça que representa cada uma das 101 rotas), depois preencher as lacunas que ela mostrar; as pendências nomeadas continuam (o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
+doing: §198 (03/12, app `6cc35df`) — a tabela medida rota→peça (50 das 101 rotas têm peça no libs/; as 51 sem estão listadas por família), o `Main.kf` reconferido (só a casca por sessão, ainda sem despacho de rota) e as duas últimas provas do libs/ (`PageSearch` 36/14/36, `PageHeader` altura max-bloco 104/124/84); suíte do app 145 testes, 144 verdes. RED NOMEADO do compilador: o if/else em bloco num método sobrecarregado linkou com `buttonHeight` indefinido no nativo (não reduzido; o app usa o if por instrução + chamada qualificada)
+next: a tela de autenticação (`entrar`) e as páginas estáticas da lista 'sem peça' da tabela; o RED do compilador acima é para a lane do compilador; as pendências nomeadas continuam (o motor de página/iframe, a face MONO, os glifos, os alfas, os diálogos, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`)
 location: repository
 state: active
 
@@ -2830,6 +2830,21 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §198 (03/12) — A TABELA ROTA→PEÇA E AS ÚLTIMAS PROVAS DO `libs/` (app `6cc35df`)
+
+MEDIDO (app @ `6cc35df`; os arquivos de rota do site, o `libs/` do app e o `app/Main.kf`):
+* A TABELA: das **101 rotas**, **50** têm peça no `libs/` (casadas pelos arquivos de componente que cada rota importa) e **51** não têm: as de autenticação/conta (`entrar`, `auth.*`, `conta`, `seguranca`, `boas-vindas`), as de conteúdo editável (`colecoes*`, `murais*`, `roleplay*`, `jogos-diarios`), os perfis de jogo (`games.$username*`, `games.painel`), os portfólios (`portfolio*`, `projetos.index`), o detalhe da moderação (`moderacao.$reportId`) e as páginas estáticas (`sobre`, `termos`, `privacidade`, `diretrizes`, `documentos`, `suporte`, `contato`, `developers`, `apoiar`, `empresas`, `empresa.$slug`, `servicos`, `termometro`, `wrapped`, `sugestoes`, `rede`, `responsavel`, `silenciados`, `par-de-estudo`, `papo-reto`, `confessionario`, `desabafos`, `colagem`, `minhas-inscricoes`, subrotas da moderação, `notificacoes.preferencias`, `agenda.$entryId`, `agenda_.assinatura`, `call.$callId`).
+* `app/Main.kf` reconferido: pinta a casca por sessão e NENHUMA rota além dela (o comentário do topo diz "pinta o fundo e a moldura do site e desenha o cabeçalho de uma rota migrada" — ainda não há despacho de rota). Registrado como o estado real do app.
+* PROVAS NOVAS: `EnoisPageSearchE2ETest` 1/1 (`Input` 36, `--radius-md` 14 = 16 − 2, o texto a `pl-9` 36) e `EnoisPageHeaderE2ETest` 1/1 (`height()=height(1)=104`, `height(2)=124`, `height(0)=84` — a altura é o maior entre o bloco de texto e a ação de 36).
+
+**VERMELHO NOMEADO DO COMPILADOR (medido, não corrigido aqui):** no `PageHeaderMetrics`, o `if/else` em BLOCO com `return` em cada ramo dentro do `height(Int)` SOBRECARREGADO linkou com `referência não definida para 'buttonHeight'` no nativo; a mesma forma num método NÃO sobrecarregado e num arquivo mínimo passa, e um if-expression sobrecarregado mínimo também passa — o gatilho não foi reduzido. O app adota o `if` por instrução com a chamada QUALIFICADA (`PageHeaderMetrics.height(1)`; a `height(1)` não qualificada a partir do `height()` dá SEM015).
+
+ESTADO / SUÍTE: suíte inteira do app 145 testes, 144 verdes (a leitura conhecida do `EnoisText`).
+
+PRÓXIMO (nomeado): as próximas fatias da lista "sem peça" da tabela, começando pela tela de autenticação (`entrar`) e pelas páginas estáticas; o RED do compilador acima é para a lane do compilador.
+
+APP: `6cc35df`.
 
 ## §197 (03/12) — A CONFERÊNCIA GLOBAL DO `libs/` (app `b713d71`): 121 peças, 93 com teste próprio, 2 provadas pela primeira vez
 
