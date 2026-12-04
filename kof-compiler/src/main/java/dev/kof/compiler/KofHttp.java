@@ -84,8 +84,8 @@ public final class KofHttp {
             // the http surface itself is refused AT THE EMITTER by name
             // (NATIVE002; the firmware has no network stack yet), so this guard
             // stays true and the emitter is the named refusal point.
-            case JVM, NATIVE, NATIVE_RISCV64, NATIVE_AARCH64, NATIVE_RISCV32, NATIVE_MCU_ARM,
-                    NATIVE_ESP8266, JS, ANDROID, SCRIPT, WASM, WASI -> true;
+            case JVM, NATIVE, NATIVE_MACOS, NATIVE_RISCV64, NATIVE_AARCH64, NATIVE_RISCV32,
+                    NATIVE_MCU_ARM, NATIVE_ESP8266, JS, ANDROID, SCRIPT, WASM, WASI -> true;
         };
     }
 
