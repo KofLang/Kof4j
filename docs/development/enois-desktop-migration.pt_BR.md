@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §203 (03/12, app `be78283`) — as diretrizes da comunidade `/diretrizes` sobre a casca legal: dez seções na ordem do componente com as contagens medidas no texts.ts (3/5/5/4/4/4/4/3), as listas em text-sm com space-y-1.5 e os dois links; o espaçamento do primeiro rascunho estava dobrado e foi corrigido para `N·23 + (N−1)·6`; `EnoisGuidelinesE2ETest` 1/1; suíte do app 150 testes, 148 verdes (os dois vermelhos nomeados)
-next: `auth.reset`/`auth.verify`, depois o diálogo de recuperação do login; as pendências nomeadas continuam (o texto integral e os links das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §204 (03/12, app `92f598b`) — as rotas de recuperação: `/auth/reset` na grelha do login (o campo de nova senha, a regra 8–128, o erro destrutivo do form, o sucesso com o ícone de 48) e `/auth/verify` (os quatro estados confirmar/confirmando/feito/falha com as causas expirado/usado/inválido e as ações); duas descrições reescritas do fonte depois do primeiro rascunho diferir; `EnoisAuthRecoveryE2ETest` 1/1; suíte do app 151 testes, 149 verdes (os dois vermelhos nomeados)
+next: a `index` (a landing) — a maior rota que ainda não tem peça; as pendências nomeadas continuam (o envio/validação e o reenvio da recuperação, o texto integral e os links das diretrizes, o envio do SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §204 (03/12) — AS ROTAS DE RECUPERAÇÃO ENTRARAM (`libs/AuthRecovery.kf`, app `92f598b`): `/auth/reset` e `/auth/verify`
+
+MEDIDO (app @ `92f598b`; as rotas `auth.reset.tsx` (198) e `auth.verify.tsx` (165), `texts.auth.reset`/`verify`):
+* `EnoisAuthRecoveryE2ETest` nativo 1/1: `m=48/36/28/28/32/8/24` (o `CheckCircle2` do sucesso 48, os ícones do verify 36, o spinner 28, `text-lg` 28, `text-2xl` 32, `mt-2` 8, `mt-6` 24); `g=false/true p=24/48` (o reset reusa a grelha do login da §199); `h=184/184/204/36` (o bloco do sucesso do reset, o bloco do verify com 2 e 3 linhas, a caixa do erro do form); os títulos do verify por estado e causa (`Confirme seu e-mail`, `E-mail confirmado!`, `Link expirado`, `Link já usado`, `Link inválido`); as ações (`Confirmar meu e-mail`, `Ir para o app`, `Pedir um novo link`); o título/ação/lembrete do reset e `Confirmando seu e-mail...`; as descrições de usado e inválido literais.
+* LIDO NO FONTE, NÃO DEDUZIDO: o primeiro rascunho escreveu as descrições de "usado" e "inválido" de memória e as duas diferiam — o fonte termina "…peça um novo link." e "…receber um novo.". Os textos `action`/`enterNow` têm espaço à direita no `texts.ts` (o JSX renderiza como vazio); aqui chegam trimados.
+* `auth.reset`/`auth.verify` estavam na lista da tabela da §198; agora têm peça, reusando as métricas do login da §199.
+
+PENDÊNCIAS (nomeadas): o envio/validação (a regra zod de 8–128, o Turnstile) e o reenvio.
+
+PRÓXIMO (nomeado): a `index` (a landing) — a maior rota que ainda não tem peça.
+
+APP: `92f598b`.
 
 ## §203 (03/12) — AS DIRETRIZES DA COMUNIDADE ENTRARAM (`libs/Guidelines.kf`, app `be78283`): `/diretrizes` sobre a casca legal da §200
 

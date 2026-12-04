@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §203 (03/12, app `be78283`) — the community guidelines `/diretrizes` on the legal shell: ten sections in the component's order with the item counts measured in texts.ts (3/5/5/4/4/4/4/3), the lists at text-sm with space-y-1.5 and the two links; first-draft spacing doubled and corrected to `N·23 + (N−1)·6`; `EnoisGuidelinesE2ETest` 1/1; app suite 150 tests, 148 green (the two known reds)
-next: `auth.reset`/`auth.verify`, then the login recovery dialog; named pendings carry over (the guidelines' full item text and links, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
+doing: §204 (03/12, app `92f598b`) — the recovery routes: `/auth/reset` on the login grid (the new-password field, the 8–128 rule, the destructive form error, the success with the 48 icon) and `/auth/verify` (the four states confirm/verifying/done/failed with the expired/used/invalid causes and the actions); two descriptions were rewritten from the source after the first draft differed; `EnoisAuthRecoveryE2ETest` 1/1; app suite 151 tests, 149 green (the two known reds)
+next: the home (`index`, the landing) — the largest remaining route without a piece; named pendings carry over (the recovery submission/validation and resend, the guidelines' full text and links, the SupportForm submission, the account dialogs, the legal shell's painting, the login form's full painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §204 (03/12) — THE RECOVERY ROUTES LANDED (`libs/AuthRecovery.kf`, app `92f598b`): `/auth/reset` and `/auth/verify`
+
+MEASURED (app @ `92f598b`; the routes `auth.reset.tsx` (198) and `auth.verify.tsx` (165), `texts.auth.reset`/`verify`):
+* `EnoisAuthRecoveryE2ETest` native 1/1: `m=48/36/28/28/32/8/24` (the success `CheckCircle2` 48, the verify icons 36, the spinner 28, `text-lg` 28, `text-2xl` 32, `mt-2` 8, `mt-6` 24); `g=false/true p=24/48` (the reset reuses the login grid from §199); `h=184/184/204/36` (the reset success block, the verify block with 2 and 3 description lines, the form error box); the verify titles by state and cause (`Confirme seu e-mail`, `E-mail confirmado!`, `Link expirado`, `Link já usado`, `Link inválido`); the actions (`Confirmar meu e-mail`, `Ir para o app`, `Pedir um novo link`); the reset title/action/remembered line and `Confirmando seu e-mail...`; the used and invalid descriptions verbatim.
+* SOURCE READ, NOT GUESSED: my first draft wrote the "usado" and "inválido" descriptions from memory and both differed — the source ends them "…peça um novo link." and "…receber um novo.". The `action`/`enterNow` texts carry a trailing space in `texts.ts` (JSX renders it as empty); here they arrive trimmed.
+* `auth.reset`/`auth.verify` were in the §198 table's list; they now have a piece, which reuses §199's login metrics.
+
+PENDINGS (named): the submission/validation (the zod 8–128 rule, Turnstile) and the resend.
+
+NEXT (named): the home (`index`, the landing) — the largest remaining route without a piece.
+
+APP: `92f598b`.
 
 ## §203 (03/12) — THE COMMUNITY GUIDELINES LANDED (`libs/Guidelines.kf`, app `be78283`): `/diretrizes` on the §200 legal shell
 
