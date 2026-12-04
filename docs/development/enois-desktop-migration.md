@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §194 (03/12, app `760fe68`) — the composer's 'also in the professional feed' line: the unavailable `surface-2` pill with the `Briefcase`, the `primary-soft` label (checkbox, icon in `--primary`, the label) + hint, the error in `--destructive`, unchecked by default; `EnoisComposerCrossPostE2ETest` 1/1; app suite 139 tests, 137 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139)
-next: the `PollComposer`, then the `HtmlEditor`; named pendings carry over (glyphs incl. `Briefcase`, the checkbox mark, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §195 (03/12, app `f32f6c7`) — the poll options row: the `mt-3 rounded-2xl p-3` box, the label + hint, 2–6 rows of 38 (X above 2, `Adicionar` below 6, 120 chars), the optional multiple-choice and the deadline; `EnoisPollComposerE2ETest` 1/1; app suite 140 tests, 138 green (the known `EnoisText` readback and `EnoisBlogCuerpo` 139)
+next: the `HtmlEditor` (the page HTML box); named pendings carry over (glyphs incl. `X`/`Plus`/`ListChecks`/`CalendarClock`/`Briefcase`, the checkbox marks, the datetime picker, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §195 (03/12) — THE POLL OPTIONS ROW LANDED (`libs/PollComposer.kf`, app `f32f6c7`)
+
+MEASURED (app @ `f32f6c7`; the app `components/post/poll-composer.tsx` (a thin wrapper of the DS), the DS `domain/enquetes/enquete-composer.tsx`, `messages/defaults/enquetes.ts` 17–25):
+* `EnoisPollComposerE2ETest` native 1/1: `m=2/6/120/12/16/12` (the 2–6 limits, the 120 ceiling, `mt-3`, `rounded-2xl`, `p-3`); `r=38` (the input row: `py-2` 16 + the 20 line + the border 2); `c=false/true/true/false` (the X appears above 2, "Adicionar" below 6); `h=206/250/342` (the box for 2/3/6 options); `x=0/28/84/112` (the optional multiple-choice and deadline rows); `aw` (the add button is its own padding + icon + gap + the measured text); the labels, the placeholder "Alternativa 2", remove, multiple-choice, the deadline label and both hints verbatim.
+* the component only edits the values (the normalisation and the backend validation are outside it).
+
+PENDINGS (named): the `X`/`Plus`/`ListChecks`/`CalendarClock` glyphs are not drawn; the checkbox is measured as a box; the `<input type="datetime-local">` is measured as its box (no native picker).
+
+NEXT (named): the `HtmlEditor` (the page HTML box) — the last composer piece without a lib.
+
+APP: `f32f6c7`.
 
 ## §194 (03/12) — THE COMPOSER'S "ALSO IN THE PROFESSIONAL FEED" LINE LANDED (`libs/ComposerCrossPost.kf`, app `760fe68`)
 
