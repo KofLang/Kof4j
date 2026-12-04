@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §184 (03/12, app `2768a39`) — o aviso do composer profissional: o painel `surface-card` (raio 24, `p-4`, `--shadow-table`), o título/corpo `text-sm` e o Button default (`px-8/py-2` 36, `rounded-full`) nos dois estados (SETUP → CTA; ERROR → retry desabilitado durante a tentativa), `EnoisProfessionalComposerNoticeE2ETest` 1/1; suíte do app 130 testes, 128 verdes (o `EnoisText` conhecido e o argumento `EnoisBlogCuerpo`)
-next: a página embutida do post (o post `PAGE`: `pageLabel`/`pageDescription`/`pageEmpty`); pendências nomeadas: a `--shadow-table` no `Draw.shadow`, o `sm:p-5` e o ponto de quebra do aviso, os glifos do `HiddenSaci`/pílulas, o nome do vazio da resposta, a atribuição do 139 do `EnoisBlogCuerpo`, a leitura do `EnoisText`
+doing: §185 (03/12, app `7c4feb4`) — a página embutida do post: o quadro de sangria de 360, o botão `Abrir página` (`mt-2`, `px-2 py-1.5`, `text-xs`) e o teto de 200.000 caracteres com o contador, `EnoisPostPageE2ETest` 1/1; suíte do app 131 testes, 130 verdes (só o `EnoisText` conhecido nesta execução)
+next: os extras do cabeçalho do autor e as peças restantes do cartão (`PostNotes`, o seletor de selos), depois o inventário do `feed.tsx` linha a linha; pendências nomeadas: o motor de página (iframe de origem isolada + `SandboxedHtmlFrame`), o glifo `Maximize2`, o diálogo de página em tela cheia, a `--shadow-table` no `Draw.shadow`, o `sm:p-5` do aviso, os glifos do `HiddenSaci`/pílulas, o nome do vazio da resposta, a atribuição do 139 do `EnoisBlogCuerpo`, a leitura do `EnoisText`
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §185 (03/12) — A PÁGINA EMBUTIDA DO POST ENTROU (`libs/PostPage.kf`, app `7c4feb4`): o bloco do post `PAGE` no cartão — o quadro de sangria com `PAGE_EMBED_HEIGHT` 360, o botão "Abrir página" e o teto de 200.000 caracteres
+
+MEDIDO (app @ `7c4feb4`; `components/post-card.tsx:299–311` (`<PostPage pageUrl={CONTENT_ORIGIN}/pages/{id} embedHeight={PAGE_EMBED_HEIGHT} frame={<SandboxedHtmlFrame … h-full w-full />} />`); o `PostPage` da DS em `domain/post/media/post-page.tsx`; `constants/post-page.ts`; `texts.ts` 1730–1733; `messages/defaults/post.ts` 52–57):
+* `EnoisPostPageE2ETest` nativo 1/1: `m=200000/360/16/16/20/8/28/36/12/16` (`PAGE_HTML_MAX_LENGTH`, `PAGE_EMBED_HEIGHT`, `mt-4`, `-mx-4`/`sm:-mx-5`, `mt-2`, o botão `py-1.5·2 + 16`, o X do diálogo `h-9` em `left-3 top-3`, `h-4`); `acc=true/false`; `ctr=0 / 200.000 caracteres | 1.234 / 200.000 caracteres`; `fw=900/908 fx=-16/-20` (o cartão de 868 + as margens negativas); `bx=780`; `alt=412`; `h=412`; os rótulos (`expand` "Abrir página", `frameTitle` "Página publicada no post", `dialogTitle` "Página", `close` "Fechar", `pageLabel` "HTML da página").
+* o quadro está provado como a CAIXA medida (o `bg-white` do iframe em 360 px, de sangria) — o renderizador de HTML em sandbox em si fica pendência nomeada.
+
+PENDÊNCIAS (nomeadas): o motor de página/quadro (o `<iframe>` numa origem isolada e o `SandboxedHtmlFrame` de reserva — o app não é um navegador), o glifo `Maximize2` (o rótulo é desenhado sem o ícone do lucide), o diálogo em tela cheia (o X está medido, não aberto).
+
+PRÓXIMO (nomeado): os extras do cabeçalho do autor e as peças restantes do cartão (`PostNotes` "nota da comunidade", o seletor de selos); então conferir o inventário da rota do feed linha a linha contra o `feed.tsx`.
+
+APP: `7c4feb4`.
 
 ## §184 (03/12) — O AVISO DO COMPOSER PROFISSIONAL ENTROU (`libs/ProfessionalComposerNotice.kf`, app `2768a39`): o painel que toma o lugar do composer no feed profissional quando ele não pode publicar — configuração (CTA) ou falha de carga (tentar de novo)
 

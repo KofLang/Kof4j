@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §184 (03/12, app `2768a39`) — the professional composer notice: the `surface-card` panel (raio 24, `p-4`, `--shadow-table`), the `text-sm` title/body and the default Button (`px-8/py-2` 36, `rounded-full`) in both states (SETUP → CTA; ERROR → retry disabled while retrying), `EnoisProfessionalComposerNoticeE2ETest` 1/1; app suite 130 tests, 128 green (the known `EnoisText` readback and the `EnoisBlogCuerpo` argument red)
-next: the post's page embed (the `PAGE` post: `pageLabel`/`pageDescription`/`pageEmpty`); named pendings: the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5` and wrap point, the `HiddenSaci`/pill glyphs, the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution, the `EnoisText` readback
+doing: §185 (03/12, app `7c4feb4`) — the post's embedded page: the full-bleed 360 frame, the `Abrir página` button (`mt-2`, `px-2 py-1.5`, `text-xs`) and the 200.000-character ceiling with the counter, `EnoisPostPageE2ETest` 1/1; app suite 131 tests, 130 green (the known `EnoisText` readback the only red this run)
+next: the author header extras and the remaining card pieces (`PostNotes`, the seals picker), then a line-by-line inventory of `feed.tsx`; named pendings: the page/frame engine (iframe isolated origin + `SandboxedHtmlFrame`), the `Maximize2` glyph, the full-screen page dialog, the `--shadow-table` in `Draw.shadow`, the notice's `sm:p-5`, the `HiddenSaci`/pill glyphs, the reply placeholder name, the `EnoisBlogCuerpo` 139 attribution, the `EnoisText` readback
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §185 (03/12) — THE POST'S EMBEDDED PAGE LANDED (`libs/PostPage.kf`, app `7c4feb4`): the `PAGE` post's block in the card — the full-bleed frame of `PAGE_EMBED_HEIGHT` 360, the "Abrir página" button and the 200 000-character ceiling
+
+MEASURED (app @ `7c4feb4`; `components/post-card.tsx:299–311` (`<PostPage pageUrl={CONTENT_ORIGIN}/pages/{id} embedHeight={PAGE_EMBED_HEIGHT} frame={<SandboxedHtmlFrame … h-full w-full />} />`); the DS `domain/post/media/post-page.tsx`; `constants/post-page.ts`; `texts.ts` 1730–1733; `messages/defaults/post.ts` 52–57):
+* `EnoisPostPageE2ETest` native 1/1: `m=200000/360/16/16/20/8/28/36/12/16` (`PAGE_HTML_MAX_LENGTH`, `PAGE_EMBED_HEIGHT`, `mt-4`, `-mx-4`/`sm:-mx-5`, `mt-2`, the button `py-1.5·2 + 16`, the dialog X `h-9` in `left-3 top-3`, `h-4`); `acc=true/false`; `ctr=0 / 200.000 caracteres | 1.234 / 200.000 caracteres`; `fw=900/908 fx=-16/-20` (the card of 868 + the negative margins); `bx=780`; `alt=412`; `h=412`; the labels (`expand` "Abrir página", `frameTitle` "Página publicada no post", `dialogTitle` "Página", `close` "Fechar", `pageLabel` "HTML da página").
+* the frame is proven as the measured BOX (the iframe's `bg-white` over 360 px, full-bleed) — the sandboxed HTML renderer itself is the named pending.
+
+PENDINGS (named): the page/frame engine (the `<iframe>` with an isolated origin and the `SandboxedHtmlFrame` fallback — the app is not a browser), the `Maximize2` glyph (the label is drawn without the lucide icon), the full-screen dialog itself (the X is measured, not opened).
+
+NEXT (named): the post's author header extras and the remaining card pieces (`PostNotes` "nota da comunidade", the seals picker "Selos"); then confirm the feed route's inventory against `feed.tsx` line by line.
+
+APP: `7c4feb4`.
 
 ## §184 (03/12) — THE PROFESSIONAL COMPOSER NOTICE LANDED (`libs/ProfessionalComposerNotice.kf`, app `2768a39`): the panel that takes the composer's place in the professional feed when it cannot publish — setup (CTA) or load error (retry)
 
