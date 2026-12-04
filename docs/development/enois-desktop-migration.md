@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §217 (03/12, app `493ef6b`) — the campaign sheet panel (the second of five): the form with the character name and the 'Calculados pelo sistema' pills (`<label>: <value>`, `h-8`), the save button, the board of cards with publish/unpublish and their field pills; the Pill sm height (32) replaced an assumed 20 after reading `ui/pill.tsx`; `EnoisRoleplaySheetE2ETest` 1/1; app suite 164 tests, 163 green (the known `EnoisText` readback)
-next: the dice panel (`RoleplayDicePanel`), then chat and world; named pendings carry over (the sheet save/publish, the table panel's scene edit/voice, the campaign panels, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
+doing: §218 (03/12, app `4ce7b98`) — the campaign dice panel (the third of five): the roll form with O que rolar / Rótulo and the Rolar button, the history with the die row (mono expression, the ' · total' suffix only with more than one die, the total + optional label); `EnoisRoleplayDiceE2ETest` 1/1; app suite 165 tests, 164 green (the known `EnoisText` readback)
+next: the chat panel (`RoleplayChatPanel`), then world; named pendings carry over (the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §218 (03/12) — THE CAMPAIGN'S DICE PANEL LANDED (`libs/RoleplayDice.kf`, app `4ce7b98`): the third of the five campaign panels
+
+MEASURED (app @ `4ce7b98`; `domain/roleplay/roleplay-dice-panel.tsx` (117), `form-field.tsx`, `messages/defaults/roleplay.ts` 77–85):
+* `EnoisRoleplayDiceE2ETest` native 1/1: `m=16/16/16/8/12/8/20/6/36` (the panel `space-y-4`, the form `p-4`/`space-y-4`, the list `space-y-2`, the row `px-3`/`py-2` and its `text-sm`, the `FormField` `space-y-1.5`, the `h-9` input); `h=224/36/64/152` (the roll form, a history row, the history with 1/3 rows); the dice part (`[4]` vs `[4, 1] · total` vs `[3, 5, 2] · total` — the ` · total` suffix only with MORE THAN ONE die, the component's `roll.dice.length > 1`); the right part (`7`, `7 · ataque`, `0`); the form labels; the history and its empty; the placeholders.
+* MEASUREMENT CORRECTION: the form is 224 (my message first said 220 — the fields carry their own `space-y-1.5`); the measured values are asserted.
+
+PENDINGS (named): the real roll and a loaded history.
+
+NEXT (named): the chat panel (`RoleplayChatPanel`), then world.
+
+APP: `4ce7b98`.
 
 ## §217 (03/12) — THE CAMPAIGN'S SHEET PANEL LANDED (`libs/RoleplaySheet.kf`, app `493ef6b`): the second of the five campaign panels
 
