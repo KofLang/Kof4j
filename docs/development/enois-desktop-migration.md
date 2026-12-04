@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §213 (03/12, app `d8d8c29`) — the companies directory `/empresas`: the max-w-5xl column, the 2xl/3xl title and the 36 action, the search, the Suas páginas rows, the entry cards with the counts footer and plurals, the dialog sizes and both empty states; `EnoisEmpresasE2ETest` 1/1. A 139-vs-127 discrepancy was investigated to a minimal class and the JVM (both 139): my hand sum was wrong, not the compiler — recorded; app suite 160 tests, 159 green
-next: `roleplay`; named pendings carry over (the companies loading/dialog/logo/filters, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §214 (03/12, app `35fcb79`) — the roleplay directory `/roleplay`: the max-w-5xl column, the surface-card header with the Dices and the 2xl title, the pl-9 search, the sections with the dashed empty state and the error band, the cards with the 48 square, the role/archived pills and the empties. There are TWO roleplay text blocks and the screen renders the DS one; the route's variant is recorded as not rendered; `EnoisRoleplayE2ETest` 1/1; app suite 161 tests, 159 green (the two known reds)
+next: the `roleplay.$slug` page (530 lines); named pendings carry over (the roleplay loading/dialog/pills, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §214 (03/12) — THE ROLEPLAY DIRECTORY LANDED (`libs/Roleplay.kf`, app `35fcb79`): `/roleplay`
+
+MEASURED (app @ `35fcb79`; `roleplay.tsx` (135 — a thin wrapper), the DS `domain/roleplay/roleplay-directory.tsx` (155), `roleplay-campaign-card.tsx`, `messages/defaults/roleplay.ts`):
+* `EnoisRoleplayE2ETest` native 1/1: `m=1024/24/16/24/12/32/16/36/16/16/48/24` (`max-w-5xl`, the `space-y-6`, the `p-4`/`sm:p-6`, the header `gap-3`, the `text-2xl`, the `h-4` search icon, the `pl-9`, the `p-4` card, the `rounded-2xl`, the `h-12` logo square, the `p-6` empty); `h=84/104/80/20` (the header with 1/2 subtitle lines, the card, the role pill); the roles (`Mestre`, `Jogador`), the `Arquivada`, the members plural; the title and the create action; the search and the systems; the empty/error texts; the join texts and `Visitante`; the DS subtitle.
+* A MEASURED DIFFERENCE: there are TWO `roleplay` text blocks — the route's (`texts.ts` 4869: "…a mesa — a plataforma não impõe nenhum.") and the DS's ("…a mesa, e a plataforma não impõe nenhum."). The screen RENDERS the DS one; the lib uses it and the route's variant is recorded as not rendered.
+* First-draft correction: the header height is 84/104 (I dropped a term and wrote 56/76); the measured values are asserted.
+
+PENDINGS (named): the loading, the create dialog, the `roleplay.$slug` page and the icon pills.
+
+NEXT (named): the `roleplay.$slug` page (530 lines — the campaigns' detail).
+
+APP: `35fcb79`.
 
 ## §213 (03/12) — THE COMPANIES DIRECTORY LANDED (`libs/Empresas.kf`, app `d8d8c29`): `/empresas`
 

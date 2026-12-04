@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §213 (03/12, app `d8d8c29`) — o diretório de empresas `/empresas`: a coluna max-w-5xl, o título 2xl/3xl e a ação de 36, a busca, as linhas de Suas páginas, os cartões com o rodapé de contagens e os plurais, os tamanhos do diálogo e os dois vazios; `EnoisEmpresasE2ETest` 1/1. A discrepância 139-vs-127 foi investigada até uma classe mínima e o JVM (os dois 139): a minha soma estava errada, não o compilador — registrado; suíte do app 160 testes, 159 verdes
-next: `roleplay`; as pendências nomeadas continuam (o carregamento/diálogo/logo/filtros das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §214 (03/12, app `35fcb79`) — o diretório de campanhas `/roleplay`: a coluna max-w-5xl, o cabeçalho surface-card com o Dices e o título 2xl, a busca pl-9, as seções com o vazio pontilhado e a faixa de erro, os cartões com o quadrado de 48, as pílulas de papel/arquivada e os vazios. Existem DOIS blocos roleplay e a tela renderiza o do DS; a variante da rota fica registrada como não renderizada; `EnoisRoleplayE2ETest` 1/1; suíte do app 161 testes, 159 verdes (os dois vermelhos nomeados)
+next: a página `roleplay.$slug` (530 linhas); as pendências nomeadas continuam (o carregamento/diálogo/pílulas do roleplay, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §214 (03/12) — O DIRETÓRIO DE CAMPANHAS ENTROU (`libs/Roleplay.kf`, app `35fcb79`): `/roleplay`
+
+MEDIDO (app @ `35fcb79`; `roleplay.tsx` (135 — um invólucro fino), o `RoleplayDirectory` da DS em `domain/roleplay/roleplay-directory.tsx` (155), `roleplay-campaign-card.tsx`, `messages/defaults/roleplay.ts`):
+* `EnoisRoleplayE2ETest` nativo 1/1: `m=1024/24/16/24/12/32/16/36/16/16/48/24` (`max-w-5xl`, o `space-y-6`, o `p-4`/`sm:p-6`, o `gap-3` do cabeçalho, o `text-2xl`, o `h-4` da lupa, o `pl-9`, o `p-4` do cartão, o `rounded-2xl`, o quadrado `h-12`, o `p-6` do vazio); `h=84/104/80/20` (o cabeçalho com 1/2 linhas de subtítulo, o cartão, a pílula do papel); os papéis (`Mestre`, `Jogador`), o `Arquivada`, o plural de participantes; o título e a ação de criar; a busca e os sistemas; os textos de vazio/erro; os de entrar e o `Visitante`; o subtítulo do DS.
+* UMA DIFERENÇA MEDIDA: existem DOIS blocos `roleplay` — o da rota (`texts.ts` 4869: "…a mesa — a plataforma não impõe nenhum.") e o do DS ("…a mesa, e a plataforma não impõe nenhum."). A tela RENDERIZA o do DS; a lib usa esse e a variante da rota fica registrada como não renderizada.
+* Correção de rascunho: a altura do cabeçalho é 84/104 (eu esqueci um termo e escrevi 56/76); os valores medidos estão afirmados.
+
+PENDÊNCIAS (nomeadas): o carregamento, o diálogo de criar, a página `roleplay.$slug` e as pílulas com ícone.
+
+PRÓXIMO (nomeado): a página `roleplay.$slug` (530 linhas — o detalhe das campanhas).
+
+APP: `35fcb79`.
 
 ## §213 (03/12) — O DIRETÓRIO DE EMPRESAS ENTROU (`libs/Empresas.kf`, app `d8d8c29`): `/empresas`
 
