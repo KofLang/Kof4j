@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §190 (03/12, app `f2a2988`) — o lembrete de descanso (janela 00:00–04:59, `nightKey` local, `shouldShowNightRest` com a preferência `=== true`, o diálogo `max-w-md` com a `Moon` e os dois botões), `EnoisNightRestE2ETest` 1/1; o inventário do `feed.tsx` achou três peças ainda faltando (`CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`); suíte do app 135 testes, 134 verdes (a leitura conhecida do `EnoisText`)
-next: o `CaughtUpDivider`, depois o `QuestionComposerHint`, depois o `QuestionStatusFilter` (cada um medido no componente da DS, provado no nativo); as pendências nomeadas continuam (glifos incl. `Plus`/`Moon`, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
+doing: §191 (03/12, app `09e0a3f`) — o separador 'você está em dia': `py-6`, os dois fios `--border-soft` em volta do círculo de 28 (`Check` 14), o título `text-sm` e a sublinha `text-xs` centralizados e o aria-label juntando os dois; `EnoisCaughtUpE2ETest` 1/1; suíte do app 136 testes, 135 verdes (a leitura conhecida do `EnoisText`)
+next: o `QuestionComposerHint`, depois o `QuestionStatusFilter` (as últimas peças da rota sem lib); as pendências nomeadas continuam (glifos incl. `Plus`/`Moon`/`Check`, alfas, diálogos, o motor de página, a `--shadow-table` do `Draw.shadow`, o `sm:p-5` do aviso, o nome do vazio da resposta, o `EnoisBlogCuerpo` 139, a leitura do `EnoisText`, o RED §187/§188 para a lane do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §191 (03/12) — O SEPARADOR "VOCÊ ESTÁ EM DIA" ENTROU (`libs/CaughtUp.kf`, app `09e0a3f`): o separador do feed
+
+MEDIDO (app @ `09e0a3f`; o `CaughtUpDivider` da DS em `domain/post/caught-up-divider.tsx`; `messages/defaults/post.ts` 8; a rota `feed.tsx:1836` (`index === caughtUpAt`); o `space-y-4` da lista da rota):
+* `EnoisCaughtUpE2ETest` nativo 1/1: `m=24/4/12/28/14/20/16` (`py-6`, `gap-1`, o `gap-3` da fileira, o círculo de 28, o `Check` de 14, os 20 do título e os 16 da sublinha); `rw=408/486` (os fios de 868 e de 1024); `alt=124/140` (o separador e mais os 16 do `space-y-4` na pilha); `h=124`; `t=Você está em dia|Abaixo, posts que você já viu.`; `lab=…` (o aria-label junta os dois).
+* o título/sublinha e o `aria-label` exatamente como a DS monta; os fios são `--border-soft`, o círculo `--growth`, o título `--text-strong` e a sublinha `--text-subtle`.
+
+PENDÊNCIAS (nomeadas): o glifo `Check` não é desenhado; o `bg-growth/10` é pintado como o token sem alfa (§1197).
+
+PRÓXIMO (nomeado): o `QuestionComposerHint` e depois o `QuestionStatusFilter` (as duas últimas peças da rota sem lib).
+
+APP: `09e0a3f`.
 
 ## §190 (03/12) — O LEMBRETE DE DESCANSO ENTROU (`libs/NightRest.kf`, app `f2a2988`) + O INVENTÁRIO DO `feed.tsx`: quatro peças da rota faltavam e três continuam
 

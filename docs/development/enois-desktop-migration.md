@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §190 (03/12, app `f2a2988`) — the night-rest reminder (window 00:00–04:59, local `nightKey`, `shouldShowNightRest` with the preference `=== true`, the `max-w-md` dialog with the `Moon` and the two buttons), `EnoisNightRestE2ETest` 1/1; the `feed.tsx` inventory found three pieces still missing (`CaughtUpDivider`, `QuestionComposerHint`, `QuestionStatusFilter`); app suite 135 tests, 134 green (the known `EnoisText` readback)
-next: `CaughtUpDivider`, then `QuestionComposerHint`, then `QuestionStatusFilter` (each measured in its DS component, proven natively); named pendings carry over (glyphs incl. `Plus`/`Moon`, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
+doing: §191 (03/12, app `09e0a3f`) — the caught-up divider: `py-6`, the two `--border-soft` hairlines around the 28 circle (`Check` 14), the `text-sm` title and the `text-xs` subline, centered, with the aria-label joining both; `EnoisCaughtUpE2ETest` 1/1; app suite 136 tests, 135 green (the known `EnoisText` readback)
+next: `QuestionComposerHint`, then `QuestionStatusFilter` (the last route pieces without a lib); named pendings carry over (glyphs incl. `Plus`/`Moon`/`Check`, alphas, dialogs, the page engine, `Draw.shadow`'s `--shadow-table`, the notice's `sm:p-5`, the reply placeholder name, `EnoisBlogCuerpo` 139, `EnoisText` readback, the §187/§188 RED for the compiler lane)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §191 (03/12) — THE CAUGHT-UP DIVIDER LANDED (`libs/CaughtUp.kf`, app `09e0a3f`): the "you are all caught up" separator of the feed
+
+MEASURED (app @ `09e0a3f`; the DS `domain/post/caught-up-divider.tsx`; `messages/defaults/post.ts` 8; the route `feed.tsx:1836` (`index === caughtUpAt`); the route's list `space-y-4`):
+* `EnoisCaughtUpE2ETest` native 1/1: `m=24/4/12/28/14/20/16` (`py-6`, `gap-1`, the row's `gap-3`, the 28 circle, the 14 `Check`, the title's 20 and the subline's 16); `rw=408/486` (the hairlines of 868 and 1024); `alt=124/140` (the divider and the same plus the `space-y-4` 16 in the stack, or 124/140 with the stack); `h=124`; `t=Você está em dia|Abaixo, posts que você já viu.`; `lab=…` (the aria-label joins both).
+* the title/`subline` and the `aria-label` exactly as the DS builds them; the hairlines are `--border-soft`, the circle `--growth`, the title `--text-strong`, the subline `--text-subtle`.
+
+PENDINGS (named): the `Check` glyph is not drawn; the `bg-growth/10` is drawn as the token without alpha (§1197).
+
+NEXT (named): `QuestionComposerHint`, then `QuestionStatusFilter` (the last two route pieces without a lib).
+
+APP: `09e0a3f`.
 
 ## §190 (03/12) — THE NIGHT-REST REMINDER LANDED (`libs/NightRest.kf`, app `f2a2988`) + THE `feed.tsx` INVENTORY: four route pieces were missing, three remain
 
