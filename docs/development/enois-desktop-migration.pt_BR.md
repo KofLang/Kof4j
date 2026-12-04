@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §209 (03/12, app `6cbfe9e`) — o termômetro `/termometro`: o `PageHeader` da rota (título Termômetro) e o painel da DS (título Termômetro da comunidade — dois títulos diferentes na página), as quatro janelas, o carregando/erro, os plurais de manifestações/pessoas, a variação com sinal, as seis emoções e o aviso de privacidade; `EnoisThermometerE2ETest` 1/1; suíte do app 156 testes, 155 verdes (a leitura conhecida do `EnoisText`)
-next: `wrapped`, depois `rede`/`responsavel`; as pendências nomeadas continuam (o indicador de emoções do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §210 (03/12, app `773c500`) — a retrospectiva `/wrapped`: o palco de 640 com o gap de 12, a etapa 'Tela N de M', os pontos de 8/24, a tela de 416 com raio 28 e a paleta por tela, as telas condicionais na ordem do componente (dez com conteúdo, quatro mínimas); dois valores chutados (o tamanho do ponto e a contagem de gaps do palco) trocados pelos do CSS; `EnoisWrappedE2ETest` 1/1; suíte do app 157 testes, 156 verdes (a leitura conhecida do `EnoisText`)
+next: `rede`/`responsavel`; as pendências nomeadas continuam (o conteúdo e o compartilhar das telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as outras seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, o motor de página/iframe, a face MONO, os glifos, os alfas, a `--shadow-table` do `Draw.shadow`, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §210 (03/12) — A RETROSPECTIVA ENTROU (`libs/Wrapped.kf`, app `773c500`): `/wrapped`
+
+MEDIDO (app @ `773c500`; `wrapped.tsx` (29), `components/wrapped/wrapped-telas.tsx` (370), o CSS `styles.css` 1428–1560, `texts.wrapped`):
+* `EnoisWrappedE2ETest` nativo 1/1: `m=640/12/8/24/6/416/20/28/14/8` (o `max-width` do `.wrapped-palco`, o `gap` dele, o ponto de 8 e o atual de 24, os 6 dos pontos, a tela de 416, o `p-5`, o raio 28, o `gap` 14, os 8 dos passos); `h=416/528`; `n=10/4` (as dez telas com conteúdo vs as quatro mínimas); `k=capa,assuntos,marcantes,tretas,interacoes,ritmo,comunidades,perfil,impacto,fecho` (a ordem do componente); `e=Tela 1 de 10|Tela 10 de 10|Telas da sua retrospectiva`; o título, o subtítulo, a capa e o fecho.
+* CORREÇÕES DE MEDIÇÃO: eu tinha chutado o ponto em 10 px e o palco com quatro gaps — o CSS diz que o ponto tem 8 (o atual 24) e a coluna tem cinco gaps (528 = 16 + 12 + 24 + 12 + 416 + 12 + 36). Os dois foram trocados pelos valores do CSS.
+
+PENDÊNCIAS (nomeadas): o conteúdo de cada tela, a navegação e o compartilhar.
+
+PRÓXIMO (nomeado): `rede`/`responsavel`.
+
+APP: `773c500`.
 
 ## §209 (03/12) — O TERMÔMETRO ENTROU (`libs/Thermometer.kf`, app `6cbfe9e`): `/termometro`
 

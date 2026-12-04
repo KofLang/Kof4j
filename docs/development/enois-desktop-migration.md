@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §209 (03/12, app `6cbfe9e`) — the thermometer `/termometro`: the route's `PageHeader` (title Termômetro) and the DS panel (title Termômetro da comunidade — two different titles on the page), the four windows, the loading/error, the plurals of manifestations/people, the signed delta, the six emotions and the privacy notice; `EnoisThermometerE2ETest` 1/1; app suite 156 tests, 155 green (the known `EnoisText` readback)
-next: `wrapped`, then `rede`/`responsavel`; named pendings carry over (the thermometer's emotion indicator, the suggestions submission, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
+doing: §210 (03/12, app `773c500`) — the wrapped retrospective `/wrapped`: the 640 stage with its 12 gap, the 'Tela N de M' step, the 8/24 dots, the 416 slide with a 28 radius and the per-slide palette, the conditional slides in the component's order (ten with content, four minimal); two guessed values (the dot size and the stage gap count) replaced by the CSS; `EnoisWrappedE2ETest` 1/1; app suite 157 tests, 156 green (the known `EnoisText` readback)
+next: `rede`/`responsavel`; named pendings carry over (the wrapped slides' content and share, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's other sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the page/iframe engine, the MONO face, the glyphs, the alphas, `Draw.shadow`'s `--shadow-table`, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §210 (03/12) — THE WRAPPED RETROSPECTIVE LANDED (`libs/Wrapped.kf`, app `773c500`): `/wrapped`
+
+MEASURED (app @ `773c500`; `wrapped.tsx` (29), `components/wrapped/wrapped-telas.tsx` (370), the CSS `styles.css` 1428–1560, `texts.wrapped`):
+* `EnoisWrappedE2ETest` native 1/1: `m=640/12/8/24/6/416/20/28/14/8` (the `.wrapped-palco` `max-width`, its `gap`, the 8 dot and the 24 current dot, the points' 6, the 416 slide, its `p-5`, its 28 radius, its 14 gap, the steps' 8); `h=416/528`; `n=10/4` (all ten slides with content vs the four minimal); `k=capa,assuntos,marcantes,tretas,interacoes,ritmo,comunidades,perfil,impacto,fecho` (the component's order); `e=Tela 1 de 10|Tela 10 de 10|Telas da sua retrospectiva`; the title, subtitle, capa and fecho.
+* MEASUREMENT CORRECTIONS: I had guessed the dot at 10 px and the stage with four gaps — the CSS says the dot is 8 (the current 24) and the column has five gaps (528 = 16 + 12 + 24 + 12 + 416 + 12 + 36). Both replaced by the CSS values.
+
+PENDINGS (named): each slide's content, the navigation and the share.
+
+NEXT (named): `rede`/`responsavel`.
+
+APP: `773c500`.
 
 ## §209 (03/12) — THE THERMOMETER LANDED (`libs/Thermometer.kf`, app `6cbfe9e`): `/termometro`
 
