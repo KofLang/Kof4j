@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §225 (05/12) — the §1269 crash REDUCED to a seven-file fixture and its cause named at the call: when the first painted block comes from `RichText.blocks("hi").get(0)` and `paintWrapped(b, f, blk, …)` takes the `blk` as a PARAMETER, 8 of 16 runs die at `addr=0x9` with `rax=1` — the receiver of the `isBlankBlock` vtable call on its `b` is the `Int` argument — while `listOf<RichNode>(blk)` (16/16), a hand-built `RichNode` (16/16), and `blocks`/`blockHeight`/`baselineOf`/`measure` alone (16/16 each) are clean; the GC at allocation disabled does not stop it (it only delays it). No app change this round; the compiler fix needs the value-flow of a local accumulator on top of the 8-byte operand stack (not attempted blind).
-next: §1269's fix — the compiler lane with the `/tmp/amb3` fixture (7 kf files + `libkof_text.so`) and the 8 of 16 measurement, then the value-flow of the local accumulator `pen`/`top` on top of the operand stack; the migration front continues after it (the editor's pendings — the server draft, the uploads, the toast, the markdown preview, the 8-limit notice, the Select pop-up; the `safeHref` relative case; the project detail's image engine and the external link bridge; the §1206 `TopicPills`); named pendings carry over (the company edit/follow/lists and team panel block, the world editor, the chat, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §187/§188/§198 compiler REDs, `NativeLocalListLivenessTest` passing only because native and JVM agree here)
+doing: §226 (05/12) — §1269 narrowed again: the same `.s` hand-linked by `gcc` (with and without the debug stripped) keeps the 6-of-16 rate, removing comments and replacing non-ASCII bytes in the `.s` changes nothing, nop'ing the collector at allocation keeps it, and the crash is BEFORE any corrupted read (the run prints `start`, then dies on the first paint: `isBlankBlock` is the one-argument function and its receiver is the `1`). Not proven: the inlined `assert` (needs 4096 allocations), the optimiser flags (not wired to the driver) and names > 9 characters (padded 8-unit run died at compile on `Lfe_` labels = a separate assembler defect). Experiments left in /tmp/amb5 with a README; no app change.
+next: the remaining §1269 experiments (asserts with 4096 allocations; `T10_`-style names on the rest of the fixture; the optimiser flags if the driver can expose them) — then the migration front: the editor's pendings, the `safeHref` relative case, the project image engine and the external link bridge, the §1206 `TopicPills`; the `Lfe_<Name>_equals` label duplicate for a 3-digit class index (a fresh assembler defect, named in §1269) waits for the compiler lane too.
 location: repository
 state: active
 
@@ -3132,6 +3132,20 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §226 (05/12) — §1269 NARROWED AGAIN: not the assembler, not the linker, not the collector, and the crash happens BEFORE any corrupted read
+
+MEASURED (the `/tmp/amb5` fixture: 7 app libs + a `Main` that prints `start`, paints `RichText.blocks("hi")` with `paintWrapped(b, f, blk, …)`, prints `end`):
+* the crashing runs print only `start`: the fault is the first `Font.measure`/`isBlankBlock` inside the paint, at a fixed address (`0x442127` in one build), `rax=1`; the libc fault handler reports it as a SIGSEGV (`addr=0x9`).
+* the same `.s` hand-linked by `gcc` (with the debug stripped or not) keeps the rate; removing the comments and the non-ASCII bytes from the `.s` changes nothing; nop'ing `kof_gc_collect_now` keeps it — assembler, linker, encoding and the collector at allocation are excluded.
+* the fixtures that stay clean: `paintWrapped(b, f, listOf<RichNode>(blk), …)`, the hand-built `RichNode`, `blocks`/`blockHeight`/`baselineOf`/`measure` alone; stubbing or padding `paintSpansMarked` (the previous frame) changes nothing.
+* found on the way (a separate defect): a program whose classes are `T0 … T9` assembles its accessors as `T0_kind` — with MORE classes the class-index prefix grows past one digit, and the 256-unit padding test failed to assemble on `.Lfe_T127_equals` "already defined".
+
+PENDINGS (named): the inlined `assert` test (needs 4096 allocations for the GC tick), the optimiser flags (not exposed to the driver), names > 9 characters on the whole fixture; the `/tmp/amb5` working set with a README.
+
+NEXT (named): those three experiments — then the migration front.
+
+APP: `d627136` (no app change).
 
 ## §225 (05/12) — THE §1269 CRASH HAS A REPRODUCIBLE REDUCTION: `paintWrapped(b, f, blk, …)` at a fixed address dies 8 of 16 with `rax=1`
 

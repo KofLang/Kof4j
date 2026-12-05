@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §225 (05/12) — o 139 do §1269 REDUZIDO a uma fixture de sete arquivos e a causa nomeada na chamada: quando o primeiro bloco pintado vem de `RichText.blocks("hi").get(0)` e o `paintWrapped(b, f, blk, …)` recebe o `blk` como PARÂMETRO, 8 de 16 execuções morrem em `addr=0x9` com `rax=1` — o receptor da chamada de vtable do `isBlankBlock` no seu `b` é o ARGUMENTO `Int` — enquanto `listOf<RichNode>(blk)` (16/16), um `RichNode` montado à mão (16/16) e `blocks`/`blockHeight`/`baselineOf`/`measure` sozinhos (16/16 cada) são limpos; o coletor desligado na alocação não para (só atrasa). Sem mudança no app nesta rodada; o fix do compilador precisa do fluxo de valor de um acumulador local sobre a pilha de operandos de 8 bytes (não tentado às cegas).
-next: o fix do §1269 — a lane do compilador com a fixture `/tmp/amb3` (7 arquivos `.kf` + `libkof_text.so`) e a medição 8 de 16, depois o fluxo de valor do acumulador local `pen`/`top` sobre a pilha de operandos; a frente de migração continua depois (as pendências do editor — o rascunho no servidor, os uploads, o toast, o preview do Markdown, o aviso do limite de 8, o pop-up do Select; o caso do `safeHref` relativo; o motor de imagem do projeto e a ponte do link externo; o §1206 `TopicPills`); as pendências nomeadas continuam (a edição/seguir/listas e o painel da equipe da empresa, o editor do mundo, o chat, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, os REDs §187/§188/§198 do compilador, a `NativeLocalListLivenessTest` só passar porque nativo e JVM concordam aqui)
+doing: §226 (05/12) — §1269 estreitado de novo: o mesmo `.s` ligado à mão com `gcc` (com e sem remoção do debug) mantém a taxa 6 de 16; retirar comentários e trocar bytes não-ASCII do `.s` não muda nada; desligar o coletor na alocação não para; e a queda é ANTES de qualquer leitura corrompida (a execução imprime `start` e morre na primeira pintura: o `isBlankBlock` é a função de UM argumento e o receptor é o `1`). Não provado: o `assert` embutido (precisa de 4096 alocações), os flags do otimizador (não expostos ao driver) e nomes com mais de 9 caracteres (o run de 8 unidades parou na compilação nos rótulos `Lfe_` = um defeito separado do assembler). Experimentos em /tmp/amb5 com README; sem mudança no app.
+next: os experimentos restantes do §1269 (asserts com 4096 alocações; nomes `T10_` no resto da fixture; os flags do otimizador se o driver expuser) — depois a frente de migração: as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link externo, o §1206 `TopicPills`; o rótulo `Lfe_<Nome>_equals` duplicado para índice de classe de 3 dígitos (defeito novo do assembler, nomeado no §1269) também espera a lane do compilador.
 location: repository
 state: active
 
@@ -2830,6 +2830,20 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §226 (05/12) — O §1269 ESTREITADO DE NOVO: não é o assembler, nem o linker, nem o coletor, e a queda acontece ANTES de qualquer leitura corrompida
+
+MEDIDO (a fixture em `/tmp/amb5`: 7 libs do app + um `Main` que imprime `start`, pinta `RichText.blocks("hi")` com `paintWrapped(b, f, blk, …)` e imprime `end`):
+* as execuções que caem imprimem só `start`: a falha é o primeiro `Font.measure`/`isBlankBlock` dentro da pintura, num endereço fixo (`0x442127` num build), `rax=1`; o handler da libc a reporta como SIGSEGV (`addr=0x9`).
+* o mesmo `.s` ligado à mão com `gcc` (com ou sem a remoção do debug) mantém a taxa; retirar os comentários e os bytes não-ASCII do `.s` não muda; trocar o `kof_gc_collect_now` por nop mantém — assembler, linker, codificação e o coletor na alocação estão excluídos.
+* as fixtures que ficam limpas: `paintWrapped(b, f, listOf<RichNode>(blk), …)`, o `RichNode` montado à mão, `blocks`/`blockHeight`/`baselineOf`/`measure` sozinhos; stubbear ou encher o `paintSpansMarked` (o frame anterior) não muda nada.
+* achado no caminho (defeito separado): um programa com classes `T0 … T9` monta os acessores como `T0_kind`; com MAIS classes o prefixo do índice cresce além de um dígito, e o teste de 256 unidades não montou em `.Lfe_T127_equals` "already defined".
+
+PENDÊNCIAS (nomeadas): o teste do `assert` embutido (precisa de 4096 alocações para o tick do GC), os flags do otimizador (não expostos ao driver), nomes com mais de 9 caracteres na fixture inteira; o conjunto de trabalho em `/tmp/amb5` com README.
+
+PRÓXIMO (nomeado): esses três experimentos — depois a frente de migração.
+
+APP: `d627136` (sem mudança no app).
 
 ## §225 (05/12) — O 139 DO §1269 TEM UMA REDUÇÃO REPRODUTÍVEL: `paintWrapped(b, f, blk, …)` num endereço fixo morre 8 de 16 com `rax=1`
 
