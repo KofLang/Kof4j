@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §219 (03/12, app `5a21557`) — o painel do chat da campanha (o quarto de cinco): os canais IC/OOC, as pílulas de presença, a lista de 55vh com o vazio, a mensagem com o rótulo do canal e a marca de fixada, e o compositor com o vazio por canal e a regra do Enviar. A suposição de uma linha de 20 deu 50/90 contra 48/84 medido; lendo o markup a linha base é 18 e a lib foi corrigida; `EnoisRoleplayChatE2ETest` 1/1; suíte do app 166 testes, 165 verdes (a leitura conhecida do `EnoisText`)
-next: o painel do mundo (`RoleplayWorldPanel`), completando a página da campanha; as pendências nomeadas continuam (o chat/presença/fixar, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §220 (03/12, app `ffb7a23`) — o painel do mundo da campanha (o último de cinco): o filtro Tudo com os cinco tipos e o fallback do código, o Registrar, o vazio e os cartões com a pílula do tipo, o corpo, as marcas e a linha da ficha vinculada, mais os rótulos e a validação do editor. A altura do cartão 160/204 substituiu uma soma manual de 168 (os space-y-2 são 8); os cinco painéis da campanha estão medidos, cada um com o seu teste; suíte do app 167 testes, 165 verdes (os dois vermelhos nomeados)
+next: a página aninhada `empresa.$slug`, depois as rotas restantes 'sem peça' da §198; as pendências nomeadas continuam (o editor/filtro do mundo, o chat, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §220 (03/12) — O PAINEL DO MUNDO DA CAMPANHA ENTROU (`libs/RoleplayWorld.kf`, app `ffb7a23`): os cinco painéis da campanha estão medidos
+
+MEDIDO (app @ `ffb7a23`; `domain/roleplay/roleplay-world-panel.tsx` (312), `messages/defaults/roleplay.ts` 96–118):
+* `EnoisRoleplayWorldE2ETest` nativo 1/1: `m=16/12/16/8/32/4/20/16` (o `space-y-4` do painel, o `space-y-3` da lista, o `p-4`/`space-y-2` do cartão, a `Pill sm` `h-8`, o `gap-1` das marcas, o `text-sm`/`text-xs`); `h=160/204/412` (o cartão com uma linha de corpo sem ficha vinculada e com duas mais a linha vinculada; uma lista de dois cartões); os cinco tipos e o fallback do código (`Local`, `Personagem (NPC)`, `Pista / rumor`, `História do mundo`, `Item`, `OTHER`→`OTHER`); a linha vinculada (`Vinculada a: Irata Nyx`, vazia sem nome); o filtro/ações/vazio; os rótulos do editor e a validação do título.
+* CORREÇÃO DE MEDIÇÃO: o cartão é 160/204 (a minha soma dizia 168 — os `space-y-2` são 8, não 12); os valores medidos estão afirmados.
+* A PÁGINA DA CAMPANHA ESTÁ COMPLETA COMO MEDIÇÃO: o cabeçalho, as cinco abas e os cinco painéis (mesa, ficha, dados, chat, mundo), cada um com o seu teste nativo.
+
+PENDÊNCIAS (nomeadas): o editor e o filtro do mundo.
+
+PRÓXIMO (nomeado): a segunda rota aninhada da tabela anterior — a página `empresa.$slug` — e depois as rotas restantes "sem peça" medidas na §198.
+
+APP: `ffb7a23`.
 
 ## §219 (03/12) — O PAINEL DO CHAT DA CAMPANHA ENTROU (`libs/RoleplayChat.kf`, app `5a21557`): o quarto dos cinco painéis
 

@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §219 (03/12, app `5a21557`) — the campaign chat panel (the fourth of five): the IC/OOC channels, the presence pills, the 55vh list with the empty line, the message with the channel label and the pinned marker, and the composer with the per-channel placeholder and the send rule. A 20 px line assumption produced 50/90 vs the measured 48/84; reading the markup gave the 18 base line and the lib was corrected; `EnoisRoleplayChatE2ETest` 1/1; app suite 166 tests, 165 green (the known `EnoisText` readback)
-next: the world panel (`RoleplayWorldPanel`), completing the campaign page; named pendings carry over (the chat/presence/pin, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
+doing: §220 (03/12, app `ffb7a23`) — the campaign world panel (the last of five): the Tudo filter with the five kinds and the code fallback, the Registrar, the empty line and the cards with the kind pill, the body, the tag pills and the linked sheet line, plus the editor labels and validation. The card height 160/204 replaced a hand sum of 168 (the space-y-2 gaps are 8); all five campaign panels are now measured, each with its own test; app suite 167 tests, 165 green (the two known reds)
+next: the nested `empresa.$slug` page, then the remaining 'no piece' routes from §198; named pendings carry over (the world editor/filter, the chat, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §220 (03/12) — THE CAMPAIGN'S WORLD PANEL LANDED (`libs/RoleplayWorld.kf`, app `ffb7a23`): all five campaign panels are now measured
+
+MEASURED (app @ `ffb7a23`; `domain/roleplay/roleplay-world-panel.tsx` (312), `messages/defaults/roleplay.ts` 96–118):
+* `EnoisRoleplayWorldE2ETest` native 1/1: `m=16/12/16/8/32/4/20/16` (the panel `space-y-4`, the list `space-y-3`, the card `p-4`/`space-y-2`, the `Pill sm` `h-8`, the tags' `gap-1`, the `text-sm`/`text-xs`); `h=160/204/412` (the card with one body line without a linked sheet and with two plus the linked line; a two-card list); the five kinds and the code fallback (`Local`, `Personagem (NPC)`, `Pista / rumor`, `História do mundo`, `Item`, `OTHER`→`OTHER`); the linked line (`Vinculada a: Irata Nyx`, empty when no name); the filter/actions/empty; the editor labels and the title validation.
+* MEASUREMENT CORRECTION: the card is 160/204 (my hand sum said 168 — the `space-y-2` gaps are 8, not 12); the measured values are asserted.
+* THE CAMPAIGN PAGE IS COMPLETE AS MEASUREMENT: header, five tabs, and all five panels (tables, sheet, dice, chat, world), each with its own native test.
+
+PENDINGS (named): the world editor and filter.
+
+NEXT (named): the second nested route of the earlier table — the `empresa.$slug` page — then the remaining "no piece" routes measured in §198.
+
+APP: `ffb7a23`.
 
 ## §219 (03/12) — THE CAMPAIGN'S CHAT PANEL LANDED (`libs/RoleplayChat.kf`, app `5a21557`): the fourth of the five campaign panels
 
