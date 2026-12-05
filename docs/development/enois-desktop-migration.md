@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §218 (03/12, app `4ce7b98`) — the campaign dice panel (the third of five): the roll form with O que rolar / Rótulo and the Rolar button, the history with the die row (mono expression, the ' · total' suffix only with more than one die, the total + optional label); `EnoisRoleplayDiceE2ETest` 1/1; app suite 165 tests, 164 green (the known `EnoisText` readback)
-next: the chat panel (`RoleplayChatPanel`), then world; named pendings carry over (the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
+doing: §219 (03/12, app `5a21557`) — the campaign chat panel (the fourth of five): the IC/OOC channels, the presence pills, the 55vh list with the empty line, the message with the channel label and the pinned marker, and the composer with the per-channel placeholder and the send rule. A 20 px line assumption produced 50/90 vs the measured 48/84; reading the markup gave the 18 base line and the lib was corrected; `EnoisRoleplayChatE2ETest` 1/1; app suite 166 tests, 165 green (the known `EnoisText` readback)
+next: the world panel (`RoleplayWorldPanel`), completing the campaign page; named pendings carry over (the chat/presence/pin, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §219 (03/12) — THE CAMPAIGN'S CHAT PANEL LANDED (`libs/RoleplayChat.kf`, app `5a21557`): the fourth of the five campaign panels
+
+MEASURED (app @ `5a21557`; `domain/roleplay/roleplay-chat-panel.tsx` (147), `messages/defaults/roleplay.ts` 86–95):
+* `EnoisRoleplayChatE2ETest` native 1/1: `m=12/8/4/12/16/55/8/6/12/16/48` (the panel `space-y-3`, the items `space-y-2`/`space-y-1`, the list `p-3`/`rounded-2xl`/`max-h-[55vh]`, the message `px-2`/`py-1.5`/`rounded-xl`, the meta `text-[11px]`, the composer `min-h-12`); `h=48/84/48` (the message with 1/3 content lines, the composer); the channel label (`IC`/`OOC`, anything else → OOC); the two channel placeholders; the send rule (`false/false/true/false` — blank and whitespace-only disable, text enables, sending disables); the labels.
+* MEASUREMENT CORRECTION, INVESTIGATED: the message heights came out 50/90 with a 20 px line but the measured output is 48/84. Reading the markup (two stacked lines — the content and the 11 px meta row — plus `mt-0.5` 2) gives the base line 18, not 20; the lib's constant was corrected and the test asserts the measured heights.
+
+PENDINGS (named): the real chat, presence and pinning.
+
+NEXT (named): the world panel (`RoleplayWorldPanel`), then the campaign page is complete.
+
+APP: `5a21557`.
 
 ## §218 (03/12) — THE CAMPAIGN'S DICE PANEL LANDED (`libs/RoleplayDice.kf`, app `4ce7b98`): the third of the five campaign panels
 

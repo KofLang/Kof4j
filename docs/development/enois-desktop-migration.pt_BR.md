@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §218 (03/12, app `4ce7b98`) — o painel dos dados da campanha (o terceiro de cinco): o form de rolagem com O que rolar / Rótulo e o Rolar, o histórico com a linha do dado (a expressão mono, o ' · total' só com mais de um dado, o total + rótulo opcional); `EnoisRoleplayDiceE2ETest` 1/1; suíte do app 165 testes, 164 verdes (a leitura conhecida do `EnoisText`)
-next: o painel do chat (`RoleplayChatPanel`), depois o mundo; as pendências nomeadas continuam (a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §219 (03/12, app `5a21557`) — o painel do chat da campanha (o quarto de cinco): os canais IC/OOC, as pílulas de presença, a lista de 55vh com o vazio, a mensagem com o rótulo do canal e a marca de fixada, e o compositor com o vazio por canal e a regra do Enviar. A suposição de uma linha de 20 deu 50/90 contra 48/84 medido; lendo o markup a linha base é 18 e a lib foi corrigida; `EnoisRoleplayChatE2ETest` 1/1; suíte do app 166 testes, 165 verdes (a leitura conhecida do `EnoisText`)
+next: o painel do mundo (`RoleplayWorldPanel`), completando a página da campanha; as pendências nomeadas continuam (o chat/presença/fixar, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §219 (03/12) — O PAINEL DO CHAT DA CAMPANHA ENTROU (`libs/RoleplayChat.kf`, app `5a21557`): o quarto dos cinco painéis
+
+MEDIDO (app @ `5a21557`; `domain/roleplay/roleplay-chat-panel.tsx` (147), `messages/defaults/roleplay.ts` 86–95):
+* `EnoisRoleplayChatE2ETest` nativo 1/1: `m=12/8/4/12/16/55/8/6/12/16/48` (o `space-y-3` do painel, o `space-y-2`/`space-y-1` dos itens, o `p-3`/`rounded-2xl`/`max-h-[55vh]` da lista, o `px-2`/`py-1.5`/`rounded-xl` da mensagem, o `text-[11px]` do rodapé, o `min-h-12` do compositor); `h=48/84/48` (a mensagem com 1/3 linhas de conteúdo, o compositor); o rótulo do canal (`IC`/`OOC`, qualquer outro cai no OOC); os dois vazios por canal; a regra do Enviar (`false/false/true/false` — vazio e só espaço desabilitam, com texto habilita, ao enviar desabilita); os rótulos.
+* CORREÇÃO DE MEDIÇÃO, INVESTIGADA: as alturas da mensagem davam 50/90 com a linha de 20, mas a saída mede 48/84. Lendo o markup (duas linhas empilhadas — o conteúdo e o rodapé de 11 px — mais o `mt-0.5` 2) a linha base é 18, não 20; a constante da lib foi corrigida e o teste afirma as alturas medidas.
+
+PENDÊNCIAS (nomeadas): o chat real, a presença e o fixar.
+
+PRÓXIMO (nomeado): o painel do mundo (`RoleplayWorldPanel`) e a página da campanha fica completa.
+
+APP: `5a21557`.
 
 ## §218 (03/12) — O PAINEL DOS DADOS DA CAMPANHA ENTROU (`libs/RoleplayDice.kf`, app `4ce7b98`): o terceiro dos cinco painéis
 
