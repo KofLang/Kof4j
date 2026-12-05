@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §220 (03/12, app `ffb7a23`) — the campaign world panel (the last of five): the Tudo filter with the five kinds and the code fallback, the Registrar, the empty line and the cards with the kind pill, the body, the tag pills and the linked sheet line, plus the editor labels and validation. The card height 160/204 replaced a hand sum of 168 (the space-y-2 gaps are 8); all five campaign panels are now measured, each with its own test; app suite 167 tests, 165 green (the two known reds)
-next: the nested `empresa.$slug` page, then the remaining 'no piece' routes from §198; named pendings carry over (the world editor/filter, the chat, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
+doing: §221 (03/12, app `c6de3d8`) — the company page `/empresa/$slug`: the max-w-5xl column, the cover h-28/sm:h-44 with the h-20/96 logo lifted -mt-10/-mt-12, the 36 actions, the 2xl/3xl name, and the page's OWN 'Em números' strip (mt-6, border-t, pt-5, gap-x-10, text-sm values with toLocaleString) — distinct from the team panel's counts, which my first draft had conflated; `EnoisEmpresaPageE2ETest` 1/1; app suite 168 tests, 167 green (the known `EnoisText` readback)
+next: the nested pages left from the §198 table (`projetos/$username/$projectSlug`, `blog/post/$postId`); named pendings carry over (the company edit/follow/lists and team panel block, the world editor, the chat, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §198 compiler RED)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §221 (03/12) — THE COMPANY PAGE LANDED (`libs/EmpresaPage.kf`, app `c6de3d8`): `/empresa/$slug`
+
+MEASURED (app @ `c6de3d8`; `empresa.$slug.tsx` (393 — the data wiring), the DS `domain/companies/company-page-view.tsx` (454), `messages/defaults/companies.ts` 33+):
+* `EnoisEmpresaPageE2ETest` native 1/1: `m=1024/24/16/20/32/36/16/24/20/24/40/16` (the `max-w-5xl` column, the `space-y-6`, the `rounded-2xl`, the `px-5`/`sm:px-8`, the 36 actions, the `mt-4` title, the stats `mt-6`/`pt-5`/`gap-x-6`→`sm:gap-x-10`/`gap-y-4`); `c=112/176 l=40/48/80/96` (the `h-28`/`sm:h-44` cover, the `-mt-10`/`sm:-mt-12` lift, the `h-20`/`sm:h-24` logo); `t=32/36` (2xl/3xl); `s=83/137` (the "Em números" strip with 1/2 rows); the four stat labels IN the component's order; the back and the two actions; the project/job/review texts.
+* A MODELLING ERROR CORRECTED DURING READING: my first draft used the team panel's counts ("Andamento dos microprojetos", `px-4 py-3` cells) as the page's numbers; the page has its OWN strip (`mt-6 grid-cols-2 … sm:flex gap-x-10 gap-y-4 border-t pt-5`, `text-sm font-medium` values). The lib was rewritten to the page's strip and the team panel's counts are recorded as a separate block (not part of this lib yet).
+
+PENDINGS (named): the edit/follow flows and the real lists; the team panel's own block.
+
+NEXT (named): the remaining §198 "no piece" routes: `contato` (done), then `roleplay` done, `empresas` done — the next measured gap is `nao-*`? the plan's table is the source; the family left is the nested pages (`projetos/$username/$projectSlug`, `blog/post/$postId`).
+
+APP: `c6de3d8`.
 
 ## §220 (03/12) — THE CAMPAIGN'S WORLD PANEL LANDED (`libs/RoleplayWorld.kf`, app `ffb7a23`): all five campaign panels are now measured
 

@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §220 (03/12, app `ffb7a23`) — o painel do mundo da campanha (o último de cinco): o filtro Tudo com os cinco tipos e o fallback do código, o Registrar, o vazio e os cartões com a pílula do tipo, o corpo, as marcas e a linha da ficha vinculada, mais os rótulos e a validação do editor. A altura do cartão 160/204 substituiu uma soma manual de 168 (os space-y-2 são 8); os cinco painéis da campanha estão medidos, cada um com o seu teste; suíte do app 167 testes, 165 verdes (os dois vermelhos nomeados)
-next: a página aninhada `empresa.$slug`, depois as rotas restantes 'sem peça' da §198; as pendências nomeadas continuam (o editor/filtro do mundo, o chat, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
+doing: §221 (03/12, app `c6de3d8`) — a página da empresa `/empresa/$slug`: a coluna max-w-5xl, a capa h-28/sm:h-44 com o logo h-20/96 erguido -mt-10/-mt-12, as ações de 36, o nome 2xl/3xl, e a faixa 'Em números' PRÓPRIA da página (mt-6, border-t, pt-5, gap-x-10, valores text-sm com toLocaleString) — distinta das contagens do painel da equipe, que o meu primeiro rascunho confundiu; `EnoisEmpresaPageE2ETest` 1/1; suíte do app 168 testes, 167 verdes (a leitura conhecida do `EnoisText`)
+next: as páginas aninhadas restantes da tabela da §198 (`projetos/$username/$projectSlug`, `blog/post/$postId`); as pendências nomeadas continuam (a edição/seguir/listas e o painel da equipe da empresa, o editor do mundo, o chat, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, o RED §198 do compilador)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §221 (03/12) — A PÁGINA DA EMPRESA ENTROU (`libs/EmpresaPage.kf`, app `c6de3d8`): `/empresa/$slug`
+
+MEDIDO (app @ `c6de3d8`; `empresa.$slug.tsx` (393 — a ligação de dados), o `CompanyPageView` da DS em `domain/companies/company-page-view.tsx` (454), `messages/defaults/companies.ts` 33+):
+* `EnoisEmpresaPageE2ETest` nativo 1/1: `m=1024/24/16/20/32/36/16/24/20/24/40/16` (a coluna `max-w-5xl`, o `space-y-6`, o `rounded-2xl`, o `px-5`/`sm:px-8`, as ações de 36, o `mt-4` do título, o `mt-6`/`pt-5`/`gap-x-6`→`sm:gap-x-10`/`gap-y-4` da faixa); `c=112/176 l=40/48/80/96` (a capa `h-28`/`sm:h-44`, o `-mt-10`/`sm:-mt-12`, o logo `h-20`/`sm:h-24`); `t=32/36` (2xl/3xl); `s=83/137` (a faixa "Em números" com 1/2 linhas); os quatro rótulos NA ordem do componente; o voltar e as duas ações; os textos de projetos/vagas/avaliações.
+* UM ERRO DE MODELAGEM CORRIGIDO NA LEITURA: o primeiro rascunho usava as contagens do PAINEL DA EQUIPE ("Andamento dos microprojetos", células `px-4 py-3`) como os números da página; a página tem a PRÓPRIA faixa (`mt-6 grid-cols-2 … sm:flex gap-x-10 gap-y-4 border-t pt-5`, valores `text-sm font-medium`). A lib foi reescrita para a faixa da página e as contagens do painel da equipe ficam registradas como bloco separado (ainda fora da lib).
+
+PENDÊNCIAS (nomeadas): os fluxos de editar/seguir e as listas reais; o bloco próprio do painel da equipe.
+
+PRÓXIMO (nomeado): as rotas restantes "sem peça" da §198 — a família que sobra é a das páginas aninhadas (`projetos/$username/$projectSlug`, `blog/post/$postId`).
+
+APP: `c6de3d8`.
 
 ## §220 (03/12) — O PAINEL DO MUNDO DA CAMPANHA ENTROU (`libs/RoleplayWorld.kf`, app `ffb7a23`): os cinco painéis da campanha estão medidos
 
