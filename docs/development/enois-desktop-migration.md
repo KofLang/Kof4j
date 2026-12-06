@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §234 (05/12) — the §1269 mechanism is now named: the CALLER-side `listOf<RichNode>(blk)` (needed to pass a block to `paintWrapped`'s list parameter) is NOT EMITTED in the crashing main — `kof_list_get` → `push` the raw block, no `kof_list_new`/`kof_list_add` — while a tiny main emits it correctly (5 list ops) and a library-side wrap (`paintOne(b, f, blk, …)`) is 20/20 clean. So the emitter drops the list initializer in that `main`; the reduction target is what in its prefix triggers that.
-next: the wrapper-dropped clause — build the main up in steps (Sdl3Backend + Font, then `RichText.blocks`, then the paint call) counting `kof_list_new` in the emitted main at each step, until the `listOf` disappears; then the compiler RED + fix. (Until it is fixed the app can route through a library-side wrapper — measured 20/20.) Then the migration front.
+doing: §235 (05/12) — the §1269 mechanism corrected: there is no `listOf` — the app passes ONE `RichNode` to `paintWrapped`'s `List<RichNode>` (a wrong call the pre-§229 checker accepted); the deterministic form `/tmp/rec` shows the native printing the record POINTER and the JVM class failing to load; after §229 both targets refuse it with SEM014, asserted by `NativeRecoveredListArgumentTest` (1 green + 1 dormant). The §226 "relinked .s keeps the rate" control is withdrawn (per-build outcomes vary); the LINKER exclusion itself stands (structurally validated).
+next: the app's actual reason for passing a block to a list — the `paintWrapped` call sites (are there switch/`when` arms or helper overloads in the app that make the single-block call look right?); if the call is genuinely wrong in app code, fix the app call (the checker now catches it); then the migration front.
 location: repository
 state: active
 
@@ -3132,6 +3132,17 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §235 (05/12) — §1269'S MECHANISM, CORRECTED: A WRONG CALL (`RichNode` passed for `List<RichNode>`), NO `listOf`
+
+* UPDATE 11 was wrong: no `listOf` exists in the fixture; the callee declares a list and receives a record;
+* deterministic (`/tmp/rec`): native prints `a=<pointer>`, JVM class fails to load; after §229 both refuse with SEM014;
+* `NativeRecoveredListArgumentTest` (kof-compiler): the SEM014 assertion green on both targets + the dormant backend-parity test;
+* §226's "relinked `.s` keeps the rate" control withdrawn (the same source compiles to a clean binary sometimes); linker exclusion stands.
+
+NEXT (named): why the app passes a block.
+
+APP: `d627136` (no app change).
 
 ## §234 (05/12) — §1269: THE CALLER-SIDE `listOf(blk)` IS DROPPED IN THAT MAIN
 

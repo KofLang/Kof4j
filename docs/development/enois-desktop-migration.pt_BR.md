@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §234 (05/12) — o mecanismo do §1269 está nomeado: o `listOf<RichNode>(blk)` do CHAMADOR (necessário para passar um bloco ao parâmetro-lista do `paintWrapped`) NÃO É EMITIDO no main que cai — `kof_list_get` → `push` do bloco cru, sem `kof_list_new`/`kof_list_add` — enquanto um main minúsculo o emite certo (5 ops de lista) e o embrulho do lado da biblioteca (`paintOne(b, f, blk, …)`) é 20/20 limpo. O emissor descarta o inicializador de lista NAQUELE `main`; o alvo da redução é o que no prefixo dele dispara isso.
-next: a cláusula do embrulho descartado — montar o main em passos (Sdl3Backend + Font, depois `RichText.blocks`, depois a chamada de pintura) contando `kof_list_new` no main emitido a cada passo, até o `listOf` sumir; depois o RED + o fix do compilador. (Até corrigir, o app pode passar por um embrulho do lado da biblioteca — medido 20/20.) Depois a frente de migração.
+doing: §235 (05/12) — mecanismo do §1269 corrigido: não existe `listOf` — o app passa UM `RichNode` para o `List<RichNode>` do `paintWrapped` (uma chamada errada que o checador pré-§229 aceitava); a forma determinística `/tmp/rec` mostra o nativo imprimindo o PONTEIRO do record e a classe da JVM falhando no load; depois do §229 os dois alvos recusam com SEM014, afirmado pela `NativeRecoveredListArgumentTest` (1 verde + 1 adormecido). O controle "`.s` religado mantém a taxa" do §226 é retirado (os resultados por build variam); a exclusão do LINKER em si continua de pé (validada estruturalmente).
+next: a razão real do app passe um bloco para uma lista — os sítios da chamada `paintWrapped` (há `when`/switch ou overloads de helper no app que fazem a chamada com bloco único parecer certa?); se a chamada estiver de fato errada no código do app, consertar a chamada (o checador agora pega); depois a frente de migração.
 location: repository
 state: active
 
@@ -2830,6 +2830,17 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §235 (05/12) — O MECANISMO DO §1269, CORRIGIDO: UMA CHAMADA ERRADA (`RichNode` passado por `List<RichNode>`), SEM `listOf`
+
+* a ATUALIZAÇÃO 11 estava errada: não existe `listOf` na fixture; o callee declara lista e recebe record;
+* determinístico (`/tmp/rec`): o nativo imprime `a=<ponteiro>`, a classe da JVM falha no load; depois do §229 os dois recusam com SEM014;
+* `NativeRecoveredListArgumentTest` (kof-compiler): a asserção do SEM014 verde nos dois alvos + o teste de paridade do backend adormecido;
+* o controle "`.s` religado mantém a taxa" do §226 é retirado (a mesma fonte às vezes compila para um binário limpo); a exclusão do linker continua.
+
+PRÓXIMO (nomeado): por que o app passa um bloco.
+
+APP: `d627136` (sem mudança no app).
 
 ## §234 (05/12) — §1269: O `listOf(blk)` DO CHAMADOR É DESCARTADO NAQUELE MAIN
 
