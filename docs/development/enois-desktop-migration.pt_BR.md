@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §232 (05/12) — a tentativa de redução do §1269 que NÃO dispara, registrada honestamente: todo ingrediente isolado está limpo (5/5, 3/3, 20/20) — `Parser.blocks(...).get(0)` com listas de record aninhadas sobre a fronteira do pacote, o `RichText.kf` real como dependência com `blocks("hi").get(0)`, e o `BlogCuerpoRich.wrappedLinesOf(f, blk, 40)` real de um main mínimo. O candidato restante é a fonte específica da fixture (`"**a *b c* d**"` pelas listas aninhadas de palavras/marcas do `wrappedLinesOf`) mais a cadeia do `paintWrappedMarked`; a próxima redução remove uma chamada por vez do main inteiro da fixture. Sem mudança no app.
-next: o corte de uma chamada por vez do main inteiro da fixture (`present`, depois `paintWrappedMarked`, depois `wrappedLinesOf`) com contagem de 20 execuções a cada passo, para obter o RED determinístico do §1269; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
+doing: §233 (05/12) — os cortes: a queda precisa da chamada de PINTURA `paintWrapped(b, f, blk, 0, 20, 40)` com o bloco (9–11/20), não do parse sozinho (20/20), nem do `wrappedLinesOf` no bloco parseado (20/20), nem da mesma chamada com uma `listOf<RichNode>(blk)` explícita (20/20), nem do `present` (ainda 13/20 e 9/20 em duas recompilações da mesma fonte). O menor gatilho até agora é essa pintura com bloco; a redução continua daí.
+next: o corte do paint-bloco (`paintWrapped` com o bloco vs `paintWrappedMarked` com uma lista) — a única diferença na chamada emitida é a lista de argumentos; inspecionar as sequências de instruções dos dois `main`s para onde o embrulho em lista do bloco cai; depois a frente de migração.
 location: repository
 state: active
 
@@ -2830,6 +2830,15 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §233 (05/12) — OS CORTES: a queda precisa da chamada de pintura com bloco
+
+* parse sozinho 20/20; `wrappedLinesOf(f, blk, 40)` 20/20; `RichNode` à mão + `wrappedLinesOf` 20/20; `paintWrappedMarked(b, f, m, listOf<RichNode>(blk), 0, 20, 40)` 20/20;
+* `paintWrapped(b, f, blk, 0, 20, 40)` 9–11/20; com `present` 10/20; recompilações da mesma fonte 13/20 e 9/20.
+
+PRÓXIMO (nomeado): comparar as duas sequências emitidas da chamada (bloco vs lista explícita).
+
+APP: `d627136` (sem mudança no app).
 
 ## §232 (05/12) — SONDAS DE REDUÇÃO DO §1269, TODAS LIMPAS
 

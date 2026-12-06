@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §232 (05/12) — §1269 reduction attempt that did NOT trigger, recorded honestly: every isolated ingredient is clean (5/5, 3/3, 20/20) — `Parser.blocks(...).get(0)` with nested record lists over the package boundary, the real `RichText.kf` as a dependency with `blocks("hi").get(0)`, and the real `BlogCuerpoRich.wrappedLinesOf(f, blk, 40)` from a tiny main. The remaining candidate is the fixture's specific source (`"**a *b c* d**"` through `wrappedLinesOf`'s nested word/inside-mark lists) plus the `paintWrappedMarked` chain; the next reduction removes one call at a time from the fixture's full main. No app change.
-next: the cut one call at a time from the fixture's full main (`present`, then `paintWrappedMarked`, then `wrappedLinesOf`) with a 20-run count at each step, to get the deterministic RED for §1269; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
+doing: §233 (05/12) — the cuts: the crash needs the PAINT call `paintWrapped(b, f, blk, 0, 20, 40)` with the block (9–11/20), not the parse alone (20/20), not `wrappedLinesOf` on the parsed block (20/20), not the same call with an explicit `listOf<RichNode>(blk)` (20/20), not `present` (still 13/20 and 9/20 on two recompiles of the same source). The smallest trigger so far is that three-argument-block paint; the reduction continues from there.
+next: the block-paint cut (`paintWrapped` with the block vs `paintWrappedMarked` with a list) — the only difference in the emitted call is one argument list; inspect both `main`s' instruction sequences for where the block's list wrapper lands; then the migration front.
 location: repository
 state: active
 
@@ -3132,6 +3132,15 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §233 (05/12) — THE CUTS: the crash needs the block-form paint call
+
+* parse only 20/20; `wrappedLinesOf(f, blk, 40)` 20/20; hand-built `RichNode` + `wrappedLinesOf` 20/20; `paintWrappedMarked(b, f, m, listOf<RichNode>(blk), 0, 20, 40)` 20/20;
+* `paintWrapped(b, f, blk, 0, 20, 40)` 9–11/20; with `present` 10/20; recompiles of the same source 13/20 and 9/20.
+
+NEXT (named): diff the two emitted call sequences (block vs explicit list).
+
+APP: `d627136` (no app change).
 
 ## §232 (05/12) — §1269 REDUCTION PROBES, ALL CLEAN
 
