@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §241 (05/12) — passada de auditoria, sem fatia nova: toda referência `texts.<bloco>.<chave>` nas `libs/` do app resolve contra os blocos reais de `src/texts.ts` (o único achado, um comentário com `texts.wrapped.tela*`, é prosa); `EnoisProjectPageE2ETest` + `EnoisCoverFitE2ETest` rodaram 10 vezes com 0 falhas (o caminho da textura da capa não é flake).
-next: o recorte pelo retângulo visível precisa de um clip de runtime (a costura do backend não tem o `SDL_SetRenderClipRect`; é uma mudança do runtime do Kof, nomeada como o próximo item), o valor exato do gradiente, o download da URL da capa e a ponte do link; depois as pendências do editor e o §1206 `TopicPills`.
+doing: §242 (05/12, Kof4j `0f0e413dd`, app `39a859b`) — o CLIP do excesso da capa: o backend do Kof4j ganhou `Sdl3Backend.setClip`/`resetClip` → `SDL_SetRenderClipRect` (um `SDL_Rect` de Int32; o reset recorta a janela), e o `CoverFit.paint` recorta a caixa da capa ao redor da imagem escalada — `EnoisCoverClipE2ETest` 1/1 (true com o renderer aberto, true no reset, false com ele fechado — a porta lê o SDL, não é no-op); suíte do app 175 testes / 1 falha conhecida (`EnoisText` leitura).
+next: a prova da GEOMETRIA do clip espera a leitura de pixel do §1197 (o §1197 é a capacidade de readback aberta deste host); depois o gradiente exato, o download da URL da capa e a ponte do link, as pendências do editor e o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2830,6 +2830,15 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §242 (05/12) — O CLIP DO EXCESSO DA CAPA (`setClip` no Kof4j, app `39a859b`)
+
+* o backend do Kof4j não tinha clip: entrou `extern SDL_SetRenderClipRect` + `Bool setClip(x,y,w,h)` / `resetClip()` (o `SDL_Rect` de Int32; o reset recorta a janela) — commit `0f0e413dd`;
+* o `CoverFit.paint` recorta a caixa da capa ao redor da imagem escalada (o `overflow-hidden` do card);
+* `EnoisCoverClipE2ETest` nativo 1/1: `aberto=true`, `reset=true`, `fechado=false` — a porta devolve o que o SDL diz;
+* a asserção da GEOMETRIA do clip (um pixel além da caixa fica sem pintar) é NOMEADA, bloqueada pelo readback do §1197 (toda amostra é −1 neste host).
+
+APP: `39a859b`.
 
 ## §241 (05/12) — PASSADA DE AUDITORIA (sem fatia nova)
 

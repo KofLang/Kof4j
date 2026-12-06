@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §241 (05/12) — audit pass, no new slice: every `texts.<block>.<key>` reference in the app `libs/` resolves against the real `src/texts.ts` blocks (the only hit, a comment mentioning `texts.wrapped.tela*`, is prose); `EnoisProjectPageE2ETest` + `EnoisCoverFitE2ETest` ran 10 times with 0 failures (the cover texture path is not flaky).
-next: the visible-rectangle crop needs a runtime clip (the backend seam has no SDL_SetRenderClipRect; it is a Kof runtime change, named as the next work item), the exact gradient value, the cover URL download and the link bridge; then the editor's pendings and the §1206 `TopicPills`.
+doing: §242 (05/12, Kof4j `0f0e413dd`, app `39a859b`) — the cover's overflow CLIP: the Kof4j backend gained `Sdl3Backend.setClip`/`resetClip` → `SDL_SetRenderClipRect` (an `SDL_Rect` of Int32; the reset clips the window), and `CoverFit.paint` clips the cover box around the scaled image — `EnoisCoverClipE2ETest` 1/1 (true with the renderer open, true for the reset, false with it closed — the port reads SDL, not a no-op); app suite 175 tests / 1 known failure (`EnoisText` readback).
+next: the clip GEOMETRY proof waits on the §1197 pixel readback (§1197 is the open readback capability on this host); then the exact gradient, the cover URL download and the link bridge, the editor pendings and the §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -3132,6 +3132,15 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §242 (05/12) — THE COVER OVERFLOW CLIP (Kof4j `setClip`, app `39a859b`)
+
+* the Kof4j backend had no clip: added `extern SDL_SetRenderClipRect` + `Bool setClip(x,y,w,h)` / `resetClip()` (the `SDL_Rect` of Int32; the reset clips the window) — commit `0f0e413dd`;
+* `CoverFit.paint` clips the cover box around the scaled image (the card's `overflow-hidden`);
+* `EnoisCoverClipE2ETest` native 1/1: `aberto=true`, `reset=true`, `fechado=false` — the port returns what SDL says;
+* the clip GEOMETRY assertion (a pixel beyond the box stays unpainted) is NAMED, blocked by the §1197 readback (every sample is −1 on this host).
+
+APP: `39a859b`.
 
 ## §241 (05/12) — AUDIT PASS (no new slice)
 
