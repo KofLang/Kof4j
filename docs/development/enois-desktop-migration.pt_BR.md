@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §230 (05/12) — o fix do checador da §229 foi re-verificado contra o app: as chamadas do app estão corretas em tipo (nenhum SEM014 novo), e o 139 do §1269 CONTINUA com o compilador reconstruído — a cadeia reduzida do app (`blocks("**a *b c* d**")` + `wrappedLinesOf` + `paintWrappedMarked` + `present`, `/tmp/ac3`) é 9/20 verde e 11/20 cai no mesmo `isBlankBlock(b=1, t=0)`, e o `EnoisBlogCuerpoWrapInsideE2ETest` falhou 3 de 6 rodadas (inalterado em espécie). O caminho da fixture reduzida (`/tmp/kx2`, também com o compilador corrigido) agora precisa do passo DENTRO do callee: quebrar no `isBlankBlock` e andar até onde o `%r13` recebe o `1` (o argumento É salvo certo; algo entre o save e o `%r13` do acessor o reescreve).
-next: o passo dentre do callee do §1269 no `/tmp/kx2` (`break enois_RichText_isBlankBlock; watch $r13` numa execução que cai — quem escreve o `1` se nomeia); depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
+doing: §231 (05/12) — o `1` do §1269 está NOMEADO: é o ÍNDICE empilhado para `blocks.get(0)` — o sexto parâmetro do callee chega como o handle `0`/`1` de `xs.get(0)` em vez do record (gdb: `%rax = 1` com os slots do frame `0x28 0x14`), i.e. um record BOXED cujo unbox falta neste caminho de chamada. Sondas isoladas de cada ingrediente (dependência devolvendo `listOf<Node>`, `listOf<Node>` no main, chamada estática de seis args com `listOf<Int>(x)`) estão corretas; o defeito precisa do caminho inteiro da fixture (`RichText.blocks` na fronteira do pacote + `get(0)` + o helper), que é a redução. Sem mudança no app.
+next: a redução de cruzar-o-pacote + `get(0)` (`RichText.blocks("hi").get(0)` entregue a um helper que chama `.kind()` — `1` determinístico?) para transformar o §1269 num RED do compilador; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -2830,6 +2830,16 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §231 (05/12) — O `1` DO §1269 É O ÍNDICE DO `get(0)`: o bloco chega como o handle do índice, não o record
+
+MEDIDO (gdb numa execução que cai do `/tmp/kx2`): no `%rdi` que falha o registrador é `1` e o frame do chamador tem `0x28 0x14` (os literais `width`/`y`) ao lado; o sexto slot do callee recebe o ÍNDICE empilhado para o `kof_list_get`, não o record. Os ingredientes isolados estão corretos: dependência `Parser.one → listOf<Node>(Node(kind))` + `xs.get(0).kind()` (nativo imprime `kind=hi`), `listOf<Node>` no `main`, chamada estática de seis argumentos com `listOf<Int>(x)`; a cadeia longa (`RichText.blocks` na fronteira do pacote + `get(0)` + o helper) mantém o defeito.
+
+PENDÊNCIAS (nomeadas): a redução a um RED determinístico.
+
+PRÓXIMO (nomeado): a redução.
+
+APP: `d627136` (sem mudança no app).
 
 ## §230 (05/12) — O COMPILADOR CORRIGIDO NÃO CORRIGE O §1269: a cadeia reduzida do app ainda cai; o `%r13` do callee recebe o `1`
 

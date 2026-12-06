@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §230 (05/12) — the §229 checker fix was re-verified against the app: the app's calls are type-correct (no new SEM014), and the §1269 crash REMAINS with the rebuilt compiler — the reduced app chain (`blocks("**a *b c* d**")` + `wrappedLinesOf` + `paintWrappedMarked` + `present`, `/tmp/ac3`) is 9/20 green, 11/20 crash at the same `isBlankBlock(b=1, t=0)`, and the app's `EnoisBlogCuerpoWrapInsideE2ETest` failed 3 of 6 runs (unchanged in kind). The reduced fixture path (`/tmp/kx2`, also with the fixed compiler) now needs the inside-the-callee step: break on `isBlankBlock` and step to where `%r13` takes the value `1` (the argument IS saved correctly; something between the save and the accessor's `%r13` rewrites it).
-next: §1269's inside-the-callee step on `/tmp/kx2` (`break enois_RichText_isBlankBlock; watch $r13` in a crashing run — the `1`-writer names itself); then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
+doing: §231 (05/12) — the §1269 `1` is NAMED: it is the INDEX pushed for `blocks.get(0)` — the sixth callee parameter arrives as the `0`/`1` handle of `xs.get(0)` instead of the record (gdb: `%rax = 1` with the frame slots `0x28 0x14`), i.e. a BOXED record whose unbox is missing on this call path. Isolated probes of every ingredient (dependency-returned `listOf<Node>`, `listOf<Node>` in main, a six-arg static call with `listOf<Int>(x)`) are correct; the defect needs the fixture's full path (`RichText.blocks` over the package boundary + `get(0)` + the helper), which is the reduction. No app change.
+next: the crossing-`give-back + get(0)` reduction (`RichText.blocks("hi").get(0)` handed to a helper that calls `.kind()` on it — deterministic `1`?) to turn §1269 into a compiler RED; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -3132,6 +3132,16 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §231 (05/12) — THE §1269 `1` IS THE `get(0)` INDEX: the block arrives as the index handle, not the record
+
+MEASURED (gdb in a crashing `/tmp/kx2` run): at the failing `%rdi` the register is `1` and the caller frame holds `0x28 0x14` (the `width`/`y` literals) beside it; the callee's sixth slot gets the INDEX the caller pushed for `kof_list_get`, not the record. Ingredients in isolation are correct: dependency `Parser.one → listOf<Node>(Node(kind))` + `xs.get(0).kind()` (native prints `kind=hi`), `listOf<Node>` in `main`, a six-argument static call with `listOf<Int>(x)`; the long chain (`RichText.blocks` over the package boundary + `get(0)` + the helper) keeps the defect.
+
+PENDINGS (named): the reduction to a deterministic RED.
+
+NEXT (named): the reduction.
+
+APP: `d627136` (no app change).
 
 ## §230 (05/12) — THE FIXED COMPILER DOES NOT FIX §1269: reduced app chain still crashes; the callee's `%r13` gets the `1`
 
