@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §229 (05/12) — o defeito do argumento de tipo errado está CORRIGIDO no checador (`ModuleStaticCallTyper` agora checa argumentos no ramo do overload único; um tipo de DOMÍNIO não atribui mais a um builtin DIFERENTE): `NativeWrongArgumentTypeDiagnosticTest` RED→VERDE 2/2, o controle válido com `List<Node>` continua compilando nos dois alvos, a bateria de checador/atribuibilidade (34 testes) verde; a suíte inteira do `kof-compiler` 7.495 testes com 3 falhas, todas pré-existentes/de ambiente (dois timeouts de qemu cross de 180/30 s, o `readPixel=0` conhecido de imagem, um `EnoisTextE2ETest` stale sem fonte) e o `FullStackE2ETest#buildFullStack_frontendResolvesCrossDirectoryImport` pré-existente (reproduzido com a mudança guardada). O lado do produtor do §1269 (por que o `main` pôs `rax=1` no slot) segue aberto, mas a chamada errada do app não pode mais compilar em silêncio — o app precisa ser rodado de novo contra este checador.
-next: reconstruir o jar do `kof-cli` desta árvore e rodar de novo o `EnoisBlogCuerpoWrapInsideE2ETest` do app (o diagnóstico agora dispara para algo do app — se houver uma chamada errada real, NOMEIE; se não, o bug de emissão fica sozinho); depois o §1269 do lado da emissão com o `/tmp/kx2`; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
+doing: §230 (05/12) — o fix do checador da §229 foi re-verificado contra o app: as chamadas do app estão corretas em tipo (nenhum SEM014 novo), e o 139 do §1269 CONTINUA com o compilador reconstruído — a cadeia reduzida do app (`blocks("**a *b c* d**")` + `wrappedLinesOf` + `paintWrappedMarked` + `present`, `/tmp/ac3`) é 9/20 verde e 11/20 cai no mesmo `isBlankBlock(b=1, t=0)`, e o `EnoisBlogCuerpoWrapInsideE2ETest` falhou 3 de 6 rodadas (inalterado em espécie). O caminho da fixture reduzida (`/tmp/kx2`, também com o compilador corrigido) agora precisa do passo DENTRO do callee: quebrar no `isBlankBlock` e andar até onde o `%r13` recebe o `1` (o argumento É salvo certo; algo entre o save e o `%r13` do acessor o reescreve).
+next: o passo dentre do callee do §1269 no `/tmp/kx2` (`break enois_RichText_isBlankBlock; watch $r13` numa execução que cai — quem escreve o `1` se nomeia); depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §230 (05/12) — O COMPILADOR CORRIGIDO NÃO CORRIGE O §1269: a cadeia reduzida do app ainda cai; o `%r13` do callee recebe o `1`
+
+MEDIDO (`kof-cli` reconstruído desta árvore; sonda `/tmp/ac3`; 20 execuções cada):
+* a cadeia de pintura do app (`blocks("**a *b c* d**")` + `wrappedLinesOf` + `paintWrappedMarked(b, f, m, blk, 0, 20, 40)` + `present`) — 8/20 quedas, e SEM os dois `println` (cujo guarda do `println("" + …)` a mascara) 9/20 ok / 11/20 quedas; gdb: `#0 isBlankBlock(b=1, t=0)`, `#1 paintWrappedMarkedAt(blocks=0x…)` no `.loc 98`, `#3 main`;
+* o `EnoisBlogCuerpoWrapInsideE2ETest` com o jar reconstruído: 3 de 6 rodadas falham — a mudança do checador não cria nem remove a queda (nenhum SEM014 no app);
+* o callee recebe o `%rdi` certo e o salva (`movq %rdi, -8(%rbp)`) — o `1` aparece onde o `%r13` (o receptor do bloco) do acessor é posto; o próximo passo é um `watch $r13` numa execução que cai.
+
+PENDÊNCIAS (nomeadas): o passo do `%r13`; o fix do lado da emissão.
+
+PRÓXIMO (nomeado): o passo do watch.
+
+APP: `d627136` (sem mudança no app).
 
 ## §229 (05/12) — O ARGUMENTO DE TIPO ERRADO É DIAGNOSTICADO (fix entrado no checador)
 

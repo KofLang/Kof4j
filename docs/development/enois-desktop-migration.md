@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §229 (05/12) — the wrong-typed-argument defect is FIXED at the checker (`ModuleStaticCallTyper` now checks arguments in the single-overload branch; a DOMAIN type no longer assigns to a DIFFERENT builtin): `NativeWrongArgumentTypeDiagnosticTest` RED→GREEN 2/2, the valid `List<Node>` control still compiles on both targets, the checker/assignability battery (34 tests) green; the full `kof-compiler` suite 7,495 tests with 3 failures, all pre-existing/environmental (two qemu cross timeouts of 180/30 s, the known image `readPixel=0`, a stale `EnoisTextE2ETest` class with no source), and `FullStackE2ETest#buildFullStack_frontendResolvesCrossDirectoryImport` pre-existing (reproduced with the change stashed). The §1269 producer side (why `main` put `rax=1` in the slot) stays open, but the app's wrong call can no longer compile silently — the app itself needs re-running against this checker.
-next: rebuild the `kof-cli` jar from this tree and re-run the app's `EnoisBlogCuerpoWrapInsideE2ETest` (does the diagnostic now fire for anything in the app — if the app had a real wrong call, name it; if not, the emit bug stands alone); then the emit-side §1269 with `/tmp/kx2`; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
+doing: §230 (05/12) — the §229 checker fix was re-verified against the app: the app's calls are type-correct (no new SEM014), and the §1269 crash REMAINS with the rebuilt compiler — the reduced app chain (`blocks("**a *b c* d**")` + `wrappedLinesOf` + `paintWrappedMarked` + `present`, `/tmp/ac3`) is 9/20 green, 11/20 crash at the same `isBlankBlock(b=1, t=0)`, and the app's `EnoisBlogCuerpoWrapInsideE2ETest` failed 3 of 6 runs (unchanged in kind). The reduced fixture path (`/tmp/kx2`, also with the fixed compiler) now needs the inside-the-callee step: break on `isBlankBlock` and step to where `%r13` takes the value `1` (the argument IS saved correctly; something between the save and the accessor's `%r13` rewrites it).
+next: §1269's inside-the-callee step on `/tmp/kx2` (`break enois_RichText_isBlankBlock; watch $r13` in a crashing run — the `1`-writer names itself); then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §230 (05/12) — THE FIXED COMPILER DOES NOT FIX §1269: reduced app chain still crashes; the callee's `%r13` gets the `1`
+
+MEASURED (`kof-cli` rebuilt from this tree; `/tmp/ac3` probe; 20 runs each):
+* the app paint chain (`blocks("**a *b c* d**")` + `wrappedLinesOf` + `paintWrappedMarked(b, f, m, blk, 0, 20, 40)` + `present`) — 8/20 crash, and WITHOUT the two `println` (whose `println("" + …)` guard masks it) 9/20 ok / 11/20 crash; gdb: `#0 isBlankBlock(b=1, t=0)`, `#1 paintWrappedMarkedAt(blocks=0x…)` at `.loc 98`, `#3 main`;
+* `EnoisBlogCuerpoWrapInsideE2ETest` with the rebuilt jar: 3 of 6 runs fail — the checker change neither introduces nor removes the crash (no SEM014 on the app);
+* the callee receives `%rdi` right and saves it (`movq %rdi, -8(%rbp)`) — the `1` appears where the accessor's `%r13` (the block receiver) is set; the next step is a `watch $r13` in a crashing run.
+
+PENDINGS (named): the `%r13` step; the emit-side fix.
+
+NEXT (named): the watch step.
+
+APP: `d627136` (no app change).
 
 ## §229 (05/12) — THE WRONG-TYPED ARGUMENT IS DIAGNOSED (fix landed in the checker)
 
