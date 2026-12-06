@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §227 (05/12) — o §1269 reduzido a uma fixture de cinco arquivos, autocontida (`/tmp/km3` com README): `blocks("hi").get(0)` e depois `paintWrapped(b, f, blk, 0, 20, 40)` cai 7–10 de 20 em `isBlankBlock(b=1, t=0)`; o argumento da lista está CERTO DENTRO do chamador (verificado no gdb na chamada `kof_list_get` e logo depois) e o callee ainda recebe o `Int 1` — o manuseio do slot de argumento do emissor é a frente estreitada, com a instrução exata ainda a encontrar; o `blocks().get(0)` + `isBlankBlock` direto no `main` é 20/20 limpo, um helper com a mesma forma não cai, pilha maior não ajuda, o A/B do peephole não muda nada.
-next: a inspeção do slot de argumento do emissor do §1269 com a fixture `/tmp/km3` (quebrar no `paintWrapped` e entrar no primeiro `isBlankBlock` embutido até achar onde o `Int 1` é posto); depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`); as pendências nomeadas continuam (a edição/seguir/listas e o painel da equipe da empresa, o editor do mundo, o chat, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, os REDs §187/§188/§198 do compilador, a `NativeLocalListLivenessTest` só passar porque nativo e JVM concordam aqui)
+doing: §228 (05/12) — o tronco do §1269 cortado a cinco linhas (`/tmp/kx2`: `paintWrapped` com um `blocks.get(0)` + um `println` cai 14/20 quando o `main` passa um BLOCO onde o parâmetro é `List<RichNode>`): o chamador põe o `Int 1` no slot da lista, e um defeito NOVO determinístico apareceu no caminho — o compilador não diagnostica argumento de tipo errado (`three(node, 0, 20)` para `three(List<Node>, Int, Int)` compila nos dois alvos; o nativo responde um `size()` lixo, a classe da JVM falha com `VerifyError`). RED escrito: `NativeWrongArgumentTypeDiagnosticTest` (kof-compiler) falha 2/2 no tip — o fix é do checador semântico e não foi tentado às cegas.
+next: o diagnóstico de argumento de tipo errado (`TypeChecker.checkArgTypes` nunca chega a uma chamada tipada efetiva — o caminho do `CompilerPipeline` que o E2E e o CLI usam; `isAssignable(Node, List<Node>)` devolve true pelo fallback conservador `ClassType → ClassType` — precisa devolver false para sintéticos não relacionados) — depois rodar de novo a `NativeWrongArgumentTypeDiagnosticTest` e o `EnoisBlogCuerpoWrapInsideE2ETest` do app; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`); as pendências nomeadas continuam como listadas no histórico da claim do DOING.
 location: repository
 state: active
 
@@ -2830,6 +2830,20 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §228 (05/12) — O TRONCO DO §1269 TEM CINCO LINHAS: um argumento de tipo errado nunca é diagnosticado e o nativo põe `1` no slot da lista
+
+MEDIDO:
+* `/tmp/kx2` (quatro libs da fixture + `paintWrapped(b, f, blocks, x, y, width) { val blk = blocks.get(0); println("kind " + blk.kind()) }`, `main` passando um bloco) — 14 quedas em 20; o core nomeia `paintWrapped+0x78`, `mov 0x8(%rax), %r11` com `rax = 1`;
+* `three(node, 0, 20)` para `three(List<Node>, Int, Int)` — os dois alvos COMPILAM sem diagnóstico; o nativo imprime tamanhos lixo variáveis, a classe da JVM falha com `VerifyError: Bad type on operand stack` na chamada (via lançador por reflexão; o `java` reporta a mensagem de JavaFX no lugar);
+* um conjunto de chamadas correto com `List<Node>` fica verde nos dois alvos (controle).
+* RED: `NativeWrongArgumentTypeDiagnosticTest` (kof-compiler) exige o diagnóstico; FALHA 2/2 no tip (`native success=true jvm success=true`).
+
+PENDÊNCIAS (nomeadas): o fix do checador (o fallback `isAssignable(Node, List<Node>)` + onde o `checkArgTypes` roda nas chamadas do pipeline).
+
+PRÓXIMO (nomeado): o fix do checador, depois a nova rodada do teste do app.
+
+APP: `d627136` (sem mudança no app).
 
 ## §227 (05/12) — O §1269 AGORA É UMA FIXTURE DE CINCO ARQUIVOS: o argumento da lista está certo no chamador e o callee ainda recebe `1`
 

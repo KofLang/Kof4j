@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §227 (05/12) — §1269 reduced to a five-file, self-contained fixture (`/tmp/km3` with a README): `blocks("hi").get(0)` then `paintWrapped(b, f, blk, 0, 20, 40)` dies 7–10 of 20 at `isBlankBlock(b=1, t=0)`; the list argument is correct INSIDE the caller (verified in gdb at the `kof_list_get` call and right after) and the callee still receives the `Int 1` — the emitter's argument-slot handling is now the narrowed front, with the exact instruction still to find; the plain `blocks().get(0)` + `isBlankBlock` in `main` is 20/20 clean, a same-shape helper call does not crash, a bigger stack does not help, the peephole A/B changes nothing.
-next: §1269's emitter argument-slot inspection with the `/tmp/km3` fixture (break on `paintWrapped` and step into the first inlined `isBlankBlock` to find where the `Int 1` is placed); then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`); named pendings carry over (the company edit/follow/lists and team panel block, the world editor, the chat, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §187/§188/§198 compiler REDs, `NativeLocalListLivenessTest` passing only because native and JVM agree here)
+doing: §228 (05/12) — §1269's stem cut to five lines (`/tmp/kx2`: `paintWrapped` with one `blocks.get(0)` + one `println` crashes 14/20 when `main` passes a BLOCK for a `List<RichNode>`): the caller puts the `Int 1` into the helper's list slot, and a NEW deterministic defect was found on the way — the compiler does not diagnose a wrong-typed argument (`three(node, 0, 20)` for `three(List<Node>, Int, Int)` builds on both targets; the native answers a garbage `size()`, the JVM class fails `VerifyError`). RED written: `NativeWrongArgumentTypeDiagnosticTest` (kof-compiler) fails 2/2 at the tip — the fix belongs to the semantic checker and was not attempted blind.
+next: the wrong-typed-argument diagnostic (`TypeChecker.checkArgTypes` never reaches a working value-typed call — the `CompilerPipeline` path the E2E and the CLI use; `isAssignable(Node, List<Node>)` returns true through the conservative `ClassType → ClassType` fallback — must return false for unrelated synthetics) — then re-run `NativeWrongArgumentTypeDiagnosticTest` and the app's `EnoisBlogCuerpoWrapInsideE2ETest`; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`); named pendings carry over as listed in the DOING claim history.
 location: repository
 state: active
 
@@ -3132,6 +3132,20 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §228 (05/12) — §1269'S STEM IS FIVE LINES: a wrong-typed argument is never diagnosed and the native puts `1` in the list slot
+
+MEASURED:
+* `/tmp/kx2` (four fixture libs + `paintWrapped(b, f, blocks, x, y, width) { val blk = blocks.get(0); println("kind " + blk.kind()) }`, `main` passing a single block) — 14 crashes in 20; the core names `paintWrapped+0x78`, `mov 0x8(%rax), %r11` with `rax = 1`;
+* `three(node, 0, 20)` for `three(List<Node>, Int, Int)` — both targets COMPILE with no diagnostic; the native prints varying garbage sizes, the JVM class fails with `VerifyError: Bad type on operand stack` at the call (via a reflection launcher; the `java` launcher reports the JavaFX message instead);
+* a correct call set with `List<Node>` is green on both targets (control).
+* RED: `NativeWrongArgumentTypeDiagnosticTest` (kof-compiler) asserts the diagnostic; it FAILS 2/2 on the tip (`native success=true jvm success=true`).
+
+PENDINGS (named): the checker fix (the `isAssignable(Node, List<Node>)` fallback + where `checkArgTypes` runs for the pipeline's calls).
+
+NEXT (named): the checker fix, then the app test re-run.
+
+APP: `d627136` (no app change).
 
 ## §227 (05/12) — §1269 IS NOW A FIVE-FILE FIXTURE: the list argument is right in the caller and the callee still gets `1`
 
