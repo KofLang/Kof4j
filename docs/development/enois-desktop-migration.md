@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §243 (05/12, app `1c10e26`) — the blog post SUBMIT and the local draft: the publish payload carries `notifySubscribers` and the edit payload never does, `canPublish` (trim, pending, an attachment uploading), the toasts (`updated`/`published`), the return to `/blog/<slug>` or `/blogs`, the error text, and the local draft contract `{title, body, format, avisar}` — `EnoisBlogPostSubmitE2ETest` 1/1; app suite 176 tests / 1 known failure (`EnoisText`).
-next: the server drafts (`feedApi.drafts`) wait on the transport; the draft file IO and the toast on screen; then the exact gradient, the cover URL download and the link bridge, the §1206 `TopicPills`.
+doing: §244 (05/12, app `65f9ab4`) — the DS toast (`libs/Toast.kf`): the bottom-anchored stack, the `max-w-sm rounded-2xl px-4 py-3` card (41 per line at `leading-snug` 17), the success `CheckCircle2` and the destructive `XCircle`, the `X` dismiss, the action pill (24), the 4 s / 8 s lifetimes and the `Avisos`/`Fechar aviso` labels — `EnoisToastE2ETest` 1/1; app suite 177 tests / 1 known failure (`EnoisText`).
+next: the live toast (the 4/8 s frames) and the editor firing it; then the server drafts and the draft file IO, the exact gradient, the cover URL download and the link bridge, the §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -3132,6 +3132,15 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §244 (05/12) — THE DS TOAST (`libs/Toast.kf`, app `65f9ab4`)
+
+* measured: `ui/toast.tsx` (`max-w-sm`, `rounded-2xl`, `px-4 py-3`, `gap-3`, `text-sm leading-snug`, the `X h-4`, the action `px-2.5 py-1 text-xs`), `AUTO_DISMISS_MS` 4000, `ACTION_DISMISS_MS` 8000, `messages/ui.ts` 20;
+* `EnoisToastE2ETest` 1/1: `m=16/16/8/384/24/16/12/20/17/16/12`, `h=41/58`, `w=384/368 l=448/16`, `stack=0/41/90`, `ms=4000/8000`, `t=Avisos|Fechar aviso`, `ok=41/41`;
+* the painted card uses the tokens (`--surface-card`, `--border-soft`, `--primary`, `--destructive`);
+* PENDINGS (named): the live stack frames, the action label paint, the editor firing it.
+
+APP: `65f9ab4`.
 
 ## §243 (05/12) — THE BLOG POST SUBMIT AND THE LOCAL DRAFT (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
 

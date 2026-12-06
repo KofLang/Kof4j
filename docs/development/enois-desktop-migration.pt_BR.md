@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §243 (05/12, app `1c10e26`) — o ENVIO do post do blog e o rascunho local: o payload do publish carrega `notifySubscribers` e o do editar nunca, o `canPublish` (trim, pendência, anexo subindo), os toasts (`updated`/`published`), a volta para `/blog/<slug>` ou `/blogs`, o texto do erro e o contrato do rascunho local `{title, body, format, avisar}` — `EnoisBlogPostSubmitE2ETest` 1/1; suíte do app 176 testes / 1 falha conhecida (`EnoisText`).
-next: os rascunhos no SERVIDOR (`feedApi.drafts`) esperam o transporte; o IO do arquivo do rascunho e o toast na tela; depois o gradiente exato, o download da URL da capa e a ponte do link, o §1206 `TopicPills`.
+doing: §244 (05/12, app `65f9ab4`) — o aviso da DS (`libs/Toast.kf`): a pilha ancorada no rodapé, o cartão `max-w-sm rounded-2xl px-4 py-3` (41 por linha no `leading-snug` 17), o `CheckCircle2` do sucesso e o `XCircle` destrutivo, o X de fechar, a pílula de ação (24), os tempos de 4 s / 8 s e os rótulos `Avisos`/`Fechar aviso` — `EnoisToastE2ETest` 1/1; suíte do app 177 testes / 1 falha conhecida (`EnoisText`).
+next: o aviso VIVO na tela (os quadros de 4/8 s) e o editor disparando; depois os rascunhos no servidor e o IO do arquivo, o gradiente exato, o download da URL da capa e a ponte do link, o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2830,6 +2830,15 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §244 (05/12) — O AVISO DA DS (`libs/Toast.kf`, app `65f9ab4`)
+
+* medido: `ui/toast.tsx` (`max-w-sm`, `rounded-2xl`, `px-4 py-3`, `gap-3`, `text-sm leading-snug`, o `X h-4`, a ação `px-2.5 py-1 text-xs`), `AUTO_DISMISS_MS` 4000, `ACTION_DISMISS_MS` 8000, `messages/ui.ts` 20;
+* `EnoisToastE2ETest` 1/1: `m=16/16/8/384/24/16/12/20/17/16/12`, `h=41/58`, `w=384/368 l=448/16`, `stack=0/41/90`, `ms=4000/8000`, `t=Avisos|Fechar aviso`, `ok=41/41`;
+* o cartão pintado usa os tokens (`--surface-card`, `--border-soft`, `--primary`, `--destructive`);
+* PENDÊNCIAS (nomeadas): os quadros da pilha viva, a pintura do rótulo de ação, o editor disparando.
+
+APP: `65f9ab4`.
 
 ## §243 (05/12) — O ENVIO DO POST DO BLOG E O RASCUNHO LOCAL (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
 
