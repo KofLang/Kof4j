@@ -120,6 +120,18 @@ final class StructuralAssignability {
         }
         if (to instanceof Type.ClassType tc) {
             if (from instanceof Type.ClassType fc) {
+                // §1269: um tipo de DOMÍNIO (de pacote do usuário, não
+                // sintetizado pelo compilador) não atribui a um BUILTIN
+                // DIFERENTE — `Node` → `List<Node>` devolvia true pelo fallback
+                // "todo ClassType atribui a todo ClassType", e o nativo lia
+                // `rax=1` no slot da lista (o RED
+                // NativeWrongArgumentTypeDiagnosticTest). Sintéticos
+                // (`kof.*`, `dev.kof.*`, java.*) continuam permissivos (R6);
+                // tipos de domínio entre SI também seguem o fallback antigo.
+                if (!isBuiltinClassType(fc) && isBuiltinClassType(tc)
+                        && !domainName(fc).equals(domainName(tc))) {
+                    return false;
+                }
                 // D-MAINT-BATCH-0510/TY1 (#753 residual): o fallback
                 // "todo ClassType atribui a todo ClassType" aceitava
                 // `process.spawn(...)` (um handle `java.lang.Long`) numa
@@ -254,6 +266,20 @@ final class StructuralAssignability {
      * esses quebraria interop legítima (regra 6: nunca quebrar o que funciona).
      */
     /** Nome RAW de um ClassType (pkg.Simple), ignorando type-args. §270. */
+    /** O `pkg.Name` de um tipo (o registro de um tipo do usuário às vezes
+     *  carrega o nome QUALIFICADO — `enois.Node`; o outro lado pode vir
+     *  simples). */
+    private static String domainName(Type.ClassType ct) {
+        String n = ct.name();
+        String pkg = ct.packageName();
+        if (pkg == null || pkg.isEmpty()) {
+            int dot = n.lastIndexOf('.');
+            pkg = dot >= 0 ? n.substring(0, dot) : "";
+            n = dot >= 0 ? n.substring(dot + 1) : n;
+        }
+        return pkg.isEmpty() ? n : pkg + "." + n;
+    }
+
     static boolean isBuiltinClassType(Type.ClassType ct) {
         String pkg = ct.packageName();
         return "kof".equals(pkg) || "java".equals(pkg)

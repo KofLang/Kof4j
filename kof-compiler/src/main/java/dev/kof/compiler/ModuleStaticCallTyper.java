@@ -34,6 +34,19 @@ final class ModuleStaticCallTyper {
         }
         SymbolTable.Symbol km = MemberResolver.resolveInHierarchy(sa, krid.name(), mc.methodName());
         SymbolTable.ClassSymbol kt = sa.allClasses().get(krid.name());
+        // §1269: `resolveInHierarchy` devolve um MethodSymbol ÚNICO quando só há
+        // UM overload do nome — a checagem de argumento não rodava nesse caso
+        // (a chamada `three(node, …)` num único `three(List<Node>, …)` compilava
+        // em silêncio). A forma única abaixo reporta a incompatibilidade.
+        if (km instanceof SymbolTable.MethodSymbol single) {
+            List<Type> argTypes = new ArrayList<>();
+            for (ExpressionNode arg : mc.arguments()) argTypes.add(SemExpressionTyper.inferType(sa, arg, scope));
+            if (single.parameterTypes().size() == mc.arguments().size()) {
+                sa.putResolvedMethod(mc, staticSymbol(single, kt));
+                TypeChecker.checkArgTypes(sa, sa.diagnostics(), mc.methodName(), argTypes, single.parameterTypes(), mc.arguments());
+                return single.returnType();
+            }
+        }
         if (km instanceof SymbolTable.MethodSet set) {
             List<Type> argTypes = new ArrayList<>();
             for (ExpressionNode arg : mc.arguments()) argTypes.add(SemExpressionTyper.inferType(sa, arg, scope));

@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §228 (05/12) — o tronco do §1269 cortado a cinco linhas (`/tmp/kx2`: `paintWrapped` com um `blocks.get(0)` + um `println` cai 14/20 quando o `main` passa um BLOCO onde o parâmetro é `List<RichNode>`): o chamador põe o `Int 1` no slot da lista, e um defeito NOVO determinístico apareceu no caminho — o compilador não diagnostica argumento de tipo errado (`three(node, 0, 20)` para `three(List<Node>, Int, Int)` compila nos dois alvos; o nativo responde um `size()` lixo, a classe da JVM falha com `VerifyError`). RED escrito: `NativeWrongArgumentTypeDiagnosticTest` (kof-compiler) falha 2/2 no tip — o fix é do checador semântico e não foi tentado às cegas.
-next: o diagnóstico de argumento de tipo errado (`TypeChecker.checkArgTypes` nunca chega a uma chamada tipada efetiva — o caminho do `CompilerPipeline` que o E2E e o CLI usam; `isAssignable(Node, List<Node>)` devolve true pelo fallback conservador `ClassType → ClassType` — precisa devolver false para sintéticos não relacionados) — depois rodar de novo a `NativeWrongArgumentTypeDiagnosticTest` e o `EnoisBlogCuerpoWrapInsideE2ETest` do app; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`); as pendências nomeadas continuam como listadas no histórico da claim do DOING.
+doing: §229 (05/12) — o defeito do argumento de tipo errado está CORRIGIDO no checador (`ModuleStaticCallTyper` agora checa argumentos no ramo do overload único; um tipo de DOMÍNIO não atribui mais a um builtin DIFERENTE): `NativeWrongArgumentTypeDiagnosticTest` RED→VERDE 2/2, o controle válido com `List<Node>` continua compilando nos dois alvos, a bateria de checador/atribuibilidade (34 testes) verde; a suíte inteira do `kof-compiler` 7.495 testes com 3 falhas, todas pré-existentes/de ambiente (dois timeouts de qemu cross de 180/30 s, o `readPixel=0` conhecido de imagem, um `EnoisTextE2ETest` stale sem fonte) e o `FullStackE2ETest#buildFullStack_frontendResolvesCrossDirectoryImport` pré-existente (reproduzido com a mudança guardada). O lado do produtor do §1269 (por que o `main` pôs `rax=1` no slot) segue aberto, mas a chamada errada do app não pode mais compilar em silêncio — o app precisa ser rodado de novo contra este checador.
+next: reconstruir o jar do `kof-cli` desta árvore e rodar de novo o `EnoisBlogCuerpoWrapInsideE2ETest` do app (o diagnóstico agora dispara para algo do app — se houver uma chamada errada real, NOMEIE; se não, o bug de emissão fica sozinho); depois o §1269 do lado da emissão com o `/tmp/kx2`; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §229 (05/12) — O ARGUMENTO DE TIPO ERRADO É DIAGNOSTICADO (fix entrado no checador)
+
+* `ModuleStaticCallTyper.infer`: o ramo do overload ÚNICO (`resolveInHierarchy` → `MethodSymbol`) agora roda o `TypeChecker.checkArgTypes`; antes só o ramo do `MethodSet` checava.
+* `StructuralAssignability.isAssignable`: um tipo de domínio (pacote do usuário, não `kof.*`/`java.*`/`dev.kof.*`) não atribui mais a um builtin DIFERENTE; domínio→domínio mantém o fallback conservador.
+* PROVA: `NativeWrongArgumentTypeDiagnosticTest` 2/2 (era 2/2 vermelho); `Argument 1 of 'three': expected 'List<enois.Node>' but got 'Node'`; o controle válido compila e roda nos dois; as baterias `TypeCheckerTest`/`Assignability`/`Handle`/`GeneratedRuntime`/`GenericInterface` 34/34.
+* As formas do tipo `StaticCallFourExtraParameters` (builtins em todos os slots) NÃO são diagnosticadas — `Int`→`String` dentro de tipos builtin mantém o fallback antigo; a forma do app §1269 É (domínio → `List<domínio>`).
+* O `FullStackE2ETest#buildFullStack_frontendResolvesCrossDirectoryImport` falha PRÉ-EXISTENTE (com a mudança guardada reproduz: `main() already defined`), catalogado, não é desta lane.
+
+PRÓXIMO (nomeado): reconstruir o jar do CLI e rodar de novo o teste do app.
+
+APP: `d627136` (sem mudança no app).
 
 ## §228 (05/12) — O TRONCO DO §1269 TEM CINCO LINHAS: um argumento de tipo errado nunca é diagnosticado e o nativo põe `1` no slot da lista
 

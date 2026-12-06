@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §228 (05/12) — §1269's stem cut to five lines (`/tmp/kx2`: `paintWrapped` with one `blocks.get(0)` + one `println` crashes 14/20 when `main` passes a BLOCK for a `List<RichNode>`): the caller puts the `Int 1` into the helper's list slot, and a NEW deterministic defect was found on the way — the compiler does not diagnose a wrong-typed argument (`three(node, 0, 20)` for `three(List<Node>, Int, Int)` builds on both targets; the native answers a garbage `size()`, the JVM class fails `VerifyError`). RED written: `NativeWrongArgumentTypeDiagnosticTest` (kof-compiler) fails 2/2 at the tip — the fix belongs to the semantic checker and was not attempted blind.
-next: the wrong-typed-argument diagnostic (`TypeChecker.checkArgTypes` never reaches a working value-typed call — the `CompilerPipeline` path the E2E and the CLI use; `isAssignable(Node, List<Node>)` returns true through the conservative `ClassType → ClassType` fallback — must return false for unrelated synthetics) — then re-run `NativeWrongArgumentTypeDiagnosticTest` and the app's `EnoisBlogCuerpoWrapInsideE2ETest`; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`); named pendings carry over as listed in the DOING claim history.
+doing: §229 (05/12) — the wrong-typed-argument defect is FIXED at the checker (`ModuleStaticCallTyper` now checks arguments in the single-overload branch; a DOMAIN type no longer assigns to a DIFFERENT builtin): `NativeWrongArgumentTypeDiagnosticTest` RED→GREEN 2/2, the valid `List<Node>` control still compiles on both targets, the checker/assignability battery (34 tests) green; the full `kof-compiler` suite 7,495 tests with 3 failures, all pre-existing/environmental (two qemu cross timeouts of 180/30 s, the known image `readPixel=0`, a stale `EnoisTextE2ETest` class with no source), and `FullStackE2ETest#buildFullStack_frontendResolvesCrossDirectoryImport` pre-existing (reproduced with the change stashed). The §1269 producer side (why `main` put `rax=1` in the slot) stays open, but the app's wrong call can no longer compile silently — the app itself needs re-running against this checker.
+next: rebuild the `kof-cli` jar from this tree and re-run the app's `EnoisBlogCuerpoWrapInsideE2ETest` (does the diagnostic now fire for anything in the app — if the app had a real wrong call, name it; if not, the emit bug stands alone); then the emit-side §1269 with `/tmp/kx2`; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §229 (05/12) — THE WRONG-TYPED ARGUMENT IS DIAGNOSED (fix landed in the checker)
+
+* `ModuleStaticCallTyper.infer`: the single-overload branch (`resolveInHierarchy` → `MethodSymbol`) now runs `TypeChecker.checkArgTypes`; before, only the `MethodSet` branch checked.
+* `StructuralAssignability.isAssignable`: a domain type (a user package, not `kof.*`/`java.*`/`dev.kof.*`) no longer assigns to a DIFFERENT builtin; domain→domain keeps the conservative fallback.
+* PROOF: `NativeWrongArgumentTypeDiagnosticTest` 2/2 (was 2/2 red); `Argument 1 of 'three': expected 'List<enois.Node>' but got 'Node'`; the valid control compiles and runs on both; `TypeCheckerTest`/`Assignability`/`Handle`/`GeneratedRuntime`/`GenericInterface` batteries 34/34.
+* The `StaticCallFourExtraParameters`-style shapes (builtins in every slot) are NOT diagnosed — `Int`→`String` inside builtin types keeps the old fallback; the §1269 app shape IS (domain → `List<domain>`).
+* `FullStackE2ETest#buildFullStack_frontendResolvesCrossDirectoryImport` fails PRE-EXISTING (stashed change reproduces: `main() already defined`), catalogued, not this lane's.
+
+NEXT (named): rebuild the CLI jar and re-run the app test.
+
+APP: `d627136` (no app change).
 
 ## §228 (05/12) — §1269'S STEM IS FIVE LINES: a wrong-typed argument is never diagnosed and the native puts `1` in the list slot
 
