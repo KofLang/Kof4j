@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §231 (05/12) — the §1269 `1` is NAMED: it is the INDEX pushed for `blocks.get(0)` — the sixth callee parameter arrives as the `0`/`1` handle of `xs.get(0)` instead of the record (gdb: `%rax = 1` with the frame slots `0x28 0x14`), i.e. a BOXED record whose unbox is missing on this call path. Isolated probes of every ingredient (dependency-returned `listOf<Node>`, `listOf<Node>` in main, a six-arg static call with `listOf<Int>(x)`) are correct; the defect needs the fixture's full path (`RichText.blocks` over the package boundary + `get(0)` + the helper), which is the reduction. No app change.
-next: the crossing-`give-back + get(0)` reduction (`RichText.blocks("hi").get(0)` handed to a helper that calls `.kind()` on it — deterministic `1`?) to turn §1269 into a compiler RED; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
+doing: §232 (05/12) — §1269 reduction attempt that did NOT trigger, recorded honestly: every isolated ingredient is clean (5/5, 3/3, 20/20) — `Parser.blocks(...).get(0)` with nested record lists over the package boundary, the real `RichText.kf` as a dependency with `blocks("hi").get(0)`, and the real `BlogCuerpoRich.wrappedLinesOf(f, blk, 40)` from a tiny main. The remaining candidate is the fixture's specific source (`"**a *b c* d**"` through `wrappedLinesOf`'s nested word/inside-mark lists) plus the `paintWrappedMarked` chain; the next reduction removes one call at a time from the fixture's full main. No app change.
+next: the cut one call at a time from the fixture's full main (`present`, then `paintWrappedMarked`, then `wrappedLinesOf`) with a 20-run count at each step, to get the deterministic RED for §1269; then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §232 (05/12) — §1269 REDUCTION PROBES, ALL CLEAN
+
+* `Parser.blocks("hi").get(0)` (package boundary, nested `Node(kind, children)` lists) + `.kind()`/`.children().size()` — 5/5, `k=paragraph n=1`;
+* the real app `RichText.kf` as a dependency + `blocks("hi").get(0)` in a three-line main — 3/3 same values;
+* the real app `BlogCuerpoRich.wrappedLinesOf(f, blk, 40)` from a tiny main (parsed block + `Font`) — 20/20, `n=1`;
+* the crash needs more of the chain; next: cut the fixture's full main one call at a time.
+
+PENDINGS (named): the deterministic RED.
+
+NEXT (named): the cut.
+
+APP: `d627136` (no app change).
 
 ## §231 (05/12) — THE §1269 `1` IS THE `get(0)` INDEX: the block arrives as the index handle, not the record
 

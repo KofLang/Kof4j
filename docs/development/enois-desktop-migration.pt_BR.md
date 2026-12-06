@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §231 (05/12) — o `1` do §1269 está NOMEADO: é o ÍNDICE empilhado para `blocks.get(0)` — o sexto parâmetro do callee chega como o handle `0`/`1` de `xs.get(0)` em vez do record (gdb: `%rax = 1` com os slots do frame `0x28 0x14`), i.e. um record BOXED cujo unbox falta neste caminho de chamada. Sondas isoladas de cada ingrediente (dependência devolvendo `listOf<Node>`, `listOf<Node>` no main, chamada estática de seis args com `listOf<Int>(x)`) estão corretas; o defeito precisa do caminho inteiro da fixture (`RichText.blocks` na fronteira do pacote + `get(0)` + o helper), que é a redução. Sem mudança no app.
-next: a redução de cruzar-o-pacote + `get(0)` (`RichText.blocks("hi").get(0)` entregue a um helper que chama `.kind()` — `1` determinístico?) para transformar o §1269 num RED do compilador; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
+doing: §232 (05/12) — a tentativa de redução do §1269 que NÃO dispara, registrada honestamente: todo ingrediente isolado está limpo (5/5, 3/3, 20/20) — `Parser.blocks(...).get(0)` com listas de record aninhadas sobre a fronteira do pacote, o `RichText.kf` real como dependência com `blocks("hi").get(0)`, e o `BlogCuerpoRich.wrappedLinesOf(f, blk, 40)` real de um main mínimo. O candidato restante é a fonte específica da fixture (`"**a *b c* d**"` pelas listas aninhadas de palavras/marcas do `wrappedLinesOf`) mais a cadeia do `paintWrappedMarked`; a próxima redução remove uma chamada por vez do main inteiro da fixture. Sem mudança no app.
+next: o corte de uma chamada por vez do main inteiro da fixture (`present`, depois `paintWrappedMarked`, depois `wrappedLinesOf`) com contagem de 20 execuções a cada passo, para obter o RED determinístico do §1269; depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §232 (05/12) — SONDAS DE REDUÇÃO DO §1269, TODAS LIMPAS
+
+* `Parser.blocks("hi").get(0)` (fronteira do pacote, listas `Node(kind, children)` aninhadas) + `.kind()`/`.children().size()` — 5/5, `k=paragraph n=1`;
+* o `RichText.kf` real do app como dependência + `blocks("hi").get(0)` num main de três linhas — 3/3 mesmos valores;
+* o `BlogCuerpoRich.wrappedLinesOf(f, blk, 40)` real de um main mínimo (bloco parseado + `Font`) — 20/20, `n=1`;
+* a queda precisa de mais da cadeia; próximo: cortar o main inteiro da fixture uma chamada por vez.
+
+PENDÊNCIAS (nomeadas): o RED determinístico.
+
+PRÓXIMO (nomeado): o corte.
+
+APP: `d627136` (sem mudança no app).
 
 ## §231 (05/12) — O `1` DO §1269 É O ÍNDICE DO `get(0)`: o bloco chega como o handle do índice, não o record
 
