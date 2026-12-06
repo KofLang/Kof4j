@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §235 (05/12) — the §1269 mechanism corrected: there is no `listOf` — the app passes ONE `RichNode` to `paintWrapped`'s `List<RichNode>` (a wrong call the pre-§229 checker accepted); the deterministic form `/tmp/rec` shows the native printing the record POINTER and the JVM class failing to load; after §229 both targets refuse it with SEM014, asserted by `NativeRecoveredListArgumentTest` (1 green + 1 dormant). The §226 "relinked .s keeps the rate" control is withdrawn (per-build outcomes vary); the LINKER exclusion itself stands (structurally validated).
-next: the app's actual reason for passing a block to a list — the `paintWrapped` call sites (are there switch/`when` arms or helper overloads in the app that make the single-block call look right?); if the call is genuinely wrong in app code, fix the app call (the checker now catches it); then the migration front.
+doing: §236 (05/12) — §1269 CLOSED at the source: the wrong call lived in the APP test `EnoisBlogCuerpoWrapInsideE2ETest` (one `RichNode` passed to `paintWrappedMarked`’s `List<RichNode>`); the §229 checker now refuses it (SEM014) and the app call was fixed to `listOf<RichNode>(blk)` (`a43fb2c`) — the test is 7/7 green and the app suite 172 tests with only the known `EnoisText` readback red. The intermittent 139 was the emitter compiling that wrong call, never the correct list path.
+next: the app repo has no known compiler blocker left; continue the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -3132,6 +3132,12 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §236 (05/12) — §1269 CLOSED: THE WRONG CALL WAS IN THE APP TEST; THE CHECKER NOW REFUSES IT
+
+* app test `EnoisBlogCuerpoWrapInsideE2ETest` (since `a0d037d`, 30/11): `paintWrappedMarked(b, f, m, blk, …)` — one `RichNode` for a `List<RichNode>`;
+* fixed to `listOf<RichNode>(blk)` (app `a43fb2c`); test 7/7 green; app suite 172 tests / 1 failure (`EnoisText` known);
+* the §229 checker refuses the old call on both targets (SEM014) — the compiler side of the story is the correct diagnostic, not a backend bug.
 
 ## §235 (05/12) — §1269'S MECHANISM, CORRECTED: A WRONG CALL (`RichNode` passed for `List<RichNode>`), NO `listOf`
 

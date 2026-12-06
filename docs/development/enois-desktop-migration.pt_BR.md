@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §235 (05/12) — mecanismo do §1269 corrigido: não existe `listOf` — o app passa UM `RichNode` para o `List<RichNode>` do `paintWrapped` (uma chamada errada que o checador pré-§229 aceitava); a forma determinística `/tmp/rec` mostra o nativo imprimindo o PONTEIRO do record e a classe da JVM falhando no load; depois do §229 os dois alvos recusam com SEM014, afirmado pela `NativeRecoveredListArgumentTest` (1 verde + 1 adormecido). O controle "`.s` religado mantém a taxa" do §226 é retirado (os resultados por build variam); a exclusão do LINKER em si continua de pé (validada estruturalmente).
-next: a razão real do app passe um bloco para uma lista — os sítios da chamada `paintWrapped` (há `when`/switch ou overloads de helper no app que fazem a chamada com bloco único parecer certa?); se a chamada estiver de fato errada no código do app, consertar a chamada (o checador agora pega); depois a frente de migração.
+doing: §236 (05/12) — §1269 FECHADO na origem: a chamada errada estava no teste DO APP `EnoisBlogCuerpoWrapInsideE2ETest` (um `RichNode` passado ao `List<RichNode>` do `paintWrappedMarked`); o checador do §229 agora recusa (SEM014) e a chamada do app foi corrigida para `listOf<RichNode>(blk)` (`a43fb2c`) — o teste é 7/7 verde e a suíte do app 172 testes com só o `EnoisText` de leitura conhecido vermelho. O 139 intermitente era o emissor compilando aquela chamada errada, nunca o caminho correto de lista.
+next: o repo do app não tem mais bloqueio conhecido de compilador; continuar a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`).
 location: repository
 state: active
 
@@ -2830,6 +2830,12 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §236 (05/12) — §1269 FECHADO: A CHAMADA ERRADA ESTAVA NO TESTE DO APP; O CHECADOR AGORA A RECUSA
+
+* o teste do app `EnoisBlogCuerpoWrapInsideE2ETest` (desde `a0d037d`, 30/11): `paintWrappedMarked(b, f, m, blk, …)` — um `RichNode` para um `List<RichNode>`;
+* corrigido para `listOf<RichNode>(blk)` (app `a43fb2c`); teste 7/7 verde; suíte do app 172 testes / 1 falha (`EnoisText` conhecido);
+* o checador do §229 recusa a chamada antiga nos dois alvos (SEM014) — o lado do compilador é o diagnóstico correto, não um bug do backend.
 
 ## §235 (05/12) — O MECANISMO DO §1269, CORRIGIDO: UMA CHAMADA ERRADA (`RichNode` passado por `List<RichNode>`), SEM `listOf`
 
