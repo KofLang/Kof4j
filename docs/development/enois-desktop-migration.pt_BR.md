@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §238 (05/12, app `e6bc966`) — o `ProjectPage.safeHref` passa da porta parcial própria ao `SafeHref` inteiro (§237): relativos passam crus (o `safeHref` da rota já fazia), `EnoisProjectPageE2ETest` 2/2 com o `abc` acrescentado, suíte do app 173 testes / 1 falha conhecida (`EnoisText` leitura).
-next: as pendências do editor (rascunho no servidor, uploads, toast, preview do Markdown, aviso do limite de 8, Select pintado), o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`; depois a próxima rota→peça da tabela do plano.
+doing: §239 (05/12, app `d1618f6`) — a capa da página do projeto agora PINTA: o `ProjectView.coverPath` carrega o arquivo baixado localmente, o `paintCover` desenha pela única porta de imagem do backend (`loadImageTexture` + `drawTexture`, escalada para a caixa `h-56/sm:h-72`) e cai no bloco do `--gradient-primary` que o `ProjectCover` do site usa quando não há arquivo — `EnoisProjectPageE2ETest` 2/2 (`cover=288/288`, um PNG real em `assets/cover-test.png`).
+next: o RECORTE fiel do `object-cover` (o motor de imagem), o BAIXAR a URL da capa e a ponte do link externo; depois as pendências do editor e o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2830,6 +2830,16 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §239 (05/12) — A CAPA DO PROJETO PINTA (`libs/ProjectPage.kf`, app `d1618f6`)
+
+* o `ProjectView` ganha `coverPath` (o arquivo local; o `data.cover` da rota é a URL — o download é pendência NOMEADA);
+* `paintCover`: `loadImageTexture(coverPath)` → `drawTexture` na caixa da capa (escalada, como o `object-cover` faria); sem arquivo → o bloco `--gradient-primary` do `ProjectCover`;
+* `EnoisProjectPageE2ETest` 2/2: `cover=288/288` com `assets/cover-test.png`; o caminho de render com o arquivo e sem ele roda.
+
+PENDÊNCIAS (nomeadas): o recorte fiel do `object-cover`, o download da URL, a ponte do link externo.
+
+APP: `d1618f6`.
 
 ## §238 (05/12) — O `ProjectPage` USA O `SafeHref` INTEIRO (app `e6bc966`)
 

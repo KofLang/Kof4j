@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §238 (05/12, app `e6bc966`) — `ProjectPage.safeHref` switched from its own partial port to the full `SafeHref` (§237): relative values now pass raw (the route's own `safeHref` did), `EnoisProjectPageE2ETest` 2/2 with `abc` added, app suite 173 tests / 1 known failure (`EnoisText` readback).
-next: the editor's pendings (server draft, uploads, toast, markdown preview, 8-limit notice, painted Select), the project image engine and the link bridge, the §1206 `TopicPills`; then the next route→piece from the plan's table.
+doing: §239 (05/12, app `d1618f6`) — the project page's cover now PAINTS: `ProjectView.coverPath` carries the locally downloaded file, `paintCover` draws it through the backend's only image port (`loadImageTexture` + `drawTexture`, scaled into the `h-56/sm:h-72` box) and falls back to the `--gradient-primary` block the site's `ProjectCover` uses when there is no file — `EnoisProjectPageE2ETest` 2/2 (`cover=288/288`, a real PNG in `assets/cover-test.png`).
+next: the pixel-accurate `object-cover` crop (the image engine), the URL download of the cover and the external-link bridge; then the editor's pendings and the §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -3132,6 +3132,16 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §239 (05/12) — THE PROJECT COVER PAINTS (`libs/ProjectPage.kf`, app `d1618f6`)
+
+* `ProjectView` gains `coverPath` (the local file; the route's `data.cover` is the URL — the download is a NAMED pending);
+* `paintCover`: `loadImageTexture(coverPath)` → `drawTexture` into the cover box (scaled, as `object-cover` would); no file → the `--gradient-primary` fallback of `ProjectCover`;
+* `EnoisProjectPageE2ETest` 2/2: `cover=288/288` with `assets/cover-test.png`; the render path with the file and with a missing one both run.
+
+PENDINGS (named): the pixel-accurate `object-cover` crop, the URL download, the external link bridge.
+
+APP: `d1618f6`.
 
 ## §238 (05/12) — `ProjectPage` USES THE FULL `SafeHref` (app `e6bc966`)
 
