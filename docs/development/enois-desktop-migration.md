@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §240 (05/12, app `3be9b92`) — the cover's `object-fit: cover` as its own piece (`libs/CoverFit.kf`): scale `max(box/img)` and `object-position: 50% 50%` from the CSS, drawn over the cover box, with the `--gradient-primary` fallback — `EnoisCoverFitE2ETest` 1/1 (`768×432@0,-72` for a 16:9 image, `768×576@0,-144` for 4:3 in a 768×288 box; the real texture paints 288); `ProjectPage.paintCover` routes through it; app suite 174 tests / 1 known failure (`EnoisText`).
-next: the visible-rectangle crop (the SDL seam has no renderer clip — the overflow draws outside the card, NAMED), the exact `--gradient-primary`, the cover URL download and the link bridge; then the editor's pendings and the §1206 `TopicPills`.
+doing: §241 (05/12) — audit pass, no new slice: every `texts.<block>.<key>` reference in the app `libs/` resolves against the real `src/texts.ts` blocks (the only hit, a comment mentioning `texts.wrapped.tela*`, is prose); `EnoisProjectPageE2ETest` + `EnoisCoverFitE2ETest` ran 10 times with 0 failures (the cover texture path is not flaky).
+next: the visible-rectangle crop needs a runtime clip (the backend seam has no SDL_SetRenderClipRect; it is a Kof runtime change, named as the next work item), the exact gradient value, the cover URL download and the link bridge; then the editor's pendings and the §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -3132,6 +3132,16 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §241 (05/12) — AUDIT PASS (no new slice)
+
+* every `texts.<block>.<key>` reference in the app `libs/` checked against `src/texts.ts` — 0 invented keys (one comment mention);
+* `EnoisProjectPageE2ETest` + `EnoisCoverFitE2ETest` 10 runs, 0 failures — the texture path is stable;
+* the visible-rectangle crop is blocked on a runtime clip (`SDL_SetRenderClipRect` extern) in the Kof4j backend — NAMED as the next work item, not available here.
+
+NEXT (named): the runtime clip, then the exact gradient and the bridge.
+
+APP: `3be9b92` (no app change).
 
 ## §240 (05/12) — THE COVER'S `object-fit: cover` (`libs/CoverFit.kf`, app `3be9b92`)
 

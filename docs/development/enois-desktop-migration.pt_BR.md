@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §240 (05/12, app `3be9b92`) — o `object-fit: cover` da capa como peça própria (`libs/CoverFit.kf`): a escala `max(caixa/img)` e o `object-position: 50% 50%` medidos no CSS, desenhado sobre a caixa da capa, com a queda para o `--gradient-primary` — `EnoisCoverFitE2ETest` 1/1 (`768×432@0,-72` para uma imagem 16:9 e `768×576@0,-144` para 4:3 numa caixa 768×288; a textura real pinta 288); o `ProjectPage.paintCover` passa a chamar o CoverFit; suíte 174/1F (EnoisText).
-next: o recorte pelo retângulo visível (a costura do SDL não tem clip de renderer — o excesso desenha fora do card, NOMEADO), o `--gradient-primary` exato, o download da URL da capa e a ponte do link; depois as pendências do editor e o §1206 `TopicPills`.
+doing: §241 (05/12) — passada de auditoria, sem fatia nova: toda referência `texts.<bloco>.<chave>` nas `libs/` do app resolve contra os blocos reais de `src/texts.ts` (o único achado, um comentário com `texts.wrapped.tela*`, é prosa); `EnoisProjectPageE2ETest` + `EnoisCoverFitE2ETest` rodaram 10 vezes com 0 falhas (o caminho da textura da capa não é flake).
+next: o recorte pelo retângulo visível precisa de um clip de runtime (a costura do backend não tem o `SDL_SetRenderClipRect`; é uma mudança do runtime do Kof, nomeada como o próximo item), o valor exato do gradiente, o download da URL da capa e a ponte do link; depois as pendências do editor e o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2830,6 +2830,16 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §241 (05/12) — PASSADA DE AUDITORIA (sem fatia nova)
+
+* toda referência `texts.<bloco>.<chave>` nas `libs/` do app conferida contra `src/texts.ts` — 0 chaves inventadas (uma menção em comentário);
+* `EnoisProjectPageE2ETest` + `EnoisCoverFitE2ETest` 10 execuções, 0 falhas — o caminho da textura é estável;
+* o recorte pelo retângulo visível está bloqueado por um clip de runtime (`SDL_SetRenderClipRect` extern) no backend do Kof4j — NOMEADO como o próximo item, indisponível aqui.
+
+PRÓXIMO (nomeado): o clip de runtime, depois o gradiente exato e a ponte.
+
+APP: `3be9b92` (sem mudança no app).
 
 ## §240 (05/12) — O `object-fit: cover` DA CAPA (`libs/CoverFit.kf`, app `3be9b92`)
 
