@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §226 (05/12) — §1269 narrowed again: the same `.s` hand-linked by `gcc` (with and without the debug stripped) keeps the 6-of-16 rate, removing comments and replacing non-ASCII bytes in the `.s` changes nothing, nop'ing the collector at allocation keeps it, and the crash is BEFORE any corrupted read (the run prints `start`, then dies on the first paint: `isBlankBlock` is the one-argument function and its receiver is the `1`). Not proven: the inlined `assert` (needs 4096 allocations), the optimiser flags (not wired to the driver) and names > 9 characters (padded 8-unit run died at compile on `Lfe_` labels = a separate assembler defect). Experiments left in /tmp/amb5 with a README; no app change.
-next: the remaining §1269 experiments (asserts with 4096 allocations; `T10_`-style names on the rest of the fixture; the optimiser flags if the driver can expose them) — then the migration front: the editor's pendings, the `safeHref` relative case, the project image engine and the external link bridge, the §1206 `TopicPills`; the `Lfe_<Name>_equals` label duplicate for a 3-digit class index (a fresh assembler defect, named in §1269) waits for the compiler lane too.
+doing: §227 (05/12) — §1269 reduced to a five-file, self-contained fixture (`/tmp/km3` with a README): `blocks("hi").get(0)` then `paintWrapped(b, f, blk, 0, 20, 40)` dies 7–10 of 20 at `isBlankBlock(b=1, t=0)`; the list argument is correct INSIDE the caller (verified in gdb at the `kof_list_get` call and right after) and the callee still receives the `Int 1` — the emitter's argument-slot handling is now the narrowed front, with the exact instruction still to find; the plain `blocks().get(0)` + `isBlankBlock` in `main` is 20/20 clean, a same-shape helper call does not crash, a bigger stack does not help, the peephole A/B changes nothing.
+next: §1269's emitter argument-slot inspection with the `/tmp/km3` fixture (break on `paintWrapped` and step into the first inlined `isBlankBlock` to find where the `Int 1` is placed); then the migration front (the editor pendings, the `safeHref` relative case, the project image engine and the link bridge, the §1206 `TopicPills`); named pendings carry over (the company edit/follow/lists and team panel block, the world editor, the chat, the dice roll, the sheet save/publish, the table scene edit/voice, the roleplay directory loading/dialog, the companies loading/dialog/logo, the guardian decisions, the network requests, the wrapped slides, the thermometer indicator, the suggestions submission, the security steps, the onboarding flow, the landing's sections, the recovery validation, the guidelines' text, the SupportForm, the account dialogs, the legal shell's painting, the login form's painting, the MONO face, the glyphs, the alphas, `EnoisText` readback, the §187/§188/§198 compiler REDs, `NativeLocalListLivenessTest` passing only because native and JVM agree here)
 location: repository
 state: active
 
@@ -3132,6 +3132,18 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §227 (05/12) — §1269 IS NOW A FIVE-FILE FIXTURE: the list argument is right in the caller and the callee still gets `1`
+
+MEASURED (`/tmp/km3`: `BlogCuerpoRich`, `RichText`, `Text`, `Draw`, `Tokens` + a `Main`; the in-process driver; 20 runs each):
+* `blocks("hi").get(0)` + `paintWrapped(b, f, blk, 0, 20, 40)` — 7–10 crashes (`isBlankBlock(b=1, t=0)`, `rax=1`); `blocks()` + `isBlankBlock(blk)` in `main` — 20/20; a same-shape helper (`wrappedLinesOne`) or a direct wrapper over `paintWrapped` — 20/20; `ulimit -s 65536` — still 31/60; peephole off vs on — 19/21 vs 20/20 of 40.
+* gdb: at `kof_list_get` inside the caller the list is correct; right after it the list is back in `-0x20(%rbp)` and the argument passes `H1`/`H2`; at `paintWrapped`'s ENTRY the list register holds the FONT pointer, and at the fault `paintWrappedMarkedAt`'s `%rdi` is the `Int 1`, with its own argument slot (`-0x8(%rbp)`) zeroed and its `rsi` untouched.
+
+PENDINGS (named): the exact emitter instruction (step into the first inlined `isBlankBlock` of `paintWrappedMarkedAt`).
+
+NEXT (named): that step; then the migration front.
+
+APP: `d627136` (no app change).
 
 ## §226 (05/12) — §1269 NARROWED AGAIN: not the assembler, not the linker, not the collector, and the crash happens BEFORE any corrupted read
 

@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §226 (05/12) — §1269 estreitado de novo: o mesmo `.s` ligado à mão com `gcc` (com e sem remoção do debug) mantém a taxa 6 de 16; retirar comentários e trocar bytes não-ASCII do `.s` não muda nada; desligar o coletor na alocação não para; e a queda é ANTES de qualquer leitura corrompida (a execução imprime `start` e morre na primeira pintura: o `isBlankBlock` é a função de UM argumento e o receptor é o `1`). Não provado: o `assert` embutido (precisa de 4096 alocações), os flags do otimizador (não expostos ao driver) e nomes com mais de 9 caracteres (o run de 8 unidades parou na compilação nos rótulos `Lfe_` = um defeito separado do assembler). Experimentos em /tmp/amb5 com README; sem mudança no app.
-next: os experimentos restantes do §1269 (asserts com 4096 alocações; nomes `T10_` no resto da fixture; os flags do otimizador se o driver expuser) — depois a frente de migração: as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link externo, o §1206 `TopicPills`; o rótulo `Lfe_<Nome>_equals` duplicado para índice de classe de 3 dígitos (defeito novo do assembler, nomeado no §1269) também espera a lane do compilador.
+doing: §227 (05/12) — o §1269 reduzido a uma fixture de cinco arquivos, autocontida (`/tmp/km3` com README): `blocks("hi").get(0)` e depois `paintWrapped(b, f, blk, 0, 20, 40)` cai 7–10 de 20 em `isBlankBlock(b=1, t=0)`; o argumento da lista está CERTO DENTRO do chamador (verificado no gdb na chamada `kof_list_get` e logo depois) e o callee ainda recebe o `Int 1` — o manuseio do slot de argumento do emissor é a frente estreitada, com a instrução exata ainda a encontrar; o `blocks().get(0)` + `isBlankBlock` direto no `main` é 20/20 limpo, um helper com a mesma forma não cai, pilha maior não ajuda, o A/B do peephole não muda nada.
+next: a inspeção do slot de argumento do emissor do §1269 com a fixture `/tmp/km3` (quebrar no `paintWrapped` e entrar no primeiro `isBlankBlock` embutido até achar onde o `Int 1` é posto); depois a frente de migração (as pendências do editor, o caso do `safeHref` relativo, o motor de imagem do projeto e a ponte do link, o §1206 `TopicPills`); as pendências nomeadas continuam (a edição/seguir/listas e o painel da equipe da empresa, o editor do mundo, o chat, a rolagem dos dados, o salvar/publicar da ficha, a edição/voz da mesa, o carregamento/diálogo do diretório de campanhas, o carregamento/diálogo/logo das empresas, as decisões do tutor, os pedidos da rede, as telas da retrospectiva, o indicador do termômetro, o envio das sugestões, os passos de segurança, o fluxo de onboarding, as seções da landing, a validação da recuperação, o texto das diretrizes, o SupportForm, os diálogos da conta, a pintura da casca legal, a pintura do formulário de login, a face MONO, os glifos, os alfas, a leitura do `EnoisText`, os REDs §187/§188/§198 do compilador, a `NativeLocalListLivenessTest` só passar porque nativo e JVM concordam aqui)
 location: repository
 state: active
 
@@ -2830,6 +2830,18 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §227 (05/12) — O §1269 AGORA É UMA FIXTURE DE CINCO ARQUIVOS: o argumento da lista está certo no chamador e o callee ainda recebe `1`
+
+MEDIDO (`/tmp/km3`: `BlogCuerpoRich`, `RichText`, `Text`, `Draw`, `Tokens` + um `Main`; o driver in-process; 20 execuções cada):
+* `blocks("hi").get(0)` + `paintWrapped(b, f, blk, 0, 20, 40)` — 7–10 quedas (`isBlankBlock(b=1, t=0)`, `rax=1`); `blocks()` + `isBlankBlock(blk)` no `main` — 20/20; um helper com a mesma forma (`wrappedLinesOne`) ou um wrapper direto sobre o `paintWrapped` — 20/20; `ulimit -s 65536` — ainda 31/60; peephole desligado vs ligado — 19/21 vs 20/20 de 40.
+* gdb: no `kof_list_get` dentro do chamador a lista está certa; logo depois a lista volta para `-0x20(%rbp)` e o argumento passa `H1`/`H2`; na ENTRADA do `paintWrapped` o registro da lista carrega o ponteiro do FONT, e na falha o `%rdi` do `paintWrappedMarkedAt` é o `Int 1`, com o slot de argumento dele (`-0x8(%rbp)`) zerado e o `rsi` intocado.
+
+PENDÊNCIAS (nomeadas): a instrução exata do emissor (entrar no primeiro `isBlankBlock` embutido do `paintWrappedMarkedAt`).
+
+PRÓXIMO (nomeado): esse passo; depois a frente de migração.
+
+APP: `d627136` (sem mudança no app).
 
 ## §226 (05/12) — O §1269 ESTREITADO DE NOVO: não é o assembler, nem o linker, nem o coletor, e a queda acontece ANTES de qualquer leitura corrompida
 
