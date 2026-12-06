@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §242 (05/12, Kof4j `0f0e413dd`, app `39a859b`) — the cover's overflow CLIP: the Kof4j backend gained `Sdl3Backend.setClip`/`resetClip` → `SDL_SetRenderClipRect` (an `SDL_Rect` of Int32; the reset clips the window), and `CoverFit.paint` clips the cover box around the scaled image — `EnoisCoverClipE2ETest` 1/1 (true with the renderer open, true for the reset, false with it closed — the port reads SDL, not a no-op); app suite 175 tests / 1 known failure (`EnoisText` readback).
-next: the clip GEOMETRY proof waits on the §1197 pixel readback (§1197 is the open readback capability on this host); then the exact gradient, the cover URL download and the link bridge, the editor pendings and the §1206 `TopicPills`.
+doing: §243 (05/12, app `1c10e26`) — the blog post SUBMIT and the local draft: the publish payload carries `notifySubscribers` and the edit payload never does, `canPublish` (trim, pending, an attachment uploading), the toasts (`updated`/`published`), the return to `/blog/<slug>` or `/blogs`, the error text, and the local draft contract `{title, body, format, avisar}` — `EnoisBlogPostSubmitE2ETest` 1/1; app suite 176 tests / 1 known failure (`EnoisText`).
+next: the server drafts (`feedApi.drafts`) wait on the transport; the draft file IO and the toast on screen; then the exact gradient, the cover URL download and the link bridge, the §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -3132,6 +3132,14 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §243 (05/12) — THE BLOG POST SUBMIT AND THE LOCAL DRAFT (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
+
+* measured: `blog-post-editor.tsx` 173–204/436–442, `lib/api/blogs.ts` 25–38, `texts.ts` 2178–2200;
+* `EnoisBlogPostSubmitE2ETest` 1/1: `pay=true/true/2/false/false/HTML`; `can=false/false/false/false/false/true`; the toasts and pending label; `back=/blog/mel//blogs`; `err=falhou|generico`; the draft contract `{title, body, format, avisar}` with `valid=true/false/false`;
+* PENDINGS (named): the server drafts (`feedApi.drafts`), the draft file IO, the toast on screen.
+
+APP: `1c10e26`.
 
 ## §242 (05/12) — THE COVER OVERFLOW CLIP (Kof4j `setClip`, app `39a859b`)
 

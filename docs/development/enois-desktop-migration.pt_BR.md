@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §242 (05/12, Kof4j `0f0e413dd`, app `39a859b`) — o CLIP do excesso da capa: o backend do Kof4j ganhou `Sdl3Backend.setClip`/`resetClip` → `SDL_SetRenderClipRect` (um `SDL_Rect` de Int32; o reset recorta a janela), e o `CoverFit.paint` recorta a caixa da capa ao redor da imagem escalada — `EnoisCoverClipE2ETest` 1/1 (true com o renderer aberto, true no reset, false com ele fechado — a porta lê o SDL, não é no-op); suíte do app 175 testes / 1 falha conhecida (`EnoisText` leitura).
-next: a prova da GEOMETRIA do clip espera a leitura de pixel do §1197 (o §1197 é a capacidade de readback aberta deste host); depois o gradiente exato, o download da URL da capa e a ponte do link, as pendências do editor e o §1206 `TopicPills`.
+doing: §243 (05/12, app `1c10e26`) — o ENVIO do post do blog e o rascunho local: o payload do publish carrega `notifySubscribers` e o do editar nunca, o `canPublish` (trim, pendência, anexo subindo), os toasts (`updated`/`published`), a volta para `/blog/<slug>` ou `/blogs`, o texto do erro e o contrato do rascunho local `{title, body, format, avisar}` — `EnoisBlogPostSubmitE2ETest` 1/1; suíte do app 176 testes / 1 falha conhecida (`EnoisText`).
+next: os rascunhos no SERVIDOR (`feedApi.drafts`) esperam o transporte; o IO do arquivo do rascunho e o toast na tela; depois o gradiente exato, o download da URL da capa e a ponte do link, o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2830,6 +2830,14 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §243 (05/12) — O ENVIO DO POST DO BLOG E O RASCUNHO LOCAL (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
+
+* medido: `blog-post-editor.tsx` 173–204/436–442, `lib/api/blogs.ts` 25–38, `texts.ts` 2178–2200;
+* `EnoisBlogPostSubmitE2ETest` 1/1: `pay=true/true/2/false/false/HTML`; `can=false/false/false/false/false/true`; os toasts e o rótulo pendente; `back=/blog/mel//blogs`; `err=falhou|generico`; o contrato do rascunho `{title, body, format, avisar}` com `valid=true/false/false`;
+* PENDÊNCIAS (nomeadas): os rascunhos no servidor (`feedApi.drafts`), o IO do arquivo do rascunho, o toast na tela.
+
+APP: `1c10e26`.
 
 ## §242 (05/12) — O CLIP DO EXCESSO DA CAPA (`setClip` no Kof4j, app `39a859b`)
 
