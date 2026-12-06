@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §233 (05/12) — the cuts: the crash needs the PAINT call `paintWrapped(b, f, blk, 0, 20, 40)` with the block (9–11/20), not the parse alone (20/20), not `wrappedLinesOf` on the parsed block (20/20), not the same call with an explicit `listOf<RichNode>(blk)` (20/20), not `present` (still 13/20 and 9/20 on two recompiles of the same source). The smallest trigger so far is that three-argument-block paint; the reduction continues from there.
-next: the block-paint cut (`paintWrapped` with the block vs `paintWrappedMarked` with a list) — the only difference in the emitted call is one argument list; inspect both `main`s' instruction sequences for where the block's list wrapper lands; then the migration front.
+doing: §234 (05/12) — the §1269 mechanism is now named: the CALLER-side `listOf<RichNode>(blk)` (needed to pass a block to `paintWrapped`'s list parameter) is NOT EMITTED in the crashing main — `kof_list_get` → `push` the raw block, no `kof_list_new`/`kof_list_add` — while a tiny main emits it correctly (5 list ops) and a library-side wrap (`paintOne(b, f, blk, …)`) is 20/20 clean. So the emitter drops the list initializer in that `main`; the reduction target is what in its prefix triggers that.
+next: the wrapper-dropped clause — build the main up in steps (Sdl3Backend + Font, then `RichText.blocks`, then the paint call) counting `kof_list_new` in the emitted main at each step, until the `listOf` disappears; then the compiler RED + fix. (Until it is fixed the app can route through a library-side wrapper — measured 20/20.) Then the migration front.
 location: repository
 state: active
 
@@ -3132,6 +3132,19 @@ STATE: the card's surface, author, body, media, actions, tags, poll and comments
 NEXT (named): the feed's RIGHT SIDEBAR (`sidebar.tsx`: `hidden lg:block` 320 wide, `space-y-4`, the `connections`/`followers` card and the `suggestions` block with `texts.feed.sidebar.*`) — the last big piece of the feed route.
 
 APP: `0aa2d2f`.
+
+## §234 (05/12) — §1269: THE CALLER-SIDE `listOf(blk)` IS DROPPED IN THAT MAIN
+
+* crashing main: `kof_list_get` → `mov -0x28(%rbp),%rax; push %rax` (raw block) with NO `kof_list_new`/`kof_list_add` before `call paintWrapped`; the index `0` spilled above the args lands in the callee's sixth slot (`1` in the callee);
+* tiny same-package main with `listOf<RichNode>(leaf)` — 2 `kof_list_new` + 3 `kof_list_add`, runs `a=true`;
+* library-side wrap `paintOne(b, f, blk, 0, 20, 40)` → `paintWrappedMarkedAt(…, listOf<RichNode>(blk), …)` — 20/20 clean (caller-side wrap: 8–11/20 crash);
+* `paintWrappedMarked(b, f, m, listOf<RichNode>(blk), …)` from main — emits the wrapper, 20/20.
+
+PENDINGS (named): the main-prefix condition that drops the initializer.
+
+NEXT (named): the step build-up.
+
+APP: `d627136` (no app change).
 
 ## §233 (05/12) — THE CUTS: the crash needs the block-form paint call
 

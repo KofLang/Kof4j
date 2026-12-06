@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §233 (05/12) — os cortes: a queda precisa da chamada de PINTURA `paintWrapped(b, f, blk, 0, 20, 40)` com o bloco (9–11/20), não do parse sozinho (20/20), nem do `wrappedLinesOf` no bloco parseado (20/20), nem da mesma chamada com uma `listOf<RichNode>(blk)` explícita (20/20), nem do `present` (ainda 13/20 e 9/20 em duas recompilações da mesma fonte). O menor gatilho até agora é essa pintura com bloco; a redução continua daí.
-next: o corte do paint-bloco (`paintWrapped` com o bloco vs `paintWrappedMarked` com uma lista) — a única diferença na chamada emitida é a lista de argumentos; inspecionar as sequências de instruções dos dois `main`s para onde o embrulho em lista do bloco cai; depois a frente de migração.
+doing: §234 (05/12) — o mecanismo do §1269 está nomeado: o `listOf<RichNode>(blk)` do CHAMADOR (necessário para passar um bloco ao parâmetro-lista do `paintWrapped`) NÃO É EMITIDO no main que cai — `kof_list_get` → `push` do bloco cru, sem `kof_list_new`/`kof_list_add` — enquanto um main minúsculo o emite certo (5 ops de lista) e o embrulho do lado da biblioteca (`paintOne(b, f, blk, …)`) é 20/20 limpo. O emissor descarta o inicializador de lista NAQUELE `main`; o alvo da redução é o que no prefixo dele dispara isso.
+next: a cláusula do embrulho descartado — montar o main em passos (Sdl3Backend + Font, depois `RichText.blocks`, depois a chamada de pintura) contando `kof_list_new` no main emitido a cada passo, até o `listOf` sumir; depois o RED + o fix do compilador. (Até corrigir, o app pode passar por um embrulho do lado da biblioteca — medido 20/20.) Depois a frente de migração.
 location: repository
 state: active
 
@@ -2830,6 +2830,19 @@ ESTADO: superfície, autor, corpo, mídia, ações, tags, enquete e comentários
 PRÓXIMO (nomeado): a BARRA LATERAL direita do feed (`sidebar.tsx`: `hidden lg:block` 320, `space-y-4`, o cartão de `connections`/`followers` e o bloco de `suggestions` com os textos `texts.feed.sidebar.*`) — a última peça grande da rota do feed.
 
 APP: `0aa2d2f`.
+
+## §234 (05/12) — §1269: O `listOf(blk)` DO CHAMADOR É DESCARTADO NAQUELE MAIN
+
+* main que cai: `kof_list_get` → `mov -0x28(%rbp),%rax; push %rax` (bloco cru) SEM `kof_list_new`/`kof_list_add` antes do `call paintWrapped`; o índice `0` derramado acima dos args cai no sexto slot do callee (`1` no callee);
+* main minúsculo do mesmo pacote com `listOf<RichNode>(leaf)` — 2 `kof_list_new` + 3 `kof_list_add`, roda `a=true`;
+* embrulho do lado da biblioteca `paintOne(b, f, blk, 0, 20, 40)` → `paintWrappedMarkedAt(…, listOf<RichNode>(blk), …)` — 20/20 limpo (embrulho do chamador: 8–11/20 quedas);
+* `paintWrappedMarked(b, f, m, listOf<RichNode>(blk), …)` do main — emite o embrulho, 20/20.
+
+PENDÊNCIAS (nomeadas): a condição do prefixo do main que descarta o inicializador.
+
+PRÓXIMO (nomeado): a montagem em passos.
+
+APP: `d627136` (sem mudança no app).
 
 ## §233 (05/12) — OS CORTES: a queda precisa da chamada de pintura com bloco
 
