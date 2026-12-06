@@ -57,6 +57,10 @@ extern "libSDL3.so.0" SDL_UpdateTexture(Long tex, Long rect, Buffer(U8) pixels, 
 extern "libSDL3.so.0" SDL_RenderTexture(Long ren, Long tex, Buffer(U8) src, Buffer(U8) dst): Bool
 extern "libSDL3.so.0" SDL_SetTextureScaleMode(Long tex, Int mode): Bool
 extern "libSDL3.so.0" SDL_DestroyTexture(Long tex): void
+// §241 (Énois migration lane, 05/12): o recorte por RETÂNGULO do renderer — o
+// `object-fit: cover` desenha a imagem maior que a caixa e só a parte da caixa
+// aparece (o card `overflow-hidden`). Sem esta porta a imagem transborda.
+extern "libSDL3.so.0" SDL_SetRenderClipRect(Long ren, Buffer(U8) rect): Bool
 
 // A janela + o renderer, com o estado de entrada do frame.
 class Sdl3Backend {
@@ -157,6 +161,25 @@ class Sdl3Backend {
         buffer.poke32(r, 8, floatBits(w))
         buffer.poke32(r, 12, floatBits(h))
         SDL_RenderFillRect(this.rendererHandle, r)
+    }
+
+    // Recorta o desenho seguinte em (x, y, w, h) — o `overflow-hidden` /
+    // `object-fit: cover` do CSS. O SDL3 le um `SDL_Rect` de INTEIROS (o
+    // `SDL_FRect` e' so' do fill/texture): quatro Int32 no buffer. `resetClip`
+    // devolve o renderer inteiro.
+    Bool setClip(Int x, Int y, Int w, Int h) {
+        val r = buffer.alloc(16)
+        buffer.poke32(r, 0, x)
+        buffer.poke32(r, 4, y)
+        buffer.poke32(r, 8, w)
+        buffer.poke32(r, 12, h)
+        return SDL_SetRenderClipRect(this.rendererHandle, r)
+    }
+
+    /** Todo o renderer (o CSS sem `overflow`): o SDL3 documenta o retângulo
+     *  NULL como "sem recorte" — aqui é um `SDL_Rect` que cobre a janela. */
+    Bool resetClip() {
+        return this.setClip(0, 0, this.width, this.height)
     }
 
     // Empurra um SDL_EVENT_KEY_DOWN sintetico (o caminho deterministico do
