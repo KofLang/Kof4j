@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §248 (07/12, app `2cb0f38`) — o clique dos links do projeto (`libs/ProjectLinks.kf`): o gate do site `safeHref(url) ?? undefined` sobre o oráculo Node do §237 (17 valores), aceito → externo com o destino TRIMADO e o comando do sistema (`xdg-open`/`xdg-email`, relativo vai CRU), recusado → `href=""` = recarregar a rota, o botão aparece com qualquer URL, as legendas — `EnoisProjectLinksE2ETest` 1/1; suíte do app 181 testes / 1 falha conhecida (`EnoisText`). Kof4j medido no caminho: literais com barra divergem entre o kernel e o frontend dos jars — registrado em `known-bugs` §1270 (um normalizador foi tentado e RETIRADO sem commit)
-next: o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199, RED `KofHttpNativeBodyFramingE2ETest`); depois o aviso VIVO e o editor disparando, os rascunhos no servidor e o IO do arquivo, o §1206 `TopicPills`.
+doing: §249 (07/12, app `9a2b73c`) — o painel de projetos, parte 2 (`ProjectsPanel.kf` + `ProjectConfirmDelete.kf`): a faixa de ações `size="sm"` medida (Excluir 82, Editar projeto 116, Reenviar 93; faixas 206/307), o `flex-wrap` (`actionsInline`) e a altura do item com as ações embaixo (188/120), o `ConfirmDialog` da DS (448, o título do projeto como descrição, "Enviando..." pendente, desabilitado enquanto exclui, alturas 142/122/178, a pintura da folha) — `EnoisProjectsPanelE2ETest` 1/1. Kof4j medido no caminho: um método static que se chama pelo nome da classe compila e SEGFAULTA o binário nativo (139; programa mínimo) — `known-bugs` §1271, contornado inline
+next: o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199); depois o §1271 (a auto-chamada pelo alias); o aviso VIVO e o editor disparando; os rascunhos no servidor e o IO do arquivo.
 location: repository
 state: active
 
@@ -2880,6 +2880,18 @@ APP: `3d7e9f7`.
 
 APP: `2cb0f38`.
 
+## §249 (07/12) — A FAIXA DE AÇÕES DO PAINEL E A CONFIRMAÇÃO DE EXCLUSÃO (`ProjectsPanel.kf`, `ProjectConfirmDelete.kf`, app `9a2b73c`)
+
+* medido: `projetos.painel.tsx` 155–248 (os botões `size="sm"` `px-3 text-xs` com os ícones `h-3.5`, `flex-wrap gap-2`, o `ConfirmDialog` `title=panel.remove`, `description=removing?.title`, `confirmLabel=panel.remove`, `destructive`, `pending`), `ui/confirm-dialog.tsx` 17–88 e `ui/button-variants.ts` 27–30 (sm = 32, `px-3`, `text-xs`);
+* `EnoisProjectsPanelE2ETest` 1/1: `act=82/116/93`, `band2=206 band3=307`, `inline=true/false`, `row=48/88`, `item_wrap=188/120`, `cd=448`, `cdh=142/122/178`, `h0=142`;
+* PENDÊNCIAS (nomeadas): a pintura do item inteiro; a face de erro da confirmação; a animação da folha; o §1271.
+
+APP: `9a2b73c`.
+
+## §K11 (07/12) — GAP DO KOF4J MEDIDO: A AUTO-CHAMADA PELO ALIAS DA CLASSE (known-bugs §1271)
+
+* o `actionWidth` do Énois foi escrito `return ProjectsPanelScreen.actionWidth(f, label)` dentro de si mesmo; a compilação Native passou e o binário saiu com 139; o programa mínimo `println(ProjectsPanelScreen.actionWidth(Font(...), "Excluir"))` reproduz; a recursão sem qualificação retorna — medido nas sondagens do `EnoisProjectsPanelE2ETest`;
+* contornado inline; o comportamento do JVM NÃO é afirmado.
 ## §K10 (07/12) — GAP DO KOF4J MEDIDO: LITERAIS COM BARRA (`known-bugs` §1270, ABERTO)
 
 * MEDIDO: o caminho do kernel lê `"a` + barra + `"b"` como 2 caracteres (`a=2/92`) e o caminho do harness/jar como 3 (`a=3/92`) — os jars sombreados que os testes carregam trazem um frontend antigo/outro; um trecho Kof embutido em Java com barra perde a barra nos escapes do JAVA antes de o Kof vê-la;

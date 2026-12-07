@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §248 (07/12, app `2cb0f38`) — the project links' click (`libs/ProjectLinks.kf`): the site's `safeHref(url) ?? undefined` gate over the §237 Node oracle (17 values), accepted → external with the TRIMMED destination and the system command (`xdg-open`/`xdg-email`, relative stays raw), refused → `href=""` = reload the route, the button shown with any URL, the labels — `EnoisProjectLinksE2ETest` 1/1; app suite 181 tests / 1 known failure (`EnoisText`). Kof4j measured on the way: backslash literals disagree between the kernel and the jar's frontend — recorded as `known-bugs` §1270 (a normalizer was tried and WITHDRAWN uncommitted)
-next: the native `http.get` body framing (the withdrawn fix in /tmp/kof1199, RED `KofHttpNativeBodyFramingE2ETest`); then the live toast and the editor firing it, the server drafts and the draft file IO, the §1206 `TopicPills`.
+doing: §249 (07/12, app `9a2b73c`) — the projects panel, part 2 (`ProjectsPanel.kf` + `ProjectConfirmDelete.kf`): the `size="sm"` action band measured (Excluir 82, Editar projeto 116, Reenviar 93; bands 206/307), the `flex-wrap` (`actionsInline`) and the wrapped item height (188/120), the DS `ConfirmDialog` (448, the project title as description, "Enviando..." pending, disabled while deleting, heights 142/122/178, the sheet paint) — `EnoisProjectsPanelE2ETest` 1/1. Kof4j measured on the way: a static method that calls itself through its class name compiles and SEGFAULTs the native binary (139; minimal programme) — `known-bugs` §1271, worked around inline
+next: the native `http.get` body framing (the withdrawn fix in /tmp/kof1199); then §1271 (the self-alias call); the live toast and the editor firing it; the server drafts and the draft file IO.
 location: repository
 state: active
 
@@ -3182,6 +3182,18 @@ APP: `3d7e9f7`.
 
 APP: `2cb0f38`.
 
+## §249 (07/12) — THE PANEL'S ACTION BAND AND THE DELETE CONFIRMATION (`ProjectsPanel.kf`, `ProjectConfirmDelete.kf`, app `9a2b73c`)
+
+* measured: `projetos.painel.tsx` 155–248 (the `size="sm"` buttons `px-3 text-xs` with the `h-3.5` icons, `flex-wrap gap-2`, the `ConfirmDialog` `title=panel.remove`, `description=removing?.title`, `confirmLabel=panel.remove`, `destructive`, `pending`), `ui/confirm-dialog.tsx` 17–88 and `ui/button-variants.ts` 27–30 (sm = 32, `px-3`, `text-xs`);
+* `EnoisProjectsPanelE2ETest` 1/1: `act=82/116/93`, `band2=206 band3=307`, `inline=true/false`, `row=48/88`, `item_wrap=188/120`, `cd=448`, `cdh=142/122/178`, `h0=142`;
+* PENDINGS (named): the full item paint; the error face of the confirmation paint; the sheet animation; §1271.
+
+APP: `9a2b73c`.
+
+## §K11 (07/12) — KOF4J GAP MEASURED: THE CLASS-ALIASED SELF-CALL (known-bugs §1271)
+
+* the Énois `actionWidth` was written `return ProjectsPanelScreen.actionWidth(f, label)` inside itself; the Native compile passed and the binary exited 139; the minimal programme `println(ProjectsPanelScreen.actionWidth(Font(...), "Excluir"))` reproduces it; the unqualified recursion returns — measured in `EnoisProjectsPanelE2ETest`'s probes;
+* worked around by inlining the body; the JVM behaviour is NOT claimed.
 ## §K10 (07/12) — KOF4J GAP MEASURED: BACKSLASH LITERALS (`known-bugs` §1270, OPEN)
 
 * MEASURED: the kernel path reads `"a` + backslash + `"b"` as 2 characters (`a=2/92`) and the harness/jar path as 3 (`a=3/92`) — the shaded jars the tests load carry an older/other frontend; a Java-embedded Kof snippet with a backslash loses it to JAVA escapes before Kof sees it;
