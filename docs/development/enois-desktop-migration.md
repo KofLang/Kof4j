@@ -4,7 +4,7 @@
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
 doing: §249 (07/12, app `9a2b73c`) — the projects panel, part 2 (`ProjectsPanel.kf` + `ProjectConfirmDelete.kf`): the `size="sm"` action band measured (Excluir 82, Editar projeto 116, Reenviar 93; bands 206/307), the `flex-wrap` (`actionsInline`) and the wrapped item height (188/120), the DS `ConfirmDialog` (448, the project title as description, "Enviando..." pending, disabled while deleting, heights 142/122/178, the sheet paint) — `EnoisProjectsPanelE2ETest` 1/1. Kof4j measured on the way: a static method that calls itself through its class name compiles and SEGFAULTs the native binary (139; minimal programme) — `known-bugs` §1271, worked around inline
-next: the native `http.get` body framing (`known-bugs` §1270-class, measured this tick on the CURRENT tree: `small=358/502`, `big=614/864` — the body is the bytes after the blank line) — RED test `KofHttpNativeBodyFramingE2ETest` and the withdrawn patch kept in `/tmp/kof1199/`; then §1271 (the class-alias self-call, minimum programme measured: `Foo.actionWidth` → `Foo.actionWidth` SEGFAULTs 139 in the harness while a plain alias call returns); then the live toast, the drafts.
+next: the index mask `§1272` (`List.get`/`substring` past the end return a value and the runtime error lands on the NEXT call) — RED cross-target test first; then the `/projetos/{username}` port (measurements done, lib pulled until the mask is fixed), the native `http.get` body framing, §1271, the live toast.
 location: repository
 state: active
 
