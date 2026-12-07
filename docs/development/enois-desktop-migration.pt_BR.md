@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §245 (06/12, app `3f170b0`) — o catálogo de projetos (`projetos`, `libs/ProjectsCatalog.kf`): o cabeçalho da própria rota (não o cartão do `PageHeader`; 80, 88 logado com o botão de 40), a linha de busca (campo 36, botões de ordem 32), o cartão do `EmptyState` (200), a grade `lg:grid-cols-3` (colunas 330, gap 16), o card `h-36` + `p-4` + selo 15 + título `line-clamp-2` 24 + sinopse 20 + links 16, a regra `shortDescription || description || " "`, o "…" do corte e o "Carregar mais" de 44 — `EnoisProjectsCatalogE2ETest` 1/1; suíte do app 178 testes / 1 falha conhecida (`EnoisText`)
-next: o aviso VIVO na tela (os quadros de 4/8 s) e o editor disparando; depois os rascunhos no servidor e o IO do arquivo, o gradiente exato, o download da URL da capa e a ponte do link, o §1206 `TopicPills`.
+doing: §246 (06/12, app `e17ffde`) — a porta do `ProjectCover` (`libs/ProjectCover.kf`): sem URL → o `--gradient-primary` EXATO do DS; URL → baixa (`http.get` + `File.writeBytes` num cache estável por URL), decide pela ASSINATURA do arquivo (nunca pela extensão), decodifica com o decodificador do Kof (PNG/BMP/GIF/PNM/QOI/farbfeld/WebP/AVIF), RECUSA JPEG/SVG pelo nome (`undecodable:JPEG`/`undecodable:SVG` porque o decodificador do Kof ainda não os abre), `not-an-image`/`missing` caem no degradê, recorte `object-cover` sem o texto branco do `Draw` — `EnoisProjectCoverE2ETest` 1/1; suíte do app 179 testes / 1 falha conhecida (`EnoisText`). Gap do Kof4j medido no caminho: o `http.get` nativo TRUNCA (502 → 310) na resposta HTTP/1.0 com `Content-Length` e devolve o `chunked` CRU — o fix começado do `kof_http_get` foi RETIRADO (nunca commitado)
+next: terminar o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199 e o teste RED é `KofHttpNativeBodyFramingE2ETest`); depois o aviso VIVO e o editor disparando, os rascunhos no servidor e o IO do arquivo, o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2849,6 +2849,23 @@ APP: `65f9ab4`.
 * PENDÊNCIAS (nomeadas): baixar a URL da capa (a pilha pinta o `coverPath` local); o `--gradient-primary` é puxado na vertical — o eixo de 135° real num retângulo é pendência; a coluna `sm:grid-cols-2` (a janela de desktop vive em `lg`); o botão de ordem e os 300 ms de `debounce` da busca esperam o `App` conectado; a grade com 4+ itens tem a altura provada, a rolagem é do `App`.
 
 APP: `3f170b0`.
+
+## §246 (06/12) — A PORTA DA CAPA DO PROJETO (`libs/ProjectCover.kf`, app `e17ffde`)
+
+* medido: `components/projects/project-cover.tsx` 4–20 (`src` vazio → `<div style="background: var(--gradient-primary)">`; `src` → `<img class="… object-cover" onError=setFailed(true)>`, `setFailed(false)` num `src` novo), `project-cover.test.tsx` (imagem com URL, degradê no erro, nova tentativa na URL nova, degradê sem URL), `styles.css` 70 da DS;
+* `EnoisProjectCoverE2ETest` 1/1 (fixtures geradas pelo `ImageIO` do JDK): `png=…|ok:PNG|true|true|true`, `small=…|ok:PNG`, `bmp=…|ok:BMP`, `gif=…|ok:GIF`, `jpg=…|undecodable:JPEG|true|false|false`, `svg=…|undecodable:SVG`, `xml=…|undecodable:SVG`, `html=…|not-an-image|false|false|false`, `empty=…|not-an-image`, `none=|missing`, `missing=|missing`, `remote=true/true/false/false`, `cache=183cdb91//c/cover-183cdb91.bin`, `same=true/false`, `retry=true/false`, `clip=8250/330x198`, `paint=144/144`;
+* o decodificador foi MEDIDO por formato no Kof (nativo): PNG/BMP/GIF/PPM abrem; JPEG (`IMAGE: raster decode is not supported for JPEG`) e SVG (`IMAGE: unsupported image format`) lançam — daí a recusa NOMEADA (`§K7` do plano, nunca degradê silencioso);
+* o degradê agora é o `#6746f5` → `#4325b8` exato da DS (a aproximação `Primary`→`Surface2` saiu); o `Draw` do Kof4j punha texto branco na imagem e não é mais usado nas capas;
+* PENDÊNCIAS (nomeadas): o BAIXAR ainda não prova uma capa real no nativo — ver `§K8`: o `http.get` devolve 310 de 502 bytes numa resposta HTTP/1.0 com `Content-Length` e o `chunked` CRU; JPEG/SVG esperam o decodificador do Kof (JPEG é interop `imageio` no JVM hoje); `file://`; `ProjectPage`/`ProjectsCatalog` passam a esta porta depois do `§K8`.
+
+APP: `e17ffde`.
+
+## §K8 (06/12) — GAP DO KOF4J MEDIDO: QUADRO DO CORPO DO `http.get` NATIVO (`known-bugs` §1199, ABERTO)
+
+* MEDIDO contra o `python3 -m http.server` (HTTP/1.0 + `Content-Length`) e um servidor `chunked` escrito à mão: `http.get` devolveu `png=61` para um PNG de 75 bytes e 34 para uma página de 34 (o buffer guarda o cabeçalho do pedido), 90/126, 133/200, 199/285, 310/502 e 519/864 para PNGs gerados — o corte é o tamanho do cabeçalho somado ao buffer de resposta compartilhado; a resposta `chunked` chega CRUA (`502\r\n…0\r\n\r\n`);
+* causa: o `kof_http_get` pega "tudo depois da linha em branco" do buffer compartilhado como corpo e nunca lê o `Transfer-Encoding`;
+* o fix (varredura de cabeçalho + decodificador `Content-Length`/`chunked` no `NativeHttpCore`) foi tentado nesta rodada e RETIRADO sem commit: o teste RED `KofHttpNativeBodyFramingE2ETest` (guardado em `/tmp/kof1199/`) não ficou verde (o caso HTTP/1.1 com `Content-Length` regrediu a 0 na cópia de trabalho; a árvore foi restaurada);
+* PRÓXIMO: RED (`small=502/502`, `big=864/864`, `chunked=285/285`) → fix → as capas do Énois baixam de verdade.
 
 ## §243 (05/12) — O ENVIO DO POST DO BLOG E O RASCUNHO LOCAL (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
 
