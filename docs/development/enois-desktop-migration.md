@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §246 (06/12, app `e17ffde`) — the `ProjectCover` port (`libs/ProjectCover.kf`): no URL → the DS-exact `--gradient-primary`; URL → download (`http.get` + `File.writeBytes` to a stable per-URL cache), decide by file SIGNATURE (never extension), decode with the Kof decoder (PNG/BMP/GIF/PNM/QOI/farbfeld/WebP/AVIF), refuse JPEG/SVG BY NAME (`undecodable:JPEG`/`undecodable:SVG`) since the Kof decoder does not open them yet, `not-an-image`/`missing` fall to the gradient, `object-cover` clip without the white `Draw` text — `EnoisProjectCoverE2ETest` 1/1; app suite 179 tests / 1 known failure (`EnoisText`). Kof4j gap measured on the way: native `http.get` truncates (502 → 310) on HTTP/1.0 `Content-Length` and returns `chunked` RAW — a half-finished `kof_http_get` fix was withdrawn (never committed)
-next: finish the native `http.get` body framing (the withdrawn fix in /tmp/kof1199, RED test `KofHttpNativeBodyFramingE2ETest`); then the live toast and the editor firing it, the server drafts and the draft file IO, the §1206 `TopicPills`.
+doing: §247 (06/12, app `3d7e9f7`) — the project form (`libs/ProjectFormDialog.kf`): the `max-w-lg` 512 dialog (`p-6`, `gap-4`, `space-y-3`, `max-h-[88vh]` — 88 % and scroll below a 741 window), the nine fields in DOM order with their `maxLength` (Description `rows=5` = 136 at the body line 24 from `font: inherit`), the `CharCounter` on every capped field (pt-BR, " · faltam N" at ≤ 20 left, the ceiling), Save disabled with a trimmed title < 3 or while saving ("Salvando…"), the edit seeding the form, the `projectFormDialog` texts and the `projects.editor` toasts — `EnoisProjectFormE2ETest` 1/1; app suite 180 tests / 1 known failure (`EnoisText`)
+next: the live toast and the editor firing it; then the server drafts and the draft file IO, the native `http.get` body framing (§K8/§1199), the §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -3161,6 +3161,15 @@ APP: `3f170b0`.
 * PENDINGS (named): the download cannot prove a real cover on native yet — see `§K8`: `http.get` returns 310 of 502 bytes on an HTTP/1.0 `Content-Length` response and the `chunked` wire form; JPEG/SVG wait for the Kof decoder (JPEG is JVM `imageio` interop today); `file://`; `ProjectPage`/`ProjectsCatalog` switch to this port after `§K8`.
 
 APP: `e17ffde`.
+
+## §247 (06/12) — THE PROJECT FORM (`libs/ProjectFormDialog.kf`, app `3d7e9f7`)
+
+* measured: app `components/projects/project-form-dialog.tsx` 20–53 (the toast on success: `projects.editor.updated` editing / `projects.editor.sent` creating, the `error.message` or `projects.editor.error` on failure) and the DS `domain/profile/project-form-dialog.tsx` 24–112 (`DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto"`, `<div className="space-y-3">`, the field order title 200 / shortDescription 300 / description `rows=5` 4000 / url+repoUrl / category 120+tags 500 / cover / slug 120, `disabled={savePending || form.title.trim().length < 3}`, `saving`, the outline Cancelar), `messages.defaults/profile.ts` 326–341 (`projectFormDialog`), `ui/char-counter.tsx` + `messages/defaults/ui.ts` 7 (`progress`/`left`/`limitReached`, `WARNING_AT` 20), `ui/dialog.tsx` 52 (`p-6 gap-4 sm:rounded-lg fixed left-1/2 top-1/2`), `ui/input.tsx`/`ui/textarea.tsx` (h-9, `py-2`, the `font: inherit` reset → the textarea row is the body 24, not 20);
+* `EnoisProjectFormE2ETest` 1/1: `m=512/32/88/24/16/12/36/5/24/36/8`, `max=200/300/4000/120/500/120 min=3`, `fieldC=56 field=36 textH=136 body=504 buttons=40`, `sum=652`, `size=512/368 h=652/652`, `ceil=616/652 scroll=true/false`, `pos=674/384 pair=226`, the `projectFormDialog` texts, `cc=0 / 200 caracteres|180 / 200 caracteres · faltam 20 caracteres|181 / 200 caracteres · faltam 19 caracteres|200 / 200 caracteres · limite de caracteres atingido|2.234 / 4.000 caracteres`, `en=false/true/false/true`, `lbl=Salvar/Salvando…`, `edit=Painel aberto|DADOS|Resumo|||painel-aberto`, `new=true/true`, `toast=Projeto enviado para revisão.|Projeto atualizado.|Não foi possível salvar o projeto.|HTTP 422`, `paint=652/652/652 top=674/124`;
+* the counter is the SAME `CharCounter` as the blog editor (`BlogPostEditor.counterLabel`, pt-BR grouping) — one rule, not a copy;
+* PENDINGS (named): the portal `fixed inset-0 bg-black/80` (today the curtain is a full opaque fill, not `black/80` over the page below) and the open animation; typed text wrapping in the textarea; `sm:grid-cols-2` collapsing to one column below 640.
+
+APP: `3d7e9f7`.
 
 ## §K8 (06/12) — KOF4J GAP MEASURED: NATIVE `http.get` BODY FRAMING (`known-bugs` §1199, OPEN)
 

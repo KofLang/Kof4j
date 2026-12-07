@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §246 (06/12, app `e17ffde`) — a porta do `ProjectCover` (`libs/ProjectCover.kf`): sem URL → o `--gradient-primary` EXATO do DS; URL → baixa (`http.get` + `File.writeBytes` num cache estável por URL), decide pela ASSINATURA do arquivo (nunca pela extensão), decodifica com o decodificador do Kof (PNG/BMP/GIF/PNM/QOI/farbfeld/WebP/AVIF), RECUSA JPEG/SVG pelo nome (`undecodable:JPEG`/`undecodable:SVG` porque o decodificador do Kof ainda não os abre), `not-an-image`/`missing` caem no degradê, recorte `object-cover` sem o texto branco do `Draw` — `EnoisProjectCoverE2ETest` 1/1; suíte do app 179 testes / 1 falha conhecida (`EnoisText`). Gap do Kof4j medido no caminho: o `http.get` nativo TRUNCA (502 → 310) na resposta HTTP/1.0 com `Content-Length` e devolve o `chunked` CRU — o fix começado do `kof_http_get` foi RETIRADO (nunca commitado)
-next: terminar o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199 e o teste RED é `KofHttpNativeBodyFramingE2ETest`); depois o aviso VIVO e o editor disparando, os rascunhos no servidor e o IO do arquivo, o §1206 `TopicPills`.
+doing: §247 (06/12, app `3d7e9f7`) — o formulário do projeto (`libs/ProjectFormDialog.kf`): o diálogo `max-w-lg` 512 (`p-6`, `gap-4`, `space-y-3`, `max-h-[88vh]` — 88 % e rolagem abaixo de 741 de janela), os nove campos na ordem do DOM com o `maxLength` de cada um (a Descrição `rows=5` = 136 na linha do corpo 24 do `font: inherit`), o `CharCounter` em todo campo com teto (pt-BR, " · faltam N" com ≤ 20 restantes, o teto), Salvar desabilitado com o título `trim` < 3 ou salvando ("Salvando…"), a edição semeando a ficha, os textos `projectFormDialog` e os avisos `projects.editor` — `EnoisProjectFormE2ETest` 1/1; suíte do app 180 testes / 1 falha conhecida (`EnoisText`)
+next: o aviso VIVO e o editor disparando; depois os rascunhos no servidor e o IO do arquivo, o quadro do corpo do `http.get` nativo (§K8/§1199), o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2859,6 +2859,15 @@ APP: `3f170b0`.
 * PENDÊNCIAS (nomeadas): o BAIXAR ainda não prova uma capa real no nativo — ver `§K8`: o `http.get` devolve 310 de 502 bytes numa resposta HTTP/1.0 com `Content-Length` e o `chunked` CRU; JPEG/SVG esperam o decodificador do Kof (JPEG é interop `imageio` no JVM hoje); `file://`; `ProjectPage`/`ProjectsCatalog` passam a esta porta depois do `§K8`.
 
 APP: `e17ffde`.
+
+## §247 (06/12) — O FORMULÁRIO DO PROJETO (`libs/ProjectFormDialog.kf`, app `3d7e9f7`)
+
+* medido: o app `components/projects/project-form-dialog.tsx` 20–53 (o aviso no sucesso: `projects.editor.updated` editando / `projects.editor.sent` criando, o `error.message` ou `projects.editor.error` na falha) e o DS `domain/profile/project-form-dialog.tsx` 24–112 (`DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto"`, `<div className="space-y-3">`, a ordem título 200 / resumo 300 / descrição `rows=5` 4000 / url+repoUrl / categoria 120+tags 500 / capa / endereço 120, `disabled={savePending || form.title.trim().length < 3}`, `saving`, o Cancelar contornado), `messages/defaults/profile.ts` 326–341 (`projectFormDialog`), `ui/char-counter.tsx` + `messages/defaults/ui.ts` 7 (`progress`/`left`/`limitReached`, `WARNING_AT` 20), `ui/dialog.tsx` 52 (`p-6 gap-4 sm:rounded-lg fixed left-1/2 top-1/2`), `ui/input.tsx`/`ui/textarea.tsx` (h-9, `py-2`, o reset `font: inherit` → a linha da textarea é a do corpo 24, não 20);
+* `EnoisProjectFormE2ETest` 1/1: `m=512/32/88/24/16/12/36/5/24/36/8`, `max=200/300/4000/120/500/120 min=3`, `fieldC=56 field=36 textH=136 body=504 buttons=40`, `sum=652`, `size=512/368 h=652/652`, `ceil=616/652 scroll=true/false`, `pos=674/384 pair=226`, os textos de `projectFormDialog`, `cc=0 / 200 caracteres|180 / 200 caracteres · faltam 20 caracteres|181 / 200 caracteres · faltam 19 caracteres|200 / 200 caracteres · limite de caracteres atingido|2.234 / 4.000 caracteres`, `en=false/true/false/true`, `lbl=Salvar/Salvando…`, `edit=Painel aberto|DADOS|Resumo|||painel-aberto`, `new=true/true`, `toast=Projeto enviado para revisão.|Projeto atualizado.|Não foi possível salvar o projeto.|HTTP 422`, `paint=652/652/652 top=674/124`;
+* o medidor é o MESMO `CharCounter` do editor do blog (`BlogPostEditor.counterLabel`, agrupamento pt-BR) — uma regra, não uma cópia;
+* PENDÊNCIAS (nomeadas): o portal `fixed inset-0 bg-black/80` (hoje a cortina é um preenchimento opaco inteiro, não `black/80` sobre a página de baixo) e a animação de abertura; a quebra de linha do texto digitado na textarea; o `sm:grid-cols-2` virando uma coluna abaixo de 640.
+
+APP: `3d7e9f7`.
 
 ## §K8 (06/12) — GAP DO KOF4J MEDIDO: QUADRO DO CORPO DO `http.get` NATIVO (`known-bugs` §1199, ABERTO)
 
