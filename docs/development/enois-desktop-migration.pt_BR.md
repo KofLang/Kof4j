@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §249 (07/12, app `9a2b73c`) — o painel de projetos, parte 2 (`ProjectsPanel.kf` + `ProjectConfirmDelete.kf`): a faixa de ações `size="sm"` medida (Excluir 82, Editar projeto 116, Reenviar 93; faixas 206/307), o `flex-wrap` (`actionsInline`) e a altura do item com as ações embaixo (188/120), o `ConfirmDialog` da DS (448, o título do projeto como descrição, "Enviando..." pendente, desabilitado enquanto exclui, alturas 142/122/178, a pintura da folha) — `EnoisProjectsPanelE2ETest` 1/1. Kof4j medido no caminho: um método static que se chama pelo nome da classe compila e SEGFAULTA o binário nativo (139; programa mínimo) — `known-bugs` §1271, contornado inline
-next: a máscara de índice `§1272` (`List.get`/`substring` além do fim devolvem valor e o erro do runtime chega na chamada SEGUINTE) — teste RED entre alvos primeiro; depois o port de `/projetos/{username}` (medidas feitas, lib retirada até a máscara ser corrigida), o quadro do `http.get` nativo, o §1271, o aviso VIVO.
+doing: §250 (08/12, app `418e812`) — a página do criador (`/projetos/{username}`, `libs/CreatorProjects.kf`): a coluna 1024, o cabeçalho 56 (username 24/32 + "Projetos" 14/20), a grade `lg:3` de 330, o card `p-4` só de texto (título 16/24 + sinopse 14/20 com o `shortDescription || description || " "`; o espaço quebra em 0 linhas, então esse card é 60, não 80) e o vazio 200 — `EnoisCreatorProjectsE2ETest` 1/1; suíte do app 182 testes / 1 falha conhecida (`EnoisText`). A grade está escrita com contadores simples depois que a forma `i + c`/dois `while` derrubou o binário (§1272, fechado como não reproduzido com build fresco)
+next: o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199); depois o §1271 (a auto-chamada pelo alias da classe); o aviso VIVO e os rascunhos no servidor; o §1206.
 location: repository
 state: active
 
@@ -2887,6 +2887,15 @@ APP: `2cb0f38`.
 * PENDÊNCIAS (nomeadas): a pintura do item inteiro; a face de erro da confirmação; a animação da folha; o §1271.
 
 APP: `9a2b73c`.
+
+## §250 (08/12) — A PÁGINA DO CRIADOR (`/projetos/{username}`, `libs/CreatorProjects.kf`, app `418e812`)
+
+* medido: `src/routes/projetos.$username.tsx` 24–99 (`max-w-5xl space-y-6`, cabeçalho `space-y-1` com `text-2xl` + `text-sm`, o `EmptyState` com o `FolderKanban`, `grid-cols-1 sm:2 lg:3 gap-4`, o card `surface-card block h-full p-4` com `h2 line-clamp-2` e `p mt-1 line-clamp-2`, `shortDescription || description || " "`), `texts.projects`;
+* `EnoisCreatorProjectsE2ETest` 1/1: `m=1024/24/4/32/20/16/16/24/4/20`, `col=1024/900 cols=3/1 cw=330`, `head=56`, `card=80/60/124`, `empty=200 hint=2`, `content=280/160/300`, `paint=369/249/389`;
+* escrito com contadores `rowStart += cols` (a forma de dois `while` com `i + c` é a que derrubou em 07/12; o §1272 está fechado como não reproduzido com build fresco, e esta forma simples fica como a mais segura);
+* PENDÊNCIAS (nomeadas): `sm:grid-cols-2`; o status "Em revisão" (só no painel); o `Outlet` do detalhe.
+
+APP: `418e812`.
 
 ## §K11 (07/12) — GAP DO KOF4J MEDIDO: A AUTO-CHAMADA PELO ALIAS DA CLASSE (known-bugs §1271)
 

@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §249 (07/12, app `9a2b73c`) — the projects panel, part 2 (`ProjectsPanel.kf` + `ProjectConfirmDelete.kf`): the `size="sm"` action band measured (Excluir 82, Editar projeto 116, Reenviar 93; bands 206/307), the `flex-wrap` (`actionsInline`) and the wrapped item height (188/120), the DS `ConfirmDialog` (448, the project title as description, "Enviando..." pending, disabled while deleting, heights 142/122/178, the sheet paint) — `EnoisProjectsPanelE2ETest` 1/1. Kof4j measured on the way: a static method that calls itself through its class name compiles and SEGFAULTs the native binary (139; minimal programme) — `known-bugs` §1271, worked around inline
-next: the index mask `§1272` (`List.get`/`substring` past the end return a value and the runtime error lands on the NEXT call) — RED cross-target test first; then the `/projetos/{username}` port (measurements done, lib pulled until the mask is fixed), the native `http.get` body framing, §1271, the live toast.
+doing: §250 (08/12, app `418e812`) — the creator page (`/projetos/{username}`, `libs/CreatorProjects.kf`): the 1024 column, the 56 header (username 24/32 + "Projetos" 14/20), the `lg:3` grid of 330, the text-only `p-4` card (title 16/24 + summary 14/20 with the `shortDescription || description || " "`; the space wraps to 0 lines, so that card is 60 not 80) and the 200 empty state — `EnoisCreatorProjectsE2ETest` 1/1; app suite 182 tests / 1 known failure (`EnoisText`). The grid is written with simple counters after the `i + c`/two-`while` shape crashed the binary (§1272, closed as not reproduced on a fresh build)
+next: the native `http.get` body framing (the withdrawn fix in /tmp/kof1199); then §1271 (the class-alias self-call); the live toast and the server drafts; §1206.
 location: repository
 state: active
 
@@ -3189,6 +3189,15 @@ APP: `2cb0f38`.
 * PENDINGS (named): the full item paint; the error face of the confirmation paint; the sheet animation; §1271.
 
 APP: `9a2b73c`.
+
+## §250 (08/12) — THE CREATOR PAGE (`/projetos/{username}`, `libs/CreatorProjects.kf`, app `418e812`)
+
+* measured: `src/routes/projetos.$username.tsx` 24–99 (`max-w-5xl space-y-6`, `space-y-1` header with `text-2xl` + `text-sm` title, the `EmptyState` with `FolderKanban`, `grid-cols-1 sm:2 lg:3 gap-4`, the `surface-card block h-full p-4` card with `h2 line-clamp-2` and `p mt-1 line-clamp-2`, `shortDescription || description || " "`), `texts.projects`;
+* `EnoisCreatorProjectsE2ETest` 1/1: `m=1024/24/4/32/20/16/16/24/4/20`, `col=1024/900 cols=3/1 cw=330`, `head=56`, `card=80/60/124`, `empty=200 hint=2`, `content=280/160/300`, `paint=369/249/389`;
+* written with `rowStart += cols` counters (the two-`while` `i + c` shape is what crashed on 07/12; §1272 is closed as not reproducible with a fresh build, and this simple shape stays as the safer form);
+* PENDINGS (named): `sm:grid-cols-2`; the "Em revisão" status (panel only); the detail `Outlet`.
+
+APP: `418e812`.
 
 ## §K11 (07/12) — KOF4J GAP MEASURED: THE CLASS-ALIASED SELF-CALL (known-bugs §1271)
 
