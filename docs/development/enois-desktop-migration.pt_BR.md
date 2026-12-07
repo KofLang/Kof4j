@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §247 (06/12, app `3d7e9f7`) — o formulário do projeto (`libs/ProjectFormDialog.kf`): o diálogo `max-w-lg` 512 (`p-6`, `gap-4`, `space-y-3`, `max-h-[88vh]` — 88 % e rolagem abaixo de 741 de janela), os nove campos na ordem do DOM com o `maxLength` de cada um (a Descrição `rows=5` = 136 na linha do corpo 24 do `font: inherit`), o `CharCounter` em todo campo com teto (pt-BR, " · faltam N" com ≤ 20 restantes, o teto), Salvar desabilitado com o título `trim` < 3 ou salvando ("Salvando…"), a edição semeando a ficha, os textos `projectFormDialog` e os avisos `projects.editor` — `EnoisProjectFormE2ETest` 1/1; suíte do app 180 testes / 1 falha conhecida (`EnoisText`)
-next: o aviso VIVO e o editor disparando; depois os rascunhos no servidor e o IO do arquivo, o quadro do corpo do `http.get` nativo (§K8/§1199), o §1206 `TopicPills`.
+doing: §248 (07/12, app `2cb0f38`) — o clique dos links do projeto (`libs/ProjectLinks.kf`): o gate do site `safeHref(url) ?? undefined` sobre o oráculo Node do §237 (17 valores), aceito → externo com o destino TRIMADO e o comando do sistema (`xdg-open`/`xdg-email`, relativo vai CRU), recusado → `href=""` = recarregar a rota, o botão aparece com qualquer URL, as legendas — `EnoisProjectLinksE2ETest` 1/1; suíte do app 181 testes / 1 falha conhecida (`EnoisText`). Kof4j medido no caminho: literais com barra divergem entre o kernel e o frontend dos jars — registrado em `known-bugs` §1270 (um normalizador foi tentado e RETIRADO sem commit)
+next: o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199, RED `KofHttpNativeBodyFramingE2ETest`); depois o aviso VIVO e o editor disparando, os rascunhos no servidor e o IO do arquivo, o §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -2869,7 +2869,23 @@ APP: `e17ffde`.
 
 APP: `3d7e9f7`.
 
-## §K8 (06/12) — GAP DO KOF4J MEDIDO: QUADRO DO CORPO DO `http.get` NATIVO (`known-bugs` §1199, ABERTO)
+APP: `3d7e9f7`.
+
+## §248 (07/12) — O CLIQUE DOS LINKS DO PROJETO (`libs/ProjectLinks.kf`, app `2cb0f38`)
+
+* medido: `projetos.$username.$projectSlug.tsx` 109–132 e `projetos.index.tsx` 165–177 (`<a href={safeHref(url) ?? undefined} target="_blank" rel="noopener noreferrer">`, o botão renderizado quando `data.url` existe), `lib/safe-url.ts` (o oráculo do §237);
+* `EnoisProjectLinksE2ETest` 1/1: 17 valores do oráculo → `0=external|false|true … 16=reload|true|false` (aceito = externo com destino, recusado = recarrega com destino vazio), mais `cmd=external|https://github.com/x?y=1|xdg-open https://github.com/x?y=1|https`, `mail=external|MAILTO:a@b.c|xdg-email MAILTO:a@b.c|mailto`, `rel=external|/projetos/mel|xdg-open /projetos/mel|relative`, `unsafe=reload|||unsafe-href`, `shown=false/true/true`, `lbl=Abrir projeto|Ver repositório`;
+* a decisão é a do site; a EXECUÇÃO (abrir o navegador do sistema) é pendência nomeada — as libs nativas do Kof não têm lançador de processo, então o App registra a intenção e nunca inventa um lançador;
+* PENDÊNCIAS (nomeadas): abrir o programa; resolver o relativo contra a base só no clique; o literal com barra (§1270 / `§K10`).
+
+APP: `2cb0f38`.
+
+## §K10 (07/12) — GAP DO KOF4J MEDIDO: LITERAIS COM BARRA (`known-bugs` §1270, ABERTO)
+
+* MEDIDO: o caminho do kernel lê `"a` + barra + `"b"` como 2 caracteres (`a=2/92`) e o caminho do harness/jar como 3 (`a=3/92`) — os jars sombreados que os testes carregam trazem um frontend antigo/outro; um trecho Kof embutido em Java com barra perde a barra nos escapes do JAVA antes de o Kof vê-la;
+* um normalizador `KofSourceText` foi escrito e RETIRADO sem commit (o caso do kernel continuou em 3, sem explicação); os jars foram reconstruídos para o comportamento da árvore voltar à linha de base, medido;
+* REGRA DESTA MIGRAÇÃO: nenhuma lib do app monta literal sensível a barra por escape — o oráculo usa `((92) as Char)`.
+## §K8 (06/12) — GAP DO KOF4J MEDIDO: QUADRO DO CORPO DO `http.get` NATIVO (`known-bugs`, registrado no §K8; a barra é o §1270)
 
 * MEDIDO contra o `python3 -m http.server` (HTTP/1.0 + `Content-Length`) e um servidor `chunked` escrito à mão: `http.get` devolveu `png=61` para um PNG de 75 bytes e 34 para uma página de 34 (o buffer guarda o cabeçalho do pedido), 90/126, 133/200, 199/285, 310/502 e 519/864 para PNGs gerados — o corte é o tamanho do cabeçalho somado ao buffer de resposta compartilhado; a resposta `chunked` chega CRUA (`502\r\n…0\r\n\r\n`);
 * causa: o `kof_http_get` pega "tudo depois da linha em branco" do buffer compartilhado como corpo e nunca lê o `Transfer-Encoding`;

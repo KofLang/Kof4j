@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §247 (06/12, app `3d7e9f7`) — the project form (`libs/ProjectFormDialog.kf`): the `max-w-lg` 512 dialog (`p-6`, `gap-4`, `space-y-3`, `max-h-[88vh]` — 88 % and scroll below a 741 window), the nine fields in DOM order with their `maxLength` (Description `rows=5` = 136 at the body line 24 from `font: inherit`), the `CharCounter` on every capped field (pt-BR, " · faltam N" at ≤ 20 left, the ceiling), Save disabled with a trimmed title < 3 or while saving ("Salvando…"), the edit seeding the form, the `projectFormDialog` texts and the `projects.editor` toasts — `EnoisProjectFormE2ETest` 1/1; app suite 180 tests / 1 known failure (`EnoisText`)
-next: the live toast and the editor firing it; then the server drafts and the draft file IO, the native `http.get` body framing (§K8/§1199), the §1206 `TopicPills`.
+doing: §248 (07/12, app `2cb0f38`) — the project links' click (`libs/ProjectLinks.kf`): the site's `safeHref(url) ?? undefined` gate over the §237 Node oracle (17 values), accepted → external with the TRIMMED destination and the system command (`xdg-open`/`xdg-email`, relative stays raw), refused → `href=""` = reload the route, the button shown with any URL, the labels — `EnoisProjectLinksE2ETest` 1/1; app suite 181 tests / 1 known failure (`EnoisText`). Kof4j measured on the way: backslash literals disagree between the kernel and the jar's frontend — recorded as `known-bugs` §1270 (a normalizer was tried and WITHDRAWN uncommitted)
+next: the native `http.get` body framing (the withdrawn fix in /tmp/kof1199, RED `KofHttpNativeBodyFramingE2ETest`); then the live toast and the editor firing it, the server drafts and the draft file IO, the §1206 `TopicPills`.
 location: repository
 state: active
 
@@ -3171,7 +3171,23 @@ APP: `e17ffde`.
 
 APP: `3d7e9f7`.
 
-## §K8 (06/12) — KOF4J GAP MEASURED: NATIVE `http.get` BODY FRAMING (`known-bugs` §1199, OPEN)
+APP: `3d7e9f7`.
+
+## §248 (07/12) — THE PROJECT LINKS' CLICK (`libs/ProjectLinks.kf`, app `2cb0f38`)
+
+* measured: `projetos.$username.$projectSlug.tsx` 109–132 and `projetos.index.tsx` 165–177 (`<a href={safeHref(url) ?? undefined} target="_blank" rel="noopener noreferrer">`, the button rendered when `data.url` is truthy), `lib/safe-url.ts` (the §237 oracle);
+* `EnoisProjectLinksE2ETest` 1/1: 17 oracle values → `0=external|false|true … 16=reload|true|false` (accepted = external with a destination, refused = reload with an empty one), plus `cmd=external|https://github.com/x?y=1|xdg-open https://github.com/x?y=1|https`, `mail=external|MAILTO:a@b.c|xdg-email MAILTO:a@b.c|mailto`, `rel=external|/projetos/mel|xdg-open /projetos/mel|relative`, `unsafe=reload|||unsafe-href`, `shown=false/true/true`, `lbl=Abrir projeto|Ver repositório`;
+* the decision is the site's; the EXECUTION (opening the system browser) is a named pending — the Kof native libs have no process launcher, so the App records the intent and never invents a launcher;
+* PENDINGS (named): opening the program; resolving a relative against the base only at click time; the backslash literal (§1270 / `§K10`).
+
+APP: `2cb0f38`.
+
+## §K10 (07/12) — KOF4J GAP MEASURED: BACKSLASH LITERALS (`known-bugs` §1270, OPEN)
+
+* MEASURED: the kernel path reads `"a` + backslash + `"b"` as 2 characters (`a=2/92`) and the harness/jar path as 3 (`a=3/92`) — the shaded jars the tests load carry an older/other frontend; a Java-embedded Kof snippet with a backslash loses it to JAVA escapes before Kof sees it;
+* a `KofSourceText` normalizer was written and WITHDRAWN uncommitted (the kernel case stayed at 3, unexplained); jars rebuilt so the tree's behaviour is back to the baseline, measured;
+* RULE FOR THIS MIGRATION: no app lib builds a backslash-sensitive literal from a backslash escape — the oracle uses `((92) as Char)`.
+## §K8 (06/12) — KOF4J GAP MEASURED: NATIVE `http.get` BODY FRAMING (`known-bugs`, recorded at §K8; the backslash finding is §1270)
 
 * MEASURED against `python3 -m http.server` (HTTP/1.0 + `Content-Length`) and a hand-written `chunked` server: `http.get` returned `png=61` for a 75-byte PNG and 34 for a 34-byte page (the buffer keeps the request header), 90/126, 133/200, 199/285, 310/502 and 519/864 for generated PNGs — the truncation equals header bytes added to the shared response buffer; the `chunked` answer arrives RAW (`502\r\n…0\r\n\r\n`);
 * root cause: `kof_http_get` takes "everything after the blank line" of the shared buffer as the body and never reads `Transfer-Encoding`;
