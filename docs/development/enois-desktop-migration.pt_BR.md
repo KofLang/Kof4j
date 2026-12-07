@@ -4,7 +4,7 @@
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
 doing: §249 (07/12, app `9a2b73c`) — o painel de projetos, parte 2 (`ProjectsPanel.kf` + `ProjectConfirmDelete.kf`): a faixa de ações `size="sm"` medida (Excluir 82, Editar projeto 116, Reenviar 93; faixas 206/307), o `flex-wrap` (`actionsInline`) e a altura do item com as ações embaixo (188/120), o `ConfirmDialog` da DS (448, o título do projeto como descrição, "Enviando..." pendente, desabilitado enquanto exclui, alturas 142/122/178, a pintura da folha) — `EnoisProjectsPanelE2ETest` 1/1. Kof4j medido no caminho: um método static que se chama pelo nome da classe compila e SEGFAULTA o binário nativo (139; programa mínimo) — `known-bugs` §1271, contornado inline
-next: o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199); depois o §1271 (a auto-chamada pelo alias); o aviso VIVO e o editor disparando; os rascunhos no servidor e o IO do arquivo.
+next: o quadro do corpo do `http.get` nativo (`known-bugs`, medido nesta rodada na árvore ATUAL: `small=358/502`, `big=614/864` — o corpo são os bytes depois da linha em branco) — teste RED `KofHttpNativeBodyFramingE2ETest` e o patch retirado em `/tmp/kof1199/`; depois o §1271 (a auto-chamada pelo alias da classe, programa mínimo medido: `Foo.actionWidth` → `Foo.actionWidth` SEGFAULTA 139 no harness enquanto uma chamada simples de alias retorna); depois o aviso VIVO, os rascunhos.
 location: repository
 state: active
 
