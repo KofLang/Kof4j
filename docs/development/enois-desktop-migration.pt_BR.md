@@ -3,7 +3,7 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §244 (05/12, app `65f9ab4`) — o aviso da DS (`libs/Toast.kf`): a pilha ancorada no rodapé, o cartão `max-w-sm rounded-2xl px-4 py-3` (41 por linha no `leading-snug` 17), o `CheckCircle2` do sucesso e o `XCircle` destrutivo, o X de fechar, a pílula de ação (24), os tempos de 4 s / 8 s e os rótulos `Avisos`/`Fechar aviso` — `EnoisToastE2ETest` 1/1; suíte do app 177 testes / 1 falha conhecida (`EnoisText`).
+doing: §245 (06/12, app `3f170b0`) — o catálogo de projetos (`projetos`, `libs/ProjectsCatalog.kf`): o cabeçalho da própria rota (não o cartão do `PageHeader`; 80, 88 logado com o botão de 40), a linha de busca (campo 36, botões de ordem 32), o cartão do `EmptyState` (200), a grade `lg:grid-cols-3` (colunas 330, gap 16), o card `h-36` + `p-4` + selo 15 + título `line-clamp-2` 24 + sinopse 20 + links 16, a regra `shortDescription || description || " "`, o "…" do corte e o "Carregar mais" de 44 — `EnoisProjectsCatalogE2ETest` 1/1; suíte do app 178 testes / 1 falha conhecida (`EnoisText`)
 next: o aviso VIVO na tela (os quadros de 4/8 s) e o editor disparando; depois os rascunhos no servidor e o IO do arquivo, o gradiente exato, o download da URL da capa e a ponte do link, o §1206 `TopicPills`.
 location: repository
 state: active
@@ -2839,6 +2839,16 @@ APP: `0aa2d2f`.
 * PENDÊNCIAS (nomeadas): os quadros da pilha viva, a pintura do rótulo de ação, o editor disparando.
 
 APP: `65f9ab4`.
+
+## §245 (06/12) — O CATÁLOGO DE PROJETOS (`projetos`, `libs/ProjectsCatalog.kf`, app `3f170b0`)
+
+* medido: `projetos.index.tsx` 37–262 (o cabeçalho mora na rota: `max-w-5xl space-y-6`, o `h1 text-2xl` com o `FolderKanban h-6`, o botão de envio `sm` de 40, o `p max-w-2xl text-sm` da descrição, o campo de busca `pl-9` e os dois botões de ordem `size="sm" rounded-full`, o `EmptyState` num `surface-card`, a grade `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4`, o card `h-36` com `p-4`/`space-y-2`, o título/sinopse `line-clamp-2`, os links `gap-3 text-xs`, o "Carregar mais" contornado); `ui/empty-state.tsx` 11–22; o `styles.css` da DS 285–289 (`surface-card`: `--radius-2xl` = 16 + 8 = 24, `--shadow-table`, sem borda) e 70 (`--gradient-primary` 135°, `#6746f5` → `#4325b8`); `texts.ts` 2233–2275;
+* `EnoisProjectsCatalogE2ETest` 1/1: `col=1024/1024/900`, `gap=24 grid=16 cols=3/1`, `cw=330`, `field=36 order=32/12 rows=8`, `card=24/144/16/8/15/24/20/16/12`, `empty=40/44/8/20/384/44`, `descN=2 header=80/88`, `submitW=181 moreW=157`, `body=123/24/143`, `cardH=299/200`, `emptySumN=1 summaryB=[ ]`, `cutN=2 last=[passar de duas linhas sem…] fits=true`, os textos, `stack=true|false|true`, `vazioH=364 hintN=2 emptyCard=200`, `gradeH=319 pagedH=551`, `grade4H=634`, `paint0=201/261/461 yend=453`, `paint3=804/872 yend3=640`;
+* defeito achado escrevendo o teste: o `paintGrid` avançava a fileira por `cols` depois de pintar `c` colunas, então a última fileira curta repintava colunas além do `countAt` (o `paint3` saía com 229 de altura em vez de 319) — agora avança pela contagem pintada;
+* a sinopse é o `shortDescription || description || " "` da rota (vazia = UMA linha, o espaço) e a última linha do `line-clamp-2` é cortada com "…", ajustada à largura;
+* PENDÊNCIAS (nomeadas): baixar a URL da capa (a pilha pinta o `coverPath` local); o `--gradient-primary` é puxado na vertical — o eixo de 135° real num retângulo é pendência; a coluna `sm:grid-cols-2` (a janela de desktop vive em `lg`); o botão de ordem e os 300 ms de `debounce` da busca esperam o `App` conectado; a grade com 4+ itens tem a altura provada, a rolagem é do `App`.
+
+APP: `3f170b0`.
 
 ## §243 (05/12) — O ENVIO DO POST DO BLOG E O RASCUNHO LOCAL (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
 

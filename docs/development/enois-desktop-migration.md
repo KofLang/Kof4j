@@ -3,7 +3,7 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §244 (05/12, app `65f9ab4`) — the DS toast (`libs/Toast.kf`): the bottom-anchored stack, the `max-w-sm rounded-2xl px-4 py-3` card (41 per line at `leading-snug` 17), the success `CheckCircle2` and the destructive `XCircle`, the `X` dismiss, the action pill (24), the 4 s / 8 s lifetimes and the `Avisos`/`Fechar aviso` labels — `EnoisToastE2ETest` 1/1; app suite 177 tests / 1 known failure (`EnoisText`).
+doing: §245 (06/12, app `3f170b0`) — the projects catalog (`projetos`, `libs/ProjectsCatalog.kf`): the route's own header (not the `PageHeader` card; 80, 88 when logged in with the 40 button), the search row (field 36, order buttons 32), the `EmptyState` card (200), the `lg:grid-cols-3` grid (columns 330, gap 16), the card `h-36` + `p-4` + badge 15 + `line-clamp-2` title 24 + synopsis 20 + links 16, the `shortDescription || description || " "` rule, the clamp's trailing "…" and the 44 "Carregar mais" — `EnoisProjectsCatalogE2ETest` 1/1; app suite 178 tests / 1 known failure (`EnoisText`)
 next: the live toast (the 4/8 s frames) and the editor firing it; then the server drafts and the draft file IO, the exact gradient, the cover URL download and the link bridge, the §1206 `TopicPills`.
 location: repository
 state: active
@@ -3141,6 +3141,16 @@ APP: `0aa2d2f`.
 * PENDINGS (named): the live stack frames, the action label paint, the editor firing it.
 
 APP: `65f9ab4`.
+
+## §245 (06/12) — THE PROJECTS CATALOG (`projetos`, `libs/ProjectsCatalog.kf`, app `3f170b0`)
+
+* measured: `projetos.index.tsx` 37–262 (the header lives in the route: `max-w-5xl space-y-6`, the `h1 text-2xl` with the `FolderKanban h-6`, the `sm` submit button 40, the `p max-w-2xl text-sm` description, the search field `pl-9` and the two `size="sm" rounded-full` order buttons, the `surface-card` `EmptyState`, the `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4` grid, the `h-36` card with `p-4`/`space-y-2`, the `line-clamp-2` title/synopsis, the `gap-3 text-xs` links, the outline "Carregar mais"); `ui/empty-state.tsx` 11–22; the DS `styles.css` 285–289 (`surface-card`: `--radius-2xl` = 16 + 8 = 24, `--shadow-table`, no border) and 70 (`--gradient-primary` 135°, `#6746f5` → `#4325b8`); `texts.ts` 2233–2275;
+* `EnoisProjectsCatalogE2ETest` 1/1: `col=1024/1024/900`, `gap=24 grid=16 cols=3/1`, `cw=330`, `field=36 order=32/12 rows=8`, `card=24/144/16/8/15/24/20/16/12`, `empty=40/44/8/20/384/44`, `descN=2 header=80/88`, `submitW=181 moreW=157`, `body=123/24/143`, `cardH=299/200`, `emptySumN=1 summaryB=[ ]`, `cutN=2 last=[passar de duas linhas sem…] fits=true`, the texts, `stack=true|false|true`, `vazioH=364 hintN=2 emptyCard=200`, `gradeH=319 pagedH=551`, `grade4H=634`, `paint0=201/261/461 yend=453`, `paint3=804/872 yend3=640`;
+* fix found writing the test: `paintGrid` advanced rows by `cols` after painting `c` columns, so a short last row re-painted columns past `countAt` (`paint3` came out 229 px tall instead of 319) — now it advances by the painted count;
+* the synopsis is the route's `shortDescription || description || " "` (blank = ONE line, the space) and the `line-clamp-2` last line is cut with "…", fitted to the width;
+* PENDINGS (named): download the cover URL (the stack paints the local `coverPath`); the `--gradient-primary` is pulled vertically — the real 135° axis in a rectangle is a pending; the `sm:grid-cols-2` column (the desktop window lives in `lg`); the order toggle and the search's 300 ms `debounce` wait for the connected `App`; the grid with 4+ items has its height proven, scrolling belongs to the `App`.
+
+APP: `3f170b0`.
 
 ## §243 (05/12) — THE BLOG POST SUBMIT AND THE LOCAL DRAFT (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
 
