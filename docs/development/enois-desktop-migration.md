@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §254 (08/12, app `91f71a3`) — the panel COMPOSITION (`libs/ProjectPanelFrame.kf`), the order measured in `projetos.painel.tsx` 33–258 and `ui/toast.tsx` 45–49: the SCREEN (`max-w-3xl` 768), the SHEETS (`ProjectFormDialog`/`ConfirmDialog`, siblings of the content, `fixed` portals, one at a time) and the toasts on top of everything (the root region's `z-[100]` against the dialog's `z-50`); `PanelFrame` holds the open sheet, the form (empty for new, seeded for edit) and the remove title — `EnoisProjectPanelFrameE2ETest` 1/1; app suite 186 tests / 1 known failure (`EnoisText`)
-next: the App holding `ToastStackState` + the clock and calling `ProjectPanelFrame`/`ToastStack.paint` in that order; then the API client firing the events; the server drafts.
+doing: §255 (08/12, app `04bc578`) — the PAINT of the panel composition (`libs/ProjectPanelCompose.kf`): the order in one place (`order`: screen 0, sheet 1 only when open, toasts 2 always last), the closed sheet paints nothing (0), the form returns 652, the confirm 142, the two-toast stack 90 and `paintOver` returns it — `EnoisProjectPanelComposeE2ETest` 1/1; app suite 187 tests / 1 known failure (`EnoisText`)
+next: the App's clock and state feeding the composition, and the API client firing the events; then the server drafts.
 location: repository
 state: active
 
@@ -3235,6 +3235,13 @@ NOTE (08/12, tick after §253, no code shipped): a `libs/ProjectPanelFrame.kf` (
 * PENDINGS (named): the App's composition paint and clock; the API client.
 
 APP: `91f71a3`.
+
+## §255 (08/12) — THE PAINT OF THE PANEL COMPOSITION (`libs/ProjectPanelCompose.kf`, app `04bc578`)
+
+* `EnoisProjectPanelComposeE2ETest` 1/1: `orderClosed=[0, 2]`, `orderForm=[0, 1, 2]`, `orderConf=[0, 1, 2]`, `toastsH=90/0`, `sheetClosed=0`, `sheetForm=652`, `sheetConf=142`, `over=90` (the heights are the ones already proven in §247/§249/§252: this proof is the ORDER and the composition);
+* PENDING (named): the App's clock/state; the API client.
+
+APP: `04bc578`.
 
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 

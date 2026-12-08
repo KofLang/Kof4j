@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §254 (08/12, app `91f71a3`) — a COMPOSIÇÃO do painel (`libs/ProjectPanelFrame.kf`), a ordem medida em `projetos.painel.tsx` 33–258 e `ui/toast.tsx` 45–49: a TELA (`max-w-3xl` 768), as FOLHAS (`ProjectFormDialog`/`ConfirmDialog`, irmãs do conteúdo, portais `fixed`, uma de cada vez) e os avisos por cima de tudo (a região da raiz `z-[100]` contra o `z-50` do diálogo); o `PanelFrame` guarda a folha aberta, a ficha (vazia no novo, semeada na edição) e o título a excluir — `EnoisProjectPanelFrameE2ETest` 1/1; suíte do app 186 testes / 1 falha conhecida (`EnoisText`)
-next: o App guardando `ToastStackState` + o relógio e chamando `ProjectPanelFrame`/`ToastStack.paint` nessa ordem; depois o cliente da API disparando os eventos; os rascunhos no servidor.
+doing: §255 (08/12, app `04bc578`) — a PINTURA da composição do painel (`libs/ProjectPanelCompose.kf`): a ordem num só lugar (`order`: tela 0, folha 1 só aberta, avisos 2 sempre por último), a folha fechada não pinta (0), o formulário devolve 652, a confirmação 142, a pilha de dois avisos 90 e o `paintOver` devolve essa altura — `EnoisProjectPanelComposeE2ETest` 1/1; suíte do app 187 testes / 1 falha conhecida (`EnoisText`)
+next: o relógio e o estado do App alimentando a composição, e o cliente da API disparando os eventos; depois os rascunhos no servidor.
 location: repository
 state: active
 
@@ -2933,6 +2933,13 @@ NOTA (08/12, tick após o §253, sem código entregue): um `libs/ProjectPanelFra
 * PENDÊNCIAS (nomeadas): a pintura da composição e o relógio no App; o cliente da API.
 
 APP: `91f71a3`.
+
+## §255 (08/12) — A PINTURA DA COMPOSIÇÃO DO PAINEL (`libs/ProjectPanelCompose.kf`, app `04bc578`)
+
+* `EnoisProjectPanelComposeE2ETest` 1/1: `orderClosed=[0, 2]`, `orderForm=[0, 1, 2]`, `orderConf=[0, 1, 2]`, `toastsH=90/0`, `sheetClosed=0`, `sheetForm=652`, `sheetConf=142`, `over=90` (as alturas são as já provadas nos §247/§249/§252: a prova aqui é a ORDEM e a composição);
+* PENDÊNCIA (nomeada): o relógio/estado do App; o cliente da API.
+
+APP: `04bc578`.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
