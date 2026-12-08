@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §252 (08/12, app `3b95d57`) — a pilha VIVA de avisos (`libs/ToastStack.kf`): each toast with its id, message, success/failure variant, optional action and the site's lifetime (4.000 ms without an action, 8.000 with), `push` at the END of the `flex-col` (copying the list — see §K12), the X dismiss, the action that removes and reports its label, `tick(now)` and `nextDeadlineMs`, the geometry anchored 16 from the footer with `gap-2` (843/794 at 900) — `EnoisToastStackE2ETest` 1/1 with `paint=90/0`; app suite 184 tests / 1 known failure (`EnoisText`)
-next: o aviso disparado pela tela (o editor/envio já têm os textos) e o App dando o relógio; depois os rascunhos no servidor; o §K12 registra que o getter de record devolve a mesma lista no harness (o app copia).
+doing: §253 (08/12, app `640fc8d`) — o toast LIGADO aos eventos do projeto (`libs/ProjectToastWiring.kf`): envio ("Projeto enviado para revisão."), edição ("Projeto atualizado."), reenvio (o texto do envio, como a rota do painel usa `editor.sent`), exclusão ("Projeto excluído.") no cartão de sucesso de 4 s; a falha com a MENSAGEM do erro ("HTTP 422") ou o genérico `editor.error` no cartão de falha; o aviso com ação em 8 s — cada helper devolve o novo `ToastStackState` — `EnoisProjectToastWiringE2ETest` 1/1; suíte do app 185 testes / 1 falha conhecida (`EnoisText`). Corrigido no caminho: `ProjectFormDialog.kf` usava `CatalogProject` sem importar `enois.ProjectsCatalog` (nenhum teste compilava esse arquivo antes)
+next: o relógio do App (`tick(now)`), o cliente da API disparando cada evento e a tela compondo a pilha sobre o painel; depois os rascunhos no servidor.
 location: repository
 state: active
 
@@ -2913,6 +2913,15 @@ APP: `418e812`.
 * PENDÊNCIAS (nomeadas): o §K12 abaixo; o aviso disparado pela tela; o relógio do App.
 
 APP: `18b4cf2`.
+
+## §253 (08/12) — O TOAST LIGADO AOS EVENTOS DO PROJETO (`libs/ProjectToastWiring.kf`, app `640fc8d`)
+
+* medido do `project-form-dialog.tsx` 24–53 e `projetos.painel.tsx` 33–70 (cada `toast(...)` das mutações: `editor.sent`, `editor.updated`, `panel.removed`, `error.message` ou `editor.error`);
+* `EnoisProjectToastWiringE2ETest` 1/1: `sent=Projeto enviado para revisão./4000`, `upd=Projeto atualizado.`, `res=Projeto enviado para revisão.`, `rm=Projeto excluído./false`, `err=HTTP 422`, `gen=Não foi possível salvar o projeto./true`, `act=Post publicado./Ver/8000`, `chain=2/HTTP 500`;
+* corrigido também um defeito latente do app: `ProjectFormDialog.kf` referenciava `CatalogProject` sem importar o arquivo que o declara (o teste novo é o primeiro a compilá-lo);
+* PENDÊNCIAS (nomeadas): o relógio do App; o cliente da API; a tela compondo a pilha.
+
+APP: `640fc8d`.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
