@@ -34,60 +34,139 @@ import java.nio.file.Path;
  */
 class TrooleanBranchAfterOuterCallE2ETest extends NullablePrimitiveContractSupport {
 
-    static final String FROM_CALL = """
+    /** O helper do caso (o mesmo do app: guarda por `indexOf`, `substring(at)`). */
+    private static final String CLASS_OPEN = """
             class Q {
                 static String? pick(String o) {
                     val at = o.indexOf("x")
                     if (at < 0) { return null }
                     return o.substring(at)
                 }
-                static Troolean b(String o) {
-                    val v = Q.pick(o)
-                    if (v == "true") { return true }
-                    if (v == "false") { return false }
-                    return null
-                }
-            }
-            main() {
-                println(Q.b("xtrue"))
-                println(Q.b("nope"))
-            }
+
             """;
 
-    static final String FROM_PARAMETER = """
-            class Q {
-                static Troolean b(String v) {
-                    if (v == "true") { return true }
-                    if (v == "false") { return false }
-                    return null
+    private static String withClass(String body) {
+        return CLASS_OPEN + body;
+    }
+
+    /** A guarda que mede: a chamada que devolve `null` por `indexOf(<0)`. */
+    private static final String GUARDED = """
+            class G {
+                static String? pick(String o) {
+                    if (o.indexOf("x") < 0) { return null }
+                    return o
                 }
-            }
-            main() {
-                println(Q.b("true"))
-                println(Q.b("x"))
             }
             """;
 
     @Test
-    void control_comparisonOnAParameter(@TempDir Path dir) throws Exception {
-        runAll3(dir, FROM_PARAMETER, "true\nnull");
+    void guardedPick_returnsNullOnAMiss(@TempDir Path dir) throws Exception {
+        runAll3(dir, GUARDED + "main() { println(G.pick(\"true\") == null) }\n", "true");
     }
 
     @Test
-    void defect_comparisonOnAValueFromANullableCall(@TempDir Path dir) throws Exception {
-        runAll3(dir, FROM_CALL, "true\nnull");
+    void guardedPick_literalComparisonInTheCaller(@TempDir Path dir) throws Exception {
+        runAll3(dir, GUARDED + "main() { println(G.pick(\"true\") == \"true\") }\n", "true");
     }
 
     @Test
-    void defect_native(@TempDir Path dir) throws Exception {
-        var file = dir.resolve("Main.kf");
-        var out = dir.resolve("out");
-        java.nio.file.Files.writeString(file, FROM_CALL);
-        var r = driver.compile(file, out, Target.NATIVE);
-        org.junit.jupiter.api.Assertions.assertTrue(r.success(), "NATIVE compile: " + r.diagnostics().getDiagnostics());
-        var p = new ProcessBuilder(out.resolve("Default/Main").toString()).redirectErrorStream(true).start();
-        var text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
-        org.junit.jupiter.api.Assertions.assertEquals(0, p.waitFor(), text);
-        org.junit.jupiter.api.Assertions.assertEquals("true\nnull", text, "NATIVE output");
+    void guardedPick_literalComparisonInALocal(@TempDir Path dir) throws Exception {
+        runAll3(dir, GUARDED + """
+                main() {
+                    val v = G.pick("true")
+                    println(v == "true")
+                }
+                """, "true");
+    }
+
+    @Test
+    void guardedPick_trooleanBranchInsideAFunction(@TempDir Path dir) throws Exception {
+        runAll3(dir, """
+                class G {
+                    static String? pick(String o) {
+                        if (o.indexOf("x") < 0) { return null }
+                        return o
+                    }
+                    static Troolean b(String o) {
+                        val v = G.pick(o)
+                        if (v == "true") { return true }
+                        if (v == "false") { return false }
+                        return null
+                    }
+                }
+                main() {
+                    println(G.b("true"))
+                    println(G.b("nope"))
+                }
+                """, "true\nnull");
+    }
+
+    @Test
+    void pick_itselfIsCorrect(@TempDir Path dir) throws Exception {
+        runAll3(dir, withClass("""
+                }
+                main() { println(Q.pick("xtrue") + "/" + Q.pick("nope")) }
+                """), "xtrue/null");
+    }
+
+    @Test
+    void nullComparisonOnTheCallIsCorrect(@TempDir Path dir) throws Exception {
+        runAll3(dir, withClass("""
+                }
+                main() { println(Q.pick("nope") == null) }
+                """), "true");
+    }
+
+    @Test
+    void literalComparisonOnAValidCallResult(@TempDir Path dir) throws Exception {
+        runAll3(dir, withClass("""
+                }
+                main() { println(Q.pick("xtrue") == "true") }
+                """), "true");
+    }
+
+    @Test
+    void literalComparisonWithTheValueInALocal(@TempDir Path dir) throws Exception {
+        runAll3(dir, withClass("""
+                }
+                main() {
+                    val v = Q.pick("xtrue")
+                    println(v == "true")
+                }
+                """), "true");
+    }
+
+    @Test
+    void trooleanBranchInsideAFunction(@TempDir Path dir) throws Exception {
+        runAll3(dir, withClass("""
+                    static Troolean b(String o) {
+                        val v = Q.pick(o)
+                        if (v == "true") { return true }
+                        if (v == "false") { return false }
+                        return null
+                    }
+                }
+                main() {
+                    println(Q.b("xtrue"))
+                    println(Q.b("nope"))
+                }
+                """), "true\nnull");
+    }
+
+    @Test
+    void control_branchWithTheValueFromTheParameter(@TempDir Path dir) throws Exception {
+        runAll3(dir, """
+                class Q {
+                    static Troolean b(String v) {
+                        if (v == "true") { return true }
+                        if (v == "false") { return false }
+                        return null
+                    }
+                }
+                main() {
+                    println(Q.b("true"))
+                    println(Q.b("x"))
+                }
+                """, "true\nnull");
     }
 }
