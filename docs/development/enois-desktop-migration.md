@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §258 (08/12, app `8d5aef3`) — the `ProjectApi` TRANSPORT (`libs/ProjectApiTransport.kf`): each panel action's request in the session `http.send` shape over the production base (`https://enois.ia.br`) with the site headers, `Content-Type: application/json` only on writes (submit POST with the body, edit PATCH, resubmit POST `{}`, delete DELETE, reads without body, catalog search `?query=a%20b`), and `classify` turning the native `>= 500` throw into a transport failure — `EnoisProjectApiTransportE2ETest` 1/1; app suite 190 tests / 1 known failure (`EnoisText`)
-next: the REAL `http.send` call (deliberately not exercised — it would reach the production backend) and the App loop feeding `saved`/`failed` into `PanelScreenState`; then the server drafts.
+doing: §K13 (08/12, app `ec2b766`) — the panel SAVE wired (`libs/ProjectFormPayload.kf` + `libs/ProjectPanelSubmit.kf`): the `CommunityProjectInput` JSON in the site's field order (nine fields, empty as `""`, document escape), the route (POST/PATCH) and the finish (success closes and pushes; failure keeps the sheet and uses the body message or the generic) — `EnoisProjectPanelSubmitE2ETest` 1/1; app suite 191 / 1 known (`EnoisText`)
+next: the real `http.send` (it would reach the production backend — the App's) and the App loop feeding `saved`/`failed` into `PanelScreenState` plus the clock; then the server drafts.
 location: repository
 state: active
 
@@ -3265,6 +3265,14 @@ APP: `1f19def`.
 * PENDINGS (named): the real `http.send` (not exercised — it would touch the production backend); the App loop.
 
 APP: `8d5aef3`.
+
+## §K13 (08/12) — THE PANEL SAVE WIRED (`libs/ProjectFormPayload.kf`, `libs/ProjectPanelSubmit.kf`, app `ec2b766`)
+
+* measured from `project-form-dialog.tsx` 34–44 (the nine `CommunityProjectInput` fields in that order);
+* `EnoisProjectPanelSubmitE2ETest` 1/1: the `body` JSON in order, `esc=a\"b\\c\td`, `route=POST …/PATCH …/abc`, `req=PATCH|{…}`, `ok=false/Projeto enviado para revisão.`, `bad=true/Slug ja existe`, `net=Não foi possível salvar o projeto.`, `ed=Projeto atualizado.`;
+* PENDINGS (named): the real `http.send` (production backend); the App loop and the clock.
+
+APP: `ec2b766`.
 
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
