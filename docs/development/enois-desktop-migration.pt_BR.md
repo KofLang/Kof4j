@@ -2913,6 +2913,8 @@ APP: `418e812`.
 * o fix (varredura de cabeçalho + decodificador `Content-Length`/`chunked` no `NativeHttpCore`) foi tentado nesta rodada e RETIRADO sem commit: o teste RED `KofHttpNativeBodyFramingE2ETest` (guardado em `/tmp/kof1199/`) não ficou verde (o caso HTTP/1.1 com `Content-Length` regrediu a 0 na cópia de trabalho; a árvore foi restaurada);
 * PRÓXIMO: RED (`small=502/502`, `big=864/864`, `chunked=285/285`) → fix → as capas do Énois baixam de verdade.
 
+* ATUALIZAÇÃO 08/12 (5ª tentativa, RETIRADA sem commit): o comprimento do corpo foi reescrito duas vezes — primeiro para `total - (início do corpo - base)` depois da varredura da linha em branco (os `k32` achados no jar de teste e na fonte), depois para uma varredura limpa do fim do cabeçalho com `r13`/`r14`. AMBAS compilaram e deram `small=358/502`, `big=614/864`, `chunked=220/302` — exatamente os números de antes, byte a byte. Um `http.get` isolado contra um servidor cru de 502 bytes imprimiu `len=358` com a fonte do fix no lugar. Nenhuma explicação é afirmada sobre por que o comprimento novo não chega ao corpo; as duas edições foram revertidas e os jars reconstruídos. Os jars locais do `kof-cli`/`kof-compiler` são sombreados (277 MB / contêm o compilador), então o teste pode rodar contra classes empacotadas; verificar isso é o próximo passo, e `/tmp/kof1199/` guarda o teste RED e uma cópia do primeiro patch.
+
 ## §243 (05/12) — O ENVIO DO POST DO BLOG E O RASCUNHO LOCAL (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
 
 * medido: `blog-post-editor.tsx` 173–204/436–442, `lib/api/blogs.ts` 25–38, `texts.ts` 2178–2200;

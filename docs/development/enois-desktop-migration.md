@@ -3215,6 +3215,8 @@ APP: `418e812`.
 * the fix (header scan + `Content-Length`/`chunked` decoder in `NativeHttpCore`) was tried this tick and WITHDRAWN uncommitted: the RED test `KofHttpNativeBodyFramingE2ETest` (kept in `/tmp/kof1199/`) failed to go green (the HTTP/1.1 `Content-Length` case regressed to 0 in the working copy; the tree was restored);
 * NEXT: RED (`small=502/502`, `big=864/864`, `chunked=285/285`) → fix → the Énois cover downloads for real.
 
+* UPDATE 08/12 (5th attempt, WITHDRAWN uncommitted): the body length was rewritten twice — first to `total - (bodystart - base)` after the blank-line scan (all k32 found in the test jar and the source), then to a clean header-end scan with `r13`/`r14` offsets. BOTH compiled and gave `small=358/502`, `big=614/864`, `chunked=220/302` — exactly the pre-fix numbers, byte for byte. A standalone `http.get` against a raw 502-byte server printed `len=358` with the fix source in place. No explanation is claimed for why the new length does not reach the body; both edits were reverted and the jars rebuilt. The local `kof-cli`/`kof-compiler` jars are shaded (277 MB / contain the compiler), so the test may run against packaged classes; checking that is the next step, and `/tmp/kof1199/` keeps the RED test and a copy of the first patch.
+
 ## §243 (05/12) — THE BLOG POST SUBMIT AND THE LOCAL DRAFT (`libs/BlogPostSubmit.kf`, `libs/BlogDraft.kf`, app `1c10e26`)
 
 * measured: `blog-post-editor.tsx` 173–204/436–442, `lib/api/blogs.ts` 25–38, `texts.ts` 2178–2200;
