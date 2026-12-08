@@ -3,7 +3,7 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §K17 (08/12, app `06579b6`) — a rota `/blog/post/new` como cliente (`libs/BlogPostNewRoute.kf`): a restauração por `?rascunho=` (qualquer tipo, sem exigir corpo) ou senão o primeiro ARTIGO com `articleBody`/`content`; título = `content`, corpo = `articleBody`; a cópia local `{title, body, format, avisar}` aceita só com os tipos do site; a MetaLine só depois da restauração; o autosave de 2 s (título trimado, cria e depois atualiza por id); `canPublish`; o descarte depois de publicar; os dois toasts do descarte. A leitura JSON de um rascunho (`DraftJson.string/boolean/number`) e o `arrayField` que tolera espaço depois dos dois-pontos. GAP DO KOF4J CORRIGIDO NO CAMINHO: uma string terminada em `\\` antes da aspa de fechamento perdia a aspa (LEX005/LEX002/LEX010 na linha seguinte) — §1275, RED `StringEscapeBeforeClosingQuoteLexTest` 5/5, 356/356 na bateria JSON/string/lexer; suíte do app 195 testes / 1 falha conhecida (`EnoisText`); DIVERGÊNCIA NOMEADA §1270b (um literal cujo VALOR tem uma aspa escapada perde a aspa no caminho de compilação do harness — a lexer isolada lê o arquivo gravado corretamente, não isolado)
+doing: §K18 (08/12, withdrawn) — the draft loop blocked by the compiler defect §1276 (the `Troolean` branch after a `String?` call, RED `TrooleanBranchAfterOuterCallE2ETest`); §K17 (app `06579b6`) — a rota `/blog/post/new` como cliente (`libs/BlogPostNewRoute.kf`): a restauração por `?rascunho=` (qualquer tipo, sem exigir corpo) ou senão o primeiro ARTIGO com `articleBody`/`content`; título = `content`, corpo = `articleBody`; a cópia local `{title, body, format, avisar}` aceita só com os tipos do site; a MetaLine só depois da restauração; o autosave de 2 s (título trimado, cria e depois atualiza por id); `canPublish`; o descarte depois de publicar; os dois toasts do descarte. A leitura JSON de um rascunho (`DraftJson.string/boolean/number`) e o `arrayField` que tolera espaço depois dos dois-pontos. GAP DO KOF4J CORRIGIDO NO CAMINHO: uma string terminada em `\\` antes da aspa de fechamento perdia a aspa (LEX005/LEX002/LEX010 na linha seguinte) — §1275, RED `StringEscapeBeforeClosingQuoteLexTest` 5/5, 356/356 na bateria JSON/string/lexer; suíte do app 195 testes / 1 falha conhecida (`EnoisText`); DIVERGÊNCIA NOMEADA §1270b (um literal cujo VALOR tem uma aspa escapada perde a aspa no caminho de compilação do harness — a lexer isolada lê o arquivo gravado corretamente, não isolado)
 next: o App ligando a lista ao `ContinueWriting` e à rota `/blog/post/new`; o laço do relógio; a cópia local lida de volta para o formulário (o arquivo, ao lado do JSON).
 location: repository
 state: active
@@ -2998,6 +2998,13 @@ APP: `2af5b0b`.
 * PENDÊNCIAS: o App ligando; o laço do relógio.
 
 APP: `ac214d1`.
+
+## §K18 (08/12) — O LAÇO DO RASCUNHO RETIRADO: o defeito do compilador §1276 o bloqueia
+
+* OBJETIVO: `libs/BlogDraftSync.kf` — a restauração (o servidor com os tipos de campo, senão a cópia local válida `{title, body, format, avisar}`), o pedido do autosave (criar `PUT /feed/drafts` sem id, atualizar o mesmo id), o término (o id devolvido + "Rascunho salvo na sua conta."; na falha a cópia local + a linha de erro);
+* MEDIDO NO HARNESS DO APP (`EnoisBlogDraftSyncE2ETest`, sem commit e depois retirado): o `DraftApi.boolOf` devolveu `null` para `{"...":"avisar":false}` onde o mesmo programa compila e roda `true` a partir do parâmetro — o MESMO numa árvore de módulo standalone compilada pelo `kof-compiler` instalado (`val v = …; if (v == "true")`), então a lib do app está correta e o compilador não;
+* PINADO NO KOF4J como §1276 (`known-bugs` EN/PT) com o teste RED `TrooleanBranchAfterOuterCallE2ETest` (controle verde em JVM/SCRIPT/JS, o caso da chamada nulável vermelho em JVM + SCRIPT + NATIVE);
+* PRÓXIMO (nomeado): corrigir o §1276 (ou provar que é o mesmo defeito de outro item aberto do lowering) e re-landsar o `BlogDraftSync`; até lá o app lê a flag sem o `boolOf`.
 
 ## §K17 (08/12) — A ROTA `/blog/post/new` COMO CLIENTE (`libs/BlogPostNewRoute.kf`)
 

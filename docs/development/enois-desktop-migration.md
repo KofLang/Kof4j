@@ -3,7 +3,7 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §K17 (08/12, app `06579b6`) — the route `/blog/post/new` as a client (`libs/BlogPostNewRoute.kf`): restore by `?rascunho=` (any type, no body) or else the first ARTICLE with `articleBody`/`content`; title = `content`, body = `articleBody`; the local `{title, body, format, avisar}` copy accepted only with the site's types; the MetaLine only after the restore; the 2 s autosave (trimmed title, create then update by id); `canPublish`; the discard after publish; the two discard toasts. The JSON read of a draft (`DraftJson.string/boolean/number`) and the `arrayField` that tolerates spaces after the colon. KOF4J GAP FIXED ON THE WAY: a string ending in `\\` before its closing quote lost the closing quote (LEX005/LEX002/LEX010 in the next line) — §1275, RED `StringEscapeBeforeClosingQuoteLexTest` 5/5, 356/356 in the JSON/string/lexer batch; app suite 195 tests / 1 known failure (`EnoisText`); NAMED DIVERGENCE §1270b (a literal whose VALUE has an escaped quote loses the quote in the harness compile path — the isolated lexer reads the written file correctly, not isolated)
+doing: §K18 (08/12, withdrawn) — the draft loop blocked by the compiler defect §1276 (the `Troolean` branch after a `String?` call, RED `TrooleanBranchAfterOuterCallE2ETest`); §K17 (app `06579b6`) — the route `/blog/post/new` as a client (`libs/BlogPostNewRoute.kf`): restore by `?rascunho=` (any type, no body) or else the first ARTICLE with `articleBody`/`content`; title = `content`, body = `articleBody`; the local `{title, body, format, avisar}` copy accepted only with the site's types; the MetaLine only after the restore; the 2 s autosave (trimmed title, create then update by id); `canPublish`; the discard after publish; the two discard toasts. The JSON read of a draft (`DraftJson.string/boolean/number`) and the `arrayField` that tolerates spaces after the colon. KOF4J GAP FIXED ON THE WAY: a string ending in `\\` before its closing quote lost the closing quote (LEX005/LEX002/LEX010 in the next line) — §1275, RED `StringEscapeBeforeClosingQuoteLexTest` 5/5, 356/356 in the JSON/string/lexer batch; app suite 195 tests / 1 known failure (`EnoisText`); NAMED DIVERGENCE §1270b (a literal whose VALUE has an escaped quote loses the quote in the harness compile path — the isolated lexer reads the written file correctly, not isolated)
 next: the App wiring this list into `ContinueWriting` and `/blog/post/new`; the clock loop; the local draft copy read back into the form (the file, beside the JSON).
 location: repository
 state: active
@@ -3300,6 +3300,13 @@ APP: `2af5b0b`.
 * PENDINGS: the App wiring; the clock loop.
 
 APP: `ac214d1`.
+
+## §K18 (08/12) — THE DRAFT LOOP WITHDRAWN: the compiler defect §1276 blocks it
+
+* GOAL: `libs/BlogDraftSync.kf` — the restore (the server with field types, else the valid local copy `{title, body, format, avisar}`), the autosave request (create `PUT /feed/drafts` without an id, update the same id), the finish (the returned id + "Rascunho salvo na sua conta."; on failure the local copy + the error line);
+* MEASURED IN THE APP HARNESS (`EnoisBlogDraftSyncE2ETest`, uncommitted then withdrawn): `DraftApi.boolOf` returned `null` for `{"...":"avisar":false}` where the same program compiles and runs `true` from the parameter — the SAME in a standalone module tree compiled by the installed `kof-compiler` (`val v = …; if (v == "true")`), so the app lib is correct and the compiler is not;
+* PINNED IN KOF4J as §1276 (`known-bugs` EN/PT) with the RED test `TrooleanBranchAfterOuterCallE2ETest` (control green on JVM/SCRIPT/JS, the nullable-call case red on JVM + SCRIPT + NATIVE);
+* NEXT (named): fix §1276 (or prove it is the same defect as another open lowering item) and re-land `BlogDraftSync`; until then the app reads the flag without `boolOf`.
 
 ## §K17 (08/12) — THE ROUTE `/blog/post/new` AS A CLIENT (`libs/BlogPostNewRoute.kf`)
 
