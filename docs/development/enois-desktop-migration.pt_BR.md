@@ -2972,6 +2972,9 @@ APP: `8d5aef3`.
 
 APP: `ec2b766`.
 
+
+NOTA (08/12, tick após o §K13, SEM CÓDIGO ENTREGUE): um teste ponta a ponta cego (servidor local + `http.send` + `classify` + `finish`) foi esboçado e RETIRADO antes do commit — referenciava um helper inexistente (`ProjectApiTransport.baseHeadersOf`), fazia um `replace` de string numa URL e declarava uma função aninhada; era uma sonda confusa, não uma prova. Nenhuma requisição de produção foi feita. PRÓXIMO: escrever o laço cego como teste REAL — `http.send` contra uma fixture `KofHttpServer` local com o método e o caminho tirados de `ProjectApiTransport.request(...)` (a URL reconstruída na base local por concatenação `base + path`, nunca com `replace` na URL de produção).
+
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
 * PRIMEIRA ALEGAÇÃO RETIRADA: o teste do §252 sugeria que um `return` antecipado num método com `while` não era honrado depois que outro estado foi pintado. Os programas mínimos (`if (n == 0) { return 0 }` + `while`, direto e com o getter de record tanto na chamada não-vazia quanto na vazia) imprimem os valores corretos standalone, e uma sonda standalone do MESMO código do toast imprime `p=0` para o estado vazio.

@@ -3274,6 +3274,9 @@ APP: `8d5aef3`.
 
 APP: `ec2b766`.
 
+
+NOTE (08/12, tick after §K13, NO CODE SHIPPED): a blind end-to-end test (local server + `http.send` + `classify` + `finish`) was drafted and WITHDRAWN before commit — it referenced a helper that does not exist (`ProjectApiTransport.baseHeadersOf`), did a string `replace` on a URL, and declared a nested function; it was a muddled probe, not a proof. No production request was made. NEXT: write the blind loop as a REAL test — `http.send` against a local `KofHttpServer` fixture with the request method and path taken from `ProjectApiTransport.request(...)` (the URL rebuilt on the local base by concatenating `base + path`, never a string replace on the production URL).
+
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
 * FIRST CLAIM WITHDRAWN: §252's test suggested that an early `return` in a method with a `while` was not honoured after another state was painted. The minimal programmes (`if (n == 0) { return 0 }` + `while`, direct and with a record getter on both the non-empty and the empty call) print the correct values standalone, and a standalone probe of the SAME toast code prints `p=0` for the empty state.
