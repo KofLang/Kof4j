@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §255 (08/12, app `04bc578`) — a PINTURA da composição do painel (`libs/ProjectPanelCompose.kf`): a ordem num só lugar (`order`: tela 0, folha 1 só aberta, avisos 2 sempre por último), a folha fechada não pinta (0), o formulário devolve 652, a confirmação 142, a pilha de dois avisos 90 e o `paintOver` devolve essa altura — `EnoisProjectPanelComposeE2ETest` 1/1; suíte do app 187 testes / 1 falha conhecida (`EnoisText`)
-next: o relógio e o estado do App alimentando a composição, e o cliente da API disparando os eventos; depois os rascunhos no servidor.
+doing: §256 (08/12, app `3d421d2`) — o estado do painel INTEIRO (`libs/PanelScreenState.kf`): folha + pilha de avisos + relógio, com as transições do site — abrir novo/edição (ficha semeada) / confirmação / fechar; salvar FECHA a folha e empilha o aviso no relógio do App (100 + 4.000); falhar mantém a folha e empilha o cartão de falha; excluir/reenviar empilham; `deadline` dá o timer da frente e `tick` vence numa CÓPIA — `EnoisPanelScreenStateE2ETest` 1/1; suíte do app 188 testes / 1 falha conhecida (`EnoisText`)
+next: o cliente da API (o `mutationFn`) alimentando `saved`/`failed`, e o laço do App dando o relógio a `tick`; depois os rascunhos no servidor.
 location: repository
 state: active
 
@@ -2940,6 +2940,14 @@ APP: `91f71a3`.
 * PENDÊNCIA (nomeada): o relógio/estado do App; o cliente da API.
 
 APP: `04bc578`.
+
+## §256 (08/12) — O ESTADO DO PAINEL INTEIRO (`libs/PanelScreenState.kf`, app `3d421d2`)
+
+* `EnoisPanelScreenStateE2ETest` 1/1: `start=false/0`, `form=true/false`, `edit=true/[Painel aberto]`, `conf=true/[Painel aberto]`, `saved=false/1`, `savedMsg=Projeto enviado para revisão./4100`, `failed=true/true`, `removed=false/Projeto excluído.`, `resub=Projeto enviado para revisão.`, `deadline=4100 ticked=0 orig=1`, `closed=false`;
+* o `at()` COPIA a lista (o aliasing do getter do §K12) antes de gravar o relógio;
+* PENDÊNCIA (nomeada): o cliente da API e o laço do relógio no App.
+
+APP: `3d421d2`.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 

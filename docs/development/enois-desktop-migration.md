@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §255 (08/12, app `04bc578`) — the PAINT of the panel composition (`libs/ProjectPanelCompose.kf`): the order in one place (`order`: screen 0, sheet 1 only when open, toasts 2 always last), the closed sheet paints nothing (0), the form returns 652, the confirm 142, the two-toast stack 90 and `paintOver` returns it — `EnoisProjectPanelComposeE2ETest` 1/1; app suite 187 tests / 1 known failure (`EnoisText`)
-next: the App's clock and state feeding the composition, and the API client firing the events; then the server drafts.
+doing: §256 (08/12, app `3d421d2`) — the WHOLE panel state (`libs/PanelScreenState.kf`): sheet + toast stack + clock, with the site's transitions — open new/edit (seeded form) / confirm / close; saved CLOSES the sheet and pushes the toast at the App's clock (100 + 4.000); failed keeps the sheet and pushes the failure card; removed/resubmitted push; `deadline` gives the front timer and `tick` expires on a COPY — `EnoisPanelScreenStateE2ETest` 1/1; app suite 188 tests / 1 known failure (`EnoisText`)
+next: the API client (the `mutationFn`) feeding `saved`/`failed`, and the App loop giving the clock to `tick`; then the server drafts.
 location: repository
 state: active
 
@@ -3242,6 +3242,14 @@ APP: `91f71a3`.
 * PENDING (named): the App's clock/state; the API client.
 
 APP: `04bc578`.
+
+## §256 (08/12) — THE WHOLE PANEL STATE (`libs/PanelScreenState.kf`, app `3d421d2`)
+
+* `EnoisPanelScreenStateE2ETest` 1/1: `start=false/0`, `form=true/false`, `edit=true/[Painel aberto]`, `conf=true/[Painel aberto]`, `saved=false/1`, `savedMsg=Projeto enviado para revisão./4100`, `failed=true/true`, `removed=false/Projeto excluído.`, `resub=Projeto enviado para revisão.`, `deadline=4100 ticked=0 orig=1`, `closed=false`;
+* `at()` copies the list (the §K12 getter aliasing) before stamping the clock;
+* PENDING (named): the API client and the App's clock loop.
+
+APP: `3d421d2`.
 
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
