@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §253 (08/12, app `640fc8d`) — o toast LIGADO aos eventos do projeto (`libs/ProjectToastWiring.kf`): envio ("Projeto enviado para revisão."), edição ("Projeto atualizado."), reenvio (o texto do envio, como a rota do painel usa `editor.sent`), exclusão ("Projeto excluído.") no cartão de sucesso de 4 s; a falha com a MENSAGEM do erro ("HTTP 422") ou o genérico `editor.error` no cartão de falha; o aviso com ação em 8 s — cada helper devolve o novo `ToastStackState` — `EnoisProjectToastWiringE2ETest` 1/1; suíte do app 185 testes / 1 falha conhecida (`EnoisText`). Corrigido no caminho: `ProjectFormDialog.kf` usava `CatalogProject` sem importar `enois.ProjectsCatalog` (nenhum teste compilava esse arquivo antes)
-next: o relógio do App (`tick(now)`), o cliente da API disparando cada evento e a tela compondo a pilha sobre o painel; depois os rascunhos no servidor.
+doing: §254 (08/12, app `91f71a3`) — a COMPOSIÇÃO do painel (`libs/ProjectPanelFrame.kf`), a ordem medida em `projetos.painel.tsx` 33–258 e `ui/toast.tsx` 45–49: a TELA (`max-w-3xl` 768), as FOLHAS (`ProjectFormDialog`/`ConfirmDialog`, irmãs do conteúdo, portais `fixed`, uma de cada vez) e os avisos por cima de tudo (a região da raiz `z-[100]` contra o `z-50` do diálogo); o `PanelFrame` guarda a folha aberta, a ficha (vazia no novo, semeada na edição) e o título a excluir — `EnoisProjectPanelFrameE2ETest` 1/1; suíte do app 186 testes / 1 falha conhecida (`EnoisText`)
+next: o App guardando `ToastStackState` + o relógio e chamando `ProjectPanelFrame`/`ToastStack.paint` nessa ordem; depois o cliente da API disparando os eventos; os rascunhos no servidor.
 location: repository
 state: active
 
@@ -2925,6 +2925,14 @@ APP: `640fc8d`.
 
 
 NOTA (08/12, tick após o §253, sem código entregue): um `libs/ProjectPanelFrame.kf` (a composição `PanelFrameState`/`PanelSheet` da folha do painel e da região de avisos) foi esboçado e RETIRADO antes do commit — não tinha sido MEDIDO contra a ordem de render do `projetos.painel.tsx` nem contra o empilhamento da região de avisos, e entregar uma composição não provada repetiria o erro do §250. PRÓXIMO para essa peça: medir a ordem do JSX da rota (o `ProjectFormDialog`/`ConfirmDialog` são irmãos da lista, a região de avisos é `fixed` na raiz), e então escrever o frame com o próprio teste.
+
+## §254 (08/12) — A COMPOSIÇÃO DO PAINEL (`libs/ProjectPanelFrame.kf`, app `91f71a3`)
+
+* medido: `projetos.painel.tsx` 33–258 (`<ProjectFormDialog>` e `<ConfirmDialog>` são irmãos DEPOIS da lista; `removing?.title ?? ""` é a descrição da confirmação) e `ui/toast.tsx` 45–49 (`pointer-events-none fixed inset-x-0 bottom-4 z-[100]` na raiz, sobre o `z-50` do diálogo);
+* `EnoisProjectPanelFrameE2ETest` 1/1: `closed=false/false/false`, `new=true/true/[]`, `edit=true/true/[Painel aberto]/[DADOS]`, `confirm=true/[Painel aberto]`, `close=false`;
+* PENDÊNCIAS (nomeadas): a pintura da composição e o relógio no App; o cliente da API.
+
+APP: `91f71a3`.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 

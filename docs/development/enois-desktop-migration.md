@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §253 (08/12, app `640fc8d`) — the toast WIRED to the project events (`libs/ProjectToastWiring.kf`): sent ("Projeto enviado para revisão."), updated ("Projeto atualizado."), resubmitted (the send text, as the panel route uses `editor.sent`), removed ("Projeto excluído.") on the 4 s success card; a failure with the error's MESSAGE ("HTTP 422") or the generic `editor.error` on the failure card; the action toast at 8 s — every helper returns the new `ToastStackState` — `EnoisProjectToastWiringE2ETest` 1/1; app suite 185 tests / 1 known failure (`EnoisText`). Corrected on the way: `ProjectFormDialog.kf` used `CatalogProject` without importing `enois.ProjectsCatalog` (no test compiled that file before)
-next: the App's clock (`tick(now)`), the API client firing each event and the screen composing the stack over the panel; then the server drafts.
+doing: §254 (08/12, app `91f71a3`) — the panel COMPOSITION (`libs/ProjectPanelFrame.kf`), the order measured in `projetos.painel.tsx` 33–258 and `ui/toast.tsx` 45–49: the SCREEN (`max-w-3xl` 768), the SHEETS (`ProjectFormDialog`/`ConfirmDialog`, siblings of the content, `fixed` portals, one at a time) and the toasts on top of everything (the root region's `z-[100]` against the dialog's `z-50`); `PanelFrame` holds the open sheet, the form (empty for new, seeded for edit) and the remove title — `EnoisProjectPanelFrameE2ETest` 1/1; app suite 186 tests / 1 known failure (`EnoisText`)
+next: the App holding `ToastStackState` + the clock and calling `ProjectPanelFrame`/`ToastStack.paint` in that order; then the API client firing the events; the server drafts.
 location: repository
 state: active
 
@@ -3227,6 +3227,14 @@ APP: `640fc8d`.
 
 
 NOTE (08/12, tick after §253, no code shipped): a `libs/ProjectPanelFrame.kf` (the `PanelFrameState`/`PanelSheet` composition of the panel's sheet and the toast region) was drafted and WITHDRAWN before commit — it had not been measured against `projetos.painel.tsx`'s render order and the toast region's stacking, and shipping an unproven composition would repeat the §250 mistake. NEXT for that piece: measure the route's JSX order (the `ProjectFormDialog`/`ConfirmDialog` are siblings of the list, the toast region is `fixed` at the root), then write the frame with its own test.
+
+## §254 (08/12) — THE PANEL COMPOSITION (`libs/ProjectPanelFrame.kf`, app `91f71a3`)
+
+* measured: `projetos.painel.tsx` 33–258 (`<ProjectFormDialog>` and `<ConfirmDialog>` are siblings AFTER the list; `removing?.title ?? ""` is the confirm description) and `ui/toast.tsx` 45–49 (`pointer-events-none fixed inset-x-0 bottom-4 z-[100]` at the root, over the `z-50` dialog);
+* `EnoisProjectPanelFrameE2ETest` 1/1: `closed=false/false/false`, `new=true/true/[]`, `edit=true/true/[Painel aberto]/[DADOS]`, `confirm=true/[Painel aberto]`, `close=false`;
+* PENDINGS (named): the App's composition paint and clock; the API client.
+
+APP: `91f71a3`.
 
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
