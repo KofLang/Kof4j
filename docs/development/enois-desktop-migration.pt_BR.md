@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §252 (08/12, app `18b4cf2`) — a pilha VIVA de avisos (`libs/ToastStack.kf`): cada aviso com id, mensagem, variante de sucesso/falha, ação opcional e o tempo do site (4.000 ms sem ação, 8.000 com), `push` no FIM da coluna `flex-col`, o X remove, a ação remove e reporta o rótulo, `tick(now)` e `nextDeadlineMs`, a geometria ancorada a 16 do rodapé com `gap-2` (843/794 em 900) — `EnoisToastStackE2ETest` 1/1; suíte do app 184 testes / 1 falha conhecida (`EnoisText`)
-next: a descoberta do Kof4j por trás desta fatia (§K12: um `return` dentro de um método com `while` não é honrado depois que outro estado foi pintado — a pilha vazia pinta 90 em vez de 0); depois o aviso disparado pela tela e o App dando o relógio; os rascunhos no servidor.
+doing: §252 (08/12, app `3b95d57`) — a pilha VIVA de avisos (`libs/ToastStack.kf`): each toast with its id, message, success/failure variant, optional action and the site's lifetime (4.000 ms without an action, 8.000 with), `push` at the END of the `flex-col` (copying the list — see §K12), the X dismiss, the action that removes and reports its label, `tick(now)` and `nextDeadlineMs`, the geometry anchored 16 from the footer with `gap-2` (843/794 at 900) — `EnoisToastStackE2ETest` 1/1 with `paint=90/0`; app suite 184 tests / 1 known failure (`EnoisText`)
+next: o aviso disparado pela tela (o editor/envio já têm os textos) e o App dando o relógio; depois os rascunhos no servidor; o §K12 registra que o getter de record devolve a mesma lista no harness (o app copia).
 location: repository
 state: active
 
@@ -2914,9 +2914,11 @@ APP: `418e812`.
 
 APP: `18b4cf2`.
 
-## §K12 (08/12) — DESCOBERTA DO KOF4J: UM `return` ANTECIPADO NUM MÉTODO COM `while` NÃO É HONRADO DEPOIS QUE OUTRO ESTADO FOI PINTADO
+## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
-* MEDIDO no harness do app: `ToastStack.paint` começa com `if (s.toasts().size() == 0) { return 0 }`; o MESMO método num estado vazio DEPOIS de um estado não-vazio ter sido pintado devolve 90, enquanto o estado vazio sozinho devolve 0 (sonda standalone `p=0`). Ainda não reproduzido minimalmente no Kof4j; sem fix, sem alegação além da medição. PRÓXIMO: um reprodutor mínimo (`static Int f(Int n) { if (n == 0) { return 0 }; var i = 0; while (i < n) { i = i + 1 }; return 7 }` chamado `f(0)` depois de `f(2)` num programa) e então o fix.
+* PRIMEIRA ALEGAÇÃO RETIRADA: o teste do §252 sugeria que um `return` antecipado num método com `while` não era honrado depois que outro estado foi pintado. Os programas mínimos (`if (n == 0) { return 0 }` + `while`, direto e com o getter de record tanto na chamada não-vazia quanto na vazia) imprimem os valores corretos standalone, e uma sonda standalone do MESMO código do toast imprime `p=0` para o estado vazio.
+* CAUSA REAL, MEDIDA: no harness do app o getter de record `state.toasts()` devolvia a MESMA lista do campo, então o `list.add(t)` do `push` também crescia o estado do CHAMADOR — o estado vazio virava dois avisos e pintava 90. O app agora COPIA (`ToastStack.copied`) antes de acrescentar, e o teste afirma `paint=90/0`.
+* NÃO SE AFIRMA: nenhum defeito do compilador. Se o copiar-no-getter é a semântica de referência definida para getters de record de coleção NÃO é dito aqui; o código do app é escrito para os dois comportamentos possíveis darem o mesmo resultado.
 
 ## §K8 (06/12) — GAP DO KOF4J MEDIDO: QUADRO DO CORPO DO `http.get` NATIVO (`known-bugs`, registrado no §K8; a barra é o §1270)
 

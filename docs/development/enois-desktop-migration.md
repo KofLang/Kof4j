@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §252 (08/12, app `18b4cf2`) — the LIVE toast stack (`libs/ToastStack.kf`): each toast with its id, message, success/failure variant, optional action and the site's lifetime (4.000 ms without an action, 8.000 with), `push` at the END of the `flex-col`, the X dismiss, the action that removes and reports its label, `tick(now)` and `nextDeadlineMs`, the geometry anchored 16 from the footer with `gap-2` (843/794 at 900) — `EnoisToastStackE2ETest` 1/1; app suite 184 tests / 1 known failure (`EnoisText`)
-next: the Kof4j finding behind this slice (§K12: a `return` inside a `while` method is not honoured after another state was painted — the empty stack paints 90 instead of 0); then the toast fired by the screen and the App giving the clock; the server drafts.
+doing: §252 (08/12, app `3b95d57`) — the LIVE toast stack (`libs/ToastStack.kf`): each toast with its id, message, success/failure variant, optional action and the site's lifetime (4.000 ms without an action, 8.000 with), `push` at the END of the `flex-col` (copying the list — see §K12), the X dismiss, the action that removes and reports its label, `tick(now)` and `nextDeadlineMs`, the geometry anchored 16 from the footer with `gap-2` (843/794 at 900) — `EnoisToastStackE2ETest` 1/1 with `paint=90/0`; app suite 184 tests / 1 known failure (`EnoisText`)
+next: the toast fired by a screen (the editor/submit carry the texts) and the App giving the clock; then the server drafts; §K12 records that the record getter returns the same list in the harness (the app copies).
 location: repository
 state: active
 
@@ -3216,9 +3216,11 @@ APP: `418e812`.
 
 APP: `18b4cf2`.
 
-## §K12 (08/12) — KOF4J FINDING: AN EARLY `return` IN A METHOD WITH A `while` IS NOT HONOURED ONCE ANOTHER STATE WAS PAINTED
+## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
-* MEASURED in the app harness: `ToastStack.paint` begins with `if (s.toasts().size() == 0) { return 0 }`; the SAME method on an empty state AFTER a non-empty state was painted returns 90, while the empty state called alone returns 0 (standalone probe `p=0`). Not yet reproduced minimally in Kof4j; no fix, no claim beyond the measurement. NEXT: a minimal reproducer (`static Int f(Int n) { if (n == 0) { return 0 }; var i = 0; while (i < n) { i = i + 1 }; return 7 }` called `f(0)` after `f(2)` in one programme) and then the fix.
+* FIRST CLAIM WITHDRAWN: §252's test suggested that an early `return` in a method with a `while` was not honoured after another state was painted. The minimal programmes (`if (n == 0) { return 0 }` + `while`, direct and with a record getter on both the non-empty and the empty call) print the correct values standalone, and a standalone probe of the SAME toast code prints `p=0` for the empty state.
+* REAL CAUSE, MEASURED: in the app harness the record getter `state.toasts()` handed back the SAME array list as the field, so `push`'s `list.add(t)` grew the CALLER's state too — the empty state became two toasts and painted 90. The app now COPIES (`ToastStack.copied`) before adding, and the test asserts `paint=90/0`.
+* NOT CLAIMED: any compiler defect. Whether the copy-on-getter is the defined reference semantics for record getters of collections is NOT stated here; the app code is written so both possible semantics behave the same.
 
 ## §K8 (06/12) — KOF4J GAP MEASURED: NATIVE `http.get` BODY FRAMING (`known-bugs`, recorded at §K8; the backslash finding is §1270)
 
