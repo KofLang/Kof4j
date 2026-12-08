@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §250 (08/12, app `418e812`) — a página do criador (`/projetos/{username}`, `libs/CreatorProjects.kf`): a coluna 1024, o cabeçalho 56 (username 24/32 + "Projetos" 14/20), a grade `lg:3` de 330, o card `p-4` só de texto (título 16/24 + sinopse 14/20 com o `shortDescription || description || " "`; o espaço quebra em 0 linhas, então esse card é 60, não 80) e o vazio 200 — `EnoisCreatorProjectsE2ETest` 1/1; suíte do app 182 testes / 1 falha conhecida (`EnoisText`). A grade está escrita com contadores simples depois que a forma `i + c`/dois `while` derrubou o binário (§1272, fechado como não reproduzido com build fresco)
-next: o quadro do corpo do `http.get` nativo (o fix retirado está em /tmp/kof1199); depois o §1271 (a auto-chamada pelo alias da classe); o aviso VIVO e os rascunhos no servidor; o §1206.
+doing: §252 (08/12, app `18b4cf2`) — a pilha VIVA de avisos (`libs/ToastStack.kf`): cada aviso com id, mensagem, variante de sucesso/falha, ação opcional e o tempo do site (4.000 ms sem ação, 8.000 com), `push` no FIM da coluna `flex-col`, o X remove, a ação remove e reporta o rótulo, `tick(now)` e `nextDeadlineMs`, a geometria ancorada a 16 do rodapé com `gap-2` (843/794 em 900) — `EnoisToastStackE2ETest` 1/1; suíte do app 184 testes / 1 falha conhecida (`EnoisText`)
+next: a descoberta do Kof4j por trás desta fatia (§K12: um `return` dentro de um método com `while` não é honrado depois que outro estado foi pintado — a pilha vazia pinta 90 em vez de 0); depois o aviso disparado pela tela e o App dando o relógio; os rascunhos no servidor.
 location: repository
 state: active
 
@@ -2906,6 +2906,18 @@ APP: `418e812`.
 * MEDIDO: o caminho do kernel lê `"a` + barra + `"b"` como 2 caracteres (`a=2/92`) e o caminho do harness/jar como 3 (`a=3/92`) — os jars sombreados que os testes carregam trazem um frontend antigo/outro; um trecho Kof embutido em Java com barra perde a barra nos escapes do JAVA antes de o Kof vê-la;
 * um normalizador `KofSourceText` foi escrito e RETIRADO sem commit (o caso do kernel continuou em 3, sem explicação); os jars foram reconstruídos para o comportamento da árvore voltar à linha de base, medido;
 * REGRA DESTA MIGRAÇÃO: nenhuma lib do app monta literal sensível a barra por escape — o oráculo usa `((92) as Char)`.
+## §252 (08/12) — A PILHA VIVA DE AVISOS (`libs/ToastStack.kf`, app `18b4cf2`)
+
+* medido do `ui/toast.tsx` 1–65 (o estado do provider: `push`, `dismiss`, o `onClick` da ação, `AUTO_DISMISS_MS` 4 s / `ACTION_DISMISS_MS` 8 s, a região `fixed inset-x-0 bottom-4 flex flex-col items-center gap-2 px-4`);
+* `EnoisToastStackE2ETest` 1/1: `empty=0/1 deadline=-1`, `push1=1/1/4000`, `push2=2/2/8000`, `order=Post atualizado.|Falhou.`, `deadline=4000`, `t3999=2`, `t4000=1/Falhou.`, `t8000=0`, `dismiss=1/2`, `act=1/1/Desfazer`, `actNone=false`, `top1=843 top0=794`, `paint=90/90`;
+* PENDÊNCIAS (nomeadas): o §K12 abaixo; o aviso disparado pela tela; o relógio do App.
+
+APP: `18b4cf2`.
+
+## §K12 (08/12) — DESCOBERTA DO KOF4J: UM `return` ANTECIPADO NUM MÉTODO COM `while` NÃO É HONRADO DEPOIS QUE OUTRO ESTADO FOI PINTADO
+
+* MEDIDO no harness do app: `ToastStack.paint` começa com `if (s.toasts().size() == 0) { return 0 }`; o MESMO método num estado vazio DEPOIS de um estado não-vazio ter sido pintado devolve 90, enquanto o estado vazio sozinho devolve 0 (sonda standalone `p=0`). Ainda não reproduzido minimalmente no Kof4j; sem fix, sem alegação além da medição. PRÓXIMO: um reprodutor mínimo (`static Int f(Int n) { if (n == 0) { return 0 }; var i = 0; while (i < n) { i = i + 1 }; return 7 }` chamado `f(0)` depois de `f(2)` num programa) e então o fix.
+
 ## §K8 (06/12) — GAP DO KOF4J MEDIDO: QUADRO DO CORPO DO `http.get` NATIVO (`known-bugs`, registrado no §K8; a barra é o §1270)
 
 * MEDIDO contra o `python3 -m http.server` (HTTP/1.0 + `Content-Length`) e um servidor `chunked` escrito à mão: `http.get` devolveu `png=61` para um PNG de 75 bytes e 34 para uma página de 34 (o buffer guarda o cabeçalho do pedido), 90/126, 133/200, 199/285, 310/502 e 519/864 para PNGs gerados — o corte é o tamanho do cabeçalho somado ao buffer de resposta compartilhado; a resposta `chunked` chega CRUA (`502\r\n…0\r\n\r\n`);

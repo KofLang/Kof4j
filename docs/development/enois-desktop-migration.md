@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §250 (08/12, app `418e812`) — the creator page (`/projetos/{username}`, `libs/CreatorProjects.kf`): the 1024 column, the 56 header (username 24/32 + "Projetos" 14/20), the `lg:3` grid of 330, the text-only `p-4` card (title 16/24 + summary 14/20 with the `shortDescription || description || " "`; the space wraps to 0 lines, so that card is 60 not 80) and the 200 empty state — `EnoisCreatorProjectsE2ETest` 1/1; app suite 182 tests / 1 known failure (`EnoisText`). The grid is written with simple counters after the `i + c`/two-`while` shape crashed the binary (§1272, closed as not reproduced on a fresh build)
-next: the native `http.get` body framing (the withdrawn fix in /tmp/kof1199); then §1271 (the class-alias self-call); the live toast and the server drafts; §1206.
+doing: §252 (08/12, app `18b4cf2`) — the LIVE toast stack (`libs/ToastStack.kf`): each toast with its id, message, success/failure variant, optional action and the site's lifetime (4.000 ms without an action, 8.000 with), `push` at the END of the `flex-col`, the X dismiss, the action that removes and reports its label, `tick(now)` and `nextDeadlineMs`, the geometry anchored 16 from the footer with `gap-2` (843/794 at 900) — `EnoisToastStackE2ETest` 1/1; app suite 184 tests / 1 known failure (`EnoisText`)
+next: the Kof4j finding behind this slice (§K12: a `return` inside a `while` method is not honoured after another state was painted — the empty stack paints 90 instead of 0); then the toast fired by the screen and the App giving the clock; the server drafts.
 location: repository
 state: active
 
@@ -3208,6 +3208,18 @@ APP: `418e812`.
 * MEASURED: the kernel path reads `"a` + backslash + `"b"` as 2 characters (`a=2/92`) and the harness/jar path as 3 (`a=3/92`) — the shaded jars the tests load carry an older/other frontend; a Java-embedded Kof snippet with a backslash loses it to JAVA escapes before Kof sees it;
 * a `KofSourceText` normalizer was written and WITHDRAWN uncommitted (the kernel case stayed at 3, unexplained); jars rebuilt so the tree's behaviour is back to the baseline, measured;
 * RULE FOR THIS MIGRATION: no app lib builds a backslash-sensitive literal from a backslash escape — the oracle uses `((92) as Char)`.
+## §252 (08/12) — THE LIVE TOAST STACK (`libs/ToastStack.kf`, app `18b4cf2`)
+
+* measured from `ui/toast.tsx` 1–65 (the provider's state: `push`, `dismiss`, the action's `onClick`, `AUTO_DISMISS_MS` 4 s / `ACTION_DISMISS_MS` 8 s, the `fixed inset-x-0 bottom-4 flex flex-col items-center gap-2 px-4` region);
+* `EnoisToastStackE2ETest` 1/1: `empty=0/1 deadline=-1`, `push1=1/1/4000`, `push2=2/2/8000`, `order=Post atualizado.|Falhou.`, `deadline=4000`, `t3999=2`, `t4000=1/Falhou.`, `t8000=0`, `dismiss=1/2`, `act=1/1/Desfazer`, `actNone=false`, `top1=843 top0=794`, `paint=90/90`;
+* PENDENTES (named): §K12 below; the toast fired by a screen; the App's clock.
+
+APP: `18b4cf2`.
+
+## §K12 (08/12) — KOF4J FINDING: AN EARLY `return` IN A METHOD WITH A `while` IS NOT HONOURED ONCE ANOTHER STATE WAS PAINTED
+
+* MEASURED in the app harness: `ToastStack.paint` begins with `if (s.toasts().size() == 0) { return 0 }`; the SAME method on an empty state AFTER a non-empty state was painted returns 90, while the empty state called alone returns 0 (standalone probe `p=0`). Not yet reproduced minimally in Kof4j; no fix, no claim beyond the measurement. NEXT: a minimal reproducer (`static Int f(Int n) { if (n == 0) { return 0 }; var i = 0; while (i < n) { i = i + 1 }; return 7 }` called `f(0)` after `f(2)` in one programme) and then the fix.
+
 ## §K8 (06/12) — KOF4J GAP MEASURED: NATIVE `http.get` BODY FRAMING (`known-bugs`, recorded at §K8; the backslash finding is §1270)
 
 * MEASURED against `python3 -m http.server` (HTTP/1.0 + `Content-Length`) and a hand-written `chunked` server: `http.get` returned `png=61` for a 75-byte PNG and 34 for a 34-byte page (the buffer keeps the request header), 90/126, 133/200, 199/285, 310/502 and 519/864 for generated PNGs — the truncation equals header bytes added to the shared response buffer; the `chunked` answer arrives RAW (`502\r\n…0\r\n\r\n`);
