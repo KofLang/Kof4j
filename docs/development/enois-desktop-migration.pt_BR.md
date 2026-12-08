@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §K16 (08/12, app `ac214d1`) — os rascunhos no servidor (`libs/DraftApi.kf`, `libs/DraftDates.kf`): `GET /feed/drafts`, `PUT` cria/por id, `DELETE` por id e o único `/feed/draft`; o JSON do `DraftPostInput`; a lista lida do `{drafts:[…]}` filtrada para ARTIGO (título = `content.trim()`), o id é STRING (medido, o Int estava errado) e a data `dd/mm/aaaa hh:mm` em pt-BR no fuso −03:00 fixo (data sem hora é de calendário do app, não desloca) — `EnoisDraftApiE2ETest` 1/1; suíte do app 194 testes / 1 falha conhecida (`EnoisText`). Divergência nomeada: o `DraftDates` não valida o dia do calendário (o JS normaliza 2026-02-29 para 01/03; aqui "29/02")
-next: o App ligando a lista ao `ContinueWriting` e à rota `/blog/post/new`; o laço do relógio.
+doing: §K17 (08/12, app `ac2752e`) — a rota `/blog/post/new` como cliente (`libs/BlogPostNewRoute.kf`): a restauração por `?rascunho=` (qualquer tipo, sem exigir corpo) ou senão o primeiro ARTIGO com `articleBody`/`content`; título = `content`, corpo = `articleBody`; a cópia local `{title, body, format, avisar}` aceita só com os tipos do site; a MetaLine só depois da restauração; o autosave de 2 s (título trimado, cria e depois atualiza por id); `canPublish`; o descarte depois de publicar; os dois toasts do descarte. A leitura JSON de um rascunho (`DraftJson.string/boolean/number`) e o `arrayField` que tolera espaço depois dos dois-pontos. GAP DO KOF4J CORRIGIDO NO CAMINHO: uma string terminada em `\\` antes da aspa de fechamento perdia a aspa (LEX005/LEX002/LEX010 na linha seguinte) — §1275, RED `StringEscapeBeforeClosingQuoteLexTest` 5/5, 356/356 na bateria JSON/string/lexer; suíte do app 195 testes / 1 falha conhecida (`EnoisText`); DIVERGÊNCIA NOMEADA §1270b (um literal cujo VALOR tem uma aspa escapada perde a aspa no caminho de compilação do harness — a lexer isolada lê o arquivo gravado corretamente, não isolado)
+next: o App ligando a lista ao `ContinueWriting` e à rota `/blog/post/new`; o laço do relógio; a cópia local lida de volta para o formulário (o arquivo, ao lado do JSON).
 location: repository
 state: active
 
@@ -2998,6 +2998,23 @@ APP: `2af5b0b`.
 * PENDÊNCIAS: o App ligando; o laço do relógio.
 
 APP: `ac214d1`.
+
+## §K17 (08/12) — A ROTA `/blog/post/new` COMO CLIENTE (`libs/BlogPostNewRoute.kf`)
+
+* medido de `routes/blog.post.new.tsx` (validateSearch, as props do `ContinueWriting`, a mutação do descarte) e `components/blog/blog-post-editor.tsx` 83–125 (restauração), 131–165 (autosave), 200–206 (`canPublish`), 173–184 (descarte depois de publicar);
+* restauração: `?rascunho=<id>` → `drafts.find(d => d.id === id)` — SEM `type` e SEM exigir corpo; sem ele, o primeiro `ARTICLE` com `articleBody || content` (um ARTIGO só com título NÃO restaura);
+* `initial` = título do `content`, corpo do `articleBody`;
+* a cópia local (`connect-grow-blog-post-draft:<userId>`) só é aceita quando `title`/`body` são String, `format` MARKDOWN|HTML e `avisar` Bool (uma string `"true"` recusa); o `Troolean` carrega os três estados (`D-TROOL`);
+* a MetaLine aparece só no post NOVO com título ou corpo E depois da restauração;
+* autosave: 2 s, nunca com título e corpo só em branco, `content` = título trimado, `articleBody` = corpo cru, cria (id "") e depois `PUT /feed/drafts/{id}`;
+* `canPublish` = título e corpo trimados não vazios, sem envio pendente, sem anexo subindo;
+* publicar descarta o rascunho que existia; a falha do descarte não desfaz a publicação — `discardAfterPublish(editing, draftId)`;
+* toasts: "Rascunho excluído." / "Não foi possível excluir agora.";
+* DIVERGÊNCIA NOMEADA §1270b (medida ao escrever o teste): no caminho de compilação do harness um literal cujo VALOR tem uma aspa escapada seguida de texto (`"{"title":"A",…}"`) perde a aspa (cascata SEM011); a `Lexer` isolada lê o arquivo EXATO que o harness gravou corretamente e pelo `CompilerDriver` do jar base ele compila — o mecanismo só do harness NÃO está isolado. Uma amostra de barra simples (`a\\b`) e os escapes `\n`/`\u00XX` foram MEDIDOS CORRETOS no mesmo caminho (a afirmação anterior do §1270 de que o harness dobra barras é RETIRADA); um `//` na frente de uma linha do `BODY` era um dos produtores e é evitado. O teste, por isso, não usa aspas escapadas nem barras (o valor do `BODY` é montado pelo Java, não escrito como literal Kof);
+* medido ao portar: um ARTIGO só com título TAMBÉM restaura (o `d.articleBody || d.content` do site) — a primeira redação desta seção dizia o contrário;
+* PENDÊNCIAS: a cópia local lida de volta (o `localDraft` existe mas não é provado pelo teste da rota — §1270b);
+* GAP NOMEADO (Kof4j, corrigido no caminho): §1275 — o bug do escape antes da aspa de fechamento;
+* PENDÊNCIAS: o App chamando o `DraftApi` (a requisição) e pintando a página (as peças `BlogPostEditor` + `ContinueWriting` existem); ler a cópia local de volta para o formulário na primeira execução; anexos, a requisição de publicação e a navegação depois de publicar (os endpoints do `blogsApi`) — ainda não medidos numa lib.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 

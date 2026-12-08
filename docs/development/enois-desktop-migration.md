@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §K16 (08/12, app `ac214d1`) — the server drafts (`libs/DraftApi.kf`, `libs/DraftDates.kf`): `GET /feed/drafts`, `PUT` create/by-id, `DELETE` by-id and the single `/feed/draft`; the `DraftPostInput` JSON; the list read from `{drafts:[…]}` filtered to ARTIGO (title = `content.trim()`), the id is a STRING (measured, the Int was wrong) and the app date `dd/mm/aaaa hh:mm` in pt-BR at the fixed −03:00 (a time-less date is the app's calendar day, not shifted) — `EnoisDraftApiE2ETest` 1/1; app suite 194 tests / 1 known failure (`EnoisText`). Named divergence: `DraftDates` does not validate the calendar day (JS normalises 2026-02-29 to 01/03; here "29/02")
-next: the App wiring this list into `ContinueWriting` and `/blog/post/new`; the clock loop.
+doing: §K17 (08/12, app `ac2752e`) — the route `/blog/post/new` as a client (`libs/BlogPostNewRoute.kf`): restore by `?rascunho=` (any type, no body) or else the first ARTICLE with `articleBody`/`content`; title = `content`, body = `articleBody`; the local `{title, body, format, avisar}` copy accepted only with the site's types; the MetaLine only after the restore; the 2 s autosave (trimmed title, create then update by id); `canPublish`; the discard after publish; the two discard toasts. The JSON read of a draft (`DraftJson.string/boolean/number`) and the `arrayField` that tolerates spaces after the colon. KOF4J GAP FIXED ON THE WAY: a string ending in `\\` before its closing quote lost the closing quote (LEX005/LEX002/LEX010 in the next line) — §1275, RED `StringEscapeBeforeClosingQuoteLexTest` 5/5, 356/356 in the JSON/string/lexer batch; app suite 195 tests / 1 known failure (`EnoisText`); NAMED DIVERGENCE §1270b (a literal whose VALUE has an escaped quote loses the quote in the harness compile path — the isolated lexer reads the written file correctly, not isolated)
+next: the App wiring this list into `ContinueWriting` and `/blog/post/new`; the clock loop; the local draft copy read back into the form (the file, beside the JSON).
 location: repository
 state: active
 
@@ -3300,6 +3300,22 @@ APP: `2af5b0b`.
 * PENDINGS: the App wiring; the clock loop.
 
 APP: `ac214d1`.
+
+## §K17 (08/12) — THE ROUTE `/blog/post/new` AS A CLIENT (`libs/BlogPostNewRoute.kf`)
+
+* measured from `routes/blog.post.new.tsx` (validateSearch, the `ContinueWriting` props, the discard mutation) and `components/blog/blog-post-editor.tsx` 83–125 (restore), 131–165 (autosave), 200–206 (`canPublish`), 173–184 (discard after publish);
+* restore: `?rascunho=<id>` → `drafts.find(d => d.id === id)` — NO `type` and NO body required; without it the first `ARTICLE` with `articleBody || content` (a title-only ARTICLE does NOT restore);
+* `initial` = title from `content`, body from `articleBody`;
+* the local copy (`connect-grow-blog-post-draft:<userId>`) is accepted only when `title`/`body` are String, `format` MARKDOWN|HTML and `avisar` Bool (a string `"true"` refuses); `Troolean` carries the three states (`D-TROOL`);
+* the MetaLine shows only on a NEW post with a title or body AND after the restore;
+* autosave: 2 s, never with title and body only whitespace, `content` = trimmed title, `articleBody` = raw body, create (id "") then `PUT /feed/drafts/{id}`;
+* `canPublish` = trimmed title and body non-empty, no pending publish, no attachment uploading;
+* publish discards the pre-existing draft; a failed discard does not undo the publication — `discardAfterPublish(editing, draftId)`;
+* toasts: "Rascunho excluído." / "Não foi possível excluir agora.";* NAMED DIVERGENCE §1270b (measured while writing the test): on the harness compile path a literal whose VALUE contains an escaped quote followed by more text (`"{"title":"A",…}"`) loses the quote (SEM011 cascade); the isolated `Lexer` reads the exact file the harness wrote correctly and via the base jar's `CompilerDriver` it compiles — the harness-only mechanism is NOT isolated. A plain backslash sample (`a\\b`) and the `\n`/`\u00XX` escapes were measured CORRECT on the same path (the earlier §1270 claim that the harness doubles backslashes is WITHDRAWN); a `//` at the front of a `BODY` line was one of the producers and is avoided. The test therefore uses no escaped quotes / backslashes (the `BODY` value is assembled by Java, not written as a Kof literal);
+* measured while porting: a title-only ARTICLE DOES restore (the site's `d.articleBody || d.content`) — the first draft of this section said the opposite;
+* PENDINGS: the local copy read back (`localDraft` exists but is not proven by the route test — §1270b);
+* NAMED GAP (Kof4j, fixed on the way): §1275 — the closing-quote escape bug;
+* PENDINGS: the App calling `DraftApi` (the request) and painting the page (the `BlogPostEditor` + `ContinueWriting` pieces exist); reading the local copy back into the form on the first run; attachments, publish request and navigation after publish (the `blogsApi` endpoints) — not yet measured into a lib.
 
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
