@@ -104,6 +104,12 @@ main(args: String[]) { }         // args como array
   chamada varre as declarações da unidade).
 - **Não há TCO** (tail-call optimization) garantido — recursão profunda pode
   estourar a stack do target. **Implementation-defined / Target-specific.**
+- **Medido 08/12 (known-bugs §1274): no alvo nativo x86-64 uma recursão sem
+  base NÃO é capturável** — `Int r(Int n) { return r(n + 1) }` chamada dentro de
+  `try { … } catch (String e)` SEGFAULTA o processo (rc 139) em vez de chegar ao
+  catch, enquanto o JVM a satisfaz com `StackOverflowError`; não há guarda de
+  pilha no lado nativo. Recursão infinita sem checagem é erro de programação em
+  todo alvo — não conte com o `catch` para recuperar dela no nativo.
 - Recursão em **métodos** funciona (dispatch virtual normal).
 
 ---
