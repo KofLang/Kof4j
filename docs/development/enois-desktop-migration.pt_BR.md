@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §257 (08/12, app `1f19def`) — o cliente da API de projetos (`libs/ProjectApi.kf`): os caminhos (catálogo, meus, por usuário, por slug, envio POST, edição PATCH — medido, não o PUT suposto —, reenvio POST, exclusão, moderação `?limit=30`), o `encodeURIComponent` dos documentos (`-._~` passam, `%XX` MAIÚSCULO, UTF-8 por byte), `ApiReply.ok()` em 2xx e a mensagem de falha do `{"message": …}` ou a genérica — `EnoisProjectApiE2ETest` 1/1; suíte do app 189 testes / 1 falha conhecida (`EnoisText`)
-next: o transporte que executa cada chamada (`http.send` com os cabeçalhos da sessão) alimentando `saved`/`failed` no `PanelScreenState` (o laço do App); depois os rascunhos no servidor.
+doing: §258 (08/12, app `8d5aef3`) — o TRANSPORTE do `ProjectApi` (`libs/ProjectApiTransport.kf`): o pedido de cada ação do painel no formato do `http.send` da sessão sobre a base de produção (`https://enois.ia.br`) com os cabeçalhos do site, `Content-Type: application/json` só nas escritas (envio POST com o corpo, edição PATCH, reenvio POST `{}`, exclusão DELETE, leituras sem corpo, busca `?query=a%20b`), e o `classify` transformando o lançamento ≥ 500 do nativo em falha de transporte — `EnoisProjectApiTransportE2ETest` 1/1; suíte do app 190 testes / 1 falha conhecida (`EnoisText`)
+next: a chamada REAL (`http.send`) — deliberadamente não exercitada, alcançaria o backend de produção — e o laço do App levando `saved`/`failed` ao `PanelScreenState`; depois os rascunhos no servidor.
 location: repository
 state: active
 
@@ -2956,6 +2956,13 @@ APP: `3d421d2`.
 * PENDÊNCIA (nomeada): o transporte e o laço do App.
 
 APP: `1f19def`.
+
+## §258 (08/12) — O TRANSPORTE DO `ProjectApi` (`libs/ProjectApiTransport.kf`, app `8d5aef3`)
+
+* `EnoisProjectApiTransportE2ETest` 1/1: `base=https://enois.ia.br`, `sub=POST …/community-projects body=[{"title":"A"}] ct=true`, `edt=PATCH …/community-projects/abc body=[{}] ct=true`, `res=POST …/abc/resubmit body=[{}] ct=true`, `del=DELETE …/abc body=[] ct=false`, `mine=GET …/me/community-projects ct=false`, `cat=GET …/community-projects`, `catq=…?query=a%20b`, `hdr=true`, `cls=true/false/422/false/true`;
+* PENDÊNCIAS (nomeadas): o `http.send` REAL (não exercitado — tocaria o backend de produção); o laço do App.
+
+APP: `8d5aef3`.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 

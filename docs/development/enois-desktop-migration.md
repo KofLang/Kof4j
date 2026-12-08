@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §257 (08/12, app `1f19def`) — the projects API client (`libs/ProjectApi.kf`): the paths (catalog, mine, by user, by slug, submit POST, edit PATCH — measured, not the assumed PUT —, resubmit POST, delete, moderation `?limit=30`), the documents' `encodeURIComponent` (`-._~` pass, `%XX` uppercase, UTF-8 per byte), `ApiReply.ok()` on 2xx and the failure message from `{"message": …}` or the generic — `EnoisProjectApiE2ETest` 1/1; app suite 189 tests / 1 known failure (`EnoisText`)
-next: the transport executing each call (`http.send` with the session headers) feeding `saved`/`failed` into `PanelScreenState` (the App loop); then the server drafts.
+doing: §258 (08/12, app `8d5aef3`) — the `ProjectApi` TRANSPORT (`libs/ProjectApiTransport.kf`): each panel action's request in the session `http.send` shape over the production base (`https://enois.ia.br`) with the site headers, `Content-Type: application/json` only on writes (submit POST with the body, edit PATCH, resubmit POST `{}`, delete DELETE, reads without body, catalog search `?query=a%20b`), and `classify` turning the native `>= 500` throw into a transport failure — `EnoisProjectApiTransportE2ETest` 1/1; app suite 190 tests / 1 known failure (`EnoisText`)
+next: the REAL `http.send` call (deliberately not exercised — it would reach the production backend) and the App loop feeding `saved`/`failed` into `PanelScreenState`; then the server drafts.
 location: repository
 state: active
 
@@ -3258,6 +3258,13 @@ APP: `3d421d2`.
 * PENDING (named): the transport and the App loop.
 
 APP: `1f19def`.
+
+## §258 (08/12) — THE `ProjectApi` TRANSPORT (`libs/ProjectApiTransport.kf`, app `8d5aef3`)
+
+* `EnoisProjectApiTransportE2ETest` 1/1: `base=https://enois.ia.br`, `sub=POST …/community-projects body=[{"title":"A"}] ct=true`, `edt=PATCH …/community-projects/abc body=[{}] ct=true`, `res=POST …/abc/resubmit body=[{}] ct=true`, `del=DELETE …/abc body=[] ct=false`, `mine=GET …/me/community-projects ct=false`, `cat=GET …/community-projects`, `catq=…?query=a%20b`, `hdr=true`, `cls=true/false/422/false/true`;
+* PENDINGS (named): the real `http.send` (not exercised — it would touch the production backend); the App loop.
+
+APP: `8d5aef3`.
 
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
