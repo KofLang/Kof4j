@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §256 (08/12, app `3d421d2`) — the WHOLE panel state (`libs/PanelScreenState.kf`): sheet + toast stack + clock, with the site's transitions — open new/edit (seeded form) / confirm / close; saved CLOSES the sheet and pushes the toast at the App's clock (100 + 4.000); failed keeps the sheet and pushes the failure card; removed/resubmitted push; `deadline` gives the front timer and `tick` expires on a COPY — `EnoisPanelScreenStateE2ETest` 1/1; app suite 188 tests / 1 known failure (`EnoisText`)
-next: the API client (the `mutationFn`) feeding `saved`/`failed`, and the App loop giving the clock to `tick`; then the server drafts.
+doing: §257 (08/12, app `1f19def`) — the projects API client (`libs/ProjectApi.kf`): the paths (catalog, mine, by user, by slug, submit POST, edit PATCH — measured, not the assumed PUT —, resubmit POST, delete, moderation `?limit=30`), the documents' `encodeURIComponent` (`-._~` pass, `%XX` uppercase, UTF-8 per byte), `ApiReply.ok()` on 2xx and the failure message from `{"message": …}` or the generic — `EnoisProjectApiE2ETest` 1/1; app suite 189 tests / 1 known failure (`EnoisText`)
+next: the transport executing each call (`http.send` with the session headers) feeding `saved`/`failed` into `PanelScreenState` (the App loop); then the server drafts.
 location: repository
 state: active
 
@@ -3250,6 +3250,14 @@ APP: `04bc578`.
 * PENDING (named): the API client and the App's clock loop.
 
 APP: `3d421d2`.
+
+## §257 (08/12) — THE PROJECTS API CLIENT (`libs/ProjectApi.kf`, app `1f19def`)
+
+* measured from `community-projects.ts` 1–36 (the paths and verbs — the edit is `PATCH`, the assumption that it was `PUT` was corrected by reading it) and the WHATWG `encodeURIComponent` rule;
+* `EnoisProjectApiE2ETest` 1/1: `cat=/community-projects mine=/me/community-projects`, `user=… slug=…`, `id=…`, `verbs=PATCH/POST/POST/DELETE`, `mod=…limit=30/…limit=5`, `enc=a%20b%2Fc%3F%3D1%26x|%C3%A9%20%C3%A7|-._~|%E4%B8%AD`, `ok=true no=false/Titulo invalido`, `bare=… net=…` (the generic);
+* PENDING (named): the transport and the App loop.
+
+APP: `1f19def`.
 
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 

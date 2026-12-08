@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §256 (08/12, app `3d421d2`) — o estado do painel INTEIRO (`libs/PanelScreenState.kf`): folha + pilha de avisos + relógio, com as transições do site — abrir novo/edição (ficha semeada) / confirmação / fechar; salvar FECHA a folha e empilha o aviso no relógio do App (100 + 4.000); falhar mantém a folha e empilha o cartão de falha; excluir/reenviar empilham; `deadline` dá o timer da frente e `tick` vence numa CÓPIA — `EnoisPanelScreenStateE2ETest` 1/1; suíte do app 188 testes / 1 falha conhecida (`EnoisText`)
-next: o cliente da API (o `mutationFn`) alimentando `saved`/`failed`, e o laço do App dando o relógio a `tick`; depois os rascunhos no servidor.
+doing: §257 (08/12, app `1f19def`) — o cliente da API de projetos (`libs/ProjectApi.kf`): os caminhos (catálogo, meus, por usuário, por slug, envio POST, edição PATCH — medido, não o PUT suposto —, reenvio POST, exclusão, moderação `?limit=30`), o `encodeURIComponent` dos documentos (`-._~` passam, `%XX` MAIÚSCULO, UTF-8 por byte), `ApiReply.ok()` em 2xx e a mensagem de falha do `{"message": …}` ou a genérica — `EnoisProjectApiE2ETest` 1/1; suíte do app 189 testes / 1 falha conhecida (`EnoisText`)
+next: o transporte que executa cada chamada (`http.send` com os cabeçalhos da sessão) alimentando `saved`/`failed` no `PanelScreenState` (o laço do App); depois os rascunhos no servidor.
 location: repository
 state: active
 
@@ -2948,6 +2948,14 @@ APP: `04bc578`.
 * PENDÊNCIA (nomeada): o cliente da API e o laço do relógio no App.
 
 APP: `3d421d2`.
+
+## §257 (08/12) — O CLIENTE DA API DE PROJETOS (`libs/ProjectApi.kf`, app `1f19def`)
+
+* medido do `community-projects.ts` 1–36 (os caminhos e verbos — a edição é `PATCH`, a suposição de `PUT` foi corrigida ao ler) e a regra do `encodeURIComponent` do WHATWG;
+* `EnoisProjectApiE2ETest` 1/1: `cat=/community-projects mine=/me/community-projects`, `user=… slug=…`, `id=…`, `verbs=PATCH/POST/POST/DELETE`, `mod=…limit=30/…limit=5`, `enc=a%20b%2Fc%3F%3D1%26x|%C3%A9%20%C3%A7|-._~|%E4%B8%AD`, `ok=true no=false/Titulo invalido`, `bare=… net=…` (a genérica);
+* PENDÊNCIA (nomeada): o transporte e o laço do App.
+
+APP: `1f19def`.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
