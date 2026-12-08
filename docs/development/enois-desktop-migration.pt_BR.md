@@ -2923,6 +2923,9 @@ APP: `18b4cf2`.
 
 APP: `640fc8d`.
 
+
+NOTA (08/12, tick após o §253, sem código entregue): um `libs/ProjectPanelFrame.kf` (a composição `PanelFrameState`/`PanelSheet` da folha do painel e da região de avisos) foi esboçado e RETIRADO antes do commit — não tinha sido MEDIDO contra a ordem de render do `projetos.painel.tsx` nem contra o empilhamento da região de avisos, e entregar uma composição não provada repetiria o erro do §250. PRÓXIMO para essa peça: medir a ordem do JSX da rota (o `ProjectFormDialog`/`ConfirmDialog` são irmãos da lista, a região de avisos é `fixed` na raiz), e então escrever o frame com o próprio teste.
+
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
 * PRIMEIRA ALEGAÇÃO RETIRADA: o teste do §252 sugeria que um `return` antecipado num método com `while` não era honrado depois que outro estado foi pintado. Os programas mínimos (`if (n == 0) { return 0 }` + `while`, direto e com o getter de record tanto na chamada não-vazia quanto na vazia) imprimem os valores corretos standalone, e uma sonda standalone do MESMO código do toast imprime `p=0` para o estado vazio.

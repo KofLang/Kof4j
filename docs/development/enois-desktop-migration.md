@@ -3225,6 +3225,9 @@ APP: `18b4cf2`.
 
 APP: `640fc8d`.
 
+
+NOTE (08/12, tick after §253, no code shipped): a `libs/ProjectPanelFrame.kf` (the `PanelFrameState`/`PanelSheet` composition of the panel's sheet and the toast region) was drafted and WITHDRAWN before commit — it had not been measured against `projetos.painel.tsx`'s render order and the toast region's stacking, and shipping an unproven composition would repeat the §250 mistake. NEXT for that piece: measure the route's JSX order (the `ProjectFormDialog`/`ConfirmDialog` are siblings of the list, the toast region is `fixed` at the root), then write the frame with its own test.
+
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
 * FIRST CLAIM WITHDRAWN: §252's test suggested that an early `return` in a method with a `while` was not honoured after another state was painted. The minimal programmes (`if (n == 0) { return 0 }` + `while`, direct and with a record getter on both the non-empty and the empty call) print the correct values standalone, and a standalone probe of the SAME toast code prints `p=0` for the empty state.
