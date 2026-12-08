@@ -39,9 +39,14 @@ class LocalAssignedConstantBranchE2ETest extends NullablePrimitiveContractSuppor
                     if (v == "true") { return true }
                     return false
                 }
+                static Bool d(String a) {
+                    val v = a
+                    if (v == "true") { return true }
+                    return false
+                }
             }
             main() {
-                println(Q.c("zz"))
+                println(Q.c("zz") + "/" + Q.d("zz"))
             }
             """;
 
@@ -105,7 +110,7 @@ class LocalAssignedConstantBranchE2ETest extends NullablePrimitiveContractSuppor
 
     @Test
     void constantValuedLocalInABoolFunction(@TempDir Path dir) throws Exception {
-        runAll3(dir, CONST_BOOL, "false");
+        runAll3(dir, CONST_BOOL, "false/false");
     }
 
     @Test
@@ -118,6 +123,6 @@ class LocalAssignedConstantBranchE2ETest extends NullablePrimitiveContractSuppor
         var p = new ProcessBuilder(out.resolve("Default/Main").toString()).redirectErrorStream(true).start();
         var text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
         assertEquals(0, p.waitFor(), text);
-        assertEquals("false", text, "NATIVE output");
+        assertEquals("false/false", text, "NATIVE output");
     }
 }
