@@ -27,6 +27,7 @@ import dev.kof.compiler.runtime.RuntimeGc;
 import dev.kof.compiler.runtime.RuntimeIo1;
 import dev.kof.compiler.runtime.RuntimeIo2;
 import dev.kof.compiler.runtime.RuntimeIo3;
+import dev.kof.compiler.runtime.RuntimeIoTextBytes;
 import dev.kof.compiler.runtime.RuntimeIoMeta;
 import dev.kof.compiler.runtime.RuntimeIoRealPath;
 import dev.kof.compiler.runtime.RuntimeIoMove;
@@ -241,6 +242,7 @@ public final class NativeRuntime {
         RuntimeIo1.emit(sb);
         RuntimeIo2.emit(sb);
         RuntimeIo3.emit(sb);
+        RuntimeIoTextBytes.emit(sb);
         RuntimeIoMeta.emit(sb);
         RuntimeIoRealPath.emit(sb);
         RuntimeIoMove.emit(sb);

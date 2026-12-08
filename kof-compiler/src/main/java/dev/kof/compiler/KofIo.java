@@ -57,6 +57,10 @@ public final class KofIo {
             case "readRange" -> argCount == 2
                     ? new IoCall("kof_io_read_range", INT_ARRAY, List.of(LONG, LONG)) : null;
             case "writeBytes" -> argCount == 1 ? new IoCall("kof_io_write_bytes", BOOL, List.of(INT_ARRAY)) : null;
+            // §1273: the TEXT arm of the same face (kofString), written byte
+            // per character — the Int[] arm keeps its 4-byte slot layout.
+            case "writeTextBytes" -> argCount == 1
+                    ? new IoCall("kof_io_write_text_bytes", BOOL, List.of(STR)) : null;
             case "appendBytes" -> argCount == 1 ? new IoCall("kof_io_append_bytes", BOOL, List.of(INT_ARRAY)) : null;
             // delete de instância é 0-args (File.delete()/Directory.delete()).
             // Sem a guarda de aridade, `app.delete("/x") {…}` (2 args) colidia
@@ -121,6 +125,8 @@ public final class KofIo {
                 case "readRange" -> argCount == 3
                         ? new IoCall("kof_io_read_range_path", INT_ARRAY, List.of(STR, LONG, INT)) : null;
                 case "writeBytes" -> argCount == 2 ? new IoCall("kof_io_write_bytes", BOOL, List.of(STR, INT_ARRAY)) : null;
+                case "writeTextBytes" -> argCount == 2
+                        ? new IoCall("kof_io_write_text_bytes", BOOL, List.of(STR, STR)) : null;
                 case "delete" -> argCount == 1 ? new IoCall("kof_io_delete", BOOL, List.of(STR)) : null;
                 case "mkdir" -> argCount == 1 ? new IoCall("kof_io_dir_create", BOOL, List.of(STR)) : null;
                 case "mkdirs" -> argCount == 1 ? new IoCall("kof_io_dir_create_dirs", BOOL, List.of(STR)) : null;

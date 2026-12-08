@@ -568,6 +568,11 @@ final class ExpressionBuiltinInstanceCalls {
                     }
                 }
             }
+            // §1273: a TEXT argument (String or Char) arm of writeBytes takes
+            // the byte-per-character runtime face; only the x86-64 runtime
+            // implements it, so the arm is swapped on that target and the
+            // honest NAT006 stays on the cross targets.
+            ioCall = IoTextArm.writeBytesFace(driver, mc, ioCall, locals);
             // receiver File/Path/Directory é apagado pra String
             // path em runtime (empilhado acima); os METHOD args
             // alinham com ioCall.parameterTypes() — a conversão
@@ -584,4 +589,6 @@ final class ExpressionBuiltinInstanceCalls {
         }
         return localIdx;
     }
+
+
 }

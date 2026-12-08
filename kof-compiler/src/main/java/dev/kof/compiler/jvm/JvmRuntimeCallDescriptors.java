@@ -52,7 +52,8 @@ public final class JvmRuntimeCallDescriptors {
             case "kof_spawn" -> "(Ljava/lang/Object;)V";
             case "kof_io_file_exists", "kof_io_file_is_file", "kof_io_file_is_dir" -> "(Ljava/lang/String;)I";
             case "kof_io_read_text" -> "(Ljava/lang/String;)Ljava/lang/String;";
-            case "kof_io_write_text", "kof_io_append_text" -> "(Ljava/lang/String;Ljava/lang/String;)I";
+            case "kof_io_write_text", "kof_io_append_text", "kof_io_write_text_bytes"
+                    -> "(Ljava/lang/String;Ljava/lang/String;)I";
             case "kof_io_read_bytes" -> "(Ljava/lang/String;)[I";
             case "kof_io_read_range", "kof_io_read_range_path" -> "(Ljava/lang/String;JJ)[I";
             case "kof_io_write_bytes", "kof_io_append_bytes" -> "(Ljava/lang/String;[I)I";
