@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §K15 (08/12, app `2af5b0b`) — o "Continuar escrevendo" do DS (`libs/ContinueWriting.kf`): a seção `mb-4` com o título `text-sm`, a lista `space-y-2` de `surface-card p-3` (44), o título truncado (vazio → "Sem título") com a data, o "Escrever" contornado e o "Excluir" ghost destrutivo, o link `/blog/post/new?rascunho={id}` e a ausência silenciosa — `EnoisContinueWritingE2ETest` 1/1 (`h=0/88/140`); suíte do app 193 testes / 1 falha conhecida (`EnoisText`). Antes, §K14 CORRIGIDO (o `http.send` nativo agora roteia POST/PUT/PATCH/DELETE, Kof4j `5dae31ac3`; o laço do app em `a9eebd7`)
-next: os rascunhos da API (`feedApi.drafts`, `PUT`/`DELETE /feed/drafts[/{id}]`) com o App ligando a lista em `/blog/post/new`; depois o laço do relógio.
+doing: §K16 (08/12, app `ac214d1`) — os rascunhos no servidor (`libs/DraftApi.kf`, `libs/DraftDates.kf`): `GET /feed/drafts`, `PUT` cria/por id, `DELETE` por id e o único `/feed/draft`; o JSON do `DraftPostInput`; a lista lida do `{drafts:[…]}` filtrada para ARTIGO (título = `content.trim()`), o id é STRING (medido, o Int estava errado) e a data `dd/mm/aaaa hh:mm` em pt-BR no fuso −03:00 fixo (data sem hora é de calendário do app, não desloca) — `EnoisDraftApiE2ETest` 1/1; suíte do app 194 testes / 1 falha conhecida (`EnoisText`). Divergência nomeada: o `DraftDates` não valida o dia do calendário (o JS normaliza 2026-02-29 para 01/03; aqui "29/02")
+next: o App ligando a lista ao `ContinueWriting` e à rota `/blog/post/new`; o laço do relógio.
 location: repository
 state: active
 
@@ -2989,6 +2989,15 @@ NOTA (08/12, tick após o §K13, SEM CÓDIGO ENTREGUE): um teste ponta a ponta c
 * PENDÊNCIAS (nomeadas): os rascunhos da API; o App ligando na rota; o laço do relógio.
 
 APP: `2af5b0b`.
+
+## §K16 (08/12) — OS RASCUNHOS NO SERVIDOR (`libs/DraftApi.kf`, `libs/DraftDates.kf`, app `ac214d1`)
+
+* medido do `feed.ts` 122–148, `draft-post-view.ts` (o id é `string`) e `lib/date/format.ts` 43–85;
+* `EnoisDraftApiE2ETest` 1/1: os caminhos/verbos, o JSON do input, `views=3`, `v1=d-1|[Primeiro texto]|true|05/12/2026 18:00`, `items=2|…|Sem título`, `fmt=04/12/2026 23:30/28/02/2026 22:05/[]/29/02/2026 09:00/29/02/2028 09:00/18/10/2026 12:00/18/10/2026 09:00`;
+* DIVERGÊNCIA NOMEADA: sem validação de calendário (o JS normaliza um dia impossível; a porta imprime como está);
+* PENDÊNCIAS: o App ligando; o laço do relógio.
+
+APP: `ac214d1`.
 
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
