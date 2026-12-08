@@ -3277,6 +3277,13 @@ APP: `ec2b766`.
 
 NOTE (08/12, tick after §K13, NO CODE SHIPPED): a blind end-to-end test (local server + `http.send` + `classify` + `finish`) was drafted and WITHDRAWN before commit — it referenced a helper that does not exist (`ProjectApiTransport.baseHeadersOf`), did a string `replace` on a URL, and declared a nested function; it was a muddled probe, not a proof. No production request was made. NEXT: write the blind loop as a REAL test — `http.send` against a local `KofHttpServer` fixture with the request method and path taken from `ProjectApiTransport.request(...)` (the URL rebuilt on the local base by concatenating `base + path`, never a string replace on the production URL).
 
+
+## §K14 (08/12) — THE PANEL LOOP AGAINST A LOCAL SERVER, AND THE NATIVE `http.send` LIMIT (`EnoisPanelLoopE2ETest`, app `2bb5248`)
+
+* MEASURED in the app harness: `http.send` on native accepts ONLY `GET` and `HEAD` — `DELETE` and `POST` throw `kof.http: no nativo, http.send aceita so' GET e HEAD (HTTP002)`. The verb helpers (`kof_http_post/put/delete/patch…`) exist in `NativeHttpVerbs`; it is the RESPONSE HANDLE (`NativeHttpResponse`) that refuses any method whose first byte is not `G`/`H`. So every WRITE of the panel (submit, edit, resubmit, delete) is unreachable from the native build until that wrapper accepts the verbs.
+* The GET side is proven against a local HTTP server: 422 → `classify` failure → `finish` keeps the sheet and shows the server's message (`read=422 falha=true/Slug ja existe`).
+* NEXT (Kof4j): make `kof_http_send_response` route `POST`/`PUT`/`PATCH`/`DELETE` to the existing `kof_http_<verb>_headers` verbs, RED-first with a local server; then re-run this test with the writes un-refused.
+
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
 * FIRST CLAIM WITHDRAWN: §252's test suggested that an early `return` in a method with a `while` was not honoured after another state was painted. The minimal programmes (`if (n == 0) { return 0 }` + `while`, direct and with a record getter on both the non-empty and the empty call) print the correct values standalone, and a standalone probe of the SAME toast code prints `p=0` for the empty state.

@@ -2975,6 +2975,13 @@ APP: `ec2b766`.
 
 NOTA (08/12, tick após o §K13, SEM CÓDIGO ENTREGUE): um teste ponta a ponta cego (servidor local + `http.send` + `classify` + `finish`) foi esboçado e RETIRADO antes do commit — referenciava um helper inexistente (`ProjectApiTransport.baseHeadersOf`), fazia um `replace` de string numa URL e declarava uma função aninhada; era uma sonda confusa, não uma prova. Nenhuma requisição de produção foi feita. PRÓXIMO: escrever o laço cego como teste REAL — `http.send` contra uma fixture `KofHttpServer` local com o método e o caminho tirados de `ProjectApiTransport.request(...)` (a URL reconstruída na base local por concatenação `base + path`, nunca com `replace` na URL de produção).
 
+
+## §K14 (08/12) — O LAÇO DO PAINEL CONTRA UM SERVIDOR LOCAL, E O LIMITE DO `http.send` NATIVO (`EnoisPanelLoopE2ETest`, app `2bb5248`)
+
+* MEDIDO no harness do app: o `http.send` no nativo aceita SÓ `GET` e `HEAD` — `DELETE` e `POST` lançam `kof.http: no nativo, http.send aceita so' GET e HEAD (HTTP002)`. Os helpers de verbo (`kof_http_post/put/delete/patch…`) existem em `NativeHttpVerbs`; é o HANDLE DE RESPOSTA (`NativeHttpResponse`) que recusa qualquer método cujo primeiro byte não seja `G`/`H`. Então toda ESCRITA do painel (envio, edição, reenvio, exclusão) é inalcançável no build nativo até o wrapper aceitar os verbos.
+* O lado GET está provado contra um servidor HTTP local: 422 → falha do `classify` → o `finish` mantém a folha e mostra a mensagem do servidor (`read=422 falha=true/Slug ja existe`).
+* PRÓXIMO (Kof4j): fazer o `kof_http_send_response` rotear `POST`/`PUT`/`PATCH`/`DELETE` para os verbos `kof_http_<verbo>_headers` que já existem, RED-first com um servidor local; depois re-rodar este teste com as escritas não recusadas.
+
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
 * PRIMEIRA ALEGAÇÃO RETIRADA: o teste do §252 sugeria que um `return` antecipado num método com `while` não era honrado depois que outro estado foi pintado. Os programas mínimos (`if (n == 0) { return 0 }` + `while`, direto e com o getter de record tanto na chamada não-vazia quanto na vazia) imprimem os valores corretos standalone, e uma sonda standalone do MESMO código do toast imprime `p=0` para o estado vazio.
