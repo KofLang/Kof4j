@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: ABERTO 22/11 por ordem da mantenedora ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", alvo `enois.ia.br`). STATUS: EM DESENVOLVIMENTO
-doing: §K13 (08/12, app `ec2b766`) — o SALVAR do painel ligado (`libs/ProjectFormPayload.kf` + `libs/ProjectPanelSubmit.kf`): o JSON do `CommunityProjectInput` na ordem do site (nove campos, vazios como `""`, escape dos documentos), a rota (POST/PATCH) e o término (sucesso fecha e empilha; falha mantém a folha com a mensagem do corpo ou a genérica) — `EnoisProjectPanelSubmitE2ETest` 1/1; suíte 191 / 1 conhecida (`EnoisText`)
-next: o `http.send` real (alcançaria o backend de produção — é do App) e o laço do App levando `saved`/`failed` ao `PanelScreenState` mais o relógio; depois os rascunhos no servidor.
+doing: §K15 (08/12, app `2af5b0b`) — o "Continuar escrevendo" do DS (`libs/ContinueWriting.kf`): a seção `mb-4` com o título `text-sm`, a lista `space-y-2` de `surface-card p-3` (44), o título truncado (vazio → "Sem título") com a data, o "Escrever" contornado e o "Excluir" ghost destrutivo, o link `/blog/post/new?rascunho={id}` e a ausência silenciosa — `EnoisContinueWritingE2ETest` 1/1 (`h=0/88/140`); suíte do app 193 testes / 1 falha conhecida (`EnoisText`). Antes, §K14 CORRIGIDO (o `http.send` nativo agora roteia POST/PUT/PATCH/DELETE, Kof4j `5dae31ac3`; o laço do app em `a9eebd7`)
+next: os rascunhos da API (`feedApi.drafts`, `PUT`/`DELETE /feed/drafts[/{id}]`) com o App ligando a lista em `/blog/post/new`; depois o laço do relógio.
 location: repository
 state: active
 
@@ -2982,6 +2982,14 @@ NOTA (08/12, tick após o §K13, SEM CÓDIGO ENTREGUE): um teste ponta a ponta c
 * FIX (`kof_http_send_response`): o primeiro byte seleciona G/H → get; `P` com segundo byte `U` → put, `A` → patch, senão post; `D` → delete — cada um chamando o `kof_http_<verbo>_headers` existente com `rdi=url, rsi=body, rdx=headers`, depois a mesma captura de status em `.Lhrs_done`. RED-first: `KofHttpNativeSendVerbsE2ETest` falhou com HTTP002 e depois passou (POST com corpo 201, PUT 201, PATCH 201, DELETE 204, GET inalterado); a família HTTP nativa 10/10 (`HttpResponseNative`, `KofHttpNativeRetry/Timeout/Circuit`).
 * APP: `EnoisPanelLoopE2ETest` contra servidor local — GET 422 → `finish` mantém a folha com a mensagem (`read=422 falha=true/Slug ja existe`), DELETE `del=200`, POST `post=422 body={"message":"Slug ja existe"}`; suíte 192/1F (`EnoisText`).
 * PENDÊNCIAS: o backend de produção nunca é chamado nos testes; o resto do laço do App (o relógio, a tela dos rascunhos).
+## §K15 (08/12) — "CONTINUAR ESCREVENDO" (`libs/ContinueWriting.kf`, app `2af5b0b`)
+
+* medido do `domain/blog/continue-writing.tsx` 21–67 e `messages/defaults/blog-drafts.ts` 4–11;
+* `EnoisContinueWritingE2ETest` 1/1: `m=16/8/20/8/12/8/32/12`, os textos de `blogDrafts`, `shown=Primeiro texto|Sem título`, `href=/blog/post/new?rascunho=1|/blog/post/new`, `vis=false/true`, `item=44/44`, `h=0/88/140`, `paint=140/0`;
+* PENDÊNCIAS (nomeadas): os rascunhos da API; o App ligando na rota; o laço do relógio.
+
+APP: `2af5b0b`.
+
 ## §K12 (08/12) — MEDIDO: O GETTER DE RECORD DEVOLVE A MESMA LISTA (mudar por ele muda o estado do chamador) — LADO DO APP, NÃO DEFEITO DO COMPILADOR
 
 * PRIMEIRA ALEGAÇÃO RETIRADA: o teste do §252 sugeria que um `return` antecipado num método com `while` não era honrado depois que outro estado foi pintado. Os programas mínimos (`if (n == 0) { return 0 }` + `while`, direto e com o getter de record tanto na chamada não-vazia quanto na vazia) imprimem os valores corretos standalone, e uma sonda standalone do MESMO código do toast imprime `p=0` para o estado vazio.

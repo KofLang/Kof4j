@@ -3,8 +3,8 @@
 # Énois → cliente desktop nativo em Kof (migração 1:1)
 
 last: OPENED 22/11 on the maintainer's order ("seu trabalho é fazer funcionar aqui uma migração de 1:1 do enois, reprodução fiel pra um cliente desktop funcional", target `enois.ia.br`). STATUS: UNDER DEVELOPMENT
-doing: §K13 (08/12, app `ec2b766`) — the panel SAVE wired (`libs/ProjectFormPayload.kf` + `libs/ProjectPanelSubmit.kf`): the `CommunityProjectInput` JSON in the site's field order (nine fields, empty as `""`, document escape), the route (POST/PATCH) and the finish (success closes and pushes; failure keeps the sheet and uses the body message or the generic) — `EnoisProjectPanelSubmitE2ETest` 1/1; app suite 191 / 1 known (`EnoisText`)
-next: the real `http.send` (it would reach the production backend — the App's) and the App loop feeding `saved`/`failed` into `PanelScreenState` plus the clock; then the server drafts.
+doing: §K15 (08/12, app `2af5b0b`) — the DS "Continuar escrevendo" (`libs/ContinueWriting.kf`): the `mb-4` section with the `text-sm` heading, the `space-y-2` list of `surface-card p-3` rows (44), the truncated title (empty → "Sem título") with the date, the outline "Escrever" and ghost destructive "Excluir", the `/blog/post/new?rascunho={id}` link and the silent absence — `EnoisContinueWritingE2ETest` 1/1 (`h=0/88/140`); app suite 193 tests / 1 known failure (`EnoisText`). Preceded by §K14 FIXED (native `http.send` now routes POST/PUT/PATCH/DELETE, Kof4j `5dae31ac3`; app loop `a9eebd7`)
+next: the drafts from the API (`feedApi.drafts`, `PUT`/`DELETE /feed/drafts[/{id}]`) with the App wiring this list into `/blog/post/new`; then the clock loop.
 location: repository
 state: active
 
@@ -3284,6 +3284,14 @@ NOTE (08/12, tick after §K13, NO CODE SHIPPED): a blind end-to-end test (local 
 * FIX (`kof_http_send_response`): the first byte selects G/H → get; `P` with second byte `U` → put, `A` → patch, else post; `D` → delete — each calling the existing `kof_http_<verb>_headers` with `rdi=url, rsi=body, rdx=headers`, then the same `.Lhrs_done` status capture. RED-first: `KofHttpNativeSendVerbsE2ETest` failed with HTTP002, then passed (POST with its body 201, PUT 201, PATCH 201, DELETE 204, GET unchanged); the native HTTP family 10/10 (`HttpResponseNative`, `KofHttpNativeRetry/Timeout/Circuit`).
 * APP: `EnoisPanelLoopE2ETest` against a local server — GET 422 → `finish` keeps the sheet with the message (`read=422 falha=true/Slug ja existe`), DELETE `del=200`, POST `post=422 body={"message":"Slug ja existe"}`; suite 192/1F (`EnoisText`).
 * PENDINGS: the production backend is never called by the tests; the rest of the App loop (the clock, the drafts screen).
+## §K15 (08/12) — "CONTINUAR ESCREVENDO" (`libs/ContinueWriting.kf`, app `2af5b0b`)
+
+* measured from `domain/blog/continue-writing.tsx` 21–67 and `messages/defaults/blog-drafts.ts` 4–11;
+* `EnoisContinueWritingE2ETest` 1/1: `m=16/8/20/8/12/8/32/12`, the `blogDrafts` texts, `shown=Primeiro texto|Sem título`, `href=/blog/post/new?rascunho=1|/blog/post/new`, `vis=false/true`, `item=44/44`, `h=0/88/140`, `paint=140/0`;
+* PENDINGS (named): the API drafts; the App wiring into the route; the clock loop.
+
+APP: `2af5b0b`.
+
 ## §K12 (08/12) — MEASURED: a RECORD GETTER RETURNS THE SAME LIST (mutating through it changes the caller's state) — APP-SIDE, NOT A COMPILER DEFECT
 
 * FIRST CLAIM WITHDRAWN: §252's test suggested that an early `return` in a method with a `while` was not honoured after another state was painted. The minimal programmes (`if (n == 0) { return 0 }` + `while`, direct and with a record getter on both the non-empty and the empty call) print the correct values standalone, and a standalone probe of the SAME toast code prints `p=0` for the empty state.
