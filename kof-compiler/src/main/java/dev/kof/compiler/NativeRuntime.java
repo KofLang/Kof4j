@@ -37,6 +37,7 @@ import dev.kof.compiler.runtime.RuntimeMediaMp4;
 import dev.kof.compiler.runtime.RuntimeMediaWav;
 import dev.kof.compiler.runtime.RuntimeJsonArrayDecode1;
 import dev.kof.compiler.runtime.RuntimeJsonArrayDecode2;
+import dev.kof.compiler.runtime.RuntimeJsonArrayElements;
 import dev.kof.compiler.runtime.RuntimeJsonBuilder;
 import dev.kof.compiler.runtime.RuntimeJsonDecode;
 import dev.kof.compiler.runtime.RuntimeJsonEncode;
@@ -164,6 +165,7 @@ public final class NativeRuntime {
         RuntimeJsonDecode.emitJsonDecode(sb);
         RuntimeJsonArrayDecode1.emit(sb);
         RuntimeJsonArrayDecode2.emit(sb);
+        RuntimeJsonArrayElements.emit(sb);
         RuntimeJsonUtils.emitJsonQuote(sb);
         RuntimeJsonUtils.emitJsonFindValue(sb);
         RuntimeJsonUtils.emitJsonRequire(sb);
