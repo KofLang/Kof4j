@@ -95,6 +95,24 @@ class NativeCrossDynamicLinkTest {
         assertFalse(List.of(dynA).contains("--no-relax"), "aarch64 sem --no-relax");
     }
 
+    /** #1216: no ubuntu resolute o `sysrootFor` devolve "" (instalação de
+     *  sistema) e o SEARCH_DIR default do `ld.bfd` 2.43 não contém
+     *  `/usr/<arch>-linux-gnu/lib` — o `-lc` aborta "cannot find". Com
+     *  sysroot vazio, o `-L` explícito entra SEMPRE (o ld ignora um -L
+     *  inexistente; os hosts estáveis que resolvem pelo SEARCH_DIR
+     *  continuam resolvendo). */
+    @Test
+    void ldArgsDynamicWithEmptySysrootEmitsExplicitLibDir() {
+        Path bin = Path.of("/tmp/x");
+        Path obj = Path.of("/tmp/x.o");
+        String[] riscv = NativeCrossLink.ldArgs("riscv64-linux-gnu-ld", bin, obj, "riscv64", true, "");
+        assertTrue(List.of(riscv).contains("-L/usr/riscv64-linux-gnu/lib"),
+                "sysroot vazio leva o -L explícito: " + List.of(riscv));
+        String[] aarch = NativeCrossLink.ldArgs("aarch64-linux-gnu-ld", bin, obj, "aarch64", true, "");
+        assertTrue(List.of(aarch).contains("-L/usr/aarch64-linux-gnu/lib"),
+                "sysroot vazio leva o -L explícito: " + List.of(aarch));
+    }
+
     // ---- unit: forma do arg de link p/ `library()` de extern (#431) ----
 
     @Test
