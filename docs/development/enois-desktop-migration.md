@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K73 (11/12) — THE LOAD-MORE BUTTON (app `32aa3bf`)
+
+* `libs/LoadMoreButton.kf` (the `Button variant=outline className="rounded-full"` of the site’s pagination, `routes/comunidades.tsx` 372): the button base `h-auto w-full` with `size` `px-8 py-2` → 36 tall (`py-2`×2 + the `text-sm` 20), radius 18 (`rounded-full` at that height), the `border border-border-soft` outline, the text `texts.feed.loadMore` ("Carregar mais", `--foreground`), and the `pb-8` block (68 total). `fits` checks the label with the `px-8` inside the column.
+* PROOF: `EnoisLoadMoreButtonE2ETest` native 1/1 — `rotulo=[Carregar mais]`, `alturas=36/68`, `cabe=true/false` (the label is 93 px wide), `pintado=68`.
+* NAMED PENDINGS: the `Loader2` while the next page loads (the button’s disabled state), the button HIT BOX in the loop.
+* NEXT (named): the `Carregar mais` hit box in the loop (a click on the block calling `clickLoadMore`) and the loading state.
+
 ## §K72 (11/12) — THE LOAD-MORE IN THE LOOP (app `8322950`)
 
 * With a `nextCursor`, the feed paints the `Carregar mais` label (the `FeedList.loadMore` text, `--primary`) centred under the list and the pagination block height from `FeedPagination.height`; the click (`clickLoadMore`) fetches `GET /feed?cursor=…&limit=20&tab=<current>` and appends the page (`FeedPagination.append`, keeping the first `lastSeenAt`).

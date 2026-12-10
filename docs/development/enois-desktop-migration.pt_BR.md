@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K73 (11/12) — O BOTÃO DO CARREGAR MAIS (app `32aa3bf`)
+
+* `libs/LoadMoreButton.kf` (o `Button variant=outline className="rounded-full"` da paginação do site, `routes/comunidades.tsx` 372): a base `h-auto w-full` com o `size` `px-8 py-2` → 36 de altura (`py-2`×2 + a linha de `text-sm` 20), raio 18 (`rounded-full` nessa altura), o contorno `border border-border-soft`, o texto `texts.feed.loadMore` ("Carregar mais", `--foreground`) e o bloco de `pb-8` (68 no total). O `fits` confere o rótulo com o `px-8` dentro da coluna.
+* PROVA: `EnoisLoadMoreButtonE2ETest` nativo 1/1 — `rotulo=[Carregar mais]`, `alturas=36/68`, `cabe=true/false` (o rótulo tem 93 px), `pintado=68`.
+* PENDÊNCIAS NOMEADAS: o `Loader2` enquanto a próxima página carrega (o estado desativado do botão) e a CAIXA do botão no laço.
+* PRÓXIMO (nomeado): a caixa do `Carregar mais` no laço (o clique no bloco chamando o `clickLoadMore`) e o estado de carregamento.
+
 ## §K72 (11/12) — O CARREGAR-MAIS NO LAÇO (app `8322950`)
 
 * Com `nextCursor`, o feed pinta o rótulo do `Carregar mais` (o texto do `FeedList.loadMore`, `--primary`) centrado sob a lista e a altura do bloco da paginação do `FeedPagination.height`; o clique (`clickLoadMore`) busca `GET /feed?cursor=…&limit=20&tab=<atual>` e soma a página (`FeedPagination.append`, mantendo o `lastSeenAt` da primeira).
