@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K101 (11/12) — REGISTROS DE ALVO POR CARD (app `12262fd`)
+* `libs/MediaGridHit.kf` (gx, gy, inner, cardTop, images) e `PostCard.paintGridAt(..., grid, keepRecord)` registram UMA entrada por card com mídia; `FeedListScreen.paintGrids` zera e preenche a lista; `AppLoop.openGridHit` acha o card cuja grade contém o ponto e abre a imagem desse card (`click=feed midia=0 card=1 /m2.png`).
+* PROVA: `EnoisFeedLightboxE2ETest` (nome real `EnoisAppFeedLightboxE2ETest`) nativo 1/1 com DOIS cards — a imagem do segundo card abre, o fechar volta; vizinhos 8/0F.
+* KOF MEDIDO NO CAMINHO (para o corpus): `null` não é fabricável (SEM048) → registro com lista + flag; `record` é PALAVRA RESERVADA (PARSE041) → o parâmetro é `keepRecord`; o genérico nulo `List<X>?` não resolve num parâmetro (SEM011) → a flag evita.
+* PENDÊNCIAS nomeadas: textura remota (§K93), o Dialog do Radix, a cor escura (§1197).
+* PRÓXIMO (nomeado): o subsistema de vídeo/áudio do post.
+
 ## §K100 (11/12) — A AMPLIAÇÃO ABRE PELO LAÇO DO FEED (app `0e7aa47`)
 * O `AppLoop` ganhou `lightboxOpen`, `lightboxItem`, `lightboxDir`: o `clickAt` checa a ampliação primeiro (o alvo do fechar fecha; fora dele o clique é engolido), o clique do feed chega ao `FeedMedia.hitAt` com a grade gravada pelo último paint (`PostCard.gridX/gridY/gridInner`, postos por `paintSpoiler`) e o `frame` pinta `ImageLightbox.paint` sobre o feed enquanto aberta.
 * PROVA: `EnoisAppFeedLightboxE2ETest` nativo 1/1 — `click=feed midia=0 /m1.png`, `ampliacao=aberta`, `ampliacao painel=1152x810 img=0 fechar=1176/45`, `ampliacao fechar=1176/45`, e nenhum `ampliacao=aberta` depois do fechar; vizinhos 5/0F.

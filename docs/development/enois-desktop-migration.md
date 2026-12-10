@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K101 (11/12) — PER-CARD MEDIA HIT RECORDS (app `12262fd`)
+* `libs/MediaGridHit.kf` (gx, gy, inner, cardTop, images) and `PostCard.paintGridAt(..., grid, keepRecord)` record ONE entry per card with media; `FeedListScreen.paintGrids` clears and fills the list; `AppLoop.openGridHit` finds the card whose grid contains the point and opens that card's image (`click=feed midia=0 card=1 /m2.png`).
+* PROOF: `EnoisAppFeedLightboxE2ETest` native 1/1 with TWO cards — the second card's image opens, the close returns; neighbours 8/0F.
+* KO MEASURED ON THE WAY (recorded for the corpus): `null` is never fabricable (SEM048) so the record uses a list + flag; `record` is a RESERVED word (PARSE041) so the parameter is `keepRecord`; the nullable generic `List<X>?` does not resolve in a parameter (SEM011) so the flag avoids it.
+* NAMED PENDINGS: remote texture (§K93), the Radix dialog, the dark colour (§1197).
+* NEXT (named): the post video/audio subsystem.
+
 ## §K100 (11/12) — THE LIGHTBOX OPENS FROM THE FEED LOOP (app `0e7aa47`)
 * `AppLoop` gained `lightboxOpen`, `lightboxItem`, `lightboxDir`: `clickAt` checks the lightbox first (the close hit closes it, otherwise it swallows the click), the feed click falls through to `FeedMedia.hitAt` with the grid recorded by the last paint (`PostCard.gridX/gridY/gridInner`, set by `paintSpoiler`), and `frame` paints `ImageLightbox.paint` over the feed while open.
 * PROOF: `EnoisAppFeedLightboxE2ETest` native 1/1 — `click=feed midia=0 /m1.png`, `ampliacao=aberta`, `ampliacao painel=1152x810 img=0 fechar=1176/45`, `ampliacao fechar=1176/45`, and no `ampliacao=aberta` after the close; neighbours 5/0F.
