@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K111 (11/12) — O AVISO DE NOVOS POSTS (app `b622abb`)
+* `libs/NewPostsBanner.kf` porta o `feed.tsx` 1793-1807: a pílula `fixed left-1/2 top-20 z-50` (160; `sm:top-24` 192) `rounded-full bg-primary px-5 py-2 text-sm font-medium` — 36 — centrada pelo `boxX`, com o `ArrowUp` (14) e o texto `texts.feed.newPostsCount(n)` ("1 novo post", "N novos posts", ou "Novos posts" sem contagem, `texts.ts:1637-1638`); o `hit` é o alvo do resgate.
+* PROVA: `EnoisNewPostsBannerE2ETest` nativo 1/1 — `textos=0 novos posts/1 novo post/7 novos posts/Novos posts`, `altura=36 topo=160/192`, a pílula centrada (`soma=1279` para a largura ímpar 137 — 1 px de arredondamento inteiro), `hit=true/false`.
+* PENDÊNCIA nomeada: o laço não guarda os posts novos (`arrivals.held` da lib de consultas do site); o aviso fica pronto para ligar quando o guardado existir.
+* PRÓXIMO (nomeado): o estado dos posts guardados no laço, ou a próxima tela de rota.
+
 ## §K110 (11/12) — OS ESQUELETOS DO FEED (app `34cfdf0`)
 * `libs/PostCardSkeletons.kf` porta o `post-card-skeletons.tsx`: três formas de cartão (`surface-card`, `p-5`, o avatar de 44, as barras de nome/identificador, três linhas de corpo em `w-full`/`w-11/12`/`w-3/5` e o rodapé de ações sobre o `border-t`), 201 cada (40 + 44 + 16 + 52 + 16 + 1 + 12 + 20), empilhados com `space-y-4`, o `aria-label` "Carregando..." (`skeletonList` em `defaults/ui.ts:21`). O `AppLoop.feedLoading` pinta-os no lugar da lista.
 * PROVA: `EnoisPostCardSkeletonsE2ETest` nativo 1/1 — `rotulo=Carregando...`, `cartao=201`, `lista=0/201/635`, `pintada=635`; `EnoisAppFeedLoadingE2ETest` nativo 1/1 — `rota=/feed carregando altura=635` e depois `lista cards=1`; vizinhos 5/0F.

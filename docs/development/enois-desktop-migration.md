@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K111 (11/12) — THE NEW-POSTS BANNER (app `b622abb`)
+* `libs/NewPostsBanner.kf` ports `feed.tsx` 1793-1807: the pill `fixed left-1/2 top-20 z-50` (160; `sm:top-24` 192) `rounded-full bg-primary px-5 py-2 text-sm font-medium` — 36 tall — centred by `boxX`, with the `ArrowUp` (14) and the `texts.feed.newPostsCount(n)` text ("1 novo post", "N novos posts", or "Novos posts" without a count, `texts.ts:1637-1638`); `hit` is the release target.
+* PROOF: `EnoisNewPostsBannerE2ETest` native 1/1 — `textos=0 novos posts/1 novo post/7 novos posts/Novos posts`, `altura=36 topo=160/192`, the pill centred (`soma=1279` for the odd width 137 — 1 px integer centring), `hit=true/false`.
+* NAMED PENDING: the loop does not hold new posts (`arrivals.held` of the site's query library); the banner is ready to wire when the hold exists.
+* NEXT (named): the held-new-posts state in the loop, or the next route screen.
+
 ## §K110 (11/12) — THE FEED SKELETON CARDS (app `34cfdf0`)
 * `libs/PostCardSkeletons.kf` ports `post-card-skeletons.tsx`: three card shapes (`surface-card`, `p-5`, the 44 px avatar, the name/handle bars, three body lines in `w-full`/`w-11/12`/`w-3/5`, and the footer actions over the `border-t`), each 201 tall (40 + 44 + 16 + 52 + 16 + 1 + 12 + 20), stacked with `space-y-4`, the `aria-label` "Carregando..." (`skeletonList` in `defaults/ui.ts:21`). `AppLoop.feedLoading` paints them in place of the list.
 * PROOF: `EnoisPostCardSkeletonsE2ETest` native 1/1 — `rotulo=Carregando...`, `cartao=201`, `lista=0/201/635`, `pintada=635`; `EnoisAppFeedLoadingE2ETest` native 1/1 — `rota=/feed carregando altura=635` then `lista cards=1`; neighbours 5/0F.
