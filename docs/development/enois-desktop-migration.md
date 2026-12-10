@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K105 (11/12) — THE POST AUDIO BOX (app `0f61f29`)
+* `libs/AudioBox.kf` ports the audio face of `media-grid.tsx` (lines 48-60): a post with `audio/*` becomes a column (`space-y-2`, 8) of boxes `rounded-xl` (12) `border-border-soft` `bg-surface-1` `p-2` (8), each with the player's 32 px row; `FeedMedia.audioCount` counts them and `PostCard` paints one box per audio in place of the image grid, with `AudioBox.blockHeight` in the card height.
+* PROOF: `EnoisAudioBoxE2ETest` native 1/1 — `caixa=48`, `bloco=0/48/160` (three boxes: 48*3 + 8*2), `play=37`, `medidas=12/8/8`; `EnoisFeedCardAudioE2ETest` native 1/1 — `audios=1 bloco=48`, `audio caixa=608x48`, frame presented; neighbours 6/0F.
+* NAMED PENDING: audio decoding (`game.Audio`); the player's own controls (seek, duration) are the platform player's, not painted here; colours are not asserted (§1197).
+* NEXT (named): audio/video decoding, or the next route screen from the inventory.
+
 ## §K104 (11/12) — THE FEED CARD SHOWS THE VIDEO AND OPENS THE STAGE (app `5cb5e4d`)
 * The card paints `VideoThumb` for the first `video/*` media item even when there are no images; the video block (`8 + the thumb frame`) is part of `FeedMedia.blockHeight`, so the card height includes it. `MediaGridHit` carries the video; `libs/MediaAction.kf` routes a media to its stage (`image` → `ImageLightbox`, `video` → `MediaStage`, `audio`/`other` → nothing); the loop opens `MediaStage` (`stageOpen`), toggles mute (label `Silenciar`<->`Ativar som`) and closes.
 * PROOF: `EnoisAppFeedLightboxE2ETest` native 2/2 — `click=feed video card=0 /v.mp4`, `rota=/feed palco=aberto`, `palco som=Silenciar`, `palco fechar=1230/20`, and the image lightbox on the second card; neighbours 10/0F (`EnoisFeedMediaE2ETest` updated: `doisBloco=708`).

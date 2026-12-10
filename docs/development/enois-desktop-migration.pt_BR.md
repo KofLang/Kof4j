@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K105 (11/12) — A CAIXA DE ÁUDIO DO POST (app `0f61f29`)
+* `libs/AudioBox.kf` porta a face de áudio do `media-grid.tsx` (linhas 48-60): um post com `audio/*` vira uma coluna (`space-y-2`, 8) de caixas `rounded-xl` (12) `border-border-soft` `bg-surface-1` `p-2` (8), cada uma com a linha de 32 do player; `FeedMedia.audioCount` conta e o `PostCard` pinta uma caixa por áudio no lugar da grade de imagens, com o `AudioBox.blockHeight` na altura do card.
+* PROVA: `EnoisAudioBoxE2ETest` nativo 1/1 — `caixa=48`, `bloco=0/48/160` (três caixas: 48*3 + 8*2), `play=37`, `medidas=12/8/8`; `EnoisFeedCardAudioE2ETest` nativo 1/1 — `audios=1 bloco=48`, `audio caixa=608x48`, quadro apresentado; vizinhos 6/0F.
+* PENDÊNCIA nomeada: a decodificação de áudio (`game.Audio`); os controles do player (busca, duração) são do player da plataforma, não pintados aqui; as cores não são afirmadas (§1197).
+* PRÓXIMO (nomeado): a decodificação de áudio/vídeo, ou a próxima tela de rota do inventário.
+
 ## §K104 (11/12) — O CARD DO FEED MOSTRA O VÍDEO E ABRE O PALCO (app `5cb5e4d`)
 * O card pinta o `VideoThumb` do primeiro `video/*` mesmo sem imagens; o bloco do vídeo (`8 + o quadro`) entra no `FeedMedia.blockHeight`, então a altura do card o inclui. O `MediaGridHit` carrega o vídeo; `libs/MediaAction.kf` roteia cada mídia ao seu estágio (`image` → `ImageLightbox`, `video` → `MediaStage`, `audio`/`other` → nada); o laço abre o `MediaStage` (`stageOpen`), alterna o som (`Silenciar`<->`Ativar som`) e fecha.
 * PROVA: `EnoisAppFeedLightboxE2ETest` nativo 2/2 — `click=feed video card=0 /v.mp4`, `rota=/feed palco=aberto`, `palco som=Silenciar`, `palco fechar=1230/20`, e a ampliação no segundo card; vizinhos 10/0F (`EnoisFeedMediaE2ETest` atualizado: `doisBloco=708`).
