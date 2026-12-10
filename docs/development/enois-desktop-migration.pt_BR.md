@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K109 (11/12) — O DIVISOR "VOCÊ ESTÁ EM DIA" SÓ NO FOR_YOU (app `c870924`, corrige o §K107)
+* O site aplica a ordem só na aba que carrega o divisor (`carriesCaughtUp(tab) === tab === "FOR_YOU"`, `src/lib/feed/caught-up.ts:11`) e passa `caughtUpTab ? lastSeenAt : null` (`feed.tsx:1049`); fora do FOR_YOU os posts mantêm a ordem recebida e não há divisor. A porta do §K107 aplicava a ordem em toda aba — divergência real.
+* FIX: `CaughtUpOrdering.carriesCaughtUp(tab)` e `CaughtUpOrdering.forTab(posts, lastSeenAt, tab)`; o `FeedListScreen.paintGrids` passa a aba.
+* PROVA (RED-first): `EnoisCaughtUpOnlyForYouE2ETest` falhou para compilar contra a API ausente (SEM025) e depois passou nativo 1/1 — `tab=true/false`, `forYou=new at=1`, `all=old at=-1`; vizinhos 5/0F.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K108 (11/12) — AS PRÉVIAS DE LINK DO POST (app `dcd2aa5`)
 * `libs/LinkPreviews.kf` porta o `link-previews.tsx` e o `trimTrailingPunctuation` (`src/lib/shared-links.ts`): `urls(content)` acha os trechos `http(s)://`, tira a pontuação final (`.,;:!?»”"')\]}`) e desduplica; `host`/`badge` (duas letras maiúsculas, ou o ícone web); o cartão `mt-2 flex items-center gap-3 rounded-xl border px-4 py-3` (56) com o selo de 32 e "abrir no site" (`linkPreviews` em `defaults/post.ts:48`). O `PostCard` pinta os cartões depois das etiquetas e soma o `previewsHeight` na altura do card.
 * PROVA: `EnoisLinkPreviewsE2ETest` nativo 1/1 — `urls=2[https://enois.ia.br/x][http://exemplo.com/y]`, `host=enois.ia.br`, `selo=GI/🌐`, `cartao=56 bloco=0/128`, cartões pintados; `EnoisFeedCardLinksE2ETest` nativo 1/1 — `link=enois.ia.br selo=EN`; vizinhos 5/0F.
