@@ -3317,6 +3317,11 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K57 (10/12) — THE BLOG TEST BATTERY CONFIRMED GREEN AFTER THE §K56 LIB (app `cd84473`)
+
+* The ten blog/browser tests run together natively against the shipped tree (§K56 committed `app/Main.kf` UNCHANGED): 10 run / 0F / 0E — `EnoisBlogEditorE2ETest`, `EnoisBlogsPageE2ETest`, `EnoisBlogsRouteE2ETest`, `EnoisBlogProfileE2ETest`, `EnoisBlogPreviewE2ETest`, `EnoisAppBlogActionE2ETest`, `EnoisAppBlogRouteLoopE2ETest`, `EnoisBlogsApiE2ETest`, `EnoisAppRouteE2ETest`, `EnoisBlogsHeaderHitE2ETest`. No change to the tree; this closes the §K56 regression concern.
+* NEXT (carried, named): the dialog LOOP WIRING (the AppLoop shape delivers swapped arguments in the app binary — reduce it to a Kof minimum; candidate §1280, family §1277), then the blog THEME HTML (the `SandboxedHtmlFrame` — the named pending of the dialog preview), then the sign-in route `/entrar` + session cookie.
+
 ## §K55 (08/12) — THE `/blog/{slug}` ROUTE IN THE LOOP (app)
 
 * `AppLoop` gains `blogRoute`/`blog` (`BlogProfileData?`): a click on a directory CARD calls `openBlog(apiBase, slug)` — the `GET /blogs/{slug}` through `BlogsApi.get` + `BlogsApi.profile`, the route `/blog/{slug}` and the property read back (`owner=false posts=2`); the frame paints the profile when the route is the open blog (`paintProfile`), else the directory/editor;

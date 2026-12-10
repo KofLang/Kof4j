@@ -3015,6 +3015,11 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K57 (10/12) — A BATERIA DE TESTES DO BLOG CONFIRMADA VERDE APÓS A LIB DO §K56 (app `cd84473`)
+
+* Os dez testes de blog/navegador rodam juntos, no nativo, contra a árvore entregue (o `app/Main.kf` commitado pelo §K56 está INALTERADO): 10 run / 0F / 0E — `EnoisBlogEditorE2ETest`, `EnoisBlogsPageE2ETest`, `EnoisBlogsRouteE2ETest`, `EnoisBlogProfileE2ETest`, `EnoisBlogPreviewE2ETest`, `EnoisAppBlogActionE2ETest`, `EnoisAppBlogRouteLoopE2ETest`, `EnoisBlogsApiE2ETest`, `EnoisAppRouteE2ETest`, `EnoisBlogsHeaderHitE2ETest`. Sem mudança na árvore; fecha a preocupação de regressão do §K56.
+* PRÓXIMO (carregado, nomeado): a LIGAÇÃO AO LAÇO do diálogo (a forma do AppLoop entrega argumentos trocados no binário do app — reduzir a um mínimo do Kof; candidato §1280, família §1277), depois o TEMA HTML do blog (o `SandboxedHtmlFrame` — pendência nomeada da prévia do diálogo), e depois a rota de entrada `/entrar` + cookie de sessão.
+
 ## §K55 (08/12) — A ROTA `/blog/{slug}` NO LAÇO (app)
 
 * o `AppLoop` ganha `blogRoute`/`blog` (`BlogProfileData?`): um clique num CARD do diretório chama o `openBlog(apiBase, slug)` — o `GET /blogs/{slug}` pelo `BlogsApi.get` + `BlogsApi.profile`, a rota `/blog/{slug}` e o dado lido de volta (`owner=false posts=2`); o quadro pinta o perfil quando a rota é o blog aberto (`paintProfile`), senão o diretório/editor;
