@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K103 (11/12) — O PALCO DO VÍDEO (app `4f0d547`)
+* `libs/MediaStage.kf` porta o `MediaStage` do DS: o palco de tela cheia (`h-dvh w-screen`, a cor preta não afirmada), o vídeo encaixado e centrado (`max-h-[100dvh] max-w-full`) e os dois botões em `right-3 top-3` com `gap-2` — o som (`h-10 w-10`, raio 20, `bg-black/60` alfa 153, `VolumeX` mudo / `Volume2` com som, rótulo "Silenciar"/"Ativar som") e o fechar ("Fechar"), mais o título `sr-only` "Vídeo" (`mediaStage` em `defaults/post.ts:41`).
+* PROVA: `EnoisMediaStageE2ETest` nativo 1/1 — `textos=Vídeo/Ativar som/Silenciar/Fechar`, `encaixe=1280x720`, `alto=300x900`, `botoes=1180/1228/12`, `hit=true/true/false`, `medidas=40/20/20/8/153`, quadro apresentado; vizinhos 2/0F.
+* PENDÊNCIA nomeada: a decodificação de vídeo (`game.Video`) e a ligação no laço (o convite do `VideoThumb` abre o palco); a cor preta do fundo não é afirmada (§1197).
+* PRÓXIMO (nomeado): ligar o convite do `VideoThumb` ao `MediaStage` no laço do feed, como a ampliação da imagem.
+
 ## §K102 (11/12) — O VÍDEO DO POST NO CARD (app `c10bcb3`)
 * `libs/VideoThumb.kf` porta o `LiteVideo` do DS: o quadro na proporção do vídeo com o teto `max-h-96` (384), o convite circular de 48 px centrado (`rounded-full`, `bg-black/60` alfa 153), o `Play` de 20 com `ml-0.5`, o rótulo `liteVideo.open` "Assistir em tela cheia" e o alvo que cobre o quadro.
 * PROVA: `EnoisVideoThumbE2ETest` nativo 1/1 — `altur=342/384`, `centro=280/147`, `play=296/161`, `hit=true/false`, `video quadro=608x342 convite=280/147`, `pintada=342`, `medidas=48/24/20/153`, quadro apresentado.
