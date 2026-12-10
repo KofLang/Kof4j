@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K94 (11/12) — A MÍDIA COMPACTA DO REPOST CITADO (app `ac4ef0b`)
+* `FeedMedia.blockHeightAt(items, inner, compact)` e `paintGridAt(..., compact)` aplicam o `PostMedia.gridWidth` (grade travada em `max-w-[280px]`) e o teto `max-h-[280px]` de uma imagem — a variante `compact` do `media-grid.tsx` (usada pelo repost citado no `post-card.tsx`).
+* PROVA: `EnoisFeedMediaCompactE2ETest` nativo 1/1 — `umN=320 umC=156` (uma imagem 800x400: 608 de largura vs 280), `doisN=316 doisC=152` (duas quadradas 300 vs 136), `altoC=296` (o teto 280 + 16); vizinhos 5/0F.
+* PENDÊNCIAS nomeadas: a mídia remota ainda depende do contrato de bytes inválidos no String (§K93 RED) ou de uma face `http.getBytes`; vídeo/áudio (`LiteVideo`/player) é subsistema próprio.
+* PRÓXIMO (nomeado): o spoiler de mídia (`SpoilerMedia`: "Mostrar mídia", medido) e depois a face de vídeo.
+
 ## §K93 (11/12) — O CORPO CURTO DO HTTP É O CONTRATO DE STRING, NÃO O RECEBEDOR
 * Correção do §K92: o recebedor nativo é inocente — `kof_string_from_literal` é memcpy dos bytes lidos e o total do laço é o total lido; o `kof_int_to_string` está balanceado (4 pushes / 4 pops; um "conserto" do epilogue foi escrito, provado errado pela contagem e REVERTIDO).
 * A perda é exatamente um byte por byte de corpo ≥ 0x80 quando o corpo não é UTF-8 válido (`0xC3` seguido de ASCII): `kof_string_length`/`char_at` tratam como sequência de 2 bytes e pulam o próximo. Medido: 1000 bytes `i%251` → 741; ASCII `A..Z` → 1000; 100 bytes altos → 900.

@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K94 (11/12) — THE COMPACT MEDIA OF A QUOTED REPOST (app `ac4ef0b`)
+* `FeedMedia.blockHeightAt(items, inner, compact)` and `paintGridAt(..., compact)` apply `PostMedia.gridWidth` (the grid capped at `max-w-[280px]`) and the `max-h-[280px]` cap for a single image — the `compact` variant of `media-grid.tsx` (used by the quoted repost in `post-card.tsx`).
+* PROOF: `EnoisFeedMediaCompactE2ETest` native 1/1 — `umN=320 umC=156` (one 800x400 image: 608 wide vs 280 wide), `doisN=316 doisC=152` (two squares 300 vs 136), `altoC=296` (the 280 cap + 16); neighbours 5/0F.
+* NAMED PENDINGS: remote media still depends on the invalid-bytes-in-String contract (§K93 red) or a `http.getBytes` face; video/audio (`LiteVideo`/player) is its own subsystem.
+* NEXT (named): the media spoiler (`SpoilerMedia`: "Mostrar mídia", measured) and then the video face.
+
 ## §K93 (11/12) — THE SHORT HTTP BODY IS THE STRING CONTRACT, NOT THE RECEIVER
 * Corrected §K92: the native receiver is innocent — `kof_string_from_literal` is a memcpy of the read bytes, and the loop total is the read total; `kof_int_to_string` is balanced (4 pushes / 4 pops; a tentative epilogue "fix" was written, proven wrong by the accounting and REVERTED).
 * The loss is exactly one byte per body byte ≥ 0x80 when the body is not valid UTF-8 (`0xC3` followed by ASCII): `kof_string_length`/`char_at` treat it as a 2-byte sequence and skip the next byte. Measured: 1000 bytes `i%251` → 741; ASCII `A..Z` → 1000; 100 high bytes injected → 900.
