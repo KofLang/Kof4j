@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K106 (11/12) — THE POST TAGS (app `0e346e1`)
+* `libs/PostTags.kf` ports `post-card.tsx` 517-528: `mt-4` (16), `gap-1.5` (6), the `Badge` variant `secondary` with the card override (`rounded-full border border-border-soft bg-transparent font-normal`): a pill 22 tall (16 + `py-0.5` 4 + border 2) with radius 11, `#<tag>` (`messages.tag`, `defaults/post.ts:110`), wrapping at the inner width. `CatalogoJson.stringArray` parses `tags`; `FeedPost.tags` carries it; `PostCard.paintTagged` paints the block before the summary and adds its height.
+* PROOF: `EnoisPostTagsE2ETest` native 1/1 (`pilula=22/11`, `bloco1=38`, `blocoN=94 linhas=3`, `vazio=0`), `EnoisFeedPostTagsE2ETest` native 1/1 (`um=2 design/web`, `nenhum=0`) and `EnoisFeedCardTagsE2ETest` native 1/1 (`etiquetas=2 linhas=1 altura=38`); neighbours 7/0F.
+* NAMED PENDING: the transparent fill is painted with `--surface-card` as a base (the card surface itself, so it reads transparent over the card); colours not asserted (§1197).
+* NEXT (named): the rest of the card order (the caught-up divider, link previews) or the next route screen.
+
 ## §K105 (11/12) — THE POST AUDIO BOX (app `0f61f29`)
 * `libs/AudioBox.kf` ports the audio face of `media-grid.tsx` (lines 48-60): a post with `audio/*` becomes a column (`space-y-2`, 8) of boxes `rounded-xl` (12) `border-border-soft` `bg-surface-1` `p-2` (8), each with the player's 32 px row; `FeedMedia.audioCount` counts them and `PostCard` paints one box per audio in place of the image grid, with `AudioBox.blockHeight` in the card height.
 * PROOF: `EnoisAudioBoxE2ETest` native 1/1 — `caixa=48`, `bloco=0/48/160` (three boxes: 48*3 + 8*2), `play=37`, `medidas=12/8/8`; `EnoisFeedCardAudioE2ETest` native 1/1 — `audios=1 bloco=48`, `audio caixa=608x48`, frame presented; neighbours 6/0F.

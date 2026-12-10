@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K106 (11/12) — AS ETIQUETAS DO POST (app `0e346e1`)
+* `libs/PostTags.kf` porta o `post-card.tsx` 517-528: `mt-4` (16), `gap-1.5` (6), o `Badge` variante `secondary` com o override do card (`rounded-full border border-border-soft bg-transparent font-normal`): a pílula de 22 (16 + `py-0.5` 4 + fio 2) com raio 11, `#<tag>` (`messages.tag`, `defaults/post.ts:110`), quebrando na largura interna. O `CatalogoJson.stringArray` lê `tags`; o `FeedPost.tags` carrega; o `PostCard.paintTagged` pinta o bloco antes do resumo e soma a altura.
+* PROVA: `EnoisPostTagsE2ETest` nativo 1/1 (`pilula=22/11`, `bloco1=38`, `blocoN=94 linhas=3`, `vazio=0`), `EnoisFeedPostTagsE2ETest` nativo 1/1 (`um=2 design/web`, `nenhum=0`) e `EnoisFeedCardTagsE2ETest` nativo 1/1 (`etiquetas=2 linhas=1 altura=38`); vizinhos 7/0F.
+* PENDÊNCIA nomeada: o fundo transparente é pintado com o `--surface-card` como base (a própria superfície do card, então lê transparente por cima); cores não afirmadas (§1197).
+* PRÓXIMO (nomeado): o resto da ordem do card (o divisor "Você está em dia", as prévias de link) ou a próxima tela de rota.
+
 ## §K105 (11/12) — A CAIXA DE ÁUDIO DO POST (app `0f61f29`)
 * `libs/AudioBox.kf` porta a face de áudio do `media-grid.tsx` (linhas 48-60): um post com `audio/*` vira uma coluna (`space-y-2`, 8) de caixas `rounded-xl` (12) `border-border-soft` `bg-surface-1` `p-2` (8), cada uma com a linha de 32 do player; `FeedMedia.audioCount` conta e o `PostCard` pinta uma caixa por áudio no lugar da grade de imagens, com o `AudioBox.blockHeight` na altura do card.
 * PROVA: `EnoisAudioBoxE2ETest` nativo 1/1 — `caixa=48`, `bloco=0/48/160` (três caixas: 48*3 + 8*2), `play=37`, `medidas=12/8/8`; `EnoisFeedCardAudioE2ETest` nativo 1/1 — `audios=1 bloco=48`, `audio caixa=608x48`, quadro apresentado; vizinhos 6/0F.
