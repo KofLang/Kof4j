@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K67 (11/12) — O FEED EM DADOS (app `cd34ba5`)
+
+* `libs/FeedPageApi.kf` (de `src/lib/api/feed.ts` 34–36 e do `buildQuery`, `api-client.ts` 645–656): o `listPath` emite `/feed?` + SÓ os params não-vazios na ordem do objeto (`cursor`, `limit`, `tab`, `type`, `resolved`) codificados pelo encoder do app; o `cursorOf`/`lastSeenOf` tratam o `null` do JSON como vazio (`nextCursor:null` / `lastSeenAt:null`), e o `itemsOf`/`postOf` leem cada objeto de `items` num `FeedPost(id, author, authorName, type, content, createdAt)` com o `CatalogoJson.stringOrEmpty` do app.
+* PROVA: `EnoisFeedPageApiE2ETest` nativo 1/1 — `p1=/feed?limit=20`, `p2=/feed?cursor=abc&limit=20&tab=FOR_YOU&resolved=true`, `p3=GET`, `n=2 cursor=c2 seen=2026-12-09T00:00:00Z`, `p0=p1/ana/Ana/INSIGHT/olá mundo`, `fim=[][]` (os nulos).
+* PENDÊNCIAS NOMEADAS: os filtros `type`/`resolved` só valem com `tab=ALL` (o doc do site; a ligação tem de espelhar), a ligação do feed ao laço (pintar os cards, o vazio por aba, o destino depois do login) e o cursor da paginação.
+* PRÓXIMO (nomeado): a rota `/feed` no laço — buscar pelo `FeedPageApi`, pintar o `FeedScreen` + a lista de `PostCard` (ou o vazio do `FeedList` por aba) e aterrissar ali depois do login.
+
 ## §K66 (11/12) — A SESSÃO GRAVADA E O DESTINO DEPOIS DO LOGIN NO LAÇO (app `7371d07`)
 
 * O `LoginSubmit` passa a levar o corpo da resposta; o `LoginScreen.literalOf`/`onboardingPending`/`landingPath` implementam o `landingPathFor` do site (`src/lib/onboarding.ts` 39–47): `/boas-vindas` SÓ com `onboardingCompleted:false` explícito enquanto o onboarding não foi mostrado, senão `/feed`. O laço grava o localStorage do `storeSession` num submit de `session`.

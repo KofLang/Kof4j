@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K67 (11/12) — THE FEED IN DATA (app `cd34ba5`)
+
+* `libs/FeedPageApi.kf` (from `src/lib/api/feed.ts` 34–36 and `buildQuery`, `api-client.ts` 645–656): `listPath` emits `/feed?` + ONLY the non-empty params in the object order (`cursor`, `limit`, `tab`, `type`, `resolved`) encoded through the app’s URL-encoder; `cursorOf`/`lastSeenOf` treat the JSON `null` as empty (`nextCursor:null` / `lastSeenAt:null`), and `itemsOf`/`postOf` read each `items` object into `FeedPost(id, author, authorName, type, content, createdAt)` with the `CatalogoJson.stringOrEmpty` reader of the app.
+* PROOF: `EnoisFeedPageApiE2ETest` native 1/1 — `p1=/feed?limit=20`, `p2=/feed?cursor=abc&limit=20&tab=FOR_YOU&resolved=true`, `p3=GET`, `n=2 cursor=c2 seen=2026-12-09T00:00:00Z`, `p0=p1/ana/Ana/INSIGHT/olá mundo`, `fim=[][]` (the nulls).
+* NAMED PENDINGS: the `type`/`resolved` filters only honoured with `tab=ALL` (the doc of the site; the wiring must mirror it), the feed LOOP wiring (paint the cards, the empty state by tab, the landing after a login), the pagination cursor.
+* NEXT (named): the `/feed` route in the loop — fetch `FeedPageApi`, paint `FeedScreen` + the `PostCard` list (or the `FeedList` empty state by tab) and land there after a login.
+
 ## §K66 (11/12) — THE SESSION RECORDED AND THE LANDING AFTER A LOGIN IN THE LOOP (app `7371d07`)
 
 * `LoginSubmit` now carries the response body; `LoginScreen.literalOf`/`onboardingPending`/`landingPath` implement the site’s `landingPathFor` (`src/lib/onboarding.ts` 39–47): `/boas-vindas` ONLY with an explicit `onboardingCompleted:false` while the onboarding has not been shown, otherwise `/feed`. The loop records the `storeSession` localStorage on a `session` submit.
