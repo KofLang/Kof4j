@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K93 (11/12) — O CORPO CURTO DO HTTP É O CONTRATO DE STRING, NÃO O RECEBEDOR
+* Correção do §K92: o recebedor nativo é inocente — `kof_string_from_literal` é memcpy dos bytes lidos e o total do laço é o total lido; o `kof_int_to_string` está balanceado (4 pushes / 4 pops; um "conserto" do epilogue foi escrito, provado errado pela contagem e REVERTIDO).
+* A perda é exatamente um byte por byte de corpo ≥ 0x80 quando o corpo não é UTF-8 válido (`0xC3` seguido de ASCII): `kof_string_length`/`char_at` tratam como sequência de 2 bytes e pulam o próximo. Medido: 1000 bytes `i%251` → 741; ASCII `A..Z` → 1000; 100 bytes altos → 900.
+* PROVA (RED, estável): `KofHttpNativeBodyLengthE2ETest` falha com `len=741` para 1000; o controle JVM lê 1000.
+* PRÓXIMO (nomeado): decidir o contrato do runtime do Kof para bytes inválidos entrando num String (substituir U+FFFD na fronteira como o JVM, mantendo o comprimento em bytes — ou uma face de bytes `http.getBytes`) e só então provar a imagem remota no card.
+
 ## §K92 (11/12) — O CORPO NATIVO DO HTTP: O ALINHAMENTO DE 128 BYTES MEDIDO (sem fix ainda)
 * A RED `KofHttpNativeBodyLengthE2ETest` continua RED (`len=741` para 1000, 3/3). A medição fora do JUnit com servidor cru em Python: o corpo chega certo nos bytes 0..127; em 128 o recebedor põe a antiga posição 132, e todo byte seguinte é o enviado em posição+4 — 4 bytes perdidos por bloco de 128 (259 blocos → 741). Os bytes estão desalinhados, não só curtos.
 * A hipótese de que o início do corpo é `total - 3` (compactar o stream, cortar no primeiro CRLFCRLF) foi escrita como experimento e REVERTIDA: não monta (COMP001). O fix é a remontagem de pacotes no front nativo (a região que produz o bloco de 128); essa região não foi localizada nesta rodada.

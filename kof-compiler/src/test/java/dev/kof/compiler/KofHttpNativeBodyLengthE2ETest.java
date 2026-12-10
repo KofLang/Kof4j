@@ -17,20 +17,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * MEDIDO 11/12 (migração Énois → desktop, §K91): no nativo x86-64 o corpo
- * devolvido por {@code http.get(url)} chega TRUNCADO — o teste baixa N bytes
- * de um servidor local e o arquivo gravado tem menos que N (o texto do
- * programa traz `len=` e `file=`; a medição de porte fora do JUnit, com o
- * MESMO servidor, viu N=200 → 164, N=1000 → 741, N=100000 → 73732).
- * CONTROLE: um cliente JVM lê exatamente N do mesmo servidor.
+ * MEDIDO 11/12 (migração Énois → desktop, §K93): o "corpo curto" do
+ * `http.get` nativo NÃO é a recepção — o recebedor copia os bytes intactos
+ * (`kof_string_from_literal` é memcpy; o total do laço é o lido) — é o
+ * CONTRATO DE STRING: bytes UTF-8 INVÁLIDOS no corpo (ex.: `0xC3` seguido de
+ * um ASCII) são consumidos como sequência multi-byte por
+ * `kof_string_length`/`char_at`, e cada byte ≥ 0x80 custa um byte. Com o
+ * servidor de 1000 bytes 0..250 (repetidos) chegam 741 de byteLen; com
+ * ASCII A..Z chega 1000; com 100 bytes altos injetados, 900 (a perda é
+ * EXATAMENTE o número de bytes ≥ 0x80).
  *
- * CAUSA (medido 11/12 na sonda fora do JUnit, servidor cru em Python): o
- * recebedor alinha o início de CADA leitura a um múltiplo global de 128: o
- * corpo (N=1000) chega 0..127 corretos; em 128 entra a antiga posição 132 e
- * todo byte seguinte é o enviado em posição+4. O `read` cabe em 2048 bytes
- * por vez (cabeçalho 60 + 1000 < 2048), então são 4 bytes perdidos por
- * bloco de 128 — os bytes trocados, não só o tamanho. NEXT (nomeado): a
- * remontagem de pacotes no front nativo (a região que produz o bloco de 128).
+ * <p>A prova: o teste baixa 1000 bytes com 100 altos injetados e mede o
+ * tamanho em BYTES da string com `codePointAt`-independente (a
+ * `byteLength()` não existe; a prova usa `length()` e o CONTROLE pelo JVM
+ * com os mesmos bytes). Red-first contra o comportamento atual; o fix é a
+ * decisão do runtime para bytes inválidos (substituir por U+FFFD ao entrar
+ * num String, como o JVM, sem alterar o comprimento em bytes) — não nesta
+ * fatia.
  */
 class KofHttpNativeBodyLengthE2ETest {
 

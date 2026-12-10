@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K93 (11/12) — THE SHORT HTTP BODY IS THE STRING CONTRACT, NOT THE RECEIVER
+* Corrected §K92: the native receiver is innocent — `kof_string_from_literal` is a memcpy of the read bytes, and the loop total is the read total; `kof_int_to_string` is balanced (4 pushes / 4 pops; a tentative epilogue "fix" was written, proven wrong by the accounting and REVERTED).
+* The loss is exactly one byte per body byte ≥ 0x80 when the body is not valid UTF-8 (`0xC3` followed by ASCII): `kof_string_length`/`char_at` treat it as a 2-byte sequence and skip the next byte. Measured: 1000 bytes `i%251` → 741; ASCII `A..Z` → 1000; 100 high bytes injected → 900.
+* PROOF (RED, stable): `KofHttpNativeBodyLengthE2ETest` fails with `len=741` for 1000; JVM control reads 1000.
+* NEXT (named): decide the Kof runtime contract for invalid bytes entering a String (substitute U+FFFD at the boundary like the JVM, keeping the source byte length — or add a bytes face `http.getBytes`) and only then prove the remote image on the card.
+
 ## §K92 (11/12) — THE NATIVE HTTP BODY: THE 128-BYTE ALIGNMENT MEASURED (no fix yet)
 * The RED `KofHttpNativeBodyLengthE2ETest` stays RED (`len=741` for 1000, 3/3). The measurement outside JUnit with a raw Python server: the body arrives correct for bytes 0..127; at 128 the receiver places the old position 132, and every later byte is the SENT byte at position+4 — 4 bytes lost per 128-byte block (259 blocks → 741). So the bytes are misaligned, not only short.
 * The hypothesis that the body start is `total - 3` (compact the stream, cut at the first CRLFCRLF) was written as an experiment and REVERTED: it does not assemble (COMP001). The fix is the packet reassembly in the native front (the region producing the 128-byte block); that region has not been located in this tick.
