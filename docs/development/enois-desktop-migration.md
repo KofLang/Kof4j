@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K84 (11/12) — THE FEED CARD PAINTS THE TIME LINE (app `4eda9ef`)
+* `PostCard.paintAt(b, fonts, x, y, w, author, body, iso, nowSec)` draws `PostCard.dateLine(PostTimeLabel.of(iso, nowSec))` in `Tokens.TextDate()` under the name (name top 2 from the card top, time line top 22), then places the body after the 48 px avatar row; `iso == ""` skips the line and keeps the old body offset. `FeedListScreen.paintAt(..., nowSec)` passes `post.createdAt()`; the old `paint` delegates with `nowSec = 0`.
+* PROOF: `EnoisFeedCardTimeE2ETest` native 1/1 — `a=há 8 min`, `b=· agora`, `c=há 3 dias`, `d=[]`, `t=2/22/120`; neighbours green: `EnoisPostCard` 2/2, `EnoisFeedListScreen` 1/1, `EnoisAppFeedLoop` 1/1.
+* NAMED PENDING: the app loop paints with `nowSec = 0`, so in the running window the line shows the short date until a wall clock exists. `game.Clock` is a frame clock (micros from `time.now()*1000`), not a civil time source, and the official libs expose no `time.now` to the app.
+* NEXT (named): measure a wall-clock source for the loop (FFI `clock_gettime(CLOCK_REALTIME)` or a `time` lib face), then continue with the full post card (media/counters).
+
 ## §K83 (11/12) — THE POST HEADER TIME LINE (app `480838c`)
 * `AuthorInfo.post(iso, nowSec)` returns a `PostHeader` (timeLine, secondary, height 48, nameTop 22, avatar 48) built from `PostTimeLabel.of` + `PostCard.dateLine`; the DS rule (`timeLabel.startsWith("há") ? timeLabel : "· " + timeLabel`, `author-info.tsx:135`, `messages.authorInfo.time` in `defaults/post.ts:63`) is pinned with real fixtures (nowSec 1796931600 = 2026-12-10T19:40Z).
 * PROOF: `EnoisPostHeaderE2ETest` native 1/1 — `min=há 8 min h=48 top=22 av=48`, `agora=· agora`, `curta=· 30/11/2026`, `vazio=[· ]`, `x=76` (16 + 48 + 12). Also re-ran `EnoisPostTimeLabelE2ETest` (1/1) after the merge of the libs.

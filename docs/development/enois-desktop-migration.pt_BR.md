@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K84 (11/12) — O CARD DO FEED PINTA A LINHA DO TEMPO (app `4eda9ef`)
+* `PostCard.paintAt(b, fonts, x, y, w, author, body, iso, nowSec)` pinta `PostCard.dateLine(PostTimeLabel.of(iso, nowSec))` em `Tokens.TextDate()` sob o nome (nome a 2 do topo, linha do tempo a 22) e põe o corpo depois da fileira do avatar de 48; `iso == ""` pula a linha e mantém o offset antigo do corpo. `FeedListScreen.paintAt(..., nowSec)` passa `post.createdAt()`; o `paint` antigo delega com `nowSec = 0`.
+* PROVA: `EnoisFeedCardTimeE2ETest` nativo 1/1 — `a=há 8 min`, `b=· agora`, `c=há 3 dias`, `d=[]`, `t=2/22/120`; vizinhos verdes: `EnoisPostCard` 2/2, `EnoisFeedListScreen` 1/1, `EnoisAppFeedLoop` 1/1.
+* PENDÊNCIA nomeada: o laço do app pinta com `nowSec = 0`, então na janela a linha mostra a data curta até existir um relógio de parede. O `game.Clock` é de frames (micros de `time.now()*1000`), não é fonte de tempo civil, e as libs oficiais não expõem `time.now` para o app.
+* PRÓXIMO (nomeado): medir uma fonte de "agora" para o laço (FFI `clock_gettime(CLOCK_REALTIME)` ou uma face de lib `time`), depois seguir para o card completo (mídia/contadores).
+
 ## §K83 (11/12) — A LINHA DE TEMPO DO CABEÇALHO DO POST (app `480838c`)
 * `AuthorInfo.post(iso, nowSec)` devolve um `PostHeader` (timeLine, secondary, height 48, nameTop 22, avatar 48) a partir do `PostTimeLabel.of` + `PostCard.dateLine`; a regra do DS (`timeLabel.startsWith("há") ? timeLabel : "· " + timeLabel`, `author-info.tsx:135`, `messages.authorInfo.time` em `defaults/post.ts:63`) fica presa com fixtures reais (nowSec 1796931600 = 2026-12-10T19:40Z).
 * PROVA: `EnoisPostHeaderE2ETest` nativo 1/1 — `min=há 8 min h=48 top=22 av=48`, `agora=· agora`, `curta=· 30/11/2026`, `vazio=[· ]`, `x=76` (16 + 48 + 12). Também re-rodei o `EnoisPostTimeLabelE2ETest` (1/1) depois da junção das libs.
