@@ -23,6 +23,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * programa traz `len=` e `file=`; a medição de porte fora do JUnit, com o
  * MESMO servidor, viu N=200 → 164, N=1000 → 741, N=100000 → 73732).
  * CONTROLE: um cliente JVM lê exatamente N do mesmo servidor.
+ *
+ * CAUSA (medido 11/12 na sonda fora do JUnit, servidor cru em Python): o
+ * recebedor alinha o início de CADA leitura a um múltiplo global de 128: o
+ * corpo (N=1000) chega 0..127 corretos; em 128 entra a antiga posição 132 e
+ * todo byte seguinte é o enviado em posição+4. O `read` cabe em 2048 bytes
+ * por vez (cabeçalho 60 + 1000 < 2048), então são 4 bytes perdidos por
+ * bloco de 128 — os bytes trocados, não só o tamanho. NEXT (nomeado): a
+ * remontagem de pacotes no front nativo (a região que produz o bloco de 128).
  */
 class KofHttpNativeBodyLengthE2ETest {
 
