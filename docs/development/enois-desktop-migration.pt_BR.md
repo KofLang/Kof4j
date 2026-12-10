@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K102 (11/12) — O VÍDEO DO POST NO CARD (app `c10bcb3`)
+* `libs/VideoThumb.kf` porta o `LiteVideo` do DS: o quadro na proporção do vídeo com o teto `max-h-96` (384), o convite circular de 48 px centrado (`rounded-full`, `bg-black/60` alfa 153), o `Play` de 20 com `ml-0.5`, o rótulo `liteVideo.open` "Assistir em tela cheia" e o alvo que cobre o quadro.
+* PROVA: `EnoisVideoThumbE2ETest` nativo 1/1 — `altur=342/384`, `centro=280/147`, `play=296/161`, `hit=true/false`, `video quadro=608x342 convite=280/147`, `pintada=342`, `medidas=48/24/20/153`, quadro apresentado.
+* PENDÊNCIA nomeada: o palco em tela cheia (`MediaStage`: silenciar/ativar som/fechar, textos `mediaStage` medidos) e a decodificação de vídeo; a cor escura do convite não é afirmada (§1197).
+* PRÓXIMO (nomeado): o palco do vídeo, ou a face de áudio (a caixa `<audio controls>` `rounded-xl border` `p-2`).
+
 ## §K101 (11/12) — REGISTROS DE ALVO POR CARD (app `12262fd`)
 * `libs/MediaGridHit.kf` (gx, gy, inner, cardTop, images) e `PostCard.paintGridAt(..., grid, keepRecord)` registram UMA entrada por card com mídia; `FeedListScreen.paintGrids` zera e preenche a lista; `AppLoop.openGridHit` acha o card cuja grade contém o ponto e abre a imagem desse card (`click=feed midia=0 card=1 /m2.png`).
 * PROVA: `EnoisFeedLightboxE2ETest` (nome real `EnoisAppFeedLightboxE2ETest`) nativo 1/1 com DOIS cards — a imagem do segundo card abre, o fechar volta; vizinhos 8/0F.
