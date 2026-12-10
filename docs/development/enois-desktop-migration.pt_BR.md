@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K95 (11/12) — O VÉU DO SPOILER DE MÍDIA (app `23dc82e`)
+* `libs/MediaSpoiler.kf` porta o `SpoilerMedia` do DS: `veiled(active, prefersReveal)` (o véu só com o post spoiler E o leitor sem a preferência de revelar sempre); o rótulo é `mediaGrid.spoilerReveal` = "Mostrar mídia" (`defaults/post.ts:3,50`); o `Eye` é `size-4` (16) com `gap-2` (8) e `text-sm` (14/20), centrado; o véu é `bg-surface-0/55` (alfa 140) sobre a grade de raio 12; o backdrop blur e a cor composta exata não são afirmados (§1197).
+* PROVA: `EnoisMediaSpoilerE2ETest` nativo 1/1 — `rotulo=Mostrar mídia`, `ativo=true/false`, `inativo=false`, `largura=true left=66`, `medidas=16/8/20/12/140`, quadro apresentado.
+* PENDÊNCIA nomeada: o véu ainda não é desenhado pelo `FeedMedia.paintGridAt` (o card não lê `mediaSpoiler`); o `backdrop-blur-sm` é efeito de composição fora da prova de texto/geometria.
+* PRÓXIMO (nomeado): ler `mediaSpoiler` no post do feed e pintar o véu na grade de mídia; depois a face de vídeo.
+
 ## §K94 (11/12) — A MÍDIA COMPACTA DO REPOST CITADO (app `ac4ef0b`)
 * `FeedMedia.blockHeightAt(items, inner, compact)` e `paintGridAt(..., compact)` aplicam o `PostMedia.gridWidth` (grade travada em `max-w-[280px]`) e o teto `max-h-[280px]` de uma imagem — a variante `compact` do `media-grid.tsx` (usada pelo repost citado no `post-card.tsx`).
 * PROVA: `EnoisFeedMediaCompactE2ETest` nativo 1/1 — `umN=320 umC=156` (uma imagem 800x400: 608 de largura vs 280), `doisN=316 doisC=152` (duas quadradas 300 vs 136), `altoC=296` (o teto 280 + 16); vizinhos 5/0F.

@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K95 (11/12) — THE MEDIA SPOILER VEIL (app `23dc82e`)
+* `libs/MediaSpoiler.kf` ports the DS `SpoilerMedia`: `veiled(active, prefersReveal)` (the veil only when the post is a spoiler AND the reader has not opted to always reveal); the label is `mediaGrid.spoilerReveal` = "Mostrar mídia" (`defaults/post.ts:3,50`); the `Eye` is `size-4` (16) with `gap-2` (8) and `text-sm` (14/20), centred; the veil is `bg-surface-0/55` (alpha 140) over the 12 px-radius grid; the backdrop blur and the exact composited colour are not asserted (§1197).
+* PROOF: `EnoisMediaSpoilerE2ETest` native 1/1 — `rotulo=Mostrar mídia`, `ativo=true/false`, `inativo=false`, `largura=true left=66`, `medidas=16/8/20/12/140`, frame presented.
+* NAMED PENDING: the veil is not yet drawn by `FeedMedia.paintGridAt` (the card has no `mediaSpoiler` field parsed); the `backdrop-blur-sm` is a compositing effect outside the text/geometry proof.
+* NEXT (named): parse `mediaSpoiler` on the feed post and paint the veil in the media grid; then the video face.
+
 ## §K94 (11/12) — THE COMPACT MEDIA OF A QUOTED REPOST (app `ac4ef0b`)
 * `FeedMedia.blockHeightAt(items, inner, compact)` and `paintGridAt(..., compact)` apply `PostMedia.gridWidth` (the grid capped at `max-w-[280px]`) and the `max-h-[280px]` cap for a single image — the `compact` variant of `media-grid.tsx` (used by the quoted repost in `post-card.tsx`).
 * PROOF: `EnoisFeedMediaCompactE2ETest` native 1/1 — `umN=320 umC=156` (one 800x400 image: 608 wide vs 280 wide), `doisN=316 doisC=152` (two squares 300 vs 136), `altoC=296` (the 280 cap + 16); neighbours 5/0F.
