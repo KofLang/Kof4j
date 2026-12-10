@@ -57,25 +57,33 @@ run_case_target() {
     local out_dir output="" ec=0
     out_dir="$(mktemp -d)"
 
+    # §1281 (a triagem 9093, 10/12): TODO caso corre sob `timeout` — um caso
+    # que trave (o precedente medido: as 4h15m do FilterIntra com o overshoot
+    # do cursor riscv64 em b13b43b7c) pendurava o gate INTEIRO em silêncio (a
+    # linha do sumário nunca saía, rc=143 do timeout EXTERNO medido). O
+    # KOF_GOLDEN_TIMEOUT (default 300 s) mata o caso, o FAIL sai com o motivo
+    # e o gate segue para os próximos casos.
+    local CASE_TIMEOUT="${KOF_GOLDEN_TIMEOUT:-300}"
+
     if [ "$target" = "script" ]; then
-        output="$(java -jar "$KOF_JAR" run --target script "$case_dir/Main.kf" 2>&1)" && ec=0 || ec=$?
+        output="$(timeout "$CASE_TIMEOUT" java -jar "$KOF_JAR" run --target script "$case_dir/Main.kf" 2>&1)" && ec=0 || ec=$?
     else
-        if ! java -jar "$KOF_JAR" build "$case_dir" --target "$target" --output "$out_dir" >/dev/null 2>&1; then
+        if ! timeout "$CASE_TIMEOUT" java -jar "$KOF_JAR" build "$case_dir" --target "$target" --output "$out_dir" >/dev/null 2>&1; then
             echo "FAIL [$case_name/$target] compilation"
             FAIL=$((FAIL + 1)); rm -rf "$out_dir"; return
         fi
         case "$target" in
             jvm)
-                output="$(java -cp "$out_dir" Default.Main 2>&1)" && ec=0 || ec=$? ;;
+                output="$(timeout "$CASE_TIMEOUT" java -cp "$out_dir" Default.Main 2>&1)" && ec=0 || ec=$? ;;
             native)
                 if [ -x "$out_dir/Default/Main" ]; then
-                    output="$("$out_dir/Default/Main" 2>&1)" && ec=0 || ec=$?
+                    output="$(timeout "$CASE_TIMEOUT" "$out_dir/Default/Main" 2>&1)" && ec=0 || ec=$?
                 else
                     echo "FAIL [$case_name/$target] binary not found"
                     FAIL=$((FAIL + 1)); rm -rf "$out_dir"; return
                 fi ;;
             js)
-                output="$(node "$out_dir/Default.mjs" 2>&1)" && ec=0 || ec=$? ;;
+                output="$(timeout "$CASE_TIMEOUT" node "$out_dir/Default.mjs" 2>&1)" && ec=0 || ec=$? ;;
         esac
     fi
     rm -rf "$out_dir"
