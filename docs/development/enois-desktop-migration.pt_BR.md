@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K104 (11/12) — O CARD DO FEED MOSTRA O VÍDEO E ABRE O PALCO (app `5cb5e4d`)
+* O card pinta o `VideoThumb` do primeiro `video/*` mesmo sem imagens; o bloco do vídeo (`8 + o quadro`) entra no `FeedMedia.blockHeight`, então a altura do card o inclui. O `MediaGridHit` carrega o vídeo; `libs/MediaAction.kf` roteia cada mídia ao seu estágio (`image` → `ImageLightbox`, `video` → `MediaStage`, `audio`/`other` → nada); o laço abre o `MediaStage` (`stageOpen`), alterna o som (`Silenciar`<->`Ativar som`) e fecha.
+* PROVA: `EnoisAppFeedLightboxE2ETest` nativo 2/2 — `click=feed video card=0 /v.mp4`, `rota=/feed palco=aberto`, `palco som=Silenciar`, `palco fechar=1230/20`, e a ampliação no segundo card; vizinhos 10/0F (`EnoisFeedMediaE2ETest` atualizado: `doisBloco=708`).
+* PENDÊNCIA nomeada: a decodificação de vídeo (`game.Video`) e o áudio; a cor escura do palco não é afirmada (§1197).
+* PRÓXIMO (nomeado): a caixa de áudio do post (`<audio controls>` `rounded-xl border` `p-2`), ou a face de decodificação de vídeo.
+
 ## §K103 (11/12) — O PALCO DO VÍDEO (app `4f0d547`)
 * `libs/MediaStage.kf` porta o `MediaStage` do DS: o palco de tela cheia (`h-dvh w-screen`, a cor preta não afirmada), o vídeo encaixado e centrado (`max-h-[100dvh] max-w-full`) e os dois botões em `right-3 top-3` com `gap-2` — o som (`h-10 w-10`, raio 20, `bg-black/60` alfa 153, `VolumeX` mudo / `Volume2` com som, rótulo "Silenciar"/"Ativar som") e o fechar ("Fechar"), mais o título `sr-only` "Vídeo" (`mediaStage` em `defaults/post.ts:41`).
 * PROVA: `EnoisMediaStageE2ETest` nativo 1/1 — `textos=Vídeo/Ativar som/Silenciar/Fechar`, `encaixe=1280x720`, `alto=300x900`, `botoes=1180/1228/12`, `hit=true/true/false`, `medidas=40/20/20/8/153`, quadro apresentado; vizinhos 2/0F.
