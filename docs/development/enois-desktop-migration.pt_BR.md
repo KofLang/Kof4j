@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K87 (11/12) — O CARD DO FEED PINTA AS PÍLULAS DE REAÇÃO (app `b9bc31b`)
+* O `ReactionsSummary` ganhou `paintJson` (abas do resumo do payload → `paint`), `describe` (a ordem determinística das abas em texto, `LIKE=3,FIRE=1`) e `blockHeight` (0 sem abas; senão `mt-3` 12 + a pílula de 28). A pílula agora imprime `tab.count()` em vez do `countStr` compartilhado, então cada pílula leva a própria contagem. `PostCard.paintFull`/`heightForReactions` pintam o bloco sob o corpo e somam à altura; o `FeedListScreen.paintAt` passa `post.reactions().json()`.
+* PROVA: `EnoisFeedCardReactionsE2ETest` nativo 1/1 — `descreve=LIKE=3,FIRE=1`, `bloco=40`, `h0=120`, `h1=160`, `vaz=`; `EnoisFeedCardReactionsPaintE2ETest` nativo 1/1 com backend SDL real — `resumo=LIKE=3,FIRE=1 bloco=40 pinta=28 card=160`, `lista cards=2 altura=304`, `quadro: apresentado`; vizinhos 9/0F.
+* PENDÊNCIA nomeada: a fileira `PostActions` (reagir/comentar/repostar/compartilhar/salvar; o `PostActions.paint` já existe) e a mídia ainda não vão no card do feed; os textos de dica (`reactWith`/`removeWith`) só aparecem no hover e não são pintados.
+* PRÓXIMO (nomeado): chamar o `PostActions.paint` sob as pílulas com os contadores da §K86 e somar à altura do card.
+
 ## §K86 (11/12) — CONTADORES E RESUMO DE REAÇÕES DO POST LIDOS (app `1d2153b`)
 * O `FeedPost` (em `libs/FeedPageApi.kf`) agora carrega `FeedCounters(reactions, comments, saves, shares, reposts)` e `FeedReactions(json)`, lidos pelo `libs/FeedPostCounters.kf` do `"counters":{…}` e `"reactions":{…}` do payload (com queda para `"summary":{…}`). A forma é medida em `enois-frontend/src/routes/feed.post-row.test.tsx` (`counters: { reactions, comments, saves, shares, reposts }`) e o resumo do `reactionsSummary` do `post-card.tsx`.
 * PROVA: `EnoisFeedPostCountersE2ETest` nativo 1/1 — `a=4/2/1/0/3`, `rx={"LIKE":3,"FIRE":1}`, `b=0/0/0/0/0 rx=[]`; vizinhos 6/0F (`EnoisFeedPageApi`, `EnoisAppFeedLoop`, `EnoisFeedPagination`, `EnoisFeedCardClock`, `EnoisFeedListScreen`).

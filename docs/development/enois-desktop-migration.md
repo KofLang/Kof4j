@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K87 (11/12) — THE FEED CARD PAINTS THE REACTION PILLS (app `b9bc31b`)
+* `ReactionsSummary` gained `paintJson` (tabs from the payload summary → `paint`), `describe` (the deterministic tab order as text, `LIKE=3,FIRE=1`) and `blockHeight` (0 without tabs, else `mt-3` 12 + the 28 px pill). The pill now prints `tab.count()` instead of the shared `countStr`, so each pill carries its own count. `PostCard.paintFull`/`heightForReactions` paint the block under the body and add it to the height; `FeedListScreen.paintAt` passes `post.reactions().json()`.
+* PROOF: `EnoisFeedCardReactionsE2ETest` native 1/1 — `descreve=LIKE=3,FIRE=1`, `bloco=40`, `h0=120`, `h1=160`, `vaz=`; `EnoisFeedCardReactionsPaintE2ETest` native 1/1 with a real SDL backend — `resumo=LIKE=3,FIRE=1 bloco=40 pinta=28 card=160`, `lista cards=2 altura=304`, `quadro: apresentado`; neighbours 9/0F.
+* NAMED PENDING: the `PostActions` row (react/comment/repost/share/save, `PostActions.paint` exists) and media are still not on the feed card; the summary's tooltip texts (`reactWith`/`removeWith`) are hover-only and not painted.
+* NEXT (named): call `PostActions.paint` under the pills with the §K86 counters and add it to the card height.
+
 ## §K86 (11/12) — FEED POST COUNTERS AND REACTION SUMMARY READ (app `1d2153b`)
 * `FeedPost` (in `libs/FeedPageApi.kf`) now carries `FeedCounters(reactions, comments, saves, shares, reposts)` and `FeedReactions(json)`, parsed by `libs/FeedPostCounters.kf` from the payload's `"counters":{…}` and `"reactions":{…}` (falling back to `"summary":{…}`). The shape is measured in `enois-frontend/src/routes/feed.post-row.test.tsx` (`counters: { reactions, comments, saves, shares, reposts }`) and the summary from `post-card.tsx`'s `reactionsSummary`.
 * PROOF: `EnoisFeedPostCountersE2ETest` native 1/1 — `a=4/2/1/0/3`, `rx={"LIKE":3,"FIRE":1}`, `b=0/0/0/0/0 rx=[]`; neighbours 6/0F (`EnoisFeedPageApi`, `EnoisAppFeedLoop`, `EnoisFeedPagination`, `EnoisFeedCardClock`, `EnoisFeedListScreen`).
