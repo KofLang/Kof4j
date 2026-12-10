@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K97 (11/12) — THE MEDIA CELL HIT BOX (app `9fe1741`)
+* `FeedMedia.hitAt(items, x, y, inner, px, py, compact)` resolves which image was clicked with the same geometry as `paintGrid` (one image by its ratio, or 2-column squares with `gap-2`, compact capped at 280) and returns -1 on the gap and outside; `MediaSpoiler.openImageText()` pins the measured `aria-label` "Ampliar imagem" (`defaults/post.ts:4`).
+* PROOF: `EnoisFeedMediaHitE2ETest` native 1/1 — `a0=0 b1=1 c2=2`, `gap=-1`, `fora=-1`, `um=0`, `umFora=-1`, `espelho=Ampliar imagem`; neighbours 5/0F.
+* NAMED PENDING: the `ImageLightbox` overlay (full-screen, dark backdrop, close) does not exist yet — the target is ready.
+* NEXT (named): the image lightbox over this target, or the video subsystem.
+
 ## §K96 (11/12) — THE FEED CARD VEILS SPOILERED MEDIA (app `1ea7edc`)
 * `FeedPost.mediaSpoiler` is parsed with `CatalogoJson.boolOrFalse`; `PostCard.paintSpoiler` passes it to `FeedMedia.paintSpoilerVeil`, which draws `MediaSpoiler` ("Mostrar mídia" + the 16 px eye) over the grid only when the post is a spoiler; the list passes the field.
 * PROOF: `EnoisFeedCardSpoilerE2ETest` native 1/1 — `flags=true/false`, `veu=Mostrar mídia` only on the spoilered post, frame presented; neighbours 7/0F.

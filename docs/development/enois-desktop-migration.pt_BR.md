@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K97 (11/12) — O ALVO DA CÉLULA DE MÍDIA (app `9fe1741`)
+* `FeedMedia.hitAt(items, x, y, inner, px, py, compact)` resolve qual imagem foi clicada com a mesma geometria do `paintGrid` (uma imagem pela proporção, ou quadradas de 2 colunas com `gap-2`, compacto em 280) e devolve -1 no gap e fora; `MediaSpoiler.openImageText()` fixa o `aria-label` medido "Ampliar imagem" (`defaults/post.ts:4`).
+* PROVA: `EnoisFeedMediaHitE2ETest` nativo 1/1 — `a0=0 b1=1 c2=2`, `gap=-1`, `fora=-1`, `um=0`, `umFora=-1`, `espelho=Ampliar imagem`; vizinhos 5/0F.
+* PENDÊNCIA nomeada: o `ImageLightbox` (tela cheia, fundo escuro, fechar) ainda não existe — o alvo está pronto.
+* PRÓXIMO (nomeado): a tela cheia da imagem sobre este alvo, ou o subsistema de vídeo.
+
 ## §K96 (11/12) — O CARD DO FEED COBRE A MÍDIA COM SPOILER (app `1ea7edc`)
 * `FeedPost.mediaSpoiler` é lido com `CatalogoJson.boolOrFalse`; `PostCard.paintSpoiler` passa ao `FeedMedia.paintSpoilerVeil`, que pinta o `MediaSpoiler` ("Mostrar mídia" + o olho 16) sobre a grade só quando o post é spoiler; a lista passa o campo.
 * PROVA: `EnoisFeedCardSpoilerE2ETest` nativo 1/1 — `flags=true/false`, `veu=Mostrar mídia` só no post spoiler, quadro apresentado; vizinhos 7/0F.
