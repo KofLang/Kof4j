@@ -304,6 +304,15 @@ final class CmdBuild {
         List<Path> files = declaredRoot
                 ? KofCliSupport.collectRecursive(backendDir)
                 : KofCliSupport.collect(backendDir);
+        // D-FULLSTACK-SOURCES-GO (#1211, maintainer 10/12): o frontend
+        // DETECTADO pelo layout (src/web/ com fontes) fica FORA da unidade do
+        // backend — a coleta recursiva da raiz declarada não o puxa (o main
+        // do frontend na unidade do backend abortava PKG002 main-duplicado no
+        // modo de flags com [sources] app; o mesmo contrato do posicional).
+        if (layout.fullStack()) {
+            Path fe = layout.frontendDir().toAbsolutePath().normalize();
+            files.removeIf(f -> f.toAbsolutePath().normalize().startsWith(fe));
+        }
         if (files.isEmpty()) {
             // R6 (#708): a directory with no Kof source used to print this and
             // exit 0 — a silent no-op that looked like a successful build. The

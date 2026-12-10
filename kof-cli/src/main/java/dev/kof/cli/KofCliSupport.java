@@ -188,6 +188,24 @@ final class KofCliSupport {
         // entrada. Sem kof.toml, mantém o comportamento anterior.
         Path frontendRoot = driver.resolveModuleRoot(frontendFiles);
         if (frontendRoot == null) frontendRoot = layout.frontendDir().toAbsolutePath().normalize();
+        // D-FULLSTACK-SOURCES-GO (#1211, maintainer 10/12): full-stack SEM
+        // `[sources] app` — o `resolveModuleRoot` sobe a raiz para o PROJETO
+        // e o import de diretório puxa o pacote do backend INTEIRO (o
+        // `Main.kf` do backend entra na unidade do frontend → SEM047
+        // main-duplicado, o sintoma do issue). O layout JÁ mediu o par
+        // (backendDir, frontendDir): quando a raiz resolvida é o PAI do
+        // backendDir, o moduleRoot do frontend é o backendDir — o MESMO
+        // resultado que um `[sources] app` declarado dá (medido: o mesmo
+        // fixture com a linha passando, sem ela abortando).
+        if (frontendRoot != null && layout.backendDir() != null) {
+            Path declared = backendDeclaredRoot(layout.backendDir());
+            if (declared == null) {
+                Path absBackend = layout.backendDir().toAbsolutePath().normalize();
+                if (frontendRoot.equals(absBackend.getParent())) {
+                    frontendRoot = absBackend;
+                }
+            }
+        }
         CompilationResult fe = driver.compileSources(frontendFiles, frontendOut, frontendTarget,
                 frontendRoot);
         for (Diagnostic d : fe.diagnostics().getDiagnostics()) System.out.println(d.format());
@@ -318,6 +336,16 @@ final class KofCliSupport {
     /** #708: raiz do projeto (kof.toml em um ancestral), ou null. */
     static Path projectRootOf(Path start) {
         return ProjectLocator.locate(start);
+    }
+
+    /** D-FULLSTACK-SOURCES-GO (#1211): a raiz de fontes DECLARADA do projeto
+     *  que contém o diretório dado (o `[sources] app` do kof.toml), ou null
+     *  quando não há manifesto ou a chave não está declarada. */
+    static Path backendDeclaredRoot(Path srcDir) {
+        Path pr = ProjectLocator.locate(srcDir);
+        if (pr == null) return null;
+        KofProjectConfig cfg = KofProjectConfig.load(pr);
+        return KofProjectConfig.resolveSourceRoot(pr, cfg.sourceApp(), null);
     }
 
     /** #708: manifesto do projeto, ou vazio quando não há kof.toml. */
