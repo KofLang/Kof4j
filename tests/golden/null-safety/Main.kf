@@ -1,4 +1,4 @@
-String? greet(String name) {
+String? greet(String? name) {
     if (name == null) {
         return null
     }
