@@ -3317,6 +3317,12 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K60 (11/12) — THE PASSWORD RULE IN ONE PLACE, THE MEASURED FORM (app `83d3295`)
+
+* The §K58 `passwordError` returned `""` for a 6-char password while the rules say 6 is valid (zod `min(6)`); the reduction showed the wrapper `if (limpo != "") { return limpo }; return ""` compared a value with its own valid sentinel and the shell took the short branch for `""`. FIXED by returning the rule value directly (`passwordResult(text, n)` with `n` passed as an Int).
+* PROOF: `EnoisLoginRequestE2ETest` native 1/1 — `senha=` (6), `senha2=curta` (5), `senha3=[]` (" 12345 ", no trim).
+* MEASURED SHAPES ALONG THE WAY (kept as notes, not shipped): calls into a library method returning `""` in a return-position if (`return h(x) == ""`) and the wrapper compare above both flipped; the value-returning shape measures right.
+
 ## §K59 (11/12) — THE SESSION RECORDING OF THE LOGIN (`storeSession`, app `519930a`)
 
 * `LoginRequest.localStorageJson` (from `src/lib/session.ts` 20–33): the `session_active` = "1" flag, `session_expires_at` and `refresh_expires_at` (only when present) and `current_user` — the user JSON copied VERBATIM (the row shape of the site localStorage). `objectOf` slices the `"user":{...}` object by matching the key quotes via the char code 34.

@@ -3015,6 +3015,12 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K60 (11/12) — A REGRA DA SENHA NUM LUGAR SÓ, NA FORMA QUE MEDE (app `83d3295`)
+
+* O `passwordError` do §K58 devolvia `""` para senha de 6 enquanto as regras dizem que 6 é válida (o `min(6)` do zod); a redução mostrou o invólucro `if (limpo != "") { return limpo }; return ""` comparando o valor com o próprio sentinela de válido e a casca pegando o ramo curto para `""`. CORRIGIDO devolvendo o valor da regra direto (`passwordResult(texto, n)` com o `n` passado como Int).
+* PROVA: `EnoisLoginRequestE2ETest` nativo 1/1 — `senha=` (6), `senha2=curta` (5), `senha3=[]` (" 12345 ", sem trim).
+* FORMAS MEDIDAS NO CAMINHO (anotadas, não entregues): a chamada a um método de biblioteca que devolve `""` num `if` de retorno (`return h(x) == ""`) e o invólucro acima viraram; a forma que devolve o valor mede certo.
+
 ## §K59 (11/12) — A GRAVAÇÃO DA SESSÃO DO LOGIN (`storeSession`, app `519930a`)
 
 * `LoginRequest.localStorageJson` (de `src/lib/session.ts` 20–33): a marca `session_active` = "1", `session_expires_at` e `refresh_expires_at` (só quando existem) e o `current_user` — o JSON do usuário copiado VERBATIM (o formato da linha do localStorage do site). O `objectOf` recorta o `"user":{...}` casando as aspas da chave pelo código 34.
