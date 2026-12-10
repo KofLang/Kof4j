@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K86 (11/12) — CONTADORES E RESUMO DE REAÇÕES DO POST LIDOS (app `1d2153b`)
+* O `FeedPost` (em `libs/FeedPageApi.kf`) agora carrega `FeedCounters(reactions, comments, saves, shares, reposts)` e `FeedReactions(json)`, lidos pelo `libs/FeedPostCounters.kf` do `"counters":{…}` e `"reactions":{…}` do payload (com queda para `"summary":{…}`). A forma é medida em `enois-frontend/src/routes/feed.post-row.test.tsx` (`counters: { reactions, comments, saves, shares, reposts }`) e o resumo do `reactionsSummary` do `post-card.tsx`.
+* PROVA: `EnoisFeedPostCountersE2ETest` nativo 1/1 — `a=4/2/1/0/3`, `rx={"LIKE":3,"FIRE":1}`, `b=0/0/0/0/0 rx=[]`; vizinhos 6/0F (`EnoisFeedPageApi`, `EnoisAppFeedLoop`, `EnoisFeedPagination`, `EnoisFeedCardClock`, `EnoisFeedListScreen`).
+* PENDÊNCIA nomeada: o card ainda não pinta os contadores nem as pílulas do resumo (`ReactionsSummary.paint` existe mas não é chamado pelo `PostCard.paintAt`; o `PostActions.paint` existe mas não está no card).
+* PRÓXIMO (nomeado): pinar o `ReactionsSummary.paint` (`mt-3 gap-1.5`, pílula h-7 r-14 px-2.5) a partir do resumo lido e a fileira `PostActions` sob o corpo do card.
+
 ## §K85 (11/12) — O RELÓGIO DE PAREDE NO LAÇO (app `a3782e0`)
 * O `KofTime.now` (o builtin `time.now()`, `KofTime.java:13` "epoch millis") é o relógio: `PostCard.nowSec()` = `time.now() / 1000`. O laço agora pinta a lista com `FeedListScreen.paintAt(..., PostCard.nowSec())`, então a linha de cada card é real (`cabe=há 8 h nome=2 ts=22 av=48` para o `createdAt` do fixture a 8 h do agora real).
 * Para a prova de relógio a lib ganhou `PostCard.isoOf(sec)` (UTC `YYYY-MM-DDTHH:MM:SSZ`) e `CivilDay.fromDays(z)` (Hinnant `civil_from_days`), com o `DraftDates.two` como zero à esquerda; ambas são utilitários de texto que os testes do card compartilham.

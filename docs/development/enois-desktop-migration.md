@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K86 (11/12) — FEED POST COUNTERS AND REACTION SUMMARY READ (app `1d2153b`)
+* `FeedPost` (in `libs/FeedPageApi.kf`) now carries `FeedCounters(reactions, comments, saves, shares, reposts)` and `FeedReactions(json)`, parsed by `libs/FeedPostCounters.kf` from the payload's `"counters":{…}` and `"reactions":{…}` (falling back to `"summary":{…}`). The shape is measured in `enois-frontend/src/routes/feed.post-row.test.tsx` (`counters: { reactions, comments, saves, shares, reposts }`) and the summary from `post-card.tsx`'s `reactionsSummary`.
+* PROOF: `EnoisFeedPostCountersE2ETest` native 1/1 — `a=4/2/1/0/3`, `rx={"LIKE":3,"FIRE":1}`, `b=0/0/0/0/0 rx=[]`; neighbours 6/0F (`EnoisFeedPageApi`, `EnoisAppFeedLoop`, `EnoisFeedPagination`, `EnoisFeedCardClock`, `EnoisFeedListScreen`).
+* NAMED PENDING: the card does not paint the counters nor the reaction pills yet (`ReactionsSummary.paint` exists but is not called by `PostCard.paintAt`; `PostActions.paint` exists but is not on the card).
+* NEXT (named): paint `ReactionsSummary.paint` (`mt-3 gap-1.5`, pill h-7 r-14 px-2.5) from the parsed summary and the `PostActions` row under the card body.
+
 ## §K85 (11/12) — THE WALL CLOCK IN THE LOOP (app `a3782e0`)
 * `KofTime.now` (the `time.now()` builtin, `KofTime.java:13` "epoch millis") is the clock: `PostCard.nowSec()` = `time.now() / 1000`. The loop now paints the list with `FeedListScreen.paintAt(..., PostCard.nowSec())`, so the line under each card is real (`cabe=há 8 h nome=2 ts=22 av=48` for the fixture's `createdAt` 8 h from the real now).
 * For the clock proof the lib gained `PostCard.isoOf(sec)` (UTC `YYYY-MM-DDTHH:MM:SSZ`) and `CivilDay.fromDays(z)` (Hinnant `civil_from_days`), with `DraftDates.two` as the zero pad; both are text utilities the card tests share.
