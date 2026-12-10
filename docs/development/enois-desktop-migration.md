@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K66 (11/12) — THE SESSION RECORDED AND THE LANDING AFTER A LOGIN IN THE LOOP (app `7371d07`)
+
+* `LoginSubmit` now carries the response body; `LoginScreen.literalOf`/`onboardingPending`/`landingPath` implement the site’s `landingPathFor` (`src/lib/onboarding.ts` 39–47): `/boas-vindas` ONLY with an explicit `onboardingCompleted:false` while the onboarding has not been shown, otherwise `/feed`. The loop records the `storeSession` localStorage on a `session` submit.
+* PROOF: `EnoisAppLoginLoopE2ETest` native 1/1 against a local HttpServer — `sessao-login ls={"session_active":"1","session_expires_at":"2026-12-11T10:00:00Z","refresh_expires_at":"2026-12-25T10:00:00Z","current_user":{"id":"u1",…"onboardingCompleted":false}} destino=/boas-vindas`; the 401 path keeps the error line; `SEEN=[GET /feed/drafts, POST /auth/login, POST /auth/login]`.
+* NAMED PENDINGS: the actual navigation to `/feed`/`/boas-vindas` (the loop prints the destination; the feed route is the next big screen), the `session_id`/`enois_auth` hint cookie, the true field focus/typing (§K29), the social buttons, the forgot link, the 2FA challenge and the expired-password dialog.
+* NEXT (named): the feed route `/feed` (the post list) — the first screen behind a session.
+
 ## §K65 (11/12) — THE LOGIN IN THE LOOP (app `5c46ba7`)
 
 * `AppLoop` gains `onLogin` + `LoginScreenState login`; the `/entrar` route paints `LoginForm` in the shell content column, and the click goes through `clickLogin` → `LoginScreen.submit` (with `typeProbe`/`toggleProbeEye`/`clickLoginProbe` as the probes, the column from `ShellChoice` since a probe has no frame x/y).

@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K66 (11/12) — A SESSÃO GRAVADA E O DESTINO DEPOIS DO LOGIN NO LAÇO (app `7371d07`)
+
+* O `LoginSubmit` passa a levar o corpo da resposta; o `LoginScreen.literalOf`/`onboardingPending`/`landingPath` implementam o `landingPathFor` do site (`src/lib/onboarding.ts` 39–47): `/boas-vindas` SÓ com `onboardingCompleted:false` explícito enquanto o onboarding não foi mostrado, senão `/feed`. O laço grava o localStorage do `storeSession` num submit de `session`.
+* PROVA: `EnoisAppLoginLoopE2ETest` nativo 1/1 contra um HttpServer local — `sessao-login ls={"session_active":"1","session_expires_at":"2026-12-11T10:00:00Z","refresh_expires_at":"2026-12-25T10:00:00Z","current_user":{"id":"u1",…"onboardingCompleted":false}} destino=/boas-vindas`; o caminho do 401 mantém a linha de erro; `SEEN=[GET /feed/drafts, POST /auth/login, POST /auth/login]`.
+* PENDÊNCIAS NOMEADAS: a navegação de verdade para `/feed`/`/boas-vindas` (o laço imprime o destino; o feed é a próxima tela grande), a chave `session_id`/cookie `enois_auth`, o foco/digitação de verdade (§K29), os botões sociais, o link de esqueci a senha, o 2º fator e o diálogo de senha expirada.
+* PRÓXIMO (nomeado): a rota do feed `/feed` (a lista de posts) — a primeira tela atrás de uma sessão.
+
 ## §K65 (11/12) — O LOGIN NO LAÇO (app `5c46ba7`)
 
 * O `AppLoop` ganha `onLogin` + `LoginScreenState login`; a rota `/entrar` pinta o `LoginForm` na coluna do conteúdo da casca, e o clique passa pelo `clickLogin` → `LoginScreen.submit` (com `typeProbe`/`toggleProbeEye`/`clickLoginProbe` como sondas, a coluna vinda do `ShellChoice`, porque a sonda não tem o `x`/`y` do quadro).
