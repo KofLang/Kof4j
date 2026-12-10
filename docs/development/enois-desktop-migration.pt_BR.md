@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K108 (11/12) — AS PRÉVIAS DE LINK DO POST (app `dcd2aa5`)
+* `libs/LinkPreviews.kf` porta o `link-previews.tsx` e o `trimTrailingPunctuation` (`src/lib/shared-links.ts`): `urls(content)` acha os trechos `http(s)://`, tira a pontuação final (`.,;:!?»”"')\]}`) e desduplica; `host`/`badge` (duas letras maiúsculas, ou o ícone web); o cartão `mt-2 flex items-center gap-3 rounded-xl border px-4 py-3` (56) com o selo de 32 e "abrir no site" (`linkPreviews` em `defaults/post.ts:48`). O `PostCard` pinta os cartões depois das etiquetas e soma o `previewsHeight` na altura do card.
+* PROVA: `EnoisLinkPreviewsE2ETest` nativo 1/1 — `urls=2[https://enois.ia.br/x][http://exemplo.com/y]`, `host=enois.ia.br`, `selo=GI/🌐`, `cartao=56 bloco=0/128`, cartões pintados; `EnoisFeedCardLinksE2ETest` nativo 1/1 — `link=enois.ia.br selo=EN`; vizinhos 5/0F.
+* KOF MEDIDO: duas classes importadas no mesmo arquivo, cada uma com um método estático de MESMO NOME, colidem na resolução (SEM014 "expected Int but got List<String>" em `LinkPreviews.blockHeight(List)`) — o método foi renomeado `previewsHeight`. Nomes devem ser distintos por classe.
+* PENDÊNCIA nomeada: o player de vídeo embutido (`EmbedPlayer`) e o card rico do app (`renderLinkPreview`); URLs de mídia direta ainda precisam da regra de mídia embutida do RichText.
+* PRÓXIMO (nomeado): o indicador de carregamento/pull do feed ou a próxima tela de rota.
+
 ## §K107 (11/12) — A ORDEM DE "VOCÊ ESTÁ EM DIA" E O SEPARADOR (app `5fc1674`)
 * `libs/CaughtUpOrder.kf` (`CaughtUpOrder`/`CaughtUpOrdering.of`) porta o `src/lib/feed/caught-up.ts` 22-36: com `lastSeenAt`, os posts mais novos que ele vêm primeiro do mais novo ao mais antigo, os antigos depois na ordem recebida, e `at = fresh.length` só quando os dois grupos existem (senão -1; sem `lastSeenAt` → -1). O `FeedListScreen.paintGrids` reordena e pinta o `CaughtUp` existente em `at`.
 * PROVA: `EnoisCaughtUpOrderE2ETest` nativo 1/1 — `ordem=new1,new2,old1,old2, at=2`, `todos-novos at=-1`, `todos-vistos at=-1 ordem=old1/new1`, `sem-ultimo at=-1`; `EnoisFeedListCaughtUpE2ETest` nativo 1/1 — `voce-esta-em-dia altura=124`, `lista cards=2`; vizinhos 5/0F.

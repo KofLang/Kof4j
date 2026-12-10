@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K108 (11/12) — THE POST LINK PREVIEWS (app `dcd2aa5`)
+* `libs/LinkPreviews.kf` ports `link-previews.tsx` and `trimTrailingPunctuation` (`src/lib/shared-links.ts`): `urls(content)` finds `http(s)://` runs, trims the trailing punctuation set (`.,;:!?»”"')\]}`) and dedupes; `host`/`badge` (two upper-case letters, or the web icon); the fallback card `mt-2 flex items-center gap-3 rounded-xl border px-4 py-3` (56 tall) with the 32 px badge and "abrir no site" (`linkPreviews` in `defaults/post.ts:48`). `PostCard` paints the cards after the tags and adds `previewsHeight` to the card height.
+* PROOF: `EnoisLinkPreviewsE2ETest` native 1/1 — `urls=2[https://enois.ia.br/x][http://exemplo.com/y]`, `host=enois.ia.br`, `selo=GI/🌐`, `cartao=56 bloco=0/128`, cards painted; `EnoisFeedCardLinksE2ETest` native 1/1 — `link=enois.ia.br selo=EN`; neighbours 5/0F.
+* KO MEASURED: two classes imported in one file, each with a static method of the SAME NAME, collide at resolution (SEM014 "expected Int but got List<String>" on `LinkPreviews.blockHeight(List)`) — the method was renamed `previewsHeight`. Names should be distinct per class.
+* NAMED PENDING: the embedded video player (`EmbedPlayer`) and the app's rich preview card (`renderLinkPreview`); direct media URLs still need the RichText inline-media rule.
+* NEXT (named): the feed loading/pull indicator or the next route screen.
+
 ## §K107 (11/12) — THE CAUGHT-UP FEED ORDER AND DIVIDER (app `5fc1674`)
 * `libs/CaughtUpOrder.kf` (`CaughtUpOrder`/`CaughtUpOrdering.of`) ports `src/lib/feed/caught-up.ts` 22-36: with a `lastSeenAt`, posts newer than it come first newest-to-oldest, the older ones after in received order, and `at = fresh.length` only when both groups exist (else -1; no `lastSeenAt` → -1). `FeedListScreen.paintGrids` reorders and paints the existing `CaughtUp` divider at `at`.
 * PROOF: `EnoisCaughtUpOrderE2ETest` native 1/1 — `ordem=new1,new2,old1,old2, at=2`, `todos-novos at=-1`, `todos-vistos at=-1 ordem=old1/new1`, `sem-ultimo at=-1`; `EnoisFeedListCaughtUpE2ETest` native 1/1 — `voce-esta-em-dia altura=124`, `lista cards=2`; neighbours 5/0F.
