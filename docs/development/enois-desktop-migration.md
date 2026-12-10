@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K113 (11/12) — THE FEED ARRIVALS RULE (app `b6e514c`)
+* `libs/FeedArrivals.kf` ports `src/lib/feed/feed-arrivals.ts`: `adoptsFirstPage(tab)` (ALL, COMMUNITY, CORPORATE — a first page that only grows at the top), `countNewPosts(known, items)` (stops at the first known id), and `holdsFirstPage(previous, page, chronological, scrollY)` (`scrollY == 0`, an empty previous or page → false; chronological → a new post at the top; ranking → any unknown post OR the first id changed). `NEW_POSTS_NOTICE_SCROLL` = 200 is the scroll past which the notice shows.
+* PROOF: `EnoisFeedArrivalsE2ETest` native 1/1 — `adota=true/true/true/false/false`, `novos=1/0`, `crono=true/false`, `ranking=true/true/false`, `vazio=false/false`, `limite=200`.
+* NAMED PENDING: the held state (`held`) and the notice wired into the loop (needs scroll state and a refresh trigger).
+* NEXT (named): wire FeedArrivals to the loop, or the next route screen.
+
 ## §K112 (11/12) — THE FEED SEEN MARK (app `0dbff04`)
 * `libs/FeedSeen.kf` ports `src/lib/feed/caught-up.ts` `newestCreatedAt` and `useMarkFeedSeen`: the newest `createdAt` is the `seenUntil`; the mark is sent once (`sent`) when the first post has left the top (`firstBottom <= 0`), only on the caught-up tab and only with a non-empty value; the request is `POST /feed/seen` with `{"seenUntil":"<iso>"}` (the site's `feedApi.markSeen`, `src/lib/api/feed.ts:38`).
 * PROOF: `EnoisFeedSeenE2ETest` native 1/1 — `maisNovo=2026-12-10T10:00:00Z`, `vazio=[]`, `forYou=[…] fora=[]`, `decide=true/false/false/false/false`, `pedido=POST /feed/seen {…}`; `EnoisFeedSeenRequestE2ETest` native 1/1 through `http.send` against a local server — the server records `POST /feed/seen {"seenUntil":"2026-12-10T10:00:00Z"}` and `envio=200`.

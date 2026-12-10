@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K113 (11/12) — A REGRA DOS POSTS QUE CHEGAM (app `b6e514c`)
+* `libs/FeedArrivals.kf` porta o `src/lib/feed/feed-arrivals.ts`: `adoptsFirstPage(tab)` (ALL, COMMUNITY, CORPORATE — uma primeira página que só cresce no topo), `countNewPosts(known, items)` (para no primeiro id conhecido) e `holdsFirstPage(previous, page, chronological, scrollY)` (`scrollY == 0`, anterior ou página vazias → false; cronológico → post novo no topo; ranking → post desconhecido OU o primeiro id mudou). O `NEW_POSTS_NOTICE_SCROLL` = 200 é a rolagem a partir da qual o aviso aparece.
+* PROVA: `EnoisFeedArrivalsE2ETest` nativo 1/1 — `adota=true/true/true/false/false`, `novos=1/0`, `crono=true/false`, `ranking=true/true/false`, `vazio=false/false`, `limite=200`.
+* PENDÊNCIA nomeada: o estado guardado (`held`) e o aviso ligados ao laço (precisa do estado de rolagem e de um gatilho de atualização).
+* PRÓXIMO (nomeado): ligar o `FeedArrivals` ao laço, ou a próxima tela de rota.
+
 ## §K112 (11/12) — O MARCADOR "FEED VISTO" (app `0dbff04`)
 * `libs/FeedSeen.kf` porta o `src/lib/feed/caught-up.ts` `newestCreatedAt` e o `useMarkFeedSeen`: o `createdAt` mais novo é o `seenUntil`; o marcador sai uma vez (`sent`) quando o primeiro post saiu pelo topo (`firstBottom <= 0`), só na aba que carrega o divisor e só com valor não vazio; o pedido é `POST /feed/seen` com `{"seenUntil":"<iso>"}` (o `feedApi.markSeen` do site, `src/lib/api/feed.ts:38`).
 * PROVA: `EnoisFeedSeenE2ETest` nativo 1/1 — `maisNovo=2026-12-10T10:00:00Z`, `vazio=[]`, `forYou=[…] fora=[]`, `decide=true/false/false/false/false`, `pedido=POST /feed/seen {…}`; `EnoisFeedSeenRequestE2ETest` nativo 1/1 pelo `http.send` contra um servidor local — o servidor registra `POST /feed/seen {"seenUntil":"2026-12-10T10:00:00Z"}` e `envio=200`.
