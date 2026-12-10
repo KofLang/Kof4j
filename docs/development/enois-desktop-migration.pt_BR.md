@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K110 (11/12) — OS ESQUELETOS DO FEED (app `34cfdf0`)
+* `libs/PostCardSkeletons.kf` porta o `post-card-skeletons.tsx`: três formas de cartão (`surface-card`, `p-5`, o avatar de 44, as barras de nome/identificador, três linhas de corpo em `w-full`/`w-11/12`/`w-3/5` e o rodapé de ações sobre o `border-t`), 201 cada (40 + 44 + 16 + 52 + 16 + 1 + 12 + 20), empilhados com `space-y-4`, o `aria-label` "Carregando..." (`skeletonList` em `defaults/ui.ts:21`). O `AppLoop.feedLoading` pinta-os no lugar da lista.
+* PROVA: `EnoisPostCardSkeletonsE2ETest` nativo 1/1 — `rotulo=Carregando...`, `cartao=201`, `lista=0/201/635`, `pintada=635`; `EnoisAppFeedLoadingE2ETest` nativo 1/1 — `rota=/feed carregando altura=635` e depois `lista cards=1`; vizinhos 5/0F.
+* PENDÊNCIA nomeada: a fase do pulso (o teste pinta a fase 0) e o laço põe `feedLoading` em volta da busca SÍNCRONA, então a janela mostra os esqueletos só se a busca for adiada — o carregamento assíncrono real fica por ligar.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K109 (11/12) — O DIVISOR "VOCÊ ESTÁ EM DIA" SÓ NO FOR_YOU (app `c870924`, corrige o §K107)
 * O site aplica a ordem só na aba que carrega o divisor (`carriesCaughtUp(tab) === tab === "FOR_YOU"`, `src/lib/feed/caught-up.ts:11`) e passa `caughtUpTab ? lastSeenAt : null` (`feed.tsx:1049`); fora do FOR_YOU os posts mantêm a ordem recebida e não há divisor. A porta do §K107 aplicava a ordem em toda aba — divergência real.
 * FIX: `CaughtUpOrdering.carriesCaughtUp(tab)` e `CaughtUpOrdering.forTab(posts, lastSeenAt, tab)`; o `FeedListScreen.paintGrids` passa a aba.

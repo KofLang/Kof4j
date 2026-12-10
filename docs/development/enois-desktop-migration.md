@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K110 (11/12) — THE FEED SKELETON CARDS (app `34cfdf0`)
+* `libs/PostCardSkeletons.kf` ports `post-card-skeletons.tsx`: three card shapes (`surface-card`, `p-5`, the 44 px avatar, the name/handle bars, three body lines in `w-full`/`w-11/12`/`w-3/5`, and the footer actions over the `border-t`), each 201 tall (40 + 44 + 16 + 52 + 16 + 1 + 12 + 20), stacked with `space-y-4`, the `aria-label` "Carregando..." (`skeletonList` in `defaults/ui.ts:21`). `AppLoop.feedLoading` paints them in place of the list.
+* PROOF: `EnoisPostCardSkeletonsE2ETest` native 1/1 — `rotulo=Carregando...`, `cartao=201`, `lista=0/201/635`, `pintada=635`; `EnoisAppFeedLoadingE2ETest` native 1/1 — `rota=/feed carregando altura=635` then `lista cards=1`; neighbours 5/0F.
+* NAMED PENDING: the pulse phase (the test paints phase 0), and the loop sets `feedLoading` around the synchronous fetch, so the running window shows the skeletons only if the fetch is deferred — the real async load remains to be wired.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K109 (11/12) — THE CAUGHT-UP DIVIDER ONLY ON FOR_YOU (app `c870924`, corrects §K107)
 * The site applies the caught-up order only on the tab that carries it (`carriesCaughtUp(tab) === tab === "FOR_YOU"`, `src/lib/feed/caught-up.ts:11`) and passes `caughtUpTab ? lastSeenAt : null` (`feed.tsx:1049`); outside FOR_YOU posts keep the received order and no divider. The §K107 port applied the ordering on every tab — a real divergence.
 * FIX: `CaughtUpOrdering.carriesCaughtUp(tab)` and `CaughtUpOrdering.forTab(posts, lastSeenAt, tab)`; `FeedListScreen.paintGrids` passes the tab.
