@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K65 (11/12) — O LOGIN NO LAÇO (app `5c46ba7`)
+
+* O `AppLoop` ganha `onLogin` + `LoginScreenState login`; a rota `/entrar` pinta o `LoginForm` na coluna do conteúdo da casca, e o clique passa pelo `clickLogin` → `LoginScreen.submit` (com `typeProbe`/`toggleProbeEye`/`clickLoginProbe` como sondas, a coluna vinda do `ShellChoice`, porque a sonda não tem o `x`/`y` do quadro).
+* PROVA: `EnoisAppLoginLoopE2ETest` nativo 1/1 contra um HttpServer local — o formulário vazio com o erro local depois do submit vazio (`login-submit enviado=false tipo=[] erro=[E-mail inválido]`), o olho revelando a senha digitada (`senha=[segredo1] olho=true`), e o submit válido chegando ao servidor uma vez (`login-submit enviado=true tipo=[error] erro=[Credenciais inválidas]`, `SEEN=[GET /feed/drafts, POST /auth/login]`). Os testes do app existentes seguem verdes (6/6: Entry, FrameLoop, Route, WindowHit).
+* PENDÊNCIAS NOMEADAS: a gravação da sessão a partir do laço (chamar o `LoginRequest.localStorageJson` em `session`), a navegação depois da sessão (o `landingPathForStoredUser` do site), o foco/digitação de verdade (§K29), os botões sociais, o link de esqueci a senha, o desafio do 2º fator e o diálogo de senha expirada.
+* PRÓXIMO (nomeado): a gravação da sessão + a rota de destino depois de um login bem-sucedido no laço.
+
 ## §K64 (11/12) — O ESTADO E O SUBMIT DA TELA DO LOGIN (app `679be64`)
 
 * `libs/LoginScreen.kf` (o `submit` de `entrar.tsx` 679–721): `LoginScreenState(email, password, revealed, error)` com `withEmail`/`withPassword`/`toggleReveal` (o `onToggle` do `PasswordInput`) e `validationError` (os erros locais do zod, e-mail primeiro); `submit` valida PRIMEIRO (sem pedido quando inválido), envia o `POST /api/auth/login` pelo `LoginRequest.request` e classifica com o `LoginRequest.outcome`: sessão, `passwordExpired` + `resetToken`, `twoFactor`, `unverified`, ou `error` com a mensagem do servidor na linha de erro.

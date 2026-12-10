@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K65 (11/12) — THE LOGIN IN THE LOOP (app `5c46ba7`)
+
+* `AppLoop` gains `onLogin` + `LoginScreenState login`; the `/entrar` route paints `LoginForm` in the shell content column, and the click goes through `clickLogin` → `LoginScreen.submit` (with `typeProbe`/`toggleProbeEye`/`clickLoginProbe` as the probes, the column from `ShellChoice` since a probe has no frame x/y).
+* PROOF: `EnoisAppLoginLoopE2ETest` native 1/1 against a local HttpServer — the empty form with the local error after the empty submit (`login-submit enviado=false tipo=[] erro=[E-mail inválido]`), the eye revealing the typed password (`senha=[segredo1] olho=true`), and the valid submit reaching the server once (`login-submit enviado=true tipo=[error] erro=[Credenciais inválidas]`, `SEEN=[GET /feed/drafts, POST /auth/login]`). The existing app tests stay green (6/6: Entry, FrameLoop, Route, WindowHit).
+* NAMED PENDINGS: the session recording from the loop (call `LoginRequest.localStorageJson` on `session`), the navigation after a session (the site’s `landingPathForStoredUser`), the actual field focus/typing (§K29), the social buttons, the forgot link, the 2FA challenge and the expired-password dialog.
+* NEXT (named): the session recording + landing after a successful login in the loop.
+
 ## §K64 (11/12) — THE LOGIN SCREEN STATE AND SUBMIT (app `679be64`)
 
 * `libs/LoginScreen.kf` (the `submit` of `entrar.tsx` 679–721): `LoginScreenState(email, password, revealed, error)` with `withEmail`/`withPassword`/`toggleReveal` (the `PasswordInput` onToggle) and `validationError` (the local zod errors, e-mail first); `submit` validates FIRST (no request when invalid), sends `POST /api/auth/login` through `LoginRequest.request` and classifies with `LoginRequest.outcome`: session, `passwordExpired` + `resetToken`, `twoFactor`, `unverified`, or `error` with the server message in the error line.
