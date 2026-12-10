@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K83 (11/12) — THE POST HEADER TIME LINE (app `480838c`)
+* `AuthorInfo.post(iso, nowSec)` returns a `PostHeader` (timeLine, secondary, height 48, nameTop 22, avatar 48) built from `PostTimeLabel.of` + `PostCard.dateLine`; the DS rule (`timeLabel.startsWith("há") ? timeLabel : "· " + timeLabel`, `author-info.tsx:135`, `messages.authorInfo.time` in `defaults/post.ts:63`) is pinned with real fixtures (nowSec 1796931600 = 2026-12-10T19:40Z).
+* PROOF: `EnoisPostHeaderE2ETest` native 1/1 — `min=há 8 min h=48 top=22 av=48`, `agora=· agora`, `curta=· 30/11/2026`, `vazio=[· ]`, `x=76` (16 + 48 + 12). Also re-ran `EnoisPostTimeLabelE2ETest` (1/1) after the merge of the libs.
+* NAMED PENDINGS: the header is not yet painted by `PostCard.paint` in the feed list (the feed list draws card bodies with a plain name line at `authorLine` 16); the `· ` prefix on an empty label (site would pass "" only if `formatTime` returned "", which the site never does — our `dateLine("")` gives `"· "`, harmless but noted).
+* NEXT (named): paint the header in `PostCard.paint` (name + the time line 22 px from the top in `--text-date`) and re-measure the card height; then the full post card (media/counters).
+
 ## §K82 (11/12) — THE POST TIME LABEL LANDED; §K80/§K81 WITHDRAWN (my fixture error)
 * APP `607785a` (main, pushed): `libs/PostTimeLabel.kf` + `EnoisPostTimeLabelE2ETest` native 1/1 — `agora=agora`, `min=há 8 min`, `h=há 3 h`, `h18=há 18 h`, `d1=há 1 dia`, `d3=há 2 dias`, `curta=30/11/2026`, `vazio=[]`, `linha=· 30/11/2026|há 8 min|· agora`. The fixtures are derived from the site rule with Python against `nowSec = 1796931600` (= 2026-12-10T19:40Z), not assumed.
 * CORRECTION: the §K80/§K81 "impossible" readings (`há 10 h` for "8 min") were the CORRECT outputs for my wrong fixtures — I read `nowSec` as 09:00Z when it is 19:40Z. No compiler defect, no RED; the §K81 compiler-side story is withdrawn as a claim.

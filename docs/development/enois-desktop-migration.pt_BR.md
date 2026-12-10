@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K83 (11/12) — A LINHA DE TEMPO DO CABEÇALHO DO POST (app `480838c`)
+* `AuthorInfo.post(iso, nowSec)` devolve um `PostHeader` (timeLine, secondary, height 48, nameTop 22, avatar 48) a partir do `PostTimeLabel.of` + `PostCard.dateLine`; a regra do DS (`timeLabel.startsWith("há") ? timeLabel : "· " + timeLabel`, `author-info.tsx:135`, `messages.authorInfo.time` em `defaults/post.ts:63`) fica presa com fixtures reais (nowSec 1796931600 = 2026-12-10T19:40Z).
+* PROVA: `EnoisPostHeaderE2ETest` nativo 1/1 — `min=há 8 min h=48 top=22 av=48`, `agora=· agora`, `curta=· 30/11/2026`, `vazio=[· ]`, `x=76` (16 + 48 + 12). Também re-rodei o `EnoisPostTimeLabelE2ETest` (1/1) depois da junção das libs.
+* PENDÊNCIAS nomeadas: o cabeçalho ainda não é pintado pelo `PostCard.paint` da lista do feed (a lista desenha o corpo com a linha do nome em `authorLine` 16); o prefixo `· ` com rótulo vazio (o site só chegaria a "" se o `formatTime` devolvesse "", o que não acontece — o nosso `dateLine("")` dá `"· "`, inofensivo mas anotado).
+* PRÓXIMO (nomeado): pintar o cabeçalho no `PostCard.paint` (nome + a linha do tempo a 22 px do topo em `--text-date`) e re-medir a altura do card; depois o card completo (mídia/contadores).
+
 ## §K82 (11/12) — O RÓTULO DE TEMPO LANDOU; §K80/§K81 RETIRADOS (erro meu de fixture)
 * APP `607785a` (main, empurrado): `libs/PostTimeLabel.kf` + `EnoisPostTimeLabelE2ETest` nativo 1/1 — `agora=agora`, `min=há 8 min`, `h=há 3 h`, `h18=há 18 h`, `d1=há 1 dia`, `d3=há 2 dias`, `curta=30/11/2026`, `vazio=[]`, `linha=· 30/11/2026|há 8 min|· agora`. As fixtures saem da regra do site por Python contra `nowSec = 1796931600` (= 2026-12-10T19:40Z), não supostas.
 * CORREÇÃO: as leituras “impossíveis” do §K80/§K81 (`há 10 h` para “8 min”) eram as saídas CORRETAS para minhas fixtures erradas — li `nowSec` como 09:00Z quando é 19:40Z. Sem defeito de compilador, sem RED; a história do §K81 no compilador fica retirada como alegação.
