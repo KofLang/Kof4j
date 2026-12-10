@@ -3015,6 +3015,14 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K68 (11/12) — A LISTA DO FEED PINTADA (app `49b294c`)
+
+* `libs/FeedListScreen.kf` (de `src/routes/feed.tsx`): com posts, um `PostCard` por item com o `gap-6` (24) entre eles (o corpo do card reduzido à primeira linha quebrada; o card COMPLETO — mídia, enquetes, o menu de ações — fica pendência nomeada); sem nenhum, o vazio do `FeedList` por aba (só o título de `texts.feed.empty`/`emptyInteracted`, `py-10`, quebrado e centralizado, `--text-strong`). A quebra lê a linha corrente ANTES de removê-la/reinseri-la na lista.
+* PROVA: `EnoisFeedListScreenE2ETest` nativo 1/1 (SDL3 dummy) — `altura=264` e `lista cards=2 altura=264` (dois cards + 24), `vazioAlt=100` e `lista vazia aba=INTERACTED titulo=[Você ainda não interagiu com nada. …] altura=100`.
+* FORMA MEDIDA (registrada): um `var` local lido de uma lista num índice modificado em tempo de execução pode ler além do fim (`array index out of bounds`); o conserto é ler a linha corrente num local antes do `remove`/`add`.
+* PENDÊNCIAS NOMEADAS: o card completo, a linha de descrição do vazio (o feed usa só o título) e a ligação do feed ao laço.
+* PRÓXIMO (nomeado): a rota `/feed` no laço — buscar pelo `FeedPageApi`, pintar o `FeedScreen` + `FeedListScreen` e aterrissar ali depois do login.
+
 ## §K67 (11/12) — O FEED EM DADOS (app `cd34ba5`)
 
 * `libs/FeedPageApi.kf` (de `src/lib/api/feed.ts` 34–36 e do `buildQuery`, `api-client.ts` 645–656): o `listPath` emite `/feed?` + SÓ os params não-vazios na ordem do objeto (`cursor`, `limit`, `tab`, `type`, `resolved`) codificados pelo encoder do app; o `cursorOf`/`lastSeenOf` tratam o `null` do JSON como vazio (`nextCursor:null` / `lastSeenAt:null`), e o `itemsOf`/`postOf` leem cada objeto de `items` num `FeedPost(id, author, authorName, type, content, createdAt)` com o `CatalogoJson.stringOrEmpty` do app.
