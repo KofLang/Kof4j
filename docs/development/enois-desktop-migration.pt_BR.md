@@ -3015,6 +3015,12 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K61 (11/12) — OS CAMPOS DO LOGIN COMO O DS OS DESENHA (app `23a1960`)
+
+* `libs/LoginFields.kf` (de `src/ui/input.tsx` + `src/ui/password-input.tsx` + `src/ui/char-counter.tsx` + `text-field-classes.ts`, mensagens `defaults/ui.ts` 7–13): a caixa do `Input` (36 de altura, raio 14, `px-3`, `md:text-sm` 14), o `CharCounter` ("0 / 160 caracteres" com o milhar do pt-BR, "· faltam N caracteres" a partir dos 20 restantes, "· falta 1 caractere", "· limite de caracteres atingido"), o botão do olho do `PasswordInput` ("Mostrar senha"/"Ocultar senha", 8 da direita), o bloco do rótulo (20 + 6 + 36) e o bloco com o contador (+4 + 16).
+* PROVA: `EnoisLoginFieldsE2ETest` nativo 1/1 — `contador=0 / 160 caracteres|140 / 160 caracteres · faltam 20 caracteres|159 / 160 caracteres · falta 1 caractere|160 / 160 caracteres · limite de caracteres atingido|`, `olho=Mostrar senha|Ocultar senha`, `blocos=62/82/82`.
+* PRÓXIMO (nomeado): pintar as duas caixas no formulário do login (a rota do `Login.kf`) com o alvo do botão do olho, e depois a ligação do login ao laço.
+
 ## §K60 (11/12) — A REGRA DA SENHA NUM LUGAR SÓ, NA FORMA QUE MEDE (app `83d3295`)
 
 * O `passwordError` do §K58 devolvia `""` para senha de 6 enquanto as regras dizem que 6 é válida (o `min(6)` do zod); a redução mostrou o invólucro `if (limpo != "") { return limpo }; return ""` comparando o valor com o próprio sentinela de válido e a casca pegando o ramo curto para `""`. CORRIGIDO devolvendo o valor da regra direto (`passwordResult(texto, n)` com o `n` passado como Int).

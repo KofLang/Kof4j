@@ -3317,6 +3317,12 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K61 (11/12) — THE LOGIN FIELDS AS THE DS DRAWS THEM (app `23a1960`)
+
+* `libs/LoginFields.kf` (from `src/ui/input.tsx` + `src/ui/password-input.tsx` + `src/ui/char-counter.tsx` + `text-field-classes.ts`, messages `defaults/ui.ts` 7–13): the `Input` box (36 tall, radius 14, `px-3`, `md:text-sm` 14), the `CharCounter` ("0 / 160 caracteres" with the pt-BR thousands, "· faltam N caracteres" from 20 left, "· falta 1 caractere", "· limite de caracteres atingido"), the `PasswordInput` eye button ("Mostrar senha"/"Ocultar senha", 8 from the right), the label block (20 + 6 + 36) and the block with the counter (+4 + 16).
+* PROOF: `EnoisLoginFieldsE2ETest` native 1/1 — `contador=0 / 160 caracteres|140 / 160 caracteres · faltam 20 caracteres|159 / 160 caracteres · falta 1 caractere|160 / 160 caracteres · limite de caracteres atingido|`, `olho=Mostrar senha|Ocultar senha`, `blocos=62/82/82`.
+* NEXT (named): paint the two field boxes in the login form (the `Login.kf` route) and the eye button hit, then the login LOOP wiring.
+
 ## §K60 (11/12) — THE PASSWORD RULE IN ONE PLACE, THE MEASURED FORM (app `83d3295`)
 
 * The §K58 `passwordError` returned `""` for a 6-char password while the rules say 6 is valid (zod `min(6)`); the reduction showed the wrapper `if (limpo != "") { return limpo }; return ""` compared a value with its own valid sentinel and the shell took the short branch for `""`. FIXED by returning the rule value directly (`passwordResult(text, n)` with `n` passed as an Int).
