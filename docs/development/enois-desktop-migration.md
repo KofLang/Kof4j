@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K98 (11/12) — THE IMAGE LIGHTBOX GEOMETRY (app `862ec62`)
+* `libs/ImageLightbox.kf` ports the DS `ImageLightbox` geometry: panel `h-[90dvh] w-[90vw]` (`panelWidth/Height`), the `object-contain` fit (`fittedWidth/Height`, centred by `imgX/imgY`), the close `size-10` (40) `rounded-full` `bg-black/80` at `right-0 top-0` (`closeX/Y`, `closeHit`), the `sr-only` title "Imagem ampliada" and the close label "Fechar" (`imageLightbox` in `defaults/post.ts:40`).
+* PROOF: `EnoisImageLightboxE2ETest` native 1/1 — `t=Imagem ampliada/Fechar`, `painel=1152x810`, `wide=1152x288`, `tall=202x810`, `pos=0/261`, `fechar=1112/0`, `hit=true/false`, `medidas=40/20/20/204`.
+* NAMED PENDING: the Radix `Dialog` behaviour (focus trap, Esc, click-outside close — `onClick` when `target === currentTarget`) belongs to the screen; the dark `bg-black/80` colour is not asserted (§1197); painting the lightbox with a texture depends on a LOCAL image (remote media waits on §K93).
+* NEXT (named): the SDL paint of the lightbox with a local texture, wired from `FeedMedia.hitAt`.
+
 ## §K97 (11/12) — THE MEDIA CELL HIT BOX (app `9fe1741`)
 * `FeedMedia.hitAt(items, x, y, inner, px, py, compact)` resolves which image was clicked with the same geometry as `paintGrid` (one image by its ratio, or 2-column squares with `gap-2`, compact capped at 280) and returns -1 on the gap and outside; `MediaSpoiler.openImageText()` pins the measured `aria-label` "Ampliar imagem" (`defaults/post.ts:4`).
 * PROOF: `EnoisFeedMediaHitE2ETest` native 1/1 — `a0=0 b1=1 c2=2`, `gap=-1`, `fora=-1`, `um=0`, `umFora=-1`, `espelho=Ampliar imagem`; neighbours 5/0F.

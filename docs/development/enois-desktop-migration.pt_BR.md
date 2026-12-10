@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K98 (11/12) — A GEOMETRIA DA AMPLIAÇÃO DA IMAGEM (app `862ec62`)
+* `libs/ImageLightbox.kf` porta a geometria do `ImageLightbox` do DS: o painel `h-[90dvh] w-[90vw]` (`panelWidth/Height`), o encaixe `object-contain` (`fittedWidth/Height`, centrado por `imgX/imgY`), o fechar `size-10` (40) `rounded-full` `bg-black/80` em `right-0 top-0` (`closeX/Y`, `closeHit`), o título `sr-only` "Imagem ampliada" e o rótulo "Fechar" (`imageLightbox` em `defaults/post.ts:40`).
+* PROVA: `EnoisImageLightboxE2ETest` nativo 1/1 — `t=Imagem ampliada/Fechar`, `painel=1152x810`, `wide=1152x288`, `tall=202x810`, `pos=0/261`, `fechar=1112/0`, `hit=true/false`, `medidas=40/20/20/204`.
+* PENDÊNCIA nomeada: o comportamento do `Dialog` do Radix (foco, Esc, fechar no clique fora — `onClick` com `target === currentTarget`) é da tela; a cor escura `bg-black/80` não é afirmada (§1197); pintar a ampliação com textura depende de uma imagem LOCAL (a remota espera o §K93).
+* PRÓXIMO (nomeado): a pintura SDL da ampliação com textura local, ligada ao `FeedMedia.hitAt`.
+
 ## §K97 (11/12) — O ALVO DA CÉLULA DE MÍDIA (app `9fe1741`)
 * `FeedMedia.hitAt(items, x, y, inner, px, py, compact)` resolve qual imagem foi clicada com a mesma geometria do `paintGrid` (uma imagem pela proporção, ou quadradas de 2 colunas com `gap-2`, compacto em 280) e devolve -1 no gap e fora; `MediaSpoiler.openImageText()` fixa o `aria-label` medido "Ampliar imagem" (`defaults/post.ts:4`).
 * PROVA: `EnoisFeedMediaHitE2ETest` nativo 1/1 — `a0=0 b1=1 c2=2`, `gap=-1`, `fora=-1`, `um=0`, `umFora=-1`, `espelho=Ampliar imagem`; vizinhos 5/0F.
