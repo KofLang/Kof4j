@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K115 (11/12) — THE ARRIVALS HOLD COUNT AND NOTICE (app `851b386`)
+* `FeedArrivals` gained `heldCount(previous, page, chronological)` (chronological → `countNewPosts`; ranking → the unknown posts, so a reshuffled order can wait without announcing), `holds(previous, page, tab, scrollY)` (the tab decides the chronological mode) and `noticeAt(held, count, scrollY)` (only held, `count > 0` and `scrollY > NEW_POSTS_NOTICE_SCROLL` 200) — the `useFeedArrivals` of `feed-arrivals.ts:90-143`.
+* PROOF: `EnoisFeedArrivalsHoldE2ETest` native 1/1 — `crono=2 ranking=2`, `segura=true/true/false`, `aviso=true/false/true/false/false` (above the limit, at 200, at 201, no posts, not held); neighbours 3/0F.
+* NAMED PENDING: the held state in the loop (the hold/notice driven by the screen's scroll); `release` (back to the top) not exercised in the loop yet.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K114 (11/12) — POSTS WITHOUT REPETITION (app `cd5607e`)
 * `libs/RepeatedPosts.kf` ports `src/lib/feed/repeated-posts.ts`: `withoutRepeats(pages)` keeps each post once at its first position across pages (a pure repost points to the ORIGINAL with `repostedBy`, so the original comes back at its own date; a later page only loses its own repeats), and `withoutRepeatsIn(posts)` for the flat list. `FeedPagination.append` now de-duplicates the appended list.
 * PROOF: `EnoisRepeatedPostsE2ETest` native 1/1 — `unico=p1,p2,p3,`, `flat=3` (5 → 3), `vazio=0`; `EnoisFeedPaginationRepeatE2ETest` native 1/1 — `somada=p1,p2, cursor=[] visto=[2026-12-09T00:00:00Z]` (the repeated `p1` dropped, `lastSeenAt` kept); neighbours 4/0F.

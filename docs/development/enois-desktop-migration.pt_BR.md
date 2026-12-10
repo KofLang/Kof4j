@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K115 (11/12) — A CONTAGEM GUARDADA E O AVISO (app `851b386`)
+* O `FeedArrivals` ganhou `heldCount(previous, page, chronological)` (cronológico → `countNewPosts`; ranking → os posts desconhecidos, para a ordem reembaralhada esperar sem anunciar), `holds(previous, page, tab, scrollY)` (a aba decide o modo cronológico) e `noticeAt(held, count, scrollY)` (só guardado, `count > 0` e `scrollY > NEW_POSTS_NOTICE_SCROLL` 200) — o `useFeedArrivals` do `feed-arrivals.ts:90-143`.
+* PROVA: `EnoisFeedArrivalsHoldE2ETest` nativo 1/1 — `crono=2 ranking=2`, `segura=true/true/false`, `aviso=true/false/true/false/false` (acima do limite, em 200, em 201, sem posts, não guardado); vizinhos 3/0F.
+* PENDÊNCIA nomeada: o estado guardado no laço (o guardado/aviso guiados pela rolagem da tela); o `release` (voltar ao topo) ainda não exercitado no laço.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K114 (11/12) — POSTS SEM REPETIÇÃO (app `cd5607e`)
 * `libs/RepeatedPosts.kf` porta o `src/lib/feed/repeated-posts.ts`: `withoutRepeats(pages)` mantém cada post uma vez na primeira posição em que aparece (um repost puro aponta para o ORIGINAL com `repostedBy`, então o original volta na data dele; uma página de baixo só perde os repetidos dela), e `withoutRepeatsIn(posts)` para a lista achatada. O `FeedPagination.append` desduplica a lista somada.
 * PROVA: `EnoisRepeatedPostsE2ETest` nativo 1/1 — `unico=p1,p2,p3,`, `flat=3` (5 → 3), `vazio=0`; `EnoisFeedPaginationRepeatE2ETest` nativo 1/1 — `somada=p1,p2, cursor=[] visto=[2026-12-09T00:00:00Z]` (o `p1` repetido sai, o `lastSeenAt` fica); vizinhos 4/0F.
