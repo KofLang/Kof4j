@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K107 (11/12) — A ORDEM DE "VOCÊ ESTÁ EM DIA" E O SEPARADOR (app `5fc1674`)
+* `libs/CaughtUpOrder.kf` (`CaughtUpOrder`/`CaughtUpOrdering.of`) porta o `src/lib/feed/caught-up.ts` 22-36: com `lastSeenAt`, os posts mais novos que ele vêm primeiro do mais novo ao mais antigo, os antigos depois na ordem recebida, e `at = fresh.length` só quando os dois grupos existem (senão -1; sem `lastSeenAt` → -1). O `FeedListScreen.paintGrids` reordena e pinta o `CaughtUp` existente em `at`.
+* PROVA: `EnoisCaughtUpOrderE2ETest` nativo 1/1 — `ordem=new1,new2,old1,old2, at=2`, `todos-novos at=-1`, `todos-vistos at=-1 ordem=old1/new1`, `sem-ultimo at=-1`; `EnoisFeedListCaughtUpE2ETest` nativo 1/1 — `voce-esta-em-dia altura=124`, `lista cards=2`; vizinhos 5/0F.
+* KOF MEDIDO: `>`/`<` em String é SEM053 ("lexicographic order is Unspecified — use s.compareTo(t)"); a porta usa `compareTo`.
+* PENDÊNCIA nomeada: a ordenação por inserção é estável por inserção (o `sort` do site é Array.sort com `b-a`); tempos iguais mantêm a ordem recebida nos dois.
+* PRÓXIMO (nomeado): as prévias de link (`LinkPreviews`) ou o indicador de carregamento/pull.
+
 ## §K106 (11/12) — AS ETIQUETAS DO POST (app `0e346e1`)
 * `libs/PostTags.kf` porta o `post-card.tsx` 517-528: `mt-4` (16), `gap-1.5` (6), o `Badge` variante `secondary` com o override do card (`rounded-full border border-border-soft bg-transparent font-normal`): a pílula de 22 (16 + `py-0.5` 4 + fio 2) com raio 11, `#<tag>` (`messages.tag`, `defaults/post.ts:110`), quebrando na largura interna. O `CatalogoJson.stringArray` lê `tags`; o `FeedPost.tags` carrega; o `PostCard.paintTagged` pinta o bloco antes do resumo e soma a altura.
 * PROVA: `EnoisPostTagsE2ETest` nativo 1/1 (`pilula=22/11`, `bloco1=38`, `blocoN=94 linhas=3`, `vazio=0`), `EnoisFeedPostTagsE2ETest` nativo 1/1 (`um=2 design/web`, `nenhum=0`) e `EnoisFeedCardTagsE2ETest` nativo 1/1 (`etiquetas=2 linhas=1 altura=38`); vizinhos 7/0F.

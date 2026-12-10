@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K107 (11/12) — THE CAUGHT-UP FEED ORDER AND DIVIDER (app `5fc1674`)
+* `libs/CaughtUpOrder.kf` (`CaughtUpOrder`/`CaughtUpOrdering.of`) ports `src/lib/feed/caught-up.ts` 22-36: with a `lastSeenAt`, posts newer than it come first newest-to-oldest, the older ones after in received order, and `at = fresh.length` only when both groups exist (else -1; no `lastSeenAt` → -1). `FeedListScreen.paintGrids` reorders and paints the existing `CaughtUp` divider at `at`.
+* PROOF: `EnoisCaughtUpOrderE2ETest` native 1/1 — `ordem=new1,new2,old1,old2, at=2`, `todos-novos at=-1`, `todos-vistos at=-1 ordem=old1/new1`, `sem-ultimo at=-1`; `EnoisFeedListCaughtUpE2ETest` native 1/1 — `voce-esta-em-dia altura=124`, `lista cards=2`; neighbours 5/0F.
+* KO MEASURED: `>`/`<` on String is SEM053 ("lexicographic order is Unspecified — use s.compareTo(t)"); the port uses `compareTo`.
+* NAMED PENDING: the insertion sort here is stable-by-inserção (the site's `sort` is Array.sort with `b-a`); equal timestamps keep received order on both.
+* NEXT (named): the link previews (`LinkPreviews`) or the loading/pull indicator.
+
 ## §K106 (11/12) — THE POST TAGS (app `0e346e1`)
 * `libs/PostTags.kf` ports `post-card.tsx` 517-528: `mt-4` (16), `gap-1.5` (6), the `Badge` variant `secondary` with the card override (`rounded-full border border-border-soft bg-transparent font-normal`): a pill 22 tall (16 + `py-0.5` 4 + border 2) with radius 11, `#<tag>` (`messages.tag`, `defaults/post.ts:110`), wrapping at the inner width. `CatalogoJson.stringArray` parses `tags`; `FeedPost.tags` carries it; `PostCard.paintTagged` paints the block before the summary and adds its height.
 * PROOF: `EnoisPostTagsE2ETest` native 1/1 (`pilula=22/11`, `bloco1=38`, `blocoN=94 linhas=3`, `vazio=0`), `EnoisFeedPostTagsE2ETest` native 1/1 (`um=2 design/web`, `nenhum=0`) and `EnoisFeedCardTagsE2ETest` native 1/1 (`etiquetas=2 linhas=1 altura=38`); neighbours 7/0F.
