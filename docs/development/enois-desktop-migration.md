@@ -3317,6 +3317,14 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K70 (11/12) — THE FEED TAB SWITCH (app `def638c`)
+
+* `libs/FeedTabsHit.kf`: the hit of each tab at the SAME width the `FeedTabs.paint` uses (`px-3`×2 + icon 16 + `gap-1.5` 6 + the text, the `gap-1` 4 between); the loop switches `feedTab` and refetches `GET /feed?limit=20&tab=…`.
+* PROOF: `EnoisAppFeedLoopE2ETest` native 1/1 — `aba=ALL status=200 posts=1`, `aba=TRENDING status=200 posts=1`, `SEEN=[GET /feed/drafts, POST /auth/login, GET /feed?limit=20&tab=FOR_YOU, GET /feed?limit=20&tab=ALL, GET /feed?limit=20&tab=TRENDING]`.
+* MEASURED CONVENTION: the probe passes the click RELATIVE to the content column (`colX + px`); the paint gets the same `contentLeft` (288) for the confirmed session.
+* NAMED PENDINGS: the pagination (`nextCursor`), the tab state cleared on a refetch with the search query (the site honours `type`/`resolved` only on `tab=ALL`), the full card.
+* NEXT (named): the feed pagination (`Carregar mais` / the `InfiniteScroll` cursor).
+
 ## §K69 (11/12) — THE FEED IN THE LOOP (app `62dea61`)
 
 * `AppLoop` gains `onFeed`, the `FeedPageData` and the `feedTab` (`FOR_YOU`); a login landing on `/feed` fetches `GET /feed?limit=20&tab=FOR_YOU` and switches to the feed; the `/feed` route paints `FeedTabs`, the `FeedScreen` stack and the `FeedListScreen` list (or the empty state).

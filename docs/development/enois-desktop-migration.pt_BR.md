@@ -3015,6 +3015,14 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K70 (11/12) — A TROCA DE ABA DO FEED (app `def638c`)
+
+* `libs/FeedTabsHit.kf`: o alvo de cada aba na MESMA largura usada pelo `FeedTabs.paint` (`px-3`×2 + ícone 16 + `gap-1.5` 6 + o texto, o `gap-1` 4 entre elas); o laço troca o `feedTab` e re-busca `GET /feed?limit=20&tab=…`.
+* PROVA: `EnoisAppFeedLoopE2ETest` nativo 1/1 — `aba=ALL status=200 posts=1`, `aba=TRENDING status=200 posts=1`, `SEEN=[GET /feed/drafts, POST /auth/login, GET /feed?limit=20&tab=FOR_YOU, GET /feed?limit=20&tab=ALL, GET /feed?limit=20&tab=TRENDING]`.
+* CONVENÇÃO MEDIDA: a sonda passa o clique RELATIVO à coluna de conteúdo (`colX + px`); o paint recebe o mesmo `contentLeft` (288) na sessão confirmada.
+* PENDÊNCIAS NOMEADAS: a paginação (`nextCursor`), o estado da aba na re-busca com a busca (o site honra `type`/`resolved` só em `tab=ALL`) e o card completo.
+* PRÓXIMO (nomeado): a paginação do feed (`Carregar mais` / o cursor do `InfiniteScroll`).
+
 ## §K69 (11/12) — O FEED NO LAÇO (app `62dea61`)
 
 * O `AppLoop` ganha `onFeed`, o `FeedPageData` e o `feedTab` (`FOR_YOU`); um login com destino `/feed` busca `GET /feed?limit=20&tab=FOR_YOU` e troca para o feed; a rota `/feed` pinta as `FeedTabs`, o empilhamento do `FeedScreen` e a lista da `FeedListScreen` (ou o vazio).
