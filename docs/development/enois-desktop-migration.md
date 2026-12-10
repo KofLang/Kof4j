@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K62 (11/12) — THE LOGIN FIELDS PAINTED ON THE CANVAS (app `d9f705a`)
+
+* `libs/LoginTextFields.kf`: the two fields drawn like the DS — the label (14/20 `--foreground`), the `Input` box (36, radius 14, the `--input` border, `px-3`), the placeholder (`--muted-foreground`) when empty, the password masked (one `•` per character) with the eye glyph (Elipse + Círculo, `--muted-foreground`) centred in the 28-px button, and the `CharCounter` right-aligned under the box (`--text-subtle`). The eye line only prints with the test probe enabled (`LoginTextFields.eyeLog`).
+* PROOF: `EnoisLoginTextFieldsE2ETest` native 1/1 (an SDL3 dummy frame) — `alturaEmail=82`, `alturaSenha=82`, `olho-cx=386 olho-cy=264`, `mascara=••••••••/segredo1`.
+* NAMED PENDING: the native password mask is the DS glyph the site paints; the browser’s own mask is the browser — the app draws `•` explicitly, which is the measured equivalent.
+* NEXT (named): the login form assembly (the `Login.kf` route: title/subtitle, the two painted fields, "Esqueci minha senha", the submit "Entrar" and the error line) and then the login LOOP wiring.
+
 ## §K61 (11/12) — THE LOGIN FIELDS AS THE DS DRAWS THEM (app `23a1960`)
 
 * `libs/LoginFields.kf` (from `src/ui/input.tsx` + `src/ui/password-input.tsx` + `src/ui/char-counter.tsx` + `text-field-classes.ts`, messages `defaults/ui.ts` 7–13): the `Input` box (36 tall, radius 14, `px-3`, `md:text-sm` 14), the `CharCounter` ("0 / 160 caracteres" with the pt-BR thousands, "· faltam N caracteres" from 20 left, "· falta 1 caractere", "· limite de caracteres atingido"), the `PasswordInput` eye button ("Mostrar senha"/"Ocultar senha", 8 from the right), the label block (20 + 6 + 36) and the block with the counter (+4 + 16).

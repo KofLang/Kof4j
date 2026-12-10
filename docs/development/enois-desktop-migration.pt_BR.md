@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K62 (11/12) — OS CAMPOS DO LOGIN PINTADOS NO CANVAS (app `d9f705a`)
+
+* `libs/LoginTextFields.kf`: os dois campos desenhados como o DS — o rótulo (14/20 `--foreground`), a caixa do `Input` (36, raio 14, a borda `--input`, `px-3`), o placeholder (`--muted-foreground`) quando vazio, a senha mascarada (um `•` por caractere) com o glifo do olho (Elipse + Círculo, `--muted-foreground`) no centro do botão de 28, e o `CharCounter` à direita sob a caixa (`--text-subtle`). A linha do olho só sai com a sonda do teste (`LoginTextFields.eyeLog`).
+* PROVA: `EnoisLoginTextFieldsE2ETest` nativo 1/1 (um quadro SDL3 dummy) — `alturaEmail=82`, `alturaSenha=82`, `olho-cx=386 olho-cy=264`, `mascara=••••••••/segredo1`.
+* PENDÊNCIA NOMEADA: a máscara nativa é o glifo do DS; o navegador tem a máscara dele — o app desenha `•` explicitamente, que é o equivalente medido.
+* PRÓXIMO (nomeado): a montagem do formulário do login (a rota do `Login.kf`: título/subtítulo, os dois campos pintados, "Esqueci minha senha", o submit "Entrar" e a linha de erro) e depois a ligação do login ao laço.
+
 ## §K61 (11/12) — OS CAMPOS DO LOGIN COMO O DS OS DESENHA (app `23a1960`)
 
 * `libs/LoginFields.kf` (de `src/ui/input.tsx` + `src/ui/password-input.tsx` + `src/ui/char-counter.tsx` + `text-field-classes.ts`, mensagens `defaults/ui.ts` 7–13): a caixa do `Input` (36 de altura, raio 14, `px-3`, `md:text-sm` 14), o `CharCounter` ("0 / 160 caracteres" com o milhar do pt-BR, "· faltam N caracteres" a partir dos 20 restantes, "· falta 1 caractere", "· limite de caracteres atingido"), o botão do olho do `PasswordInput` ("Mostrar senha"/"Ocultar senha", 8 da direita), o bloco do rótulo (20 + 6 + 36) e o bloco com o contador (+4 + 16).
