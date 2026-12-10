@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K69 (11/12) — O FEED NO LAÇO (app `62dea61`)
+
+* O `AppLoop` ganha `onFeed`, o `FeedPageData` e o `feedTab` (`FOR_YOU`); um login com destino `/feed` busca `GET /feed?limit=20&tab=FOR_YOU` e troca para o feed; a rota `/feed` pinta as `FeedTabs`, o empilhamento do `FeedScreen` e a lista da `FeedListScreen` (ou o vazio).
+* PROVA: `EnoisAppFeedLoopE2ETest` nativo 1/1 contra um HttpServer local — `destino=/feed`, `feed carregado status=200 posts=1 cursor=[] visto=[2026-12-09T00:00:00Z]`, `rota=/feed aba=FOR_YOU posts=1 abas=677 lista=120 altura=813`, `lista cards=1 altura=120`; `SEEN=[GET /feed/drafts, POST /auth/login, GET /feed?limit=20&tab=FOR_YOU]`.
+* PENDÊNCIAS NOMEADAS: o CLIQUE na aba (trocar `feedTab` e re-buscar), a paginação (o `nextCursor`), o card completo, a aterrissagem em `/boas-vindas` e o link "Início" da casca.
+* PRÓXIMO (nomeado): a troca de aba do feed (o alvo das `FeedTabs` → `feedTab` + re-busca) e a paginação.
+
 ## §K68 (11/12) — A LISTA DO FEED PINTADA (app `49b294c`)
 
 * `libs/FeedListScreen.kf` (de `src/routes/feed.tsx`): com posts, um `PostCard` por item com o `gap-6` (24) entre eles (o corpo do card reduzido à primeira linha quebrada; o card COMPLETO — mídia, enquetes, o menu de ações — fica pendência nomeada); sem nenhum, o vazio do `FeedList` por aba (só o título de `texts.feed.empty`/`emptyInteracted`, `py-10`, quebrado e centralizado, `--text-strong`). A quebra lê a linha corrente ANTES de removê-la/reinseri-la na lista.

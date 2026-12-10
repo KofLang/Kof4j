@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K69 (11/12) — THE FEED IN THE LOOP (app `62dea61`)
+
+* `AppLoop` gains `onFeed`, the `FeedPageData` and the `feedTab` (`FOR_YOU`); a login landing on `/feed` fetches `GET /feed?limit=20&tab=FOR_YOU` and switches to the feed; the `/feed` route paints `FeedTabs`, the `FeedScreen` stack and the `FeedListScreen` list (or the empty state).
+* PROOF: `EnoisAppFeedLoopE2ETest` native 1/1 against a local HttpServer — `destino=/feed`, `feed carregado status=200 posts=1 cursor=[] visto=[2026-12-09T00:00:00Z]`, `rota=/feed aba=FOR_YOU posts=1 abas=677 lista=120 altura=813`, `lista cards=1 altura=120`; `SEEN=[GET /feed/drafts, POST /auth/login, GET /feed?limit=20&tab=FOR_YOU]`.
+* NAMED PENDINGS: the tab CLICK (switching `feedTab` and refetching), the pagination (the `nextCursor`), the full post card, the landing at `/boas-vindas`, the shell’s "Início" navigation link.
+* NEXT (named): the feed tab switch (the `FeedTabs` hit → `feedTab` + refetch) and the pagination.
+
 ## §K68 (11/12) — THE FEED LIST PAINTED (app `49b294c`)
 
 * `libs/FeedListScreen.kf` (from `src/routes/feed.tsx`): with posts, one `PostCard` per item with the `gap-6` (24) between them (the card body reduced to its first wrapped line; the FULL card — media, polls, the action menu — is a named pending); with none, the `FeedList` empty state by tab (the `texts.feed.empty` / `emptyInteracted` title only, `py-10`, wrapped and centred, `--text-strong`). The word wrap reads the current line BEFORE removing/re-adding it in the list.
