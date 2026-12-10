@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K96 (11/12) — THE FEED CARD VEILS SPOILERED MEDIA (app `1ea7edc`)
+* `FeedPost.mediaSpoiler` is parsed with `CatalogoJson.boolOrFalse`; `PostCard.paintSpoiler` passes it to `FeedMedia.paintSpoilerVeil`, which draws `MediaSpoiler` ("Mostrar mídia" + the 16 px eye) over the grid only when the post is a spoiler; the list passes the field.
+* PROOF: `EnoisFeedCardSpoilerE2ETest` native 1/1 — `flags=true/false`, `veu=Mostrar mídia` only on the spoilered post, frame presented; neighbours 7/0F.
+* NAMED DIVERGENCE: the DS class is `bg-surface-0/55`, but `--surface-0` is NOT defined in the measured `enois-design-system/src/styles.css` (only `surface-card`, `surface-1`, `surface-2`, `surface-3`). The veil is painted with `--background` as the visible base; the composited colour and the `backdrop-blur-sm` are not asserted (§1197). The correct token is for the maintainer/DS owner to settle.
+* NEXT (named): the post video/audio (own subsystem) and the `openImage` face ("Ampliar imagem"); or the §K93 bytes-contract decision to make remote media real.
+
 ## §K95 (11/12) — THE MEDIA SPOILER VEIL (app `23dc82e`)
 * `libs/MediaSpoiler.kf` ports the DS `SpoilerMedia`: `veiled(active, prefersReveal)` (the veil only when the post is a spoiler AND the reader has not opted to always reveal); the label is `mediaGrid.spoilerReveal` = "Mostrar mídia" (`defaults/post.ts:3,50`); the `Eye` is `size-4` (16) with `gap-2` (8) and `text-sm` (14/20), centred; the veil is `bg-surface-0/55` (alpha 140) over the 12 px-radius grid; the backdrop blur and the exact composited colour are not asserted (§1197).
 * PROOF: `EnoisMediaSpoilerE2ETest` native 1/1 — `rotulo=Mostrar mídia`, `ativo=true/false`, `inativo=false`, `largura=true left=66`, `medidas=16/8/20/12/140`, frame presented.
