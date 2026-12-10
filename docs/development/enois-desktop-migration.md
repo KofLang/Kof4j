@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K79 (11/12) — THE FEED EMPTY STATE MEASURED THROUGH THE SAFE MERGE (app `a56bf58`)
+
+* The `FeedListScreen` word wrap now builds the merged line with `FeedListScreen.merge(last, cur)` BEFORE the `remove`/`add` — the old code read the line concatenated right after the removal of the previous one; this is the shape that measures (`val`) and it no longer risks the runtime index. Re-measured: the Interações empty title wraps into 4 lines by this path (100 → 120).
+* PROOF: `EnoisFeedListScreenE2ETest` native 1/1 (`altura=264`, `lista cards=2 altura=264`, `lista vazia aba=INTERACTED … altura=120`) and `EnoisFeedPageApiE2ETest` native 1/1 (path/items unchanged).
+* IN INVESTIGATION (named): the §K78 probe line `lt(38370, 86400)=true` was WRONG — 38370 < 86400 is true, so the `PostTimeLabel` chain was right all along and the "agora" case is the test's `now` input, not the comparison; the §K78 wording overstated a defect and the next step is to re-run the label test with the §K75 standalone numbers before any compiler claim.
+* NEXT (named): re-measure the post time label in the harness (source file per lib) and then integrate it into the card.
+
 ## §K74 (11/12) — THE LOAD-MORE CLICK IN THE LOOP (app `6ec2f19`)
 
 * The loop records the button top (`loadMoreTop`, set by the paint, −1 when absent) and the feed click checks that box FIRST (`py` inside `top .. top + LoadMoreButton.buttonHeight()`) → `clickLoadMore`; the paint uses the measured `LoadMoreButton.paint`. The probe runs the SAME box check. (An earlier probe attempt passed `null` to `clickAt` — refused by SEM048 "null is never fabricable"; no dummy object was used.)

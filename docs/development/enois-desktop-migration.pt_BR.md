@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K79 (11/12) — O VAZIO DO FEED MEDIDO PELA MERGEM SEGURA (app `a56bf58`)
+
+* A quebra de palavras do `FeedListScreen` agora monta a linha mergida com `FeedListScreen.merge(last, cur)` ANTES do `remove`/`add` — o código antigo lia a linha concatenada logo depois da remoção da anterior; esta é a forma que mede (`val`) e não corre o risco do índice em runtime. Re-medido: o título do vazio de Interações quebra em 4 linhas por este caminho (100 → 120).
+* PROVA: `EnoisFeedListScreenE2ETest` nativo 1/1 (`altura=264`, `lista cards=2 altura=264`, `lista vazia aba=INTERACTED … altura=120`) e `EnoisFeedPageApiE2ETest` nativo 1/1 (caminho/itens inalterados).
+* EM INVESTIGAÇÃO (nomeado): a linha da sonda do §K78 `lt(38370, 86400)=true` estava CERTA — 38370 < 86400 é verdadeiro, então a cadeia do `PostTimeLabel` sempre esteve certa e o caso "agora" é a entrada `now` do teste, não a comparação; o texto do §K78 exagerou um defeito e o próximo passo é re-rodar o teste do rótulo com os números do §K75 antes de qualquer afirmação sobre o compilador.
+* PRÓXIMO (nomeado): re-medir o rótulo de tempo do card no harness (um arquivo por lib) e depois integrá-lo ao card.
+
 ## §K74 (11/12) — O CLIQUE NO CARREGAR MAIS NO LAÇO (app `6ec2f19`)
 
 * O laço registra o topo do botão (`loadMoreTop`, posto pelo paint, −1 quando ausente) e o clique do feed confere essa caixa PRIMEIRO (`py` entre `top` e `top + LoadMoreButton.buttonHeight()`) → `clickLoadMore`; o paint usa o `LoadMoreButton.paint` medido. A sonda usa a MESMA checagem de caixa. (Uma tentativa anterior passou `null` ao `clickAt` — recusado pelo SEM048 "null is never fabricable"; nenhum objeto de mentira foi usado.)
