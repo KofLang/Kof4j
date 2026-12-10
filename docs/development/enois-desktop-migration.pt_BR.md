@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K88 (11/12) — O CARD DO FEED CARREGA A FILEIRA DE AÇÕES (app `f2cb34a`)
+* `PostCard.paintWithActions`/`heightForActions` pintam o `PostActions.paint` sob as pílulas de reação com os contadores da §K86 (`reactions/comments/reposts/saves`, `canRepost = true` como no DS) e somam a altura medida à do card (`mt-4` 16 + fio 1 + `pt-3` 12 + a linha de 32 = 61). O `FeedListScreen.paintAt` passa `post.counters()`; a variante sem contadores mantém a fileira zerada (`acoes=0/0/0/0`).
+* PROVA: `EnoisFeedCardActionsE2ETest` nativo 2/2 — alturas `sem=120 com=181 res=221` e, no SDL: `resumo=LIKE=3,FIRE=1 bloco=40 pinta=28 card=221`, `acoes=4/2/3/1 rodape=61 card=221`, quadro apresentado; o teste de pintura da §K87 atualizado para `card=221`; vizinhos 11/0F.
+* PENDÊNCIAS nomeadas: a mídia (`MediaGrid`) não está no card do feed; os ícones das ações são aproximações por linhas (o vetor exato do lucide é pendência desde a lib da fileira); os contadores vêm do payload, cuja forma no feed é o `PostView.counters` dos docs (medido em `feed.post-row.test.tsx`).
+* PRÓXIMO (nomeado): a mídia do post no card do feed (`MediaGrid`: uma imagem larga, N em grade, alts do payload).
+
 ## §K87 (11/12) — O CARD DO FEED PINTA AS PÍLULAS DE REAÇÃO (app `b9bc31b`)
 * O `ReactionsSummary` ganhou `paintJson` (abas do resumo do payload → `paint`), `describe` (a ordem determinística das abas em texto, `LIKE=3,FIRE=1`) e `blockHeight` (0 sem abas; senão `mt-3` 12 + a pílula de 28). A pílula agora imprime `tab.count()` em vez do `countStr` compartilhado, então cada pílula leva a própria contagem. `PostCard.paintFull`/`heightForReactions` pintam o bloco sob o corpo e somam à altura; o `FeedListScreen.paintAt` passa `post.reactions().json()`.
 * PROVA: `EnoisFeedCardReactionsE2ETest` nativo 1/1 — `descreve=LIKE=3,FIRE=1`, `bloco=40`, `h0=120`, `h1=160`, `vaz=`; `EnoisFeedCardReactionsPaintE2ETest` nativo 1/1 com backend SDL real — `resumo=LIKE=3,FIRE=1 bloco=40 pinta=28 card=160`, `lista cards=2 altura=304`, `quadro: apresentado`; vizinhos 9/0F.

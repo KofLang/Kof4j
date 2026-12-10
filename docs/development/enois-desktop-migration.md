@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K88 (11/12) — THE FEED CARD CARRIES THE PostActions ROW (app `f2cb34a`)
+* `PostCard.paintWithActions`/`heightForActions` paint `PostActions.paint` under the reaction pills with the §K86 counters (`reactions/comments/reposts/saves`, `canRepost = true` as the DS default) and add its measured height to the card (`mt-4` 16 + rule 1 + `pt-3` 12 + the 32 px row = 61). `FeedListScreen.paintAt` passes `post.counters()`; the no-counters variant keeps the row with zeros (`acoes=0/0/0/0`).
+* PROOF: `EnoisFeedCardActionsE2ETest` native 2/2 — heights `sem=120 com=181 res=221`, and on SDL: `resumo=LIKE=3,FIRE=1 bloco=40 pinta=28 card=221`, `acoes=4/2/3/1 rodape=61 card=221`, frame presented; the §K87 paint test updated to `card=221`; neighbours 11/0F.
+* NAMED PENDINGS: media (`MediaGrid`) is not on the feed card; the action icons are line approximations (the exact lucide vector path is a named pending since the row lib); the counters come from the payload, whose feed shape is the docs' `PostView.counters` (measured in `feed.post-row.test.tsx`).
+* NEXT (named): the post media in the feed card (`MediaGrid`: one wide image, N in a grid, alts from the payload).
+
 ## §K87 (11/12) — THE FEED CARD PAINTS THE REACTION PILLS (app `b9bc31b`)
 * `ReactionsSummary` gained `paintJson` (tabs from the payload summary → `paint`), `describe` (the deterministic tab order as text, `LIKE=3,FIRE=1`) and `blockHeight` (0 without tabs, else `mt-3` 12 + the 28 px pill). The pill now prints `tab.count()` instead of the shared `countStr`, so each pill carries its own count. `PostCard.paintFull`/`heightForReactions` paint the block under the body and add it to the height; `FeedListScreen.paintAt` passes `post.reactions().json()`.
 * PROOF: `EnoisFeedCardReactionsE2ETest` native 1/1 — `descreve=LIKE=3,FIRE=1`, `bloco=40`, `h0=120`, `h1=160`, `vaz=`; `EnoisFeedCardReactionsPaintE2ETest` native 1/1 with a real SDL backend — `resumo=LIKE=3,FIRE=1 bloco=40 pinta=28 card=160`, `lista cards=2 altura=304`, `quadro: apresentado`; neighbours 9/0F.
