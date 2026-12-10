@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K63 (11/12) — THE LOGIN FORM ASSEMBLED (app `245923e`)
+
+* `libs/LoginForm.kf` (from `entrar.tsx` 748–821 and 995): the title `text-2xl` (32) + `mt-1` + subtitle `text-sm`; the form `mt-6` with `space-y-4`: the e-mail field (`maxLength` 255 → the counter) and the password field (masked/eye, pending: the "Esqueci minha senha" link at the label right — measured, not yet on the canvas), the error line (`text-xs text-destructive`, only with an error) and the submit `Button type="submit" className="w-full rounded-full gap-2"` — 36 tall (the `size` `default` overwritten by `h-auto … px-8 py-2`), `--primary`/`--primary-foreground`, 14 semibold, `gap-2` and the `ArrowRight` 16 after "Entrar".
+* PROOF: `EnoisLoginFormE2ETest` native 1/1 — `blocos=80/82/82` (form top, e-mail block, password block), `submitSem=276`, `submitCom=308` (the error +16 +16), `bottom=428`, `bottom2=384`, `senha=••••••••/segredo1` (the eye reveals).
+* NAMED PENDINGS: the "Esqueci minha senha" link label in the password label row, the social buttons/divider above the form, and the loop wiring.
+* NEXT (named): the login LOOP wiring (a screen state with the two field values, the submit hitting `LoginRequest.request` and the error/outcome classification; typing stays the §K29 gap).
+
 ## §K62 (11/12) — THE LOGIN FIELDS PAINTED ON THE CANVAS (app `d9f705a`)
 
 * `libs/LoginTextFields.kf`: the two fields drawn like the DS — the label (14/20 `--foreground`), the `Input` box (36, radius 14, the `--input` border, `px-3`), the placeholder (`--muted-foreground`) when empty, the password masked (one `•` per character) with the eye glyph (Elipse + Círculo, `--muted-foreground`) centred in the 28-px button, and the `CharCounter` right-aligned under the box (`--text-subtle`). The eye line only prints with the test probe enabled (`LoginTextFields.eyeLog`).

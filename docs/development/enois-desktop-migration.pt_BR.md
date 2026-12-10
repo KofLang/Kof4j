@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K63 (11/12) — O FORMULÁRIO DO LOGIN MONTADO (app `245923e`)
+
+* `libs/LoginForm.kf` (de `entrar.tsx` 748–821 e 995): o título `text-2xl` (32) + `mt-1` + subtítulo `text-sm`; o form `mt-6` com `space-y-4`: o campo de e-mail (`maxLength` 255 → o contador) e o da senha (mascara/olho; pendente: o link "Esqueci minha senha" à direita do rótulo — medido, ainda não no canvas), a linha de erro (`text-xs text-destructive`, só com erro) e o submit `Button type="submit" className="w-full rounded-full gap-2"` — 36 de altura (o `size` `default` sobrescrito por `h-auto … px-8 py-2`), `--primary`/`--primary-foreground`, 14 semibold, `gap-2` e a `ArrowRight` 16 depois de "Entrar".
+* PROVA: `EnoisLoginFormE2ETest` nativo 1/1 — `blocos=80/82/82` (topo do form, bloco do e-mail, bloco da senha), `submitSem=276`, `submitCom=308` (o erro +16 +16), `bottom=428`, `bottom2=384`, `senha=••••••••/segredo1` (o olho revela).
+* PENDÊNCIAS NOMEADAS: o rótulo do link "Esqueci minha senha" na fileira do rótulo da senha, os botões sociais/divisor acima do form, e a ligação ao laço.
+* PRÓXIMO (nomeado): a LIGAÇÃO DO LOGIN AO LAÇO (um estado de tela com os dois valores, o submit chamando `LoginRequest.request` e a classificação do erro/resultado; a digitação segue o gap do §K29).
+
 ## §K62 (11/12) — OS CAMPOS DO LOGIN PINTADOS NO CANVAS (app `d9f705a`)
 
 * `libs/LoginTextFields.kf`: os dois campos desenhados como o DS — o rótulo (14/20 `--foreground`), a caixa do `Input` (36, raio 14, a borda `--input`, `px-3`), o placeholder (`--muted-foreground`) quando vazio, a senha mascarada (um `•` por caractere) com o glifo do olho (Elipse + Círculo, `--muted-foreground`) no centro do botão de 28, e o `CharCounter` à direita sob a caixa (`--text-subtle`). A linha do olho só sai com a sonda do teste (`LoginTextFields.eyeLog`).
