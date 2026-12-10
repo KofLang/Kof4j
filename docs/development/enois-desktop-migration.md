@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K99 (11/12) — THE LIGHTBOX PAINT WITH A LOCAL TEXTURE (app `da99606`)
+* `ImageLightbox.paint(b, font, screenW, screenH, item, dir)` draws the centred 90%×90% panel (`px = (screenW - pw)/2`, so 64 at 1280), the local image fitted and centred, and the close disc at the panel's top-right; it prints `ampliacao painel=<w>x<h> img=<iw> fechar=<x>/<y>` and returns the painted image width. Remote `cdnUrl`s are not fetched (the §K93 contract).
+* PROOF: `EnoisImageLightboxPaintE2ETest` native 1/1 — `ampliacao painel=1152x810 img=1152 fechar=1176/45`, `pintada=1152`, `hit=true`, frame presented; neighbours 5/0F.
+* NAMED PENDINGS: remote texture (§K93), the Radix `Dialog` behaviour (focus/Esc), the dark backdrop colour (§1197), and the loop wiring (click → open, close → back).
+* NEXT (named): wire `FeedMedia.hitAt` to the lightbox in `app/Main.kf` (click an image opens it, the close returns).
+
 ## §K98 (11/12) — THE IMAGE LIGHTBOX GEOMETRY (app `862ec62`)
 * `libs/ImageLightbox.kf` ports the DS `ImageLightbox` geometry: panel `h-[90dvh] w-[90vw]` (`panelWidth/Height`), the `object-contain` fit (`fittedWidth/Height`, centred by `imgX/imgY`), the close `size-10` (40) `rounded-full` `bg-black/80` at `right-0 top-0` (`closeX/Y`, `closeHit`), the `sr-only` title "Imagem ampliada" and the close label "Fechar" (`imageLightbox` in `defaults/post.ts:40`).
 * PROOF: `EnoisImageLightboxE2ETest` native 1/1 — `t=Imagem ampliada/Fechar`, `painel=1152x810`, `wide=1152x288`, `tall=202x810`, `pos=0/261`, `fechar=1112/0`, `hit=true/false`, `medidas=40/20/20/204`.

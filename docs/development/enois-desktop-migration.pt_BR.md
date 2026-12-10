@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K99 (11/12) — A PINTURA DA AMPLIAÇÃO COM TEXTURA LOCAL (app `da99606`)
+* `ImageLightbox.paint(b, font, screenW, screenH, item, dir)` desenha o painel 90%×90% centrado (`px = (screenW - pw)/2`, 64 em 1280), a imagem local encaixada e centrada e o disco do fechar no canto direito superior do painel; imprime `ampliacao painel=<w>x<h> img=<iw> fechar=<x>/<y>` e devolve a largura pintada. `cdnUrl` remoto não é buscado (o contrato §K93).
+* PROVA: `EnoisImageLightboxPaintE2ETest` nativo 1/1 — `ampliacao painel=1152x810 img=1152 fechar=1176/45`, `pintada=1152`, `hit=true`, quadro apresentado; vizinhos 5/0F.
+* PENDÊNCIAS nomeadas: textura remota (§K93), o comportamento do `Dialog` do Radix (foco/Esc), a cor do fundo escuro (§1197) e a ligação no laço (clicar → abrir, fechar → voltar).
+* PRÓXIMO (nomeado): ligar o `FeedMedia.hitAt` à ampliação no `app/Main.kf` (clicar a imagem abre, o fechar volta).
+
 ## §K98 (11/12) — A GEOMETRIA DA AMPLIAÇÃO DA IMAGEM (app `862ec62`)
 * `libs/ImageLightbox.kf` porta a geometria do `ImageLightbox` do DS: o painel `h-[90dvh] w-[90vw]` (`panelWidth/Height`), o encaixe `object-contain` (`fittedWidth/Height`, centrado por `imgX/imgY`), o fechar `size-10` (40) `rounded-full` `bg-black/80` em `right-0 top-0` (`closeX/Y`, `closeHit`), o título `sr-only` "Imagem ampliada" e o rótulo "Fechar" (`imageLightbox` em `defaults/post.ts:40`).
 * PROVA: `EnoisImageLightboxE2ETest` nativo 1/1 — `t=Imagem ampliada/Fechar`, `painel=1152x810`, `wide=1152x288`, `tall=202x810`, `pos=0/261`, `fechar=1112/0`, `hit=true/false`, `medidas=40/20/20/204`.
