@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K100 (11/12) — A AMPLIAÇÃO ABRE PELO LAÇO DO FEED (app `0e7aa47`)
+* O `AppLoop` ganhou `lightboxOpen`, `lightboxItem`, `lightboxDir`: o `clickAt` checa a ampliação primeiro (o alvo do fechar fecha; fora dele o clique é engolido), o clique do feed chega ao `FeedMedia.hitAt` com a grade gravada pelo último paint (`PostCard.gridX/gridY/gridInner`, postos por `paintSpoiler`) e o `frame` pinta `ImageLightbox.paint` sobre o feed enquanto aberta.
+* PROVA: `EnoisAppFeedLightboxE2ETest` nativo 1/1 — `click=feed midia=0 /m1.png`, `ampliacao=aberta`, `ampliacao painel=1152x810 img=0 fechar=1176/45`, `ampliacao fechar=1176/45`, e nenhum `ampliacao=aberta` depois do fechar; vizinhos 5/0F.
+* PENDÊNCIAS nomeadas: a imagem pintada não aparece no laço (`lightboxDir` é "" → sem textura; a mídia remota espera o §K93); o alvo usa a grade do PRIMEIRO card (`gridX/Y/Inner` são estáticos únicos — num feed com vários cards abre a imagem do primeiro; uma lista por card é a próxima unidade); o Dialog do Radix (foco/Esc) e a cor escura (§1197).
+* PRÓXIMO (nomeado): registros de alvo por CARD (uma lista de retângulos de grade) e depois o subsistema de vídeo.
+
 ## §K99 (11/12) — A PINTURA DA AMPLIAÇÃO COM TEXTURA LOCAL (app `da99606`)
 * `ImageLightbox.paint(b, font, screenW, screenH, item, dir)` desenha o painel 90%×90% centrado (`px = (screenW - pw)/2`, 64 em 1280), a imagem local encaixada e centrada e o disco do fechar no canto direito superior do painel; imprime `ampliacao painel=<w>x<h> img=<iw> fechar=<x>/<y>` e devolve a largura pintada. `cdnUrl` remoto não é buscado (o contrato §K93).
 * PROVA: `EnoisImageLightboxPaintE2ETest` nativo 1/1 — `ampliacao painel=1152x810 img=1152 fechar=1176/45`, `pintada=1152`, `hit=true`, quadro apresentado; vizinhos 5/0F.

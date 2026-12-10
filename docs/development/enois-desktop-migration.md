@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K100 (11/12) — THE LIGHTBOX OPENS FROM THE FEED LOOP (app `0e7aa47`)
+* `AppLoop` gained `lightboxOpen`, `lightboxItem`, `lightboxDir`: `clickAt` checks the lightbox first (the close hit closes it, otherwise it swallows the click), the feed click falls through to `FeedMedia.hitAt` with the grid recorded by the last paint (`PostCard.gridX/gridY/gridInner`, set by `paintSpoiler`), and `frame` paints `ImageLightbox.paint` over the feed while open.
+* PROOF: `EnoisAppFeedLightboxE2ETest` native 1/1 — `click=feed midia=0 /m1.png`, `ampliacao=aberta`, `ampliacao painel=1152x810 img=0 fechar=1176/45`, `ampliacao fechar=1176/45`, and no `ampliacao=aberta` after the close; neighbours 5/0F.
+* NAMED PENDINGS: the painted image is not shown in the loop (`lightboxDir` is "" → no texture; remote media waits on §K93); the target uses the FIRST card's grid (`gridX/Y/Inner` are single statics, so a multi-card feed opens the first card's image — a per-card list is the next unit); the Radix dialog behaviour (focus/Esc) and the dark colour (§1197).
+* NEXT (named): per-card media hit records (a list of card grid rectangles) and then the video subsystem.
+
 ## §K99 (11/12) — THE LIGHTBOX PAINT WITH A LOCAL TEXTURE (app `da99606`)
 * `ImageLightbox.paint(b, font, screenW, screenH, item, dir)` draws the centred 90%×90% panel (`px = (screenW - pw)/2`, so 64 at 1280), the local image fitted and centred, and the close disc at the panel's top-right; it prints `ampliacao painel=<w>x<h> img=<iw> fechar=<x>/<y>` and returns the painted image width. Remote `cdnUrl`s are not fetched (the §K93 contract).
 * PROOF: `EnoisImageLightboxPaintE2ETest` native 1/1 — `ampliacao painel=1152x810 img=1152 fechar=1176/45`, `pintada=1152`, `hit=true`, frame presented; neighbours 5/0F.
