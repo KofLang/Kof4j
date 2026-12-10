@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K72 (11/12) — O CARREGAR-MAIS NO LAÇO (app `8322950`)
+
+* Com `nextCursor`, o feed pinta o rótulo do `Carregar mais` (o texto do `FeedList.loadMore`, `--primary`) centrado sob a lista e a altura do bloco da paginação do `FeedPagination.height`; o clique (`clickLoadMore`) busca `GET /feed?cursor=…&limit=20&tab=<atual>` e soma a página (`FeedPagination.append`, mantendo o `lastSeenAt` da primeira).
+* PROVA: `EnoisAppFeedLoopE2ETest` nativo 1/1 contra um HttpServer local — `feed carregado status=200 posts=1 cursor=[c2] visto=[…]`, `carregar-mais status=200 novos=1 posts=1->2 cursor=[]`; `SEEN=[… GET /feed?limit=20&tab=TRENDING, GET /feed?cursor=c2&limit=20&tab=TRENDING]`.
+* PENDÊNCIAS NOMEADAS: o desenho da superfície do botão (só o texto no canvas por ora), a sentinela de scroll e a caixa do botão no laço (a sonda chama o `clickLoadMore`; o alvo da fileira é a próxima fatia).
+* PRÓXIMO (nomeado): a CAIXA do `Carregar mais` no laço (o clique na fileira chamando o `clickLoadMore`) e depois o card completo.
+
 ## §K71 (11/12) — A PAGINAÇÃO DO FEED (app `fb594f4`)
 
 * `libs/FeedPagination.kf` (do `InfiniteScroll`, `src/patterns/feedback/infinite-scroll.tsx`): `label` = `loadingMore` enquanto busca, "" quando há mais e não está buscando, `endOfFeed` no fim (com posts), "" sem nenhum; `height` = `py-4` (32) com/sem a linha, `py-6` + a linha (68) no fim, 0 quando acabou e vazio; `nextPath` = o `GET /feed?cursor=nextCursor&limit=…&tab=…` ou "" sem cursor; `append` soma as listas mantendo o `lastSeenAt` da primeira e o cursor da seguinte.
