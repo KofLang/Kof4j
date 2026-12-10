@@ -3015,6 +3015,13 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K71 (11/12) — A PAGINAÇÃO DO FEED (app `fb594f4`)
+
+* `libs/FeedPagination.kf` (do `InfiniteScroll`, `src/patterns/feedback/infinite-scroll.tsx`): `label` = `loadingMore` enquanto busca, "" quando há mais e não está buscando, `endOfFeed` no fim (com posts), "" sem nenhum; `height` = `py-4` (32) com/sem a linha, `py-6` + a linha (68) no fim, 0 quando acabou e vazio; `nextPath` = o `GET /feed?cursor=nextCursor&limit=…&tab=…` ou "" sem cursor; `append` soma as listas mantendo o `lastSeenAt` da primeira e o cursor da seguinte.
+* PROVA: `EnoisFeedPaginationE2ETest` nativo 1/1 — `r1=[] h=32`, `r2=[Carregando mais publicações…] h=52`, `r3=[Você viu tudo por enquanto.] h=68`, `r4=[] h=0`, `prox=/feed?cursor=c2&limit=20&tab=ALL|`, `juntas=3 cursor=[] visto=s`.
+* PENDÊNCIAS NOMEADAS: a sentinela de scroll (`IntersectionObserver` — o canvas precisa de um modelo de scroll), o glifo do botão `Carregar mais` e a ligação do carregar-mais no laço.
+* PRÓXIMO (nomeado): o carregar-mais no laço (um botão `Carregar mais` no pé da lista chamando o `nextPath` + `append`).
+
 ## §K70 (11/12) — A TROCA DE ABA DO FEED (app `def638c`)
 
 * `libs/FeedTabsHit.kf`: o alvo de cada aba na MESMA largura usada pelo `FeedTabs.paint` (`px-3`×2 + ícone 16 + `gap-1.5` 6 + o texto, o `gap-1` 4 entre elas); o laço troca o `feedTab` e re-busca `GET /feed?limit=20&tab=…`.

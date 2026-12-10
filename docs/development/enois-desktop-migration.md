@@ -3317,6 +3317,13 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K71 (11/12) — THE FEED PAGINATION (app `fb594f4`)
+
+* `libs/FeedPagination.kf` (from `InfiniteScroll`, `src/patterns/feedback/infinite-scroll.tsx`): `label` = `loadingMore` while fetching, "" when there are more and not fetching, `endOfFeed` when done (with posts), "" with none; `height` = `py-4` (32) with/without the row, `py-6` + the line (68) at the end, 0 when done and empty; `nextPath` = the `GET /feed?cursor=nextCursor&limit=…&tab=…` or "" without a cursor; `append` sums the lists keeping the first page’s `lastSeenAt` and the next cursor.
+* PROOF: `EnoisFeedPaginationE2ETest` native 1/1 — `r1=[] h=32`, `r2=[Carregando mais publicações…] h=52`, `r3=[Você viu tudo por enquanto.] h=68`, `r4=[] h=0`, `prox=/feed?cursor=c2&limit=20&tab=ALL|`, `juntas=3 cursor=[] visto=s`.
+* NAMED PENDINGS: the scroll sentinel (`IntersectionObserver` — the canvas needs a scroll model), the `Carregar mais` button glyph, the loop wiring of the load-more.
+* NEXT (named): the load-more in the loop (a `Carregar mais` button at the list bottom hitting `nextPath` + `append`).
+
 ## §K70 (11/12) — THE FEED TAB SWITCH (app `def638c`)
 
 * `libs/FeedTabsHit.kf`: the hit of each tab at the SAME width the `FeedTabs.paint` uses (`px-3`×2 + icon 16 + `gap-1.5` 6 + the text, the `gap-1` 4 between); the loop switches `feedTab` and refetches `GET /feed?limit=20&tab=…`.
