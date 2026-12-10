@@ -205,6 +205,7 @@ IRModule currentModule;
     /** Dono real da lambda (classe onde o corpo foi escrito) por classe sintética. */
     final java.util.Map<String, String> lambdaEnclosingOwner = new java.util.LinkedHashMap<>();
 
+
     /** Variáveis externas ESCRITAS dentro de lambdas do método sendo lowered → box mutável. */
     java.util.Set<String> mutatedCapturedNames = new java.util.HashSet<>();
 

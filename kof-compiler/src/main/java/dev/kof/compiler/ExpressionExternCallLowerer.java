@@ -24,6 +24,29 @@ final class ExpressionExternCallLowerer {
     static int lower(CompilerDriver driver, MethodCallExpr mc, List<KofOperation> ops,
                         String owner, int localIdx, List<IRLocalVariable> locals) {
         // #763: mesmo-nome = overloads; a assinatura vem do typer (1 resolução, sem 2º oracle).
+    // §1288 (#1172): a restrição honesta da superfície 1.0 — um extern
+    // chamado de um WORKER do spawn nos alvos cruz é RECUSADO em compile-time
+    // (CONC0xx): o caminho de IO do glibc (fopen/stdio/malloc) rodando
+    // concorrentemente em dois workers de clone cru com TCBs feitos à mão é
+    // o corruptor de heap MEDIDO (known-bugs §1282-§1286; cinco hipóteses
+    // mortas e o stdio/IO condenado). O JVM/JS/NATIVE-x86 ficam fora (o
+    // spawn/extern deles é thread-safe — a corrupção é cross-only).
+    if (driver.target == Target.NATIVE_RISCV64 || driver.target == Target.NATIVE_AARCH64) {
+        boolean inSpawn = owner != null && owner.startsWith("LambdaTask");
+        if (inSpawn && driver.currentDiagnostics != null) {
+            SourcePosition p0 = mc.position();
+            driver.currentDiagnostics.error(p0 != null ? p0.file() : "",
+                    p0 != null ? p0.line() : 0, p0 != null ? p0.column() : 0, 0,
+                    "extern '" + mc.methodName() + "' called from a spawn worker is not"
+                            + " supported on the " + driver.target + " target: the raw-clone"
+                            + " worker TCBs corrupt the glibc heap when the extern path"
+                            + " touches stdio/IO concurrently (measured, known-bugs §1286,"
+                            + " issue #1172) — call it from main, or make the worker"
+                            + " IO-free until the pthread-shape spawn lands",
+                    "CONC0xx");
+            return localIdx;
+        }
+    }
     ExternalFunctionNode ext = driver.semanticAnalyzer != null
             ? driver.semanticAnalyzer.getExternChoice(mc) : null;
     if (ext == null) {
