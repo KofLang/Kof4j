@@ -2,11 +2,16 @@
 
 # BACKEND de graphics SDL3 (a janela nativa + a face de software do WASI)
 
-last: ABERTO 22/11 por ordem da mantenedora ("1 autorizo, 2 pode focar só no x86-64 por hora, nativo + wasi é o caminho; alem disso depois quem quiser que porte pra arm/risc") — este é o plano novo de backend que o `docs/graphics-gaming.md` exige. STATUS: EM DESENVOLVIMENTO
-doing: fatia 1b POUSADA 22/11 — o `present(DrawList)` resolve cada `DrawCmd.image` pelo cache de textura do backend (`registerTexture`/`textureFor`), desenhando a TEXTURA onde uma esta registrada e o retangulo solido caso contrario; o upload da imagem anda pelo `SDL_UpdateTexture` exportado (um `Buffer(U8)` so' e' legal em assinatura `extern`) e o retangulo de destino e' montado por `floatBits(Int)` (um `SDL_FRect` sao quatro floats)
-next: o porte arm/risc (mantenedora: quem quiser), depois a promoção para `docs/` — o app de exemplo POUSOU (`examples/game/Main.kf`; `GameExampleE2ETest` 1/1 com a dependência `image` copiada: a fatia next do plano feita 28/11 pela lane docs/lab)
-location: repository
-state: active
+**Status:** **PROMOVIDO para `docs/` 09/12** — o DoD do próprio §4 ("promover a `docs/` só quando as duas faces estiverem verdes") está CUMPRIDO com prova executada; as duas fatias pousadas com seu E2E.
+**Location:** `docs/graphics-sdl3-backend.pt_BR.md` (promovido de `docs/development/` 09/12 — o DoD que o próprio plano definiu, verificado pela lane deploy-flow/quality-gate)
+**Owner:** contrato de referência — as duas faces estão COMPLETAS e validadas; o porte arm/risc é um plano NOVO por ordem da mantenedora (explicitamente não é este plano)
+**Natureza:** plano de implementação CONCLUÍDO — estado real + o registro de fronteira (mantido como referência do contrato WASI)
+
+last: PROMOVIDO 09/12 (o DoD verificado na ponta: face 1 `Sdl3BackendE2ETest` 6/6 na janela SDL3 real (`/usr/lib64/libSDL3.so.0.4.16`, headless `SDL_VIDEODRIVER=dummy`, leitura de pixel + a injeção determinística de tecla); face 2 `WasmWasiSoftwareBackendE2ETest` 2/2 (a face software P6 PPM do WASI, `fd621480d`); `GameExampleE2ETest` 1/1 (o app de exemplo usando as quatro faces — janela + sprite + teclado + mouse, pousado 28/11); `Sdl3FfiCrossE2ETest` verde com skips ambientais nomeados em hosts sem o sysroot kof-cross)
+doing: (nenhum — o plano está CONCLUÍDO; as duas faces medidas, o app de exemplo roda)
+next: o porte arm/risc começa em `docs/development/` por ordem da mantenedora ("depois quem quiser que porte pra arm/risc"); a face biblioteca do WASI segue as admissões 15.3+ do `docs/wasm-wasi-plan.md` (o §6 abaixo segue a fronteira medida)
+location: docs
+state: as duas faces POUSADAS + VALIDADAS (a promoção de `docs/graphics-sdl3-backend.md` pelo DoD do próprio §4 do plano)
 
 constraint:
 
@@ -81,12 +86,13 @@ Este é o contrato honesto do WASI: janela não existe, então o frame é um ARQ
 
 ---
 
-## §4 Como concluir
+## §4 Como concluir — FEITO (o registro da promoção)
 
-* fatia 1: `Sdl3Backend` + `Sdl3BackendE2ETest` (leitura + input), linha no `docs/graphics-gaming.md`
-* fatia 2: `SoftwareBackend` + `SoftwareBackendE2ETest` (header do PPM + pixels), rodada WASI verde
-* promover para `docs/` só quando as duas faces estiverem verdes e o DoD do plano cumprido
-* o porte arm/risc explicitamente NÃO é deste plano (mantenedora: "depois quem quiser que porte")
+* fatia 1: `Sdl3Backend` + `Sdl3BackendE2ETest` — **POUSADA**, 6/6 (leitura + input + o cache de textura da fatia 1b), linha no `docs/graphics-gaming.md`
+* fatia 2: `SoftwareBackend` + `WasmWasiSoftwareBackendE2ETest` — **POUSADA**, 2/2 (header do PPM + pixels), rodada WASI verde (`fd621480d`)
+* promover para `docs/` só quando as duas faces estiverem verdes e o DoD do plano cumprido — **CUMPRIDO 09/12** (esta promoção)
+* o porte arm/risc explicitamente NÃO é deste plano (mantenedora: "depois quem quiser que porte") — começa em `docs/development/` por ordem da mantenedora
+* o app de exemplo (`examples/game/Main.kf`) está POUSADO (`GameExampleE2ETest` 1/1, 28/11) — as quatro faces ponta a ponta
 
 ## §5 Fora de escopo
 

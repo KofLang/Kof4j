@@ -2,11 +2,16 @@
 
 # SDL3 graphics BACKEND (the native window + the software WASI face)
 
-last: OPENED 22/11 on the maintainer's order ("1 autorizo, 2 pode focar só no x86-64 por hora, nativo + wasi é o caminho; alem disso depois quem quiser que porte pra arm/risc") — this is the new backend plan `docs/graphics-gaming.md` requires. STATUS: UNDER DEVELOPMENT
-doing: slice 1b LANDED 22/11 — `present(DrawList)` resolves each `DrawCmd.image` through the backend's texture cache (`registerTexture`/`textureFor`), drawing the TEXTURE where one is registered and the solid rect otherwise; the image upload rides the exported `SDL_UpdateTexture` (a `Buffer(U8)` is only legal in an `extern` signature) and the destination rect is built by `floatBits(Int)` (an `SDL_FRect` is four floats)
-next: the arm/risc port (maintainer: whoever wants it), then docs/ promotion — the sample app IS LANDED (examples/game/Main.kf; GameExampleE2ETest 1/1 with the image dependency copied: the plan's next slice done 28/11 by lane docs/lab)
-location: repository
-state: active
+**Status:** **PROMOTED to `docs/` 09/12** — the plan's own §4 DoD ("promote to `docs/` only when both faces are green") is MET with executed proof; both slices landed with their E2E proof.
+**Location:** `docs/graphics-sdl3-backend.md` (promoted from `docs/development/` 09/12 — the DoD the plan itself defined, verified by lane deploy-flow/quality-gate)
+**Owner:** reference contract — both faces are COMPLETE and validated; the arm/risc port is a NEW plan on a maintainer order (explicitly not this plan)
+**Nature:** implementation plan concluded — real state + the boundary record (kept as the WASI contract reference)
+
+last: PROMOTED 09/12 (the DoD verified on the tip: face 1 `Sdl3BackendE2ETest` 6/6 on the real SDL3 window (`/usr/lib64/libSDL3.so.0.4.16`, headless `SDL_VIDEODRIVER=dummy`, pixel readback + the deterministic key injection); face 2 `WasmWasiSoftwareBackendE2ETest` 2/2 (the WASI software P6 PPM face, `fd621480d`); `GameExampleE2ETest` 1/1 (the example app using all four faces — window + sprite + keyboard + mouse, landed 28/11); `Sdl3FfiCrossE2ETest` green with named environmental skips on hosts without the kof-cross sysroot)
+doing: (none — the plan is CONCLUDED; both faces measured, the example app runs)
+next: the arm/risc port starts from `docs/development/` on a maintainer order ("depois quem quiser que porte pra arm/risc"); the WASI library-level face follows the `docs/wasm-wasi-plan.md` 15.3+ admissions (§6 below stays the measured boundary)
+location: docs
+state: both faces LANDED + VALIDATED (the promotion of `docs/graphics-sdl3-backend.md` per the plan's own §4 DoD)
 
 constraint:
 
@@ -82,12 +87,13 @@ This is the honest WASI contract: no window exists, so the frame is a FILE. It w
 
 ---
 
-## §4 How to finish
+## §4 How to finish — DONE (the promotion record)
 
-* slice 1: `Sdl3Backend` + `Sdl3BackendE2ETest` (readback + input), doc line in `docs/graphics-gaming.md`
-* slice 2: `SoftwareBackend` + `SoftwareBackendE2ETest` (PPM header + pixels), WASI-run green
-* promote to `docs/` only when both faces are green and the plan's DoD is met
-* the arm/risc port is explicitly NOT this plan (maintainer: "depois quem quiser que porte")
+* slice 1: `Sdl3Backend` + `Sdl3BackendE2ETest` — **LANDED**, 6/6 (readback + input + slice 1b texture cache), doc line in `docs/graphics-gaming.md`
+* slice 2: `SoftwareBackend` + `WasmWasiSoftwareBackendE2ETest` — **LANDED**, 2/2 (PPM header + pixels), WASI-run green (`fd621480d`)
+* promote to `docs/` only when both faces are green and the plan's DoD is met — **MET 09/12** (this promotion)
+* the arm/risc port is explicitly NOT this plan (maintainer: "depois quem quiser que porte") — it starts from `docs/development/` on a maintainer order
+* the example app (`examples/game/Main.kf`) is LANDED (`GameExampleE2ETest` 1/1, 28/11) — all four faces end to end
 
 ## §5 Out of scope
 

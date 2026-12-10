@@ -6,7 +6,7 @@
 
 last: slice-3.4c LANDED 09/10 (the poke primitive — `buffer.poke8/32/64`, the write counterpart of peek: raw form (addr, value) + Buffer form (b, off, value) with the same bounds trap; a Long value slot accepts Int via the ordinary conversion; `BufferPokeE2ETest` 12/12 0 skips on all four native targets; the video flow now calls `av_packet_free`/`av_frame_free` through poke-boxed out-params — `freed=true/true` in `FfmpegFrameReadbackE2ETest` 3/3; the game battery 75/0F)
 doing: (none — the pure-surface mission is complete; the FFmpeg LGPL backend probe/readback + the SDL3 ABI are landed)
-next: the backend faces stay the documented boundary (see the state line); a new plan for backend work (renderer/mesh-loader/decode-queue) starts from docs/development on a maintainer order
+next: the backend faces stay the documented boundary (see the state line); the SDL3 BACKEND PLAN IS CONCLUDED and lives at `docs/graphics-sdl3-backend.md` (promoted 09/12 — the native window face + the WASI software PPM face, both measured); a NEW plan (renderer/mesh-loader/decode-queue/arm-risc-port) starts from docs/development on a maintainer order
 location: docs
 state: PURE SURFACE COMPLETE + VALIDATED (the backend faces — view matrix, mesh loading, shading, present, decode queue — stay the documented boundary)
 
