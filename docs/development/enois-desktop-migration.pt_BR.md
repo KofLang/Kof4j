@@ -3021,6 +3021,11 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K82 (11/12) — O RÓTULO DE TEMPO LANDOU; §K80/§K81 RETIRADOS (erro meu de fixture)
+* APP `607785a` (main, empurrado): `libs/PostTimeLabel.kf` + `EnoisPostTimeLabelE2ETest` nativo 1/1 — `agora=agora`, `min=há 8 min`, `h=há 3 h`, `h18=há 18 h`, `d1=há 1 dia`, `d3=há 2 dias`, `curta=30/11/2026`, `vazio=[]`, `linha=· 30/11/2026|há 8 min|· agora`. As fixtures saem da regra do site por Python contra `nowSec = 1796931600` (= 2026-12-10T19:40Z), não supostas.
+* CORREÇÃO: as leituras “impossíveis” do §K80/§K81 (`há 10 h` para “8 min”) eram as saídas CORRETAS para minhas fixtures erradas — li `nowSec` como 09:00Z quando é 19:40Z. Sem defeito de compilador, sem RED; a história do §K81 no compilador fica retirada como alegação.
+* PRÓXIMO (nomeado): ligar o `PostTimeLabel.cardLine` ao cabeçalho do `PostCard` do feed (a linha ` · <rótulo>` está medida) e re-medir a altura do header com o texto real.
+
 ## §K81 (11/12) — O RÓTULO DE TEMPO, MEDIDO DE NOVO: nenhum RED de compilador provado; a divergência que resta é ENTRE BUILDS
 
 * Os arquivos de sonda retirados (`~/.enois-work/withdrawn/K81-*`) foram re-medidos pelo teste do app depois da instalação do compilador fresco: mesmos resultados impossíveis (`agora=há 10 h`, `min=há 10 h`, `h=há 13 h`, `d1=há 1 dia`), enquanto as peças (`epochSeconds`, `shortDate`, `PostCard.timeLabel(120)`) estão certas.

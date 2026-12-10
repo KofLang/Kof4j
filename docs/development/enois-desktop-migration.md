@@ -3323,6 +3323,11 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K82 (11/12) — THE POST TIME LABEL LANDED; §K80/§K81 WITHDRAWN (my fixture error)
+* APP `607785a` (main, pushed): `libs/PostTimeLabel.kf` + `EnoisPostTimeLabelE2ETest` native 1/1 — `agora=agora`, `min=há 8 min`, `h=há 3 h`, `h18=há 18 h`, `d1=há 1 dia`, `d3=há 2 dias`, `curta=30/11/2026`, `vazio=[]`, `linha=· 30/11/2026|há 8 min|· agora`. The fixtures are derived from the site rule with Python against `nowSec = 1796931600` (= 2026-12-10T19:40Z), not assumed.
+* CORRECTION: the §K80/§K81 "impossible" readings (`há 10 h` for "8 min") were the CORRECT outputs for my wrong fixtures — I read `nowSec` as 09:00Z when it is 19:40Z. No compiler defect, no RED; the §K81 compiler-side story is withdrawn as a claim.
+* NEXT (named): wire `PostTimeLabel.cardLine` into the `PostCard` header of the feed (the ` · <label>` line is measured) and re-measure the header height with the real text.
+
 ## §K81 (11/12) — THE POST TIME LABEL, MEASURED AGAIN: no compiler RED is proven; the remaining divergence is BUILD-TO-BUILD
 
 * The withdrawn probe files (`~/.enois-work/withdrawn/K81-*`) were re-measured through the app test after the fresh-compiler install: same impossible results (`agora=há 10 h`, `min=há 10 h`, `h=há 13 h`, `d1=há 1 dia`), while the pieces (`epochSeconds`, `shortDate`, `PostCard.timeLabel(120)`) are right.
