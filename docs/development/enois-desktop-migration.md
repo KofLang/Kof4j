@@ -3323,6 +3323,11 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K114 (11/12) — POSTS WITHOUT REPETITION (app `cd5607e`)
+* `libs/RepeatedPosts.kf` ports `src/lib/feed/repeated-posts.ts`: `withoutRepeats(pages)` keeps each post once at its first position across pages (a pure repost points to the ORIGINAL with `repostedBy`, so the original comes back at its own date; a later page only loses its own repeats), and `withoutRepeatsIn(posts)` for the flat list. `FeedPagination.append` now de-duplicates the appended list.
+* PROOF: `EnoisRepeatedPostsE2ETest` native 1/1 — `unico=p1,p2,p3,`, `flat=3` (5 → 3), `vazio=0`; `EnoisFeedPaginationRepeatE2ETest` native 1/1 — `somada=p1,p2, cursor=[] visto=[2026-12-09T00:00:00Z]` (the repeated `p1` dropped, `lastSeenAt` kept); neighbours 4/0F.
+* NEXT (named): wire `FeedArrivals` to the loop (held state/notice with scroll), or the next route screen.
+
 ## §K113 (11/12) — THE FEED ARRIVALS RULE (app `b6e514c`)
 * `libs/FeedArrivals.kf` ports `src/lib/feed/feed-arrivals.ts`: `adoptsFirstPage(tab)` (ALL, COMMUNITY, CORPORATE — a first page that only grows at the top), `countNewPosts(known, items)` (stops at the first known id), and `holdsFirstPage(previous, page, chronological, scrollY)` (`scrollY == 0`, an empty previous or page → false; chronological → a new post at the top; ranking → any unknown post OR the first id changed). `NEW_POSTS_NOTICE_SCROLL` = 200 is the scroll past which the notice shows.
 * PROOF: `EnoisFeedArrivalsE2ETest` native 1/1 — `adota=true/true/true/false/false`, `novos=1/0`, `crono=true/false`, `ranking=true/true/false`, `vazio=false/false`, `limite=200`.

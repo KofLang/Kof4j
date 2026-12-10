@@ -3021,6 +3021,11 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K114 (11/12) — POSTS SEM REPETIÇÃO (app `cd5607e`)
+* `libs/RepeatedPosts.kf` porta o `src/lib/feed/repeated-posts.ts`: `withoutRepeats(pages)` mantém cada post uma vez na primeira posição em que aparece (um repost puro aponta para o ORIGINAL com `repostedBy`, então o original volta na data dele; uma página de baixo só perde os repetidos dela), e `withoutRepeatsIn(posts)` para a lista achatada. O `FeedPagination.append` desduplica a lista somada.
+* PROVA: `EnoisRepeatedPostsE2ETest` nativo 1/1 — `unico=p1,p2,p3,`, `flat=3` (5 → 3), `vazio=0`; `EnoisFeedPaginationRepeatE2ETest` nativo 1/1 — `somada=p1,p2, cursor=[] visto=[2026-12-09T00:00:00Z]` (o `p1` repetido sai, o `lastSeenAt` fica); vizinhos 4/0F.
+* PRÓXIMO (nomeado): ligar o `FeedArrivals` ao laço (o `held`/aviso com a rolagem), ou a próxima tela de rota.
+
 ## §K113 (11/12) — A REGRA DOS POSTS QUE CHEGAM (app `b6e514c`)
 * `libs/FeedArrivals.kf` porta o `src/lib/feed/feed-arrivals.ts`: `adoptsFirstPage(tab)` (ALL, COMMUNITY, CORPORATE — uma primeira página que só cresce no topo), `countNewPosts(known, items)` (para no primeiro id conhecido) e `holdsFirstPage(previous, page, chronological, scrollY)` (`scrollY == 0`, anterior ou página vazias → false; cronológico → post novo no topo; ranking → post desconhecido OU o primeiro id mudou). O `NEW_POSTS_NOTICE_SCROLL` = 200 é a rolagem a partir da qual o aviso aparece.
 * PROVA: `EnoisFeedArrivalsE2ETest` nativo 1/1 — `adota=true/true/true/false/false`, `novos=1/0`, `crono=true/false`, `ranking=true/true/false`, `vazio=false/false`, `limite=200`.
