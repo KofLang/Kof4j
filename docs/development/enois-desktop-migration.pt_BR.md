@@ -3015,6 +3015,12 @@ APP: `ac214d1`.
 * ADIADO (PRÓXIMO nomeado): a LIGAÇÃO AO LAÇO. A forma do harness (um método do AppLoop chamando `BlogEditor.hitAt` com a posição real do clique) devolve argumentos/recorte trocados no binário do app, e o mínimo fora do app NÃO reproduz (testado: a lib pura no `main` do teste, a chamada com 5 argumentos na lib, a cadeia de `H` idêtica — todas certas). Candidato a catalogar — o mesmo fenômeno do §1277 (comparação de um local com uma constante entrando pelo ramo errado; o `LocalAssignedConstantBranchE2ETest` documenta a família) — mas nada vira known-bugs antes do REPRODUTOR REDUZIDO.
 * LIÇÃO registrada: o `§1279` (aberto nesta mesma rodada como defeito de host) era um ERRO ARITMÉTICO meu e foi RETIRADO; a soma `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` é 580 (Python, node, awk, javac e o JVM concordam).
 
+## §K75 (11/12) — RETIRADO (sem mudança no app): o rótulo de tempo do card (`formatTime`) não mede certo no harness
+
+* As medições da regra de tempo do card (agora / há N min / há N h / há N dia(s) / dd/mm/aaaa, de `src/components/post/format-time.ts` + `texts.time`): o harness dá uma DIFERENÇA diferente para as mesmas entradas (`of()` calculou 50358 onde a mesma subtração por fora deu 38370; o mesmo `diffSeconds` com o literal deu há 5 min e com a variável de 5 dígitos deu há 10 h); fora do harness, com os mesmos fontes, toda redução mediu CERTO. Isso faz do rótulo uma pendência nomeada da família §K56/harness, não uma fatia entregável — os arquivos untracked foram removidos antes de qualquer commit.
+* MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
+* PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
+
 ## §K74 (11/12) — O CLIQUE NO CARREGAR MAIS NO LAÇO (app `6ec2f19`)
 
 * O laço registra o topo do botão (`loadMoreTop`, posto pelo paint, −1 quando ausente) e o clique do feed confere essa caixa PRIMEIRO (`py` entre `top` e `top + LoadMoreButton.buttonHeight()`) → `clickLoadMore`; o paint usa o `LoadMoreButton.paint` medido. A sonda usa a MESMA checagem de caixa. (Uma tentativa anterior passou `null` ao `clickAt` — recusado pelo SEM048 "null is never fabricable"; nenhum objeto de mentira foi usado.)

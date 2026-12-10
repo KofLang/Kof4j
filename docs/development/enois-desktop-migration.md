@@ -3317,6 +3317,12 @@ APP: `ac214d1`.
 * DEFERRED (named NEXT): the LOOP WIRING. The harness shape (an AppLoop method calling `BlogEditor.hitAt` with the real click position) delivers swapped arguments/the wrong hit in the app binary, and the minimum OUTSIDE the app does NOT reproduce (tested: the pure lib in the test `main`, the five-argument call into the lib, the identical `H` chain — all correct). Candidate to catalogue — the same phenomenon as §1277 (a local-vs-constant comparison taking the wrong branch; `LocalAssignedConstantBranchE2ETest` documents the family) — but nothing becomes known-bugs before the REDUCED reproducer.
 * LESSON recorded: §1279 (opened in this same round as a host defect) was MY ARITHMETIC ERROR and is withdrawn; the sum `62 + 16 + 114 + 16 + 316 + 16 + 36 + 4` is 580 (Python, node, awk, javac and the JVM all agree).
 
+## §K75 (11/12) — WITHDRAWN (no app change): the post time label (`formatTime`) does not measure right in the harness
+
+* The measurements for the card time rule (agora / há N min / há N h / há N dia(s) / dd/mm/aaaa, from `src/components/post/format-time.ts` + `texts.time`): the harness gives a DIFFERENT difference for the same inputs (`of()` computed 50358 where the same subtraction outside gave 38370; the same `diffSeconds` with the literal gave há 5 min and with the 5-digit local gave há 10 h); outside the harness, with the same sources, every reduction measured RIGHT. That makes the label a named pending of the §K56/harness family, not a shippable slice — the untracked files were removed before any commit.
+* MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
+* NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
+
 ## §K74 (11/12) — THE LOAD-MORE CLICK IN THE LOOP (app `6ec2f19`)
 
 * The loop records the button top (`loadMoreTop`, set by the paint, −1 when absent) and the feed click checks that box FIRST (`py` inside `top .. top + LoadMoreButton.buttonHeight()`) → `clickLoadMore`; the paint uses the measured `LoadMoreButton.paint`. The probe runs the SAME box check. (An earlier probe attempt passed `null` to `clickAt` — refused by SEM048 "null is never fabricable"; no dummy object was used.)
