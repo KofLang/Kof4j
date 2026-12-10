@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K112 (11/12) — O MARCADOR "FEED VISTO" (app `0dbff04`)
+* `libs/FeedSeen.kf` porta o `src/lib/feed/caught-up.ts` `newestCreatedAt` e o `useMarkFeedSeen`: o `createdAt` mais novo é o `seenUntil`; o marcador sai uma vez (`sent`) quando o primeiro post saiu pelo topo (`firstBottom <= 0`), só na aba que carrega o divisor e só com valor não vazio; o pedido é `POST /feed/seen` com `{"seenUntil":"<iso>"}` (o `feedApi.markSeen` do site, `src/lib/api/feed.ts:38`).
+* PROVA: `EnoisFeedSeenE2ETest` nativo 1/1 — `maisNovo=2026-12-10T10:00:00Z`, `vazio=[]`, `forYou=[…] fora=[]`, `decide=true/false/false/false/false`, `pedido=POST /feed/seen {…}`; `EnoisFeedSeenRequestE2ETest` nativo 1/1 pelo `http.send` contra um servidor local — o servidor registra `POST /feed/seen {"seenUntil":"2026-12-10T10:00:00Z"}` e `envio=200`.
+* PENDÊNCIA nomeada: o observador de rolagem (`IntersectionObserver` no primeiro post) é da tela; a decisão e o pedido estão provados.
+* PRÓXIMO (nomeado): ligar o observador de rolagem no laço, ou a próxima tela de rota.
+
 ## §K111 (11/12) — O AVISO DE NOVOS POSTS (app `b622abb`)
 * `libs/NewPostsBanner.kf` porta o `feed.tsx` 1793-1807: a pílula `fixed left-1/2 top-20 z-50` (160; `sm:top-24` 192) `rounded-full bg-primary px-5 py-2 text-sm font-medium` — 36 — centrada pelo `boxX`, com o `ArrowUp` (14) e o texto `texts.feed.newPostsCount(n)` ("1 novo post", "N novos posts", ou "Novos posts" sem contagem, `texts.ts:1637-1638`); o `hit` é o alvo do resgate.
 * PROVA: `EnoisNewPostsBannerE2ETest` nativo 1/1 — `textos=0 novos posts/1 novo post/7 novos posts/Novos posts`, `altura=36 topo=160/192`, a pílula centrada (`soma=1279` para a largura ímpar 137 — 1 px de arredondamento inteiro), `hit=true/false`.

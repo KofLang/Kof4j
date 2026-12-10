@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K112 (11/12) — THE FEED SEEN MARK (app `0dbff04`)
+* `libs/FeedSeen.kf` ports `src/lib/feed/caught-up.ts` `newestCreatedAt` and `useMarkFeedSeen`: the newest `createdAt` is the `seenUntil`; the mark is sent once (`sent`) when the first post has left the top (`firstBottom <= 0`), only on the caught-up tab and only with a non-empty value; the request is `POST /feed/seen` with `{"seenUntil":"<iso>"}` (the site's `feedApi.markSeen`, `src/lib/api/feed.ts:38`).
+* PROOF: `EnoisFeedSeenE2ETest` native 1/1 — `maisNovo=2026-12-10T10:00:00Z`, `vazio=[]`, `forYou=[…] fora=[]`, `decide=true/false/false/false/false`, `pedido=POST /feed/seen {…}`; `EnoisFeedSeenRequestE2ETest` native 1/1 through `http.send` against a local server — the server records `POST /feed/seen {"seenUntil":"2026-12-10T10:00:00Z"}` and `envio=200`.
+* NAMED PENDING: the scroll observer (`IntersectionObserver` on the first post) belongs to the screen; the decision and the request are proven.
+* NEXT (named): wire the scroll observer in the loop, or the next route screen.
+
 ## §K111 (11/12) — THE NEW-POSTS BANNER (app `b622abb`)
 * `libs/NewPostsBanner.kf` ports `feed.tsx` 1793-1807: the pill `fixed left-1/2 top-20 z-50` (160; `sm:top-24` 192) `rounded-full bg-primary px-5 py-2 text-sm font-medium` — 36 tall — centred by `boxX`, with the `ArrowUp` (14) and the `texts.feed.newPostsCount(n)` text ("1 novo post", "N novos posts", or "Novos posts" without a count, `texts.ts:1637-1638`); `hit` is the release target.
 * PROOF: `EnoisNewPostsBannerE2ETest` native 1/1 — `textos=0 novos posts/1 novo post/7 novos posts/Novos posts`, `altura=36 topo=160/192`, the pill centred (`soma=1279` for the odd width 137 — 1 px integer centring), `hit=true/false`.
