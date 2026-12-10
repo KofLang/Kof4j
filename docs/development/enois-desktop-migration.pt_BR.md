@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K81 (11/12) — O RÓTULO DE TEMPO, MEDIDO DE NOVO: nenhum RED de compilador provado; a divergência que resta é ENTRE BUILDS
+
+* Os arquivos de sonda retirados (`~/.enois-work/withdrawn/K81-*`) foram re-medidos pelo teste do app depois da instalação do compilador fresco: mesmos resultados impossíveis (`agora=há 10 h`, `min=há 10 h`, `h=há 13 h`, `d1=há 1 dia`), enquanto as peças (`epochSeconds`, `shortDate`, `PostCard.timeLabel(120)`) estão certas.
+* FORA do harness o defeito aparece no caminho de frame num build: `String label(Int n) { val h = n / 60; return "h" + h }` com `println(label(639)) println(label(640))` imprime `h10`/`h10`; a mesma fonte pelo jar 0.8.1 do `~/.m2` instalado por outro processo imprime `h639`/`h640`. Controles certos nos dois: `"x" + n`, `"" + h`, `"1:" + n / 64`, o mesmo código no JVM/SCRIPT. LIDO no binário que falha (objdump/gdb): o literal `"h"` carrega o byte `0x78` (o `x` do prefixo que vem ANTES do `"h"`), e o slot de `h` pega o valor do PRÓXIMO parâmetro (o `rsi` que o prólogo do `main` salva no slot do caller antes da chamada seguinte).
+* O mínimo reduzido NÃO reproduz: `main` com dois `println(call(...))`, mesmo código, JVM/SCRIPT/nativo num teste (`NativeConcatDivisionE2ETest`, guardado em `~/.enois-work/withdrawn/`) — verde 3/3 rodadas. Sem RED estável não há fix de compilador que se possa afirmar; nenhum foi feito.
+* RETIRADOS da árvore do app de novo: `libs/PostTimeLabel.kf` e `EnoisPostTimeLabelE2ETest.java` guardados em `~/.enois-work/withdrawn/K81-*`. O rótulo segue PENDÊNCIA nomeada.
+* PRÓXIMO (nomeado): compilar a MESMA fonte do app pelo harness JUnit e pelo `Build` avulso com o MESMO jar 0.8.1, comparar os dois `.s` e achar qual passo difere entre os dois builds (tabela de literais / layout do `kof_box_to_string`) antes de qualquer alegação de compilador; depois retomar a integração do `PostCard.timeLabel`.
+
 ## §K79 (11/12) — O VAZIO DO FEED MEDIDO PELA MERGEM SEGURA (app `a56bf58`)
 
 * A quebra de palavras do `FeedListScreen` agora monta a linha mergida com `FeedListScreen.merge(last, cur)` ANTES do `remove`/`add` — o código antigo lia a linha concatenada logo depois da remoção da anterior; esta é a forma que mede (`val`) e não corre o risco do índice em runtime. Re-medido: o título do vazio de Interações quebra em 4 linhas por este caminho (100 → 120).

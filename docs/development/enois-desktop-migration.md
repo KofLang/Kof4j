@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K81 (11/12) — THE POST TIME LABEL, MEASURED AGAIN: no compiler RED is proven; the remaining divergence is BUILD-TO-BUILD
+
+* The withdrawn probe files (`~/.enois-work/withdrawn/K81-*`) were re-measured through the app test after the fresh-compiler install: same impossible results (`agora=há 10 h`, `min=há 10 h`, `h=há 13 h`, `d1=há 1 dia`), while the pieces (`epochSeconds`, `shortDate`, `PostCard.timeLabel(120)`) are right.
+* OUTSIDE the harness the defect shows on the frame path in one build: `String label(Int n) { val h = n / 60; return "h" + h }` with `println(label(639)) println(label(640))` prints `h10`/`h10`; the same source through the `~/.m2` 0.8.1 jar installed by another process prints `h639`/`h640`. Controls right in both: `"x" + n`, `"" + h`, `"1:" + n / 64`, the same code on JVM/SCRIPT. READ in the failing binary (objdump/gdb): the `"h"` literal carries the byte `0x78` (the `x` of the prefix that comes BEFORE `"h"`), and the `h` slot holds the value of the NEXT parameter (the `rsi` the main prologue stores in the caller's slot before the following inline call).
+* The reduced minimum does NOT reproduce: `main` with two `println(call(...))`, same code, JVM/SCRIPT/native in one test (`NativeConcatDivisionE2ETest`, kept in `~/.enois-work/withdrawn/`) — green 3/3 runs. Without a stable RED no compiler fix can be claimed and none was made.
+* WITHDRAWN from the app tree again: `libs/PostTimeLabel.kf` and `EnoisPostTimeLabelE2ETest.java` parked in `~/.enois-work/withdrawn/K81-*`. The label stays a NAMED pending.
+* NEXT (named): compile the SAME app source through the JUnit harness and through the standalone `Build` class with the SAME 0.8.1 jar, diff the two `.s`, and find which step differs between the two builds (literal table / `kof_box_to_string` layout) before any compiler claim; then retry `PostCard.timeLabel` integration.
+
 ## §K79 (11/12) — THE FEED EMPTY STATE MEASURED THROUGH THE SAFE MERGE (app `a56bf58`)
 
 * The `FeedListScreen` word wrap now builds the merged line with `FeedListScreen.merge(last, cur)` BEFORE the `remove`/`add` — the old code read the line concatenated right after the removal of the previous one; this is the shape that measures (`val`) and it no longer risks the runtime index. Re-measured: the Interações empty title wraps into 4 lines by this path (100 → 120).
