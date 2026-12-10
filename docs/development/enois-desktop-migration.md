@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K85 (11/12) — THE WALL CLOCK IN THE LOOP (app `a3782e0`)
+* `KofTime.now` (the `time.now()` builtin, `KofTime.java:13` "epoch millis") is the clock: `PostCard.nowSec()` = `time.now() / 1000`. The loop now paints the list with `FeedListScreen.paintAt(..., PostCard.nowSec())`, so the line under each card is real (`cabe=há 8 h nome=2 ts=22 av=48` for the fixture's `createdAt` 8 h from the real now).
+* For the clock proof the lib gained `PostCard.isoOf(sec)` (UTC `YYYY-MM-DDTHH:MM:SSZ`) and `CivilDay.fromDays(z)` (Hinnant `civil_from_days`), with `DraftDates.two` as the zero pad; both are text utilities the card tests share.
+* PROOF: `EnoisFeedCardClockE2ETest` native 1/1 — `plausivel=true` (now between 2025-12 and 2100), `min=há 8 min`, `d3=há 3 dias`, `agora=· agora`; neighbours 8/0F (`EnoisAppFeedLoop`, `EnoisAppLoginLoop`, `EnoisPostCard` 2/2, `EnoisFeedListScreen`, `EnoisPostHeader`, `EnoisPostTimeLabel`, `EnoisFeedCardTime`).
+* NEXT (named): the full post card in the feed (media, reaction/comment/repost/save counters from the API's counts) and the author avatar on the card.
+
 ## §K84 (11/12) — THE FEED CARD PAINTS THE TIME LINE (app `4eda9ef`)
 * `PostCard.paintAt(b, fonts, x, y, w, author, body, iso, nowSec)` draws `PostCard.dateLine(PostTimeLabel.of(iso, nowSec))` in `Tokens.TextDate()` under the name (name top 2 from the card top, time line top 22), then places the body after the 48 px avatar row; `iso == ""` skips the line and keeps the old body offset. `FeedListScreen.paintAt(..., nowSec)` passes `post.createdAt()`; the old `paint` delegates with `nowSec = 0`.
 * PROOF: `EnoisFeedCardTimeE2ETest` native 1/1 — `a=há 8 min`, `b=· agora`, `c=há 3 dias`, `d=[]`, `t=2/22/120`; neighbours green: `EnoisPostCard` 2/2, `EnoisFeedListScreen` 1/1, `EnoisAppFeedLoop` 1/1.

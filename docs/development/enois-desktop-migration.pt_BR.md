@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K85 (11/12) — O RELÓGIO DE PAREDE NO LAÇO (app `a3782e0`)
+* O `KofTime.now` (o builtin `time.now()`, `KofTime.java:13` "epoch millis") é o relógio: `PostCard.nowSec()` = `time.now() / 1000`. O laço agora pinta a lista com `FeedListScreen.paintAt(..., PostCard.nowSec())`, então a linha de cada card é real (`cabe=há 8 h nome=2 ts=22 av=48` para o `createdAt` do fixture a 8 h do agora real).
+* Para a prova de relógio a lib ganhou `PostCard.isoOf(sec)` (UTC `YYYY-MM-DDTHH:MM:SSZ`) e `CivilDay.fromDays(z)` (Hinnant `civil_from_days`), com o `DraftDates.two` como zero à esquerda; ambas são utilitários de texto que os testes do card compartilham.
+* PROVA: `EnoisFeedCardClockE2ETest` nativo 1/1 — `plausivel=true` (agora entre 2025-12 e 2100), `min=há 8 min`, `d3=há 3 dias`, `agora=· agora`; vizinhos 8/0F (`EnoisAppFeedLoop`, `EnoisAppLoginLoop`, `EnoisPostCard` 2/2, `EnoisFeedListScreen`, `EnoisPostHeader`, `EnoisPostTimeLabel`, `EnoisFeedCardTime`).
+* PRÓXIMO (nomeado): o card completo do feed (mídia, contadores de reação/comentário/repost/save da API) e o avatar do autor no card.
+
 ## §K84 (11/12) — O CARD DO FEED PINTA A LINHA DO TEMPO (app `4eda9ef`)
 * `PostCard.paintAt(b, fonts, x, y, w, author, body, iso, nowSec)` pinta `PostCard.dateLine(PostTimeLabel.of(iso, nowSec))` em `Tokens.TextDate()` sob o nome (nome a 2 do topo, linha do tempo a 22) e põe o corpo depois da fileira do avatar de 48; `iso == ""` pula a linha e mantém o offset antigo do corpo. `FeedListScreen.paintAt(..., nowSec)` passa `post.createdAt()`; o `paint` antigo delega com `nowSec = 0`.
 * PROVA: `EnoisFeedCardTimeE2ETest` nativo 1/1 — `a=há 8 min`, `b=· agora`, `c=há 3 dias`, `d=[]`, `t=2/22/120`; vizinhos verdes: `EnoisPostCard` 2/2, `EnoisFeedListScreen` 1/1, `EnoisAppFeedLoop` 1/1.
