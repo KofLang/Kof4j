@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K117 (11/12) — O CABEÇALHO DA PÁGINA DE DIRETRIZES (app `a80c20d`)
+* `GuidelinesTexts.intro()` é o `texts.guidelines.intro` medido (`texts.ts:4376-4377`), e `Guidelines.pageHeaderHeight(lines)` é o `header space-y-2` do `diretrizes.tsx`: h1 `text-2xl` (32) + 8 + o intro em `text-sm` (23/linha, `LegalMetrics.bodyLine`).
+* PROVA: `EnoisGuidelinesHeaderE2ETest` nativo 1/1 — `titulo=Diretrizes da comunidade`, o intro inteiro, `altura1=63 altura3=109` (32 + 8 + 23·n), `secoes=10 itens0=3`; `EnoisGuidelinesE2ETest` 2/2.
+* PENDÊNCIA nomeada: o texto completo dos itens das listas (as seções têm só a contagem e o título medidos; os corpos das seções de chamadas/denúncias usam RichText e ainda não são pintados no desktop).
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K116 (11/12) — A COLUNA DE CONTATO DO CONVIDADO (app `573d076`)
 * `Support.guestHeight(viewport, descLines, accountLines, emailLines, hasEmail)` e `Support.columnX(screenW)` portam o `contato.tsx` `GuestContact`: a coluna `min-h-screen` `max-w-2xl` (672) centrada (`mx-auto`), `px-4`/`sm:px-6` e `py-16` (64), `gap-6` (24) entre o cabeçalho (ícone + `text-2xl` 32) e os cartões; o cartão do e-mail (`surface-card`, `space-y-3`, o botão `mailto:` `py-2`) só existe quando o `supportApi.config` devolve um e-mail.
 * PROVA: `EnoisSupportGuestE2ETest` nativo 1/1 — `coluna=304/0` (1280 → centrada, 600 → colada), `sem-mail=444`, `com-mail=636`, `cartaoTexto=56`; vizinhos 2/0F.

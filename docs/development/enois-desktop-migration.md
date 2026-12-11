@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K117 (11/12) — THE GUIDELINES PAGE HEADER (app `a80c20d`)
+* `GuidelinesTexts.intro()` is the measured `texts.guidelines.intro` (`texts.ts:4376-4377`), and `Guidelines.pageHeaderHeight(lines)` is the `header space-y-2` of `diretrizes.tsx`: h1 `text-2xl` (32) + 8 + the intro in `text-sm` (23/line, `LegalMetrics.bodyLine`).
+* PROOF: `EnoisGuidelinesHeaderE2ETest` native 1/1 — `titulo=Diretrizes da comunidade`, the full intro, `altura1=63 altura3=109` (32 + 8 + 23·n), `secoes=10 itens0=3`; `EnoisGuidelinesE2ETest` 2/2.
+* NAMED PENDING: the list items' full text (the section item texts are measured only by count and title; the bodies of the calls/reports sections use RichText and are not painted in the desktop yet).
+* NEXT (named): the next route screen from the inventory.
+
 ## §K116 (11/12) — THE GUEST CONTACT COLUMN (app `573d076`)
 * `Support.guestHeight(viewport, descLines, accountLines, emailLines, hasEmail)` and `Support.columnX(screenW)` port `contato.tsx` `GuestContact`: the `min-h-screen` column `max-w-2xl` (672) centred (`mx-auto`), `px-4`/`sm:px-6` and `py-16` (64), `gap-6` (24) between the header (icon + `text-2xl` 32) and the cards; the email card (`surface-card`, `space-y-3`, the `mailto:` button `py-2`) exists only when `supportApi.config` returns an email.
 * PROOF: `EnoisSupportGuestE2ETest` native 1/1 — `coluna=304/0` (1280 → centred, 600 → flush), `sem-mail=444`, `com-mail=636`, `cartaoTexto=56`; neighbours 2/0F.
