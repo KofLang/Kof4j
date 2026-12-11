@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K164 (11/12) — A ABA INICIAL DO /entrar PELA QUERY (app `87135b2`)
+* `Login.initialTab(query)` lê `?tab=` como o `entrar.tsx`: o enum zod `["login","signup"].optional().default("signup")` mais `activeTab = SIGNUP_OPEN ? tab : "login"` — sem query ou `tab=signup` → 1 (Criar conta), `tab=login` → 0 (Entrar), valor desconhecido → 1 (o default do zod); ele também lê a query entre pares de `&` (`Login.queryParam`). `Login.tabHit` resolve o clique na barra de 44 (o `p-1` 8 + a aba `py-2`·2 + 20 = 8 + 36): metade esquerda Entrar (0), direita Criar conta (1), −1 fora.
+* PROVA: `EnoisLoginTabRouteE2ETest` nativo 1/1 — `vazio=1 signup=1 login=0`, `comOutros=0 lixo=1 aberto=true`, `hits=0/1`, `fora=-1/-1`, `altura=44`; vizinhos `EnoisLogin*` 7/0F.
+* DESLIZES MEUS (registrados): a sonda em y=40 ainda estava dentro da barra de 44 (a barra é tabsHeight, incluindo o p-1), e esperei 36 onde o total medido é 44 — ambos fixados nos valores medidos.
+* CONTEXTO: a tela de login (`Login.kf`) já existia das fases anteriores (campos, formulário, pedido, tela, laço do app); esta fatia acrescenta o default da query da rota e os alvos das abas que o `/contato` e a página inicial alcançam (`/entrar?tab=login|signup`).
+* PENDÊNCIAS nomeadas: a pintura da aba ativa (`bg-primary text-primary-foreground` × `text-muted-foreground`), o ramo de render do card `signupClosed` com `SIGNUP_OPEN` falso (os textos e a altura existem), o formulário de cadastro em si.
+* PRÓXIMO (nomeado): o ramo do cadastro fechado (`SIGNUP_OPEN` falso → login com o card fechado), ou a próxima tela de rota do inventário.
+
 ## §K163 (11/12) — OS ALVOS DOS BOTÕES DO /contato (app `0298505`)
 * `Support.guestHit(f, x, y, w, descLines, accountLines, email, px, py)` resolve cliques na página de contato pintada (`paintGuest`, §K162) em `create` ("Criar conta"), `enter` ("Entrar") ou `mail` (o botão `mailto`, só quando o e-mail do time é conhecido); `Support.guestPath(hit)` mapeia create → `/entrar?tab=signup`, enter → `/entrar?tab=login` (o `Link to="/entrar" search` do site). Posições medidas: o topo dos botões 280 (coluna 672 em y=0), o topo do botão do mail 452; o `gap-3` entre os botões não é alvo.
 * PROVA: `EnoisContactHitE2ETest` nativo 1/1 — `by=280 criar=create->/entrar?tab=signup`, `entrar=enter->/entrar?tab=login`, `gap=[]`, `foraY=[] foraX=[]`, `mail=[mail] semEmail=[]`, `mailY=452`; vizinhos `EnoisSupport*` 22/0F (o 23º é este).

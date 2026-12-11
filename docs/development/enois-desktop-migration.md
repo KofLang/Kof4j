@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K164 (11/12) — THE /entrar INITIAL TAB BY QUERY (app `87135b2`)
+* `Login.initialTab(query)` reads `?tab=` the way `entrar.tsx` does: the zod enum `["login","signup"].optional().default("signup")` plus `activeTab = SIGNUP_OPEN ? tab : "login"` — no query or `tab=signup` → 1 (Criar conta), `tab=login` → 0 (Entrar), an unknown value → 1 (the zod default); it also parses the query across `&` pairs (`Login.queryParam`). `Login.tabHit` resolves a click on the 44 px tab bar (the `p-1` 8 + the tab's `py-2`·2 + 20 = 8 + 36): left half Entrar (0), right half Criar conta (1), −1 outside.
+* PROOF: `EnoisLoginTabRouteE2ETest` native 1/1 — `vazio=1 signup=1 login=0`, `comOutros=0 lixo=1 aberto=true`, `hits=0/1`, `fora=-1/-1`, `altura=44`; neighbours `EnoisLogin*` 7/0F.
+* MY SLIPS (recorded): the probe at y=40 was still inside the 44 px bar (the bar is tabsHeight including the p-1), and I expected 36 for the bar where the measured total is 44 — both pinned to the measured values.
+* CONTEXT: the login screen (`Login.kf`) already existed from earlier phases (fields, form, request, screen, app-loop); this slice adds the route's query default and the tabs' targets that `/contato` and the landing link to (`/entrar?tab=login|signup`).
+* NAMED PENDINGS: the active tab's paint (`bg-primary text-primary-foreground` vs `text-muted-foreground`), the `signupClosed` card's render branch when `SIGNUP_OPEN` is false (the texts and height exist), the signup form itself.
+* NEXT (named): the active/first-signup branch (`SIGNUP_OPEN` false → login with the closed card), or the next route screen from the inventory.
+
 ## §K163 (11/12) — THE /contato BUTTONS' HIT TARGETS (app `0298505`)
 * `Support.guestHit(f, x, y, w, descLines, accountLines, email, px, py)` resolves clicks on the painted contact page (`paintGuest`, §K162) to `create` ("Criar conta"), `enter` ("Entrar") or `mail` (the `mailto` button, only when the team e-mail is known); `Support.guestPath(hit)` maps create → `/entrar?tab=signup`, enter → `/entrar?tab=login` (the site's `Link to="/entrar" search`). Measured positions: the buttons' top 280 (column 672 at y=0), the mail button's top 452; the `gap-3` between the buttons is not a target.
 * PROOF: `EnoisContactHitE2ETest` native 1/1 — `by=280 criar=create->/entrar?tab=signup`, `entrar=enter->/entrar?tab=login`, `gap=[]`, `foraY=[] foraX=[]`, `mail=[mail] semEmail=[]`, `mailY=452`; neighbours `EnoisSupport*` 22/0F (the 23rd is this one).
