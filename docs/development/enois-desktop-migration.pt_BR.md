@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K128 (11/12) — AS SEÇÕES DOS TERMOS (app `b5ecc84`)
+* `Legal.termsTitles()`/`termsParagraphs()` — as 17 seções do `texts.legal.terms.sections`, títulos e contagem de parágrafos VERBATIM do fonte; `Legal.paintSection(b, font, x, y, w, title, paragraphs)` desenha o `LegalSection` (h2 28, `space-y-2` 8, os parágrafos a 23/linha com 8 entre eles) e devolve `sectionHeight`; `Legal.termsHeight()` soma as seções com o `space-y-8` 32.
+* PROVA: `EnoisLegalTermsSectionsE2ETest` nativo 1/1 — `secoes=17 paragrafos=17`, a primeira "1. Aceitação dos termos e idade mínima", a última "17. Verificação de identidade e selo Humanidade Comprovada", `secao1=51`; vizinhos 3/0F.
+* CORREÇÃO: a minha extração anterior lia 42 — passava do fim do array dos Termos para as seções da Privacidade (o corte em `footer:` estava errado); o array dos Termos tem 17 seções. O teste pina 17 de uma extração com casamento de colchetes.
+* PENDÊNCIA nomeada: os TEXTOS dos parágrafos (só as contagens estão portadas até agora; os títulos são verbatim).
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K127 (11/12) — A PINTURA DO CABEÇALHO DO DOCUMENTO LEGAL (app `df1d146`)
 * `Legal.paintDocumentHeader(b, titleFont, smallFont, x, y, title, date)` pinta o cabeçalho do documento legal do `LegalLastUpdated`: o título (32, `text-2xl`), o `space-y-2` 8 e "Última atualização: <data>" (`LegalTexts.updated`) em `text-xs`/`--text-subtle`; devolve `documentHeaderHeight` (56).
 * PROVA: `EnoisLegalDocumentHeaderE2ETest` nativo 1/1 — `documento titulo=[Termos de Uso] atualizado=[Última atualização: 9 de novembro de 2026] altura=56`, `altura=56`, quadro apresentado; vizinhos 3/0F.

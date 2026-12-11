@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K128 (11/12) — THE TERMS SECTIONS (app `b5ecc84`)
+* `Legal.termsTitles()`/`termsParagraphs()` — the 17 sections of `texts.legal.terms.sections`, titles and paragraph counts verbatim from the source; `Legal.paintSection(b, font, x, y, w, title, paragraphs)` draws the `LegalSection` (h2 28, `space-y-2` 8, the paragraphs at 23/line with 8 between) and returns `sectionHeight`; `Legal.termsHeight()` sums the sections with the `space-y-8` 32.
+* PROOF: `EnoisLegalTermsSectionsE2ETest` native 1/1 — `secoes=17 paragrafos=17`, first "1. Aceitação dos termos e idade mínima", last "17. Verificação de identidade e selo Humanidade Comprovada", `secao1=51`; neighbours 3/0F.
+* CORRECTION: my earlier extraction read 42 — it had run past the Terms array into the Privacy sections (the `footer:` cut was wrong); the Termos array has 17 sections. The test pins 17 from a bracket-matched extraction.
+* NAMED PENDING: the paragraph texts themselves (only the counts are ported so far; the titles are verbatim).
+* NEXT (named): the next route screen from the inventory.
+
 ## §K127 (11/12) — THE LEGAL DOCUMENT HEADER PAINT (app `df1d146`)
 * `Legal.paintDocumentHeader(b, titleFont, smallFont, x, y, title, date)` paints the legal document header of `LegalLastUpdated`: the title (32, `text-2xl`), the `space-y-2` 8, and "Última atualização: <date>" (`LegalTexts.updated`) in `text-xs`/`--text-subtle`; returns `documentHeaderHeight` (56).
 * PROOF: `EnoisLegalDocumentHeaderE2ETest` native 1/1 — `documento titulo=[Termos de Uso] atualizado=[Última atualização: 9 de novembro de 2026] altura=56`, `altura=56`, frame presented; neighbours 3/0F.
