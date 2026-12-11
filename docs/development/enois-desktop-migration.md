@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K200 (11/12) — THE PUBLISH → FEED REFRESH (app `f66884c`)
+* `DesabafosFeedState.published()` — the site's `onSuccess` does `invalidateQueries(["desabafos"])`: the list RESETS to the first page (cursor "") and the loop refetches `nextPath()`. `DesabafosFeedState.publishToast(ok, errorCode)` = the success text ("Desabafo publicado.") or the §K189 per-code text.
+* PROOF: `EnoisDesabafosPublishRefreshE2ETest` native 1/1 over the wire — `antes itens=1 cursor=c2`, the POST 200 with `toast=[Desabafo publicado.]`, `depois cursor=[] mais=false caminho=/desabafos?limit=24`, the refetched first page starting with the new `d4` (`refeito itens=1 primeiro=d4`), the rate-limit toast; the fixture saw `GET ?limit=24, POST /desabafos/posts {"content":"Novo"}, GET ?limit=24`; neighbours `EnoisDesabafos*` 11/0F.
+* NAMED PENDINGS: the actual wiring in an app loop (click → publish → the state transitions + the refetch), the session header, the composer's typed text/counter, the disabled state.
+* NEXT (named): the next route from the inventory.
+
 ## §K199 (11/12) — THE DESABAFOS FEED LOOP (app `f3d8554`)
 * `DesabafosFeedState(items, cursor, loadingMore, error)` — the site's `useInfiniteQuery` for the feed: `nextPath()` = `GET /desabafos?limit=24` without a cursor, `?cursor=<c>&limit=24` with one (the `buildQuery` drops empty values); `loadMore()` sets `loadingMore`; `loaded(page)` replaces the items on the first page and APPENDS on "ver mais", the cursor becomes the server's `nextCursor` ("" at the end); `failed()` sets the error and KEEPS the list (the site does not drop loaded posts); `feedState()` for the §K196 paint.
 * PROOF: `EnoisDesabafosFeedLoopE2ETest` native 1/1 against a two-page fixture — `vazio=[/desabafos?limit=24] mais=false`, `pag1 itens=2 cursor=c2 estado=ready`, `mais=[/desabafos?cursor=c2&limit=24]`, `carregando=true`, `pag2 itens=3 cursor=[] mais=false` (d1+d2+d3), `falha=ready` (a failure with items loaded keeps the ready), `SEEN=[GET /desabafos?limit=24, GET /desabafos?cursor=c2&limit=24]`; neighbours `EnoisDesabafos*` 10/0F.
