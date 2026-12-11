@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K158 (11/12) — A DATA DOS PEDIDOS NA ZONA DO SITE (app `c45192d` + `8a016ce`)
+* `SupportTickets.dateLabelZone(iso, offsetSeconds)` converte o ISO para a zona (segundos UTC + offset → `CivilDay.fromDays` + o relógio dentro do dia) e formata "dd/mm/aaaa, HH:mm"; `dateLabel(iso)` = `dateLabelZone(iso, saoPauloOffset())` com `saoPauloOffset()` = −10800 (America/Sao_Paulo, UTC−3, sem horário de verão desde 2019, medido com o `Intl` do node naquela zona).
+* PROVA: `EnoisSupportTicketZoneE2ETest` nativo 1/1 — `a=10/12/2026, 07:00` (igual ao valor do node para o mesmo ISO), `b=09/12/2026, 23:30` (a virada do dia 02:30Z), `c=10/12/2026, 00:00`, `d=31/12/2025, 22:00` (a virada do ano), `z=-10800`.
+* PENDÊNCIA nomeada (histórico): um pedido criado ANTES de 2019 (quando São Paulo tinha horário de verão, UTC−2/−3) sai 1 h de diferença com o −3 fixo; uma base histórica de fusos (ou a tabela de regras da zona) é o gap nomeado — o `Intl` do navegador tem, a stdlib do Kof não (conhecido da plataforma, não medido aqui).
+* O VIZINHO PEGOU UM PIN VELHO: o teste do §K157 fixava as horas UTC (10:00/07:09/23:59); mudar o `dateLabel` para a zona do site o quebrou — corrigido para os valores da zona (07:00/04:09/20:59) no `8a016ce`; suporte 20/0F.
+* PRÓXIMO (nomeado): o −3 fixo para todas as datas (comportamento atual) é o estado honesto do app; a próxima tela de rota do inventário, ou a lista de pedidos buscada ao vivo.
+
 ## §K157 (11/12) — O RÓTULO DE DATA DOS PEDIDOS (app `172e0e3`)
 * `SupportTickets.dateLabel(iso)` rende a forma do `createdAtLabel` do site — `Intl` pt-BR `dateStyle short` + `timeStyle short` = "dd/mm/aaaa, HH:mm" — a partir do ISO com os helpers `CivilDay` medidos; a pintura o desenha ao lado da pílula de estado.
 * MEDIDO: o formato do navegador foi confirmado com node neste host (`new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date('2026-12-10T10:00:00Z'))` → `10/12/2026, 07:00`, na zona America/Sao_Paulo). O Kof NATIVO não tem `Intl`, então o app rende a data em UTC → "10/12/2026, 10:00" para o mesmo ISO.
