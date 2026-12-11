@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K152 (11/12) — THE API_ACCESS PREFILL (app `1d5ae31`)
+* `SupportTexts.fApiAccessTemplate()` is the DS default `apiAccessTemplate` verbatim (287 chars, 10 lines, ending in a newline): the access request skeleton (Nome completo / RG / CPF / E-mail e telefone / Empresa/projeto / Tipo de integração / O que a integração vai fazer / Volume estimado). `Support.onCategoryChange(categoryIndex, message)` applies the site's `onChange` rule exactly: choosing `API_ACCESS` (index 4) with an empty (trimmed) message returns the template; with any text present the message is kept; other categories leave it untouched.
+* PROOF: `EnoisSupportApiAccessE2ETest` native 1/1 — `len=287`, `linhas=10`, `vazia=287`, `espacos=287`, `comTexto=[minha mensage]`, `outra=[Amarelo]=0`, `outraComTexto=[abc]`; neighbours `EnoisSupport*` 14/0F.
+* NAMED PENDINGS: the live select state that calls this (the loop's category value + message value), the message field's scrolling/multiline paint for a 10-line text.
+* NEXT (named): the loop wiring of the support page's state (the category + the four field values), or the next route screen from the inventory.
+
 ## §K151 (11/12) — THE CATEGORIA SELECT (app `5e4cba8`)
 * `Support.paintSelectOpen(b, f, x, y, w, textareaLines, selected, hovered)` draws the measured `<select>` of the DS (`h-9`, `rounded-md`, `border-input`, `bg-surface-card`): the closed face with the current label (`fCategoryLabel(selected)`) and a chevron mark, then the six options in a card list (`rounded-md`, border) directly below the box (option 36 = the input height, label `text-sm`, the selected on `--primary-soft`, the hovered on `--muted`). `Support.selectListTop/selectListHeight` give the measured list (166..382 for the form at y=0), `Support.optionHitAt` the option index under a click (−1 outside).
 * PROOF: `EnoisSupportSelectE2ETest` native 1/1 — `lista=166..382`, `opcoes=[0][1][2][3][4][5]`, `acima=-1 foraX=-1`, `select fechado=[Acesso à API de produção] opcoes=6 lista=166..382 escolhido=4`, frame presented; neighbours `EnoisSupport*` 13/0F.
