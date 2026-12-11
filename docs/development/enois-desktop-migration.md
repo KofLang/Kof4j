@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K159 (11/12) — THE "MEUS PEDIDOS" LIST FETCHED LIVE (app `f785a69`)
+* `EnoisSupportTicketFetchE2ETest` proves the whole ticket-list path NATIVELY: `http.get(http://fixture + SupportTickets.minePath(), "Accept: application/json")` → the fixture answers the two-ticket JSON → `SupportTickets.of` parses it → the dates in São Paulo (`10/12/2026, 07:00`, `08/12/2026, 23:30` for `2026-12-09T02:30Z`) → `SupportTickets.paintList` draws it (288 = 108 + 8 + 172). The fixture received exactly `GET /support/requests/mine?limit=20`.
+* PROOF: native 1/1 — `n=2 primeiro=Entrar data1=10/12/2026, 07:00 data2=08/12/2026, 23:30`, `pedidos=2 estados=[Aberto][Resolvido] altura=288`, frame presented; `SEEN=GET /support/requests/mine?limit=20`; neighbours `EnoisSupport*` 21/0F. No app code changed: the wire, the parser and the paint are all the app's.
+* NAMED PENDINGS: the AUTH header/cookie (the request here is anonymous; the site's `api` attaches the session — the app's `SessionClient` is the precedent), the error/empty response handling (`texts.mySupportRequests.error`? the DS has `loading`/`empty`; the `error` is the frontend's `mineError`), the message/reply wrap, the pill width.
+* NEXT (named): the support page's session-authenticated fetch + error state, or the next route screen from the inventory.
+
 ## §K158 (11/12) — THE TICKET DATE IN THE SITE'S ZONE (app `c45192d` + `8a016ce`)
 * `SupportTickets.dateLabelZone(iso, offsetSeconds)` converts the ISO to the zone (UTC seconds + offset → `CivilDay.fromDays` + the clock in the day) and formats "dd/mm/aaaa, HH:mm"; `dateLabel(iso)` = `dateLabelZone(iso, saoPauloOffset())` with `saoPauloOffset()` = −10800 (America/Sao_Paulo, UTC−3, no DST since 2019, measured with node `Intl` in that zone).
 * PROOF: `EnoisSupportTicketZoneE2ETest` native 1/1 — `a=10/12/2026, 07:00` (matches the node value for the same ISO), `b=09/12/2026, 23:30` (the day boundary 02:30Z), `c=10/12/2026, 00:00`, `d=31/12/2025, 22:00` (the year boundary), `z=-10800`.
