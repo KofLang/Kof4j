@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K205 (11/12) — THE APOIAR "POR QUE APOIAR?" GRID (app `3ea934f`)
+* `Apoiar.motivosHeight(viewport, lines)` and `paintMotivos` — the section `space-y-3` with the `h2` "Por que apoiar?" and the four `surface-card p-4` cards in the `grid gap-3 sm:grid-cols-2` (one column on mobile, two on sm, each row the TALLER of its pair): each card is the `h-9` primary-soft icon disc, the `text-sm` title and the `text-xs` text (16/line, the lines measured from the source texts). Heights 420 (sm, two rows) / 804 (mobile, four stacked); `ApoiarCarta.linesOf` measures each motivo's text (`[5, 5, 6, 5]`).
+* PROOF: `EnoisApoiarMotivosE2ETest` native 1/1 — `linhas=[5, 5, 6, 5]`, `alturas=420/804`, `porQue=[Por que apoiar?] cartoes=4 alturas=420` and `pintado=420`, frame presented; neighbours `EnoisApoiar*` 5/0F.
+* NAMED PENDINGS: the icons (the four lucide marks — ShieldCheck/Server/Users/Heart — are not drawn), the text wrap (one line per card's text — the same pending as the letter), the closing blocks (the "além do dinheiro" title and its three actions, the encerramento and the rodapé — their texts are in `ApoiarTexts`, not yet painted).
+* NEXT (named): the closing blocks (the "alem" section + the footer), or the next route from the inventory.
+
 ## §K204 (11/12) — THE APOIAR LETTER PAINT (app `2a72d19`)
 * `Apoiar.paintCarta(b, titleFont, f, x, y, w, viewport, introLines)` paints the letter card: the `surface-card`, the eyebrow in `--primary`, the `text-xl` title, the intro, the nine sections each with a top rule (`border-soft`), the title in `--text-strong` and every paragraph as one line in `--text-subtle` (the `space-y-2` 8 between), and the open-code block (rule, title, text) — returning the §K203 `cartaHeight` (5074 for the six-line intro, agreeing with the measured frame).
 * PROOF: `EnoisApoiarCartaPaintE2ETest` native 1/1 — `carta=[Um papo reto com a comunidade] secoes=9 intro=6 altura=5074`, `pintado=5074 esperado=5074`, frame presented; neighbours `EnoisApoiar*` 4/0F.

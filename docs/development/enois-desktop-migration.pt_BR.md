@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K205 (11/12) — A GRELHA "POR QUE APOIAR?" DO APOIAR (app `3ea934f`)
+* `Apoiar.motivosHeight(viewport, lines)` e `paintMotivos` — a seção `space-y-3` com o `h2` "Por que apoiar?" e os quatro cartões `surface-card p-4` no `grid gap-3 sm:grid-cols-2` (uma coluna no mobile, duas no sm, cada linha o MAIOR do par): cada cartão é o disco `h-9` em `--primary-soft`, o título `text-sm` e o texto `text-xs` (16/linha, as linhas medidas dos textos da fonte). Alturas 420 (sm, duas linhas) / 804 (mobile, quatro empilhados); `ApoiarCarta.linesOf` mede cada texto de motivo (`[5, 5, 6, 5]`).
+* PROVA: `EnoisApoiarMotivosE2ETest` nativo 1/1 — `linhas=[5, 5, 6, 5]`, `alturas=420/804`, `porQue=[Por que apoiar?] cartoes=4 alturas=420` e `pintado=420`, quadro apresentado; vizinhos `EnoisApoiar*` 5/0F.
+* PENDÊNCIAS nomeadas: os ícones (as quatro marcas do lucide — ShieldCheck/Server/Users/Heart — não são desenhadas), a quebra do texto (uma linha por texto do cartão — a mesma pendência da carta), os blocos finais (o título "além do dinheiro" e suas três ações, o encerramento e o rodapé — os textos estão no `ApoiarTexts`, ainda não pintados).
+* PRÓXIMO (nomeado): os blocos finais (a seção "alem" + o rodapé), ou a próxima tela de rota do inventário.
+
 ## §K204 (11/12) — A PINTURA DA CARTA DO APOIAR (app `2a72d19`)
 * `Apoiar.paintCarta(b, titleFont, f, x, y, w, viewport, introLines)` pinta o cartão da carta: o `surface-card`, o eyebrow em `--primary`, o título `text-xl`, o intro, as nove seções cada com o fio do topo (`border-soft`), o título em `--text-strong` e cada parágrafo numa linha em `--text-subtle` (o `space-y-2` 8 entre), e o bloco do código (fio, título, texto) — devolvendo o `cartaHeight` do §K203 (5074 para o intro de seis linhas, igual à moldura medida).
 * PROVA: `EnoisApoiarCartaPaintE2ETest` nativo 1/1 — `carta=[Um papo reto com a comunidade] secoes=9 intro=6 altura=5074`, `pintado=5074 esperado=5074`, quadro apresentado; vizinhos `EnoisApoiar*` 4/0F.
