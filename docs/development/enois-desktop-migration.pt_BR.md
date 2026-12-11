@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K130 (11/12) — AS SEÇÕES DA PRIVACIDADE (app `44b8676`)
+* `Legal.privacyTitles()`/`privacyParagraphs()` — as 14 seções do `texts.legal.privacy.sections` (`whoWeAre`, `collectedData` e as 12 de `other`), títulos verbatim e contagem de parágrafos; `Legal.privacyHeight()` soma com o `sectionHeight` e o `space-y-8`.
+* PROVA: `EnoisLegalPrivacySectionsE2ETest` nativo 1/1 — `secoes=14 paragrafos=true`, a primeira "1. Quem somos", a segunda "2. Dados coletados", a última "14. Alterações desta política", uma seção de seis parágrafos 206; vizinhos 3/0F.
+* PENDÊNCIA nomeada: os textos dos parágrafos (só contagens) e os sub-blocos que não são `paragraphs` (`collectedData` tem `intro`/`providedLabel`/`providedBody` e outros — a contagem cobre só o array `paragraphs`).
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K129 (11/12) — O RODAPÉ DO DOCUMENTO LEGAL (app `d9656df`)
 * `LegalTexts.backPrefix()` ("Voltar para a ") e `homeLink()` ("página inicial") são os textos `legal.footer` medidos; `Legal.paintTermsFooter(b, font, x, y, w)` desenha o rodapé do documento (o `border-t` 1, `pt-6` 24, o parágrafo em `text-sm` 23) devolvendo 48.
 * PROVA: `EnoisLegalTermsFooterE2ETest` nativo 1/1 — `rodapeDocumento=[Voltar para a página inicial] altura=48`, quadro apresentado; vizinhos 3/0F.
