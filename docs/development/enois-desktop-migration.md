@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K149 (11/12) — THE SUPPORT ERROR PATH (app `7ae44ba`)
+* `Support.formError(apiMessage)` follows `support-form.tsx`: the API error message when the server sent one, else the measured `texts.support.error` ("Não foi possível enviar o pedido. Tente novamente em instantes."); `Support.formErrorHeight()` = 36 (`py-2` 8·2 + the `text-sm` line) and `Support.paintFormError` paints the `rounded-xl bg-destructive/10 px-4 py-2 text-sm text-destructive` box (radius 12, text at `px-4`/`py-2` in `--destructive`). New token `Tokens.DestructiveSoft()` = #f7e6e8, the site's `bg-destructive/10` (Tailwind mixes the hex token with `#0000` in oklab; the linear blend of (179,0,24)·0.1 over white is within 1).
+* PROOF: `EnoisSupportErrorE2ETest` native 1/1 — `api=[Limite de pedidos atingido.]`, `site=[Não foi possível enviar o pedido. Tente novamente em instantes.]`, `altura=36`, frame presented; neighbours `EnoisSupport*` 11/0F.
+* COLOR DIVERGENCE (named pending): #f7e6e8 is the arithmetic match, NOT a browser sample (the exact oklab mix would need the browser); recorded in the token comment and here — the paint does not claim a sampled colour (§1197).
+* NAMED PENDINGS: the error state in the LOOP (after a real `http.send` non-2xx, which message surfaces via `ApiError.message`), the description wrap at `max-w-sm`, the session header.
+* NEXT (named): the loop wiring of the support page (the click → submit → success/error state transitions) or the next route screen from the inventory.
+
 ## §K148 (11/12) — THE SUPPORT REQUEST SENT NATIVELY (app `0657de1`)
 * `EnoisSupportSendRequestE2ETest` sends `Support.submitBody(...)` through the session transport (`http.send`, `POST /support/requests`, `Content-Type: application/json`) to a local `HttpServer` fixture and reads back the response status. This closes the "never exercised over the wire" gap of §K145 without inventing any Kof code: the app has no new face, the proof is the wire.
 * PROOF native 1/1 — `corpo=[{"subject":"Não consigo entrar","message":"A tela de entrada ficou em branco.","contactEmail":"pessoa@exemplo.com","category":"ACCOUNT"}]` (trimmed), the server received `POST /support/requests` with EXACTLY that body (`SEEN=…`), `envio=201`; neighbours `EnoisSupport*` 10/0F.
