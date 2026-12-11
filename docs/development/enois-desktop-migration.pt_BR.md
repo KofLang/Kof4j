@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K133 (11/12) — O ALVO DO LINK DE VOLTA DO RODAPÉ DO DOCUMENTO (app `48a126f`)
+* `Legal.footerLinkHit(f, x, linkY, px, py)` — a caixa do clique do "Voltar para a página inicial" (`footerLink` em `legal-layout.tsx`): o parágrafo `text-sm` sob a regra e o `pt-6`. A CAIXA DE LINHA do link é mais alta que a linha de 16: Manrope 12 mede 25 para a caixa do link (a altura sai de `f.measure`, não de um descent de glifo), então 9 px espalhados METADE ACIMA e METADE ABAIXO da linha de 16 — meu primeiro chute (tudo como descent abaixo, topo em `linkY`) foi o RED: toda sonda devolvia "".
+* PROVA: `EnoisLegalFooterLinkHitE2ETest` nativo 1/1 — `caixa=-9 largura=145`, `dentro=[/]`, `direita=[/]`, `acima=[]` (y−10), `abaixo=[]` (y+32), `apos=[]` (x+w); vizinhos `EnoisLegal*E2ETest` 14/0F.
+* MEDIDO (não é gap do Kof): `f.measure("g")` a 12 px dá 16 — igual à altura de linha, então o descent não se lê num único glifo; a altura da caixa se mede no link inteiro.
+* PENDÊNCIA nomeada: a cor de hover do link (`hover:text-foreground` nos links do nav do casco); os textos dos parágrafos das seções (Termos/Privacidade) e os sub-blocos não-parágrafo da privacidade.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K132 (11/12) — A PINTURA DA PÁGINA SOBRE (app `b8d5e07`)
 * `Legal.paintAbout(b, titleFont, smallFont, x, y, w)` pinta a página Sobre: o título (32), o intro, a seção "Projeto independente" via `paintSection` (o aviso e o parágrafo de contato) e o link de volta em `--primary`; devolve `aboutHeight`.
 * PROVA: `EnoisLegalAboutPaintE2ETest` nativo 1/1 — `sobre=[Sobre o énóis] secoes=1 voltar=[Voltar para a página inicial] altura=229`, `altura=229`, quadro apresentado; vizinhos 3/0F.

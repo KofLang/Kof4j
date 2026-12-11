@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K133 (11/12) — THE DOCUMENT FOOTER BACK-LINK HIT (app `48a126f`)
+* `Legal.footerLinkHit(f, x, linkY, px, py)` — the click box of "Voltar para a página inicial" (`footerLink` in `legal-layout.tsx`): the text-sm paragraph under the rule and the `pt-6`. The link's LINE BOX is taller than the 16 px line: Manrope 12 measures 25 for the link box (the box's height comes from `f.measure`, not from any glyph descent), so 9 px spread HALF ABOVE and HALF BELOW the 16 px line — my first guess (all of it as descent below, top at `linkY`) was the RED: every probe returned "".
+* PROOF: `EnoisLegalFooterLinkHitE2ETest` native 1/1 — `caixa=-9 largura=145`, `dentro=[/]`, `direita=[/]`, `acima=[]` (y−10), `abaixo=[]` (y+32), `apos=[]` (x+w); neighbours `EnoisLegal*E2ETest` 14/0F.
+* MEASURED (not a Kof gap): `f.measure("g")` at 12 px is 16 — the same as the line height, so the descent cannot be read off a single glyph; the box height is measured on the whole link.
+* NAMED PENDING: the link's hover colour (`hover:text-foreground` on the shell nav links); the section paragraph texts (Terms/Privacy) and the non-paragraph privacy sub-blocks.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K132 (11/12) — THE ABOUT PAGE PAINT (app `b8d5e07`)
 * `Legal.paintAbout(b, titleFont, smallFont, x, y, w)` paints the Sobre page: the title (32), the intro, the "Projeto independente" section via `paintSection` (the disclaimer and the contact paragraph) and the back link in `--primary`; returns `aboutHeight`.
 * PROOF: `EnoisLegalAboutPaintE2ETest` native 1/1 — `sobre=[Sobre o énóis] secoes=1 voltar=[Voltar para a página inicial] altura=229`, `altura=229`, frame presented; neighbours 3/0F.
