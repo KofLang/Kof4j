@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K162 (11/12) — A PINTURA DA PÁGINA PÚBLICA /contato (app `9f4588c`)
+* `Support.paintGuest(b, titleFont, f, x, y, w, descLines, accountLines, email)` pinta o `contato.tsx` para um visitante: a coluna 672 centrada com `py-16`, o LifeBuoy + o cabeçalho "Fale com a gente", a descrição em `--muted-foreground`, o `surface-card` "Com uma conta" (o h2 20 + 16 + a descrição + 16 + a pílula "Criar conta" em `--primary` e "Entrar" `outline`, 36 de altura, `gap-3` 12) e, quando o e-mail do time é conhecido, o cartão "Sem conta (ou prefere e-mail)" com o botão `outline` do `mailto`. `contactPageHeight` = `Support.guestHeight(...)` = 424 e a pintura devolve o mesmo; 596 com o cartão do e-mail.
+* PROVA: `EnoisContactPageE2ETest` nativo 1/1 — `altura1=424`, `titulo=Fale com a gente | Com uma conta`, `botoes=[Criar conta][Entrar]`, `pintado=424`, `comEmail=596`, quadro apresentado; vizinhos `EnoisSupport*` 21/0F (o 22º é este).
+* DESLIZES (registrados): o total da própria pintura saía das posições y (360/532) e divergia do `guestHeight` (424/596) — agora devolve o `contactPageHeight`/`guestHeight` medidos; a primeira versão do teste comparava com um número não calculado e foi corrigida para o 424 medido.
+* PENDÊNCIAS nomeadas: os ALVOS dos botões (Criar conta → `/entrar?tab=signup`, Entrar → `/entrar?tab=login`, o mailto), o estado `SIGNUP_OPEN` (a constante do site é true; lida, não dinâmica), o ícone `Mail` no botão do mailto, a condição do cartão do e-mail no `supportApi.config()` (a busca), a quebra da descrição.
+* PRÓXIMO (nomeado): os alvos dos botões e a tela `/entrar`, ou a próxima tela de rota do inventário.
+
 ## §K161 (11/12) — O SUBLINHADO DO HOVER DO LINK DE CONTATO DO SOBRE (app `9461490`)
 * `Legal.paintSectionLink(..., hover)` desenha o `hover:underline` do link "Contato": o fio de 1 px a 2 px abaixo da base, a convenção medida do `underline` do texto rico (`BlogCuerpoRich`); só no hover, e a página mantém 229. `paintAboutAt(hover)` repassa o sinalizador.
 * PROVA: `EnoisLegalAboutContactHoverE2ETest` nativo 1/1 — `hover=false fio=0` e `hover=true fio=56` (a largura medida do link), `alturas=229/229`; vizinhos `EnoisLegal*` 20/0F.

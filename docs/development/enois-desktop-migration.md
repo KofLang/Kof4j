@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K162 (11/12) — THE PUBLIC /contato PAGE PAINT (app `9f4588c`)
+* `Support.paintGuest(b, titleFont, f, x, y, w, descLines, accountLines, email)` paints `contato.tsx` for a guest: the centred 672 column with `py-16`, the LifeBuoy + "Fale com a gente" header, the description in `--muted-foreground`, the `surface-card` "Com uma conta" (the h2 20 + 16 + description + 16 + the "Criar conta" pill in `--primary` and "Entrar" `outline`, 36 tall, `gap-3` 12) and, when the team e-mail is known, the "Sem conta (ou prefere e-mail)" card with the `mailto` outline button. `contactPageHeight` = `Support.guestHeight(...)` = 424 and the paint returns the same; 596 with the e-mail card.
+* PROOF: `EnoisContactPageE2ETest` native 1/1 — `altura1=424`, `titulo=Fale com a gente | Com uma conta`, `botoes=[Criar conta][Entrar]`, `pintado=424`, `comEmail=596`, frame presented; neighbours `EnoisSupport*` 21/0F (the 22nd is this one).
+* SLIPS (recorded): the paint's own total was computed from the y positions (360/532) and disagreed with `guestHeight` (424/596) — it now returns the measured `contactPageHeight`/`guestHeight`; my test's first version compared against an uncomputed number and was corrected to the measured 424.
+* NAMED PENDINGS: the buttons' HITS (Criar conta → `/entrar?tab=signup`, Entrar → `/entrar?tab=login`, the mailto), the `SIGNUP_OPEN` state (the site's constant is true; read, not dynamic), the `Mail` icon in the mailto button, the e-mail card's gate on `supportApi.config()` (the fetch), the description wrap.
+* NEXT (named): the buttons' hits and the `/entrar` screen, or the next route screen from the inventory.
+
 ## §K161 (11/12) — THE SOBRE CONTACT LINK'S HOVER UNDERLINE (app `9461490`)
 * `Legal.paintSectionLink(..., hover)` draws the `hover:underline` of the "Contato" link: the 1 px underline 2 px under the base, the measured convention of the rich-text `underline` (`BlogCuerpoRich`); only on hover, and the page keeps its 229. `paintAboutAt(hover)` passes its flag through.
 * PROOF: `EnoisLegalAboutContactHoverE2ETest` native 1/1 — `hover=false fio=0` and `hover=true fio=56` (the link's measured width), `alturas=229/229`; neighbours `EnoisLegal*` 20/0F.
