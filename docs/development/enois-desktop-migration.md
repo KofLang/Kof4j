@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K169 (11/12) — THE SIGNUP FORM PAINT (app `ae475a9`)
+* `Login.paintSignup(b, titleFont, f, x, y, w, termsLines)` paints the signup half of `entrar.tsx` on the §K168 geometry: the header (title 32, `mt-1` 4, subtitle 20), the `mt-6`, the two social buttons (`rounded-xl border bg-card`, 40, labels "Criar conta com Google"/"Criar conta com LinkedIn" centred), the `Divider` (`my-5`: the two `h-px` rules and "ou com e-mail"), the four `Field` rows (label in `--text-strong`, the `rounded-md border-input` box 36), the terms row (the 16 px checkbox and the full terms sentence with its two links), and the `w-full rounded-full` submit in `--primary` with "Criar conta". Returns `signupFormHeight` = 621.
+* PROOF: `EnoisLoginSignupPaintE2ETest` native 1/1 — `cadastro=[Vamos começar.] sociais=2 campos=4 termos=1 altura=621`, `pintado=621 esperado=621`, frame presented; neighbours `EnoisLogin*` 12/0F.
+* NAMED PENDINGS: the social buttons' ICONS (the Google/LinkedIn marks are brand SVGs — not drawn; the labels are), the terms links' underlines/colours (painted as one muted sentence), the captcha slot, the typed values, the signup request.
+* NEXT (named): the captcha slot (the `CHALLENGE` question) or the signup request, or the next route screen from the inventory.
+
 ## §K168 (11/12) — THE SIGNUP FORM GEOMETRY OF /entrar (app `30c7415`)
 * `LoginSignupMetrics` + `Login.signupHeaderHeight()` (32 + 4 + 20 = 56), `socialBlockHeight()` = the `mt-6` 24 + the two social buttons (`rounded-xl border bg-card px-4 py-2.5`, 40 each) + the `gap-2` 8 + the `Divider` `my-5` (20·2 + the 16 line) = 144, `signupFieldHeight()` 62 (`Field` = label 20 + `space-y-1.5` 6 + `h-9` 36), `signupTermsHeight(lines)` (the 16 px checkbox vs the `text-xs` label at 17/line) and `signupFormHeight(termsLines)` = 56 + 144 + 16 + 4·62 + 3·16 + 16 + terms + 16 + 36 = 621 (655 with 3 terms lines).
 * PROOF: `EnoisLoginSignupFormHeightE2ETest` native 1/1 — `social=40 bloco=144`, `campo=62 termos=17/51`, `form=621/655`; neighbours `EnoisLogin*` 11/0F.
