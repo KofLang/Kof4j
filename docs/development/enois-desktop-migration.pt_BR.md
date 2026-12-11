@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K127 (11/12) — A PINTURA DO CABEÇALHO DO DOCUMENTO LEGAL (app `df1d146`)
+* `Legal.paintDocumentHeader(b, titleFont, smallFont, x, y, title, date)` pinta o cabeçalho do documento legal do `LegalLastUpdated`: o título (32, `text-2xl`), o `space-y-2` 8 e "Última atualização: <data>" (`LegalTexts.updated`) em `text-xs`/`--text-subtle`; devolve `documentHeaderHeight` (56).
+* PROVA: `EnoisLegalDocumentHeaderE2ETest` nativo 1/1 — `documento titulo=[Termos de Uso] atualizado=[Última atualização: 9 de novembro de 2026] altura=56`, `altura=56`, quadro apresentado; vizinhos 3/0F.
+* PENDÊNCIA nomeada: a pintura das seções legais (o corpo do `LegalSection`).
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K126 (11/12) — A PINTURA DO CARTÃO DO CONTEÚDO LEGAL (app `cb7f18c`)
 * `Legal.paintCard(b, font, viewport, bodyHeight)` pinta o `surface-card` na coluna centrada (x = `contentLeft + sidePad`, y = cabeçalho + padding do main), a largura interna `contentWidth - 2·sidePad`, o `cardPad` (40 largo / 24 estreito) e a altura `pad·2 + bodyHeight`, devolvendo-a. O raio é `--radius-2xl`, MEDIDO 24 (`calc(var(--radius) + 8px)`; outras libs registram 24) — eu tinha escrito 20 e corrigi.
 * PROVA: `EnoisLegalCardPaintE2ETest` nativo 1/1 — `cartao=216/113 848x580 interno=40` (1280) e `cartao=16/97 568x548 interno=24` (600); vizinhos 3/0F.

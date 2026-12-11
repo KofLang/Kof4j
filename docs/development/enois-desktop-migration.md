@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K127 (11/12) — THE LEGAL DOCUMENT HEADER PAINT (app `df1d146`)
+* `Legal.paintDocumentHeader(b, titleFont, smallFont, x, y, title, date)` paints the legal document header of `LegalLastUpdated`: the title (32, `text-2xl`), the `space-y-2` 8, and "Última atualização: <date>" (`LegalTexts.updated`) in `text-xs`/`--text-subtle`; returns `documentHeaderHeight` (56).
+* PROOF: `EnoisLegalDocumentHeaderE2ETest` native 1/1 — `documento titulo=[Termos de Uso] atualizado=[Última atualização: 9 de novembro de 2026] altura=56`, `altura=56`, frame presented; neighbours 3/0F.
+* NAMED PENDING: the legal sections' paint (the `LegalSection` body).
+* NEXT (named): the next route screen from the inventory.
+
 ## §K126 (11/12) — THE LEGAL CONTENT CARD PAINT (app `cb7f18c`)
 * `Legal.paintCard(b, font, viewport, bodyHeight)` paints the `surface-card` at the centred column (the `contentLeft + sidePad` x, the header + main padding y), the inner width `contentWidth - 2·sidePad`, the `cardPad` (40 wide / 24 narrow) and the height `pad·2 + bodyHeight`, returning it. The radius is `--radius-2xl`, MEASURED at 24 (`calc(var(--radius) + 8px)`; other libs record 24) — I had written 20 and corrected it.
 * PROOF: `EnoisLegalCardPaintE2ETest` native 1/1 — `cartao=216/113 848x580 interno=40` (1280) and `cartao=16/97 568x548 interno=24` (600); neighbours 3/0F.
