@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K160 (11/12) — THE SOBRE CONTACT LINK (app `1165510`)
+* `Legal.paintSectionWithLink(...)` paints the Sobre page's third block the way `sobre.tsx` writes it: the disclaimer paragraph, the contact sentence and, after one space, the "Contato" link (`text-primary hover:underline` → `/contato`) closed by `.</p>`; `paintAboutAt` uses it in place of the plain section. The label is `LegalAboutTexts.contactLink()` "Contato" (already measured in the texts).
+* PROOF: `EnoisLegalAboutContactE2ETest` native 1/1 — `link=Contato texto=80` (my first pin said 73, the real length is 80), `contato=[Dúvidas … página de contato.] link=[Contato] x=777`, `altura=229` unchanged, frame presented; neighbours `EnoisLegal*` 19/0F.
+* NAMED PENDINGS: the link's HOVER (`hover:underline` — the underline offset decoration is not painted yet), the contact link's HIT (the block's targets are pending, as for the back link before §K133), the page's contact-route wiring in the loop.
+* NEXT (named): the next route screen from the inventory, or the Sobre contact link's hit/hover pair.
+
 ## §K159 (11/12) — THE "MEUS PEDIDOS" LIST FETCHED LIVE (app `f785a69`)
 * `EnoisSupportTicketFetchE2ETest` proves the whole ticket-list path NATIVELY: `http.get(http://fixture + SupportTickets.minePath(), "Accept: application/json")` → the fixture answers the two-ticket JSON → `SupportTickets.of` parses it → the dates in São Paulo (`10/12/2026, 07:00`, `08/12/2026, 23:30` for `2026-12-09T02:30Z`) → `SupportTickets.paintList` draws it (288 = 108 + 8 + 172). The fixture received exactly `GET /support/requests/mine?limit=20`.
 * PROOF: native 1/1 — `n=2 primeiro=Entrar data1=10/12/2026, 07:00 data2=08/12/2026, 23:30`, `pedidos=2 estados=[Aberto][Resolvido] altura=288`, frame presented; `SEEN=GET /support/requests/mine?limit=20`; neighbours `EnoisSupport*` 21/0F. No app code changed: the wire, the parser and the paint are all the app's.

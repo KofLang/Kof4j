@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K160 (11/12) — O LINK DE CONTATO DO SOBRE (app `1165510`)
+* `Legal.paintSectionWithLink(...)` pinta o terceiro bloco da página Sobre como o `sobre.tsx` escreve: o parágrafo do aviso, a frase de contato e, depois de um espaço, o link "Contato" (`text-primary hover:underline` → `/contato`) fechado por `.</p>`; `paintAboutAt` o usa no lugar da seção simples. O rótulo é `LegalAboutTexts.contactLink()` "Contato" (já medido nos textos).
+* PROVA: `EnoisLegalAboutContactE2ETest` nativo 1/1 — `link=Contato texto=80` (meu primeiro pin dizia 73; o comprimento real é 80), `contato=[Dúvidas … página de contato.] link=[Contato] x=777`, `altura=229` inalterada, quadro apresentado; vizinhos `EnoisLegal*` 19/0F.
+* PENDÊNCIAS nomeadas: o HOVER do link (`hover:underline` — a decoração de sublinhado ainda não é pintada), o ALVO do link de contato (os alvos do bloco são pendência, como era o de volta antes do §K133), a ligação da rota `/contato` no laço.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário, ou o par alvo/hover do link de contato do Sobre.
+
 ## §K159 (11/12) — A LISTA DE "MEUS PEDIDOS" BUSCADA AO VIVO (app `f785a69`)
 * `EnoisSupportTicketFetchE2ETest` prova o caminho inteiro da lista de pedidos no NATIVO: `http.get(http://fixture + SupportTickets.minePath(), "Accept: application/json")` → a fixture responde o JSON de dois pedidos → `SupportTickets.of` o lê → as datas em São Paulo (`10/12/2026, 07:00`, `08/12/2026, 23:30` para `2026-12-09T02:30Z`) → `SupportTickets.paintList` desenha (288 = 108 + 8 + 172). A fixture recebeu exatamente `GET /support/requests/mine?limit=20`.
 * PROVA: nativo 1/1 — `n=2 primeiro=Entrar data1=10/12/2026, 07:00 data2=08/12/2026, 23:30`, `pedidos=2 estados=[Aberto][Resolvido] altura=288`, quadro apresentado; `SEEN=GET /support/requests/mine?limit=20`; vizinhos `EnoisSupport*` 21/0F. Nenhum código do app mudou: o fio, o parser e a pintura são todos do app.
