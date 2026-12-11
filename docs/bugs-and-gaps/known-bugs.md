@@ -21681,7 +21681,7 @@ Next: reduce to a compiler test — three top-level string functions, one `print
 of them as arguments of the third — and bisect: result-handle lifetime vs the `+` chain vs the
 heap watermark that prints "out of memory".
 
-## §1202 — a `var` declared in one branch of an `if` (or before an early `return`) is NOT zeroed at method entry: after the branch that did not assign it, the variable can carry a value from an earlier call — 📌 MEASURED 23/11 (lane wasm/caps `192.168.15.15:0`)
+## §1202 — a `var` declared in one branch of an `if` (or before an early `return`) is NOT zeroed at method entry: after the branch that did not assign it, the variable can carry a value from an earlier call — 🟡 OPEN (the Énois-tree shape; the compiler premise discharged — the family verdict below) — 📌 MEASURED 23/11 (lane wasm/caps `192.168.15.15:0`), RE-MEASURED 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`)
 
 **Status:** 🟡 OPEN — seen as wrong RESULTS (not a crash), once with a Boolean flag; pending a
 minimal compiler test.
@@ -21715,6 +21715,8 @@ fixed.
 `import 'enois.CommunitiesTexts' not found` while every import of that file resolves on its own —
 so the page stays parked (`/tmp/lane-enois-2`), and the app tree is clean at `5821b26`.
 
+
+RESOLUTION 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`): the repro measured fresh at the current tip — the branch-var face (`validate`-shaped: two flags computed in `if` branches, a `fill(3)` call between the comparisons) answers the ORACLE exactly (MISMATCH/OK/MISMATCH/OK, keep=37): the locals initialize and read correctly across the call context. The first-pass measurement (11/12, the earlier update in this section) already showed the same; this pass re-ran it verbatim and confirms. THE §1202 FAMILY VERDICT (with §1204/§1205/§1206 all re-measured clean the same way): the four `23/11` readings — the branch-var stale read, the lost last term, the a+call()+b truncation, the stale-y in the big paint — were measured by the SAME session whose probe grader was BROKEN (confessed in §1197: the first-match-across-a-corrupted-log reader); every literal re-measured verbatim on the current tip is oracle-exact. The family stays 🟡 OPEN only as the Énois-tree shapes (the lane's front); the compiler premises are discharged by measurement.
 ## §1203 — a module whose ENTRY lives in a package (`app/Main.kf`) that imports a sibling (`enois/X` next to `app/`) fails every import with PKG006 — ✅ FIXED 23/11 (lane wasm/caps `192.168.15.15:0`): the LCA of the parents is the sibling's directory, so `enois/X` resolved to `enois/enois/X`; `CompilerPipeline.rootFor(sources, collected)` now raises a SOLO entry one level above its own package (the collected unit keeps the LCA), `CompilerImports.expandKofImports` adds the sibling as an import root for a solo entry, and `derivedPackageOf` keeps the entry's declared package (`a/X.kf` still declares `a`). PROOF `EntryPackageImportE2ETest` RED 1/2 → GREEN 2/2 (entry inside `app/` imports `enois/Texts`; regression: `Main.kf` beside `enois/` still resolves), imports/module family 17/17 with `PackagesE2ETest.moduleRootDerivedFromCommonAncestor` untouched.
 
 ## §1204 — `y = y + f(…, y, …)` passes the POST-summation `y` to `f` (the argument re-reads the assigned variable) — 📌 MEASURED 23/11 (lane wasm/caps `192.168.15.15:0`)
