@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K212 (11/12) — THE FIGURINHAS SEARCH AND PAGINATION (app `77ca27b`)
+* `FigurinhasBrowse` — the DS `SearchField` and `FigurinhaComunidadePagination` measured: the search capsule `h-11 rounded-full bg-surface-card pl-10` with the `left-3.5 h-4` icon (44 tall, icon column 40) and the pagination `nav` (`flex items-center justify-center gap-2`, the `h-7 w-7 rounded-full border` previous/next buttons and the `text-xs` "Página P de N" line, 28); the section's `flex flex-col gap-4` puts the grid 16 below the search.
+* PROOF: `EnoisFigurinhasBrowseE2ETest` native 1/1 — `medidas=44/40/28 bloco=60`, `busca=[Buscar por nome, código ou id] altura=44`, `paginacao=[Página 2 de 5] altura=28`, `pintado=44/28`, frame presented; neighbours `EnoisFigurinhas*` 5/0F.
+* THE THIRD BRACE SLIP IN A ROW (recorded): my top-level splice ate `FigurinhasLibrary`'s closing brace, nesting the new class (SEM042). Fixed before the commit; the process lesson: after appending a class to a lib, READ the neighbouring class's closing brace and the file's tail (the previous two slips were the same shape).
+* NAMED PENDINGS: the search FIELD's typing/filtering (the request `?q=`), the pagination's click (the request), the `totalPages <= 1` hide rule (present in the source, not yet a branch), the page buttons' chevrons (text stand-ins).
+* NEXT (named): the next route from the inventory.
+
 ## §K211 (11/12) — THE FIGURINHAS GRID PAINT (app `3bab61e`)
 * `FigurinhasLibrary.paintGrid(b, f, x, y, w, viewport, count)` and `paintCard` — the library grid painted: the `surface-1` cards with the `border-soft` outline at 65 × 177 (672, ten columns), the `surface-2` image box (the sticker image is remote — the box stays empty, a NAMED pending, §K93), the name in `--text-strong`, the code and the author in `--text-subtle` (monospace by the site; the labels are placeholders in the paint, the real values come from the API) and the 20 px count footer (`FigurinhasTexts.count`). The paint returns `gridHeight` + the footer: 376 for 12 cards (two rows 356 + 20).
 * PROOF: `EnoisFigurinhasGridPaintE2ETest` native 1/1 — `grelha cartoes=12 colunas=10 cartao=65x177 altura=356 contador=20`, `pintado=376`, frame presented; neighbours `EnoisFigurinhas*` 4/0F.
