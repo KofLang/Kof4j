@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K125 (11/12) — THE LEGAL SHELL PAINT (app `ea48dfd`)
+* `Legal.paintShell(b, brandFont, smallFont, viewport, footerY, disclaimerLines)` paints the legal shell with SDL: the "É"+"nóis" brand at the left of the 56 px header and its rule, and at `footerY` the footer (its rule, the copyright, the four right-aligned links with `gap-4`, and the disclaimer at `text-xs`) — returning the footer's bottom. The background colour is not asserted (§1197).
+* PROOF: `EnoisLegalShellPaintE2ETest` native 1/1 — `casco cabecalho=56 rodape=700`, `fim=813` (measured), frame presented; neighbours 3/0F (footer hits, header brand, shell geometry).
+* NAMED PENDING: the `main` card's paint (the page content) and the theme toggle glyph.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K124 (11/12) — THE LEGAL HEADER BRAND (app `01cd9ae`)
 * `LegalTexts.brandPrefix()` ("É") and `brandAccent()` ("nóis") are the measured `brand` (`texts.ts:203-207`); `Legal.headerHit(viewport, px, py)` returns `home` when the point is inside the brand link at the left of the 56 px header (the `h-9` mark + the 8 px gap + the 24 px name), and "" elsewhere (including the theme toggle at the right).
 * PROOF: `EnoisLegalHeaderE2ETest` native 1/1 — `marca=Énóis`, `marcaHit=[home]`, `direita=[]`, `abaixo=[]`.

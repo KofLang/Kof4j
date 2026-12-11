@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K125 (11/12) — A PINTURA DO CASCO LEGAL (app `ea48dfd`)
+* `Legal.paintShell(b, brandFont, smallFont, viewport, footerY, disclaimerLines)` pinta o casco legal com SDL: a marca "É"+"nóis" à esquerda do cabeçalho de 56 e o fio, e em `footerY` o rodapé (o fio, o copyright, os quatro links à direita com `gap-4` e o aviso em `text-xs`), devolvendo o fundo do rodapé. A cor do fundo não é afirmada (§1197).
+* PROVA: `EnoisLegalShellPaintE2ETest` nativo 1/1 — `casco cabecalho=56 rodape=700`, `fim=813` (medido), quadro apresentado; vizinhos 3/0F (alvos do rodapé, marca do cabeçalho, geometria do casco).
+* PENDÊNCIA nomeada: a pintura do cartão do `main` (o conteúdo da página) e o glifo do botão de tema.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K124 (11/12) — A MARCA DO CABEÇALHO LEGAL (app `01cd9ae`)
 * `LegalTexts.brandPrefix()` ("É") e `brandAccent()` ("nóis") são o `brand` medido (`texts.ts:203-207`); `Legal.headerHit(viewport, px, py)` devolve `home` quando o ponto está dentro do link da marca à esquerda do cabeçalho de 56 (a marca `h-9` + o gap de 8 + o nome de 24), e "" no resto (incluindo o botão de tema à direita).
 * PROVA: `EnoisLegalHeaderE2ETest` nativo 1/1 — `marca=Énóis`, `marcaHit=[home]`, `direita=[]`, `abaixo=[]`.
