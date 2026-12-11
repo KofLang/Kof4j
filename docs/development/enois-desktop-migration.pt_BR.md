@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K124 (11/12) — A MARCA DO CABEÇALHO LEGAL (app `01cd9ae`)
+* `LegalTexts.brandPrefix()` ("É") e `brandAccent()` ("nóis") são o `brand` medido (`texts.ts:203-207`); `Legal.headerHit(viewport, px, py)` devolve `home` quando o ponto está dentro do link da marca à esquerda do cabeçalho de 56 (a marca `h-9` + o gap de 8 + o nome de 24), e "" no resto (incluindo o botão de tema à direita).
+* PROVA: `EnoisLegalHeaderE2ETest` nativo 1/1 — `marca=Énóis`, `marcaHit=[home]`, `direita=[]`, `abaixo=[]`.
+* PENDÊNCIA nomeada: a PINTURA do cabeçalho/rodapé (texto e geometria prontos).
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K123 (11/12) — OS ALVOS DOS LINKS DO RODAPÉ LEGAL (app `ac3dd5b`)
 * `Legal.footerHit(f, viewport, footerY, px, py)` porta o `nav` do rodapé do `legal-layout.tsx`: a fileira é `justify-between` com o copyright à esquerda e os quatro links à direita (`gap-4`), então o nav é posto da DIREITA para a esquerda pelas larguras medidas dos rótulos (`Sobre o énóis`, `Termos de Uso`, `Política de Privacidade`, `Diretrizes da Comunidade`); devolve `/sobre|/termos|/privacidade|/diretrizes` ou "".
 * PROVA: `EnoisLegalFooterHitE2ETest` nativo 1/1 — o ponto do copyright é "", os links resolvem da direita (`[/diretrizes][/privacidade][/sobre]` com o passo de 200; o passo pula Termos), um ponto acima da fileira é ""; vizinhos 3/0F.

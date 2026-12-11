@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K124 (11/12) — THE LEGAL HEADER BRAND (app `01cd9ae`)
+* `LegalTexts.brandPrefix()` ("É") and `brandAccent()` ("nóis") are the measured `brand` (`texts.ts:203-207`); `Legal.headerHit(viewport, px, py)` returns `home` when the point is inside the brand link at the left of the 56 px header (the `h-9` mark + the 8 px gap + the 24 px name), and "" elsewhere (including the theme toggle at the right).
+* PROOF: `EnoisLegalHeaderE2ETest` native 1/1 — `marca=Énóis`, `marcaHit=[home]`, `direita=[]`, `abaixo=[]`.
+* NAMED PENDING: the header/footer PAINT (text and geometry are ready).
+* NEXT (named): the next route screen from the inventory.
+
 ## §K123 (11/12) — THE LEGAL FOOTER LINK HITS (app `ac3dd5b`)
 * `Legal.footerHit(f, viewport, footerY, px, py)` ports the footer `nav` of `legal-layout.tsx`: the row is `justify-between` with the copyright at the left and the four links at the right (`gap-4`), so the nav is laid out right-to-left by the measured label widths (`Sobre o énóis`, `Termos de Uso`, `Política de Privacidade`, `Diretrizes da Comunidade`); returns `/sobre|/termos|/privacidade|/diretrizes` or "".
 * PROOF: `EnoisLegalFooterHitE2ETest` native 1/1 — the copyright point is "", the links resolve from the right (`[/diretrizes][/privacidade][/sobre]` at a 200 px step; the step skips Termos), a point above the row is ""; neighbours 3/0F.
