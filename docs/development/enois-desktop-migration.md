@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K165 (11/12) — THE /entrar TAB BAR PAINT (app `8cfe069`)
+* `Login.paintTabs(b, f, x, y, w, active)` paints the measured tab bar of `entrar.tsx` (`flex items-center gap-1 rounded-full border border-border bg-card p-1`): radius = height/2, `Tokens.Card()` fill and `BorderSoft` outline, the two `flex-1` tabs of equal width (`(w − 8 − 4) / 2`), the active one filled `Tokens.Primary()` with its label in `--primary-foreground`, the other label in `--muted-foreground`, the texts from `texts.common` (Entrar / Criar conta); returns 44.
+* PROOF: `EnoisLoginTabsPaintE2ETest` native 1/1 — `abas=[Entrar][Criar conta] ativa=1 barra=44 aba=218x36`, `ativa=0` with the other tab, `alturas=44/44`, frame presented; neighbours `EnoisLogin*` 8/0F.
+* MY SLIP (recorded): I expected the tab width 217 (integer division of 436/2) but the paint keeps the `flex-1` remainder in the last tab (218) — pinned to the measured 218.
+* NAMED PENDINGS: the `signupClosed` card branch (the texts/height exist; the `SIGNUP_OPEN` is a compile-time constant in the site), the active tab's hover, the signup form.
+* NEXT (named): the `signupClosed` branch or the signup form, or the next route screen from the inventory.
+
 ## §K164 (11/12) — THE /entrar INITIAL TAB BY QUERY (app `87135b2`)
 * `Login.initialTab(query)` reads `?tab=` the way `entrar.tsx` does: the zod enum `["login","signup"].optional().default("signup")` plus `activeTab = SIGNUP_OPEN ? tab : "login"` — no query or `tab=signup` → 1 (Criar conta), `tab=login` → 0 (Entrar), an unknown value → 1 (the zod default); it also parses the query across `&` pairs (`Login.queryParam`). `Login.tabHit` resolves a click on the 44 px tab bar (the `p-1` 8 + the tab's `py-2`·2 + 20 = 8 + 36): left half Entrar (0), right half Criar conta (1), −1 outside.
 * PROOF: `EnoisLoginTabRouteE2ETest` native 1/1 — `vazio=1 signup=1 login=0`, `comOutros=0 lixo=1 aberto=true`, `hits=0/1`, `fora=-1/-1`, `altura=44`; neighbours `EnoisLogin*` 7/0F.

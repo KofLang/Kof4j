@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K165 (11/12) — A PINTURA DA BARRA DE ABAS DO /entrar (app `8cfe069`)
+* `Login.paintTabs(b, f, x, y, w, active)` pinta a barra de abas medida do `entrar.tsx` (`flex items-center gap-1 rounded-full border border-border bg-card p-1`): raio = altura/2, fundo `Tokens.Card()` e contorno `BorderSoft`, as duas `flex-1` de largura igual (`(w − 8 − 4) / 2`), a ativa preenchida com `Tokens.Primary()` e o rótulo em `--primary-foreground`, o outro rótulo em `--muted-foreground`, os textos de `texts.common` (Entrar / Criar conta); devolve 44.
+* PROVA: `EnoisLoginTabsPaintE2ETest` nativo 1/1 — `abas=[Entrar][Criar conta] ativa=1 barra=44 aba=218x36`, `ativa=0` com a outra, `alturas=44/44`, quadro apresentado; vizinhos `EnoisLogin*` 8/0F.
+* DESLIZE MEU (registrado): esperei largura de aba 217 (divisão inteira de 436/2) mas a pintura deixa a sobra do `flex-1` na última aba (218) — fixado no 218 medido.
+* PENDÊNCIAS nomeadas: o ramo do card `signupClosed` (os textos/altura existem; o `SIGNUP_OPEN` é constante de compilação no site), o hover da aba ativa, o formulário de cadastro.
+* PRÓXIMO (nomeado): o ramo `signupClosed` ou o formulário de cadastro, ou a próxima tela de rota do inventário.
+
 ## §K164 (11/12) — A ABA INICIAL DO /entrar PELA QUERY (app `87135b2`)
 * `Login.initialTab(query)` lê `?tab=` como o `entrar.tsx`: o enum zod `["login","signup"].optional().default("signup")` mais `activeTab = SIGNUP_OPEN ? tab : "login"` — sem query ou `tab=signup` → 1 (Criar conta), `tab=login` → 0 (Entrar), valor desconhecido → 1 (o default do zod); ele também lê a query entre pares de `&` (`Login.queryParam`). `Login.tabHit` resolve o clique na barra de 44 (o `p-1` 8 + a aba `py-2`·2 + 20 = 8 + 36): metade esquerda Entrar (0), direita Criar conta (1), −1 fora.
 * PROVA: `EnoisLoginTabRouteE2ETest` nativo 1/1 — `vazio=1 signup=1 login=0`, `comOutros=0 lixo=1 aberto=true`, `hits=0/1`, `fora=-1/-1`, `altura=44`; vizinhos `EnoisLogin*` 7/0F.
