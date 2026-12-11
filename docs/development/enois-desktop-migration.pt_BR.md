@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K135 (11/12) — O HOVER DO NAV DO CASCO LEGAL (app `f0d4380`)
+* `Legal.navLinkColour(index, hot)` — `--muted-foreground` (91,93,105, `Tokens.MutedForeground`, `oklch(0.48 0.02 280)` claro) em repouso e `--text-strong` (29,22,38) só no link sob o cursor (`hover:text-foreground` em cada `AppLink` do nav do rodapé em `legal-layout.tsx`); `Legal.paintShellAt(..., hot)` pinta o nav com ela (−1: nenhum), e `paintShell` delega com −1 para o stdout assinado e a geometria não mudarem.
+* PROVA: `EnoisLegalShellNavHoverE2ETest` nativo 1/1 — `repouso=91,93,105 hover=29,22,38`, `outro=91,93,105` (só o link do cursor), `fimA=797`/`fimB=797` (o hover não move a geometria), quadro apresentado; vizinhos `EnoisLegal*E2ETest` 16/0F.
+* CORREÇÃO na sonda inicial: usei `TextSubtle` (123,118,132) para o nav — a classe medida é `text-muted-foreground`, e `Tokens.MutedForeground` (91,93,105) é o token; o texto do casco aqui usa `MutedForeground` de forma consistente.
+* PENDÊNCIA nomeada: o ALVO do link do nav continua `footerHit` (por fileira); o hover é por índice, então ligar o caminho do clique ao índice é o próximo passo do laço. O hover do link de volta do rodapé do documento.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K134 (11/12) — A COR DE HOVER DO LINK DE VOLTA DA PÁGINA SOBRE (app `bd87217`)
 * `Legal.backLinkColour(hover)` — `themeColor` `--primary` (103,70,245) em repouso e `--text-strong` (29,22,38) no hover, ou seja `text-primary hover:text-foreground` no link de volta do `sobre.tsx`; `Legal.paintAboutAt(..., hover)` pinta com ela, e `paintAbout` mantém o stdout assinado e a altura 229.
 * PROVA: `EnoisLegalAboutBackHoverE2ETest` nativo 1/1 — `repouso=103,70,245 hover=29,22,38`, `alturas=229/229 alvo=/`, `fora=` (vazio), quadro apresentado; vizinhos `EnoisLegal*E2ETest` 15/0F.

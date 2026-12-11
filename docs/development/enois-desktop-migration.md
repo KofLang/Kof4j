@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K135 (11/12) — THE LEGAL SHELL NAV HOVER (app `f0d4380`)
+* `Legal.navLinkColour(index, hot)` — `--muted-foreground` (91,93,105, `Tokens.MutedForeground`, `oklch(0.48 0.02 280)` light) at rest and `--text-strong` (29,22,38) only for the link under the cursor (`hover:text-foreground` on each `AppLink` of the footer nav in `legal-layout.tsx`); `Legal.paintShellAt(..., hot)` paints the nav with it (−1: none), and `paintShell` delegates with −1 so its signed stdout and geometry are unchanged.
+* PROOF: `EnoisLegalShellNavHoverE2ETest` native 1/1 — `repouso=91,93,105 hover=29,22,38`, `outro=91,93,105` (only the cursor's link), `fimA=797`/`fimB=797` (the hover does not move geometry), frame presented; neighbours `EnoisLegal*E2ETest` 16/0F.
+* CORRECTION in the first probe: I used `TextSubtle` (123,118,132) for the nav — the measured class is `text-muted-foreground`, and `Tokens.MutedForeground` (91,93,105) is the token; the shell text uses `MutedForeground` consistently here.
+* NAMED PENDING: the nav link HIT under hover is `footerHit` (unchanged, row-based); the hover is index-based, so wiring a pointer's hit string to the index is the loop's next step. The hover of the document footer back link.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K134 (11/12) — THE ABOUT BACK-LINK HOVER COLOUR (app `bd87217`)
 * `Legal.backLinkColour(hover)` — `themeColor` `--primary` (103,70,245) at rest and `--text-strong` (29,22,38) on hover, i.e. `text-primary hover:text-foreground` on the `sobre.tsx` back link; `Legal.paintAboutAt(..., hover)` paints with it, and `paintAbout` keeps its signed stdout and 229 height.
 * PROOF: `EnoisLegalAboutBackHoverE2ETest` native 1/1 — `repouso=103,70,245 hover=29,22,38`, `alturas=229/229 alvo=/`, `fora=` (empty), frame presented; neighbours `EnoisLegal*E2ETest` 15/0F.
