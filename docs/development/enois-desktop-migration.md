@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K211 (11/12) — THE FIGURINHAS GRID PAINT (app `3bab61e`)
+* `FigurinhasLibrary.paintGrid(b, f, x, y, w, viewport, count)` and `paintCard` — the library grid painted: the `surface-1` cards with the `border-soft` outline at 65 × 177 (672, ten columns), the `surface-2` image box (the sticker image is remote — the box stays empty, a NAMED pending, §K93), the name in `--text-strong`, the code and the author in `--text-subtle` (monospace by the site; the labels are placeholders in the paint, the real values come from the API) and the 20 px count footer (`FigurinhasTexts.count`). The paint returns `gridHeight` + the footer: 376 for 12 cards (two rows 356 + 20).
+* PROOF: `EnoisFigurinhasGridPaintE2ETest` native 1/1 — `grelha cartoes=12 colunas=10 cartao=65x177 altura=356 contador=20`, `pintado=376`, frame presented; neighbours `EnoisFigurinhas*` 4/0F.
+* MY SLIP (recorded): the first version passed `y` as every card's top — the second row painted over the first; the per-row top now comes from the row index (the fix was made before any commit).
+* NAMED PENDINGS: the sticker IMAGES (remote textures), the real name/code/author values (the API), the actions row's buttons, the search row and the pagination controls' paint.
+* NEXT (named): the Figurinhas search row + pagination, or the next route from the inventory.
+
 ## §K210 (11/12) — THE FIGURINHAS LIBRARY GRID (app `877d321`)
 * `FigurinhasLibraryMetrics`/`FigurinhasLibrary` — the `figurinha-comunidade-catalogo.tsx` grid measured: 8 columns on mobile, 10 on sm (`gap-0.5` 2), so on the 672 column a card is 65 wide (82 mobile); the card (`rounded-xl border border-border-soft bg-surface-1 p-3`, the `aspect-square` image box, the name `text-sm`, the code and author `text-xs` in monospace/muted, the `h-7` action row) is 177 tall; `gridHeight` = ceil(count/cols) rows + the gaps (177 for one row, 356 for two, 0 empty).
 * PROOF: `EnoisFigurinhasGridE2ETest` native 1/1 — `cols=8/10`, `w=65/82`, `h=177`, `grelha=177/177/356/0`; neighbours `EnoisFigurinhas*` 3/0F.

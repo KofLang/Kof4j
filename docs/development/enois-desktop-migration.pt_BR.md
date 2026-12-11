@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K211 (11/12) — A PINTURA DA GRELHA DAS FIGURINHAS (app `3bab61e`)
+* `FigurinhasLibrary.paintGrid(b, f, x, y, w, viewport, count)` e `paintCard` — a grelha da biblioteca pintada: os cartões `surface-1` com o contorno `border-soft` a 65 × 177 (672, dez colunas), a caixa da imagem `surface-2` (a imagem da figurinha é remota — a caixa fica vazia, PENDÊNCIA nomeada, §K93), o nome em `--text-strong`, o código e o autor em `--text-subtle` (monoespaçada no site; os rótulos são provisórios na pintura, os valores reais vêm da API) e o rodapé da contagem de 20 px (`FigurinhasTexts.count`). A pintura devolve `gridHeight` + o rodapé: 376 para 12 cartões (duas linhas 356 + 20).
+* PROVA: `EnoisFigurinhasGridPaintE2ETest` nativo 1/1 — `grelha cartoes=12 colunas=10 cartao=65x177 altura=356 contador=20`, `pintado=376`, quadro apresentado; vizinhos `EnoisFigurinhas*` 4/0F.
+* DESLIZE MEU (registrado): a primeira versão passava `y` como topo de TODO cartão — a segunda linha pintava sobre a primeira; o topo por linha agora vem do índice da linha (o conserto foi feito antes de qualquer commit).
+* PENDÊNCIAS nomeadas: as IMAGENS das figurinhas (texturas remotas), os valores reais de nome/código/autor (a API), os botões da fileira de ações, a fileira da busca e a pintura dos controles da paginação.
+* PRÓXIMO (nomeado): a fileira da busca + a paginação das Figurinhas, ou a próxima rota do inventário.
+
 ## §K210 (11/12) — A GRELHA DA BIBLIOTECA DAS FIGURINHAS (app `877d321`)
 * `FigurinhasLibraryMetrics`/`FigurinhasLibrary` — a grelha do `figurinha-comunidade-catalogo.tsx` medida: 8 colunas no mobile, 10 no sm (`gap-0.5` 2), então na coluna 672 o cartão mede 65 de largura (82 no mobile); o cartão (`rounded-xl border border-border-soft bg-surface-1 p-3`, a caixa `aspect-square` da imagem, o nome `text-sm`, o código e o autor `text-xs` em monoespaçada/muted, a fileira de ações `h-7`) mede 177; `gridHeight` = ceil(count/cols) linhas + os vãos (177 para uma linha, 356 para duas, 0 vazio).
 * PROVA: `EnoisFigurinhasGridE2ETest` nativo 1/1 — `cols=8/10`, `w=65/82`, `h=177`, `grelha=177/177/356/0`; vizinhos `EnoisFigurinhas*` 3/0F.
