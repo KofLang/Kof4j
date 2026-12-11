@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K131 (11/12) — A ALTURA DA PÁGINA SOBRE (app `3f0aaea`)
+* `Legal.aboutHeight(introLines)` empilha a página Sobre (`sobre.tsx`): o cabeçalho (título 32, gap 8, o intro a 23/linha), um `space-y-8` 32, a seção "Projeto independente" (`sectionHeight(2)` — o aviso e os parágrafos de contato) e a linha de 20 do link de volta.
+* PROVA: `EnoisLegalAboutHeightE2ETest` nativo 1/1 — `um=229`, `dois=252`, a diferença 23 por linha do intro; vizinhos 3/0F.
+* PENDÊNCIA nomeada: a pintura da página Sobre (os textos existem em `LegalAboutTexts`), o alvo do link de contato.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K130 (11/12) — AS SEÇÕES DA PRIVACIDADE (app `44b8676`)
 * `Legal.privacyTitles()`/`privacyParagraphs()` — as 14 seções do `texts.legal.privacy.sections` (`whoWeAre`, `collectedData` e as 12 de `other`), títulos verbatim e contagem de parágrafos; `Legal.privacyHeight()` soma com o `sectionHeight` e o `space-y-8`.
 * PROVA: `EnoisLegalPrivacySectionsE2ETest` nativo 1/1 — `secoes=14 paragrafos=true`, a primeira "1. Quem somos", a segunda "2. Dados coletados", a última "14. Alterações desta política", uma seção de seis parágrafos 206; vizinhos 3/0F.

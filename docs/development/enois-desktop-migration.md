@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K131 (11/12) — THE ABOUT PAGE HEIGHT (app `3f0aaea`)
+* `Legal.aboutHeight(introLines)` stacks the Sobre page (`sobre.tsx`): the header (title 32, gap 8, the intro at 23/line), a `space-y-8` 32, the "Projeto independente" section (`sectionHeight(2)` — the disclaimer and the contact paragraphs), and the back link's 20 px line.
+* PROOF: `EnoisLegalAboutHeightE2ETest` native 1/1 — `um=229`, `dois=252`, the difference 23 per intro line; neighbours 3/0F.
+* NAMED PENDING: the Sobre page paint (the texts exist in `LegalAboutTexts`), the contact link's hit.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K130 (11/12) — THE PRIVACY SECTIONS (app `44b8676`)
 * `Legal.privacyTitles()`/`privacyParagraphs()` — the 14 sections of `texts.legal.privacy.sections` (`whoWeAre`, `collectedData` and the 12 of `other`), titles verbatim and paragraph counts; `Legal.privacyHeight()` sums them with `sectionHeight` and the `space-y-8`.
 * PROOF: `EnoisLegalPrivacySectionsE2ETest` native 1/1 — `secoes=14 paragrafos=true`, first "1. Quem somos", second "2. Dados coletados", last "14. Alterações desta política", a six-paragraph section 206; neighbours 3/0F.
