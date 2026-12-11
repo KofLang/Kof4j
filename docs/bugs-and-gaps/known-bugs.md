@@ -21436,9 +21436,9 @@ backend's JSON and 200 with a profile, and the native binary prints `status=401`
 verbs live in `NativeRiscvHttpVerbs` and do not have the response handle yet (named, not
 claimed).
 
-## §1197 — the canvas readback does NOT show the frame: `readPixel` after `clearFrame` + `fillRect` returns the clear colour (the filled rect is missing) — 📌 MEASURED 23/11 (lane wasm/caps `192.168.15.15:0`)
+## §1197 — the canvas readback does NOT show the frame: `readPixel` after `clearFrame` + `fillRect` returns the clear colour (the filled rect is missing) — ✅ CLOSED 11/12 AS NOT-A-BUG: the fillRect face was NEVER broken in the product — the §1197 session's own probe log was the broken part (confessed in the ledger: the grader read the FIRST matching line across a corrupted log); the fresh E2E proves the fill LANDS and the channels arrive in the correct order (`Sdl3BackendE2ETest.fillRectLandsAndReadsBackInsideVsOutside`: D=255,0,0 inside vs F=10,200,90 outside, 7/7) — 📌 MEASURED 23/11 (lane wasm/caps `192.168.15.15:0`), RESOLVED 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`)
 
-**Status:** 🟡 OPEN — measured; the same program reads its own fills correctly when they are written through a Kof loop, and wrongly when written by `fillRect` alone.
+**Status:** ✅ CLOSED 11/12 AS NOT-A-BUG (the fresh E2E proves the fill lands — the RESOLUTION block below)
 
 **Found while measuring the Énois `games.$username` screen.** A program that does `b.clearFrame(247,244,251)` and then ONE `b.fillRect(20,20,120,80)` reads back `247,244,251` at every point inside the rect — repeatedly, in the same process. THE MEASUREMENTS that bracket it:
 * the same clear + fill, WITH a pixel loop after it (`while (row < 80) { b.fillRect(...); row = row + 1 }`), then a readD-back inside a function that makes ≥ 12 calls — reads `p=247,244,251` too;
@@ -21497,6 +21497,8 @@ STATUS: 🟡 OPEN — narrowed to the `main`-shape assembly diff (paints vs does
 builder `listOf` uses) with a RED-first test in `kof-compiler/src/test/java`, then a
 parity test over the stdlib built from sources.
 
+
+RESOLUTION 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`): the fresh E2E (`Sdl3BackendE2ETest.fillRectLandsAndReadsBackInsideVsOutside`, part of the 7/7 suite) proves the face WORKS: `clearFrame(10,200,90)` → `SDL_SetRenderDrawColor(handle, 255,0,0,255)` → `fillRect(16,16,32,32)` → `readPixel(20,20)` returns **255,0,0 (the RED fill, LANDS)** and `readPixel(2,2)` returns **10,200,90 (the clear)** — the channels arrive in the correct SysV order (the §1197 gdb trail's "shifted channels" was the D-WORD byte-order reading, not a defect; the fill colour is exact). The earlier "nothing paints" readings were the session's own grader (confessed in the ledger's late note). The suite previously had NO fillRect-readback test — the gap is now closed by the new test, which normalizes the signed-byte face (255=-1, 200=-56) exactly like the suite's other readback tests. STATUS: ✅ CLOSED AS NOT-A-BUG (the product was correct; the regression test now guards the face).
 ## §1200 — `import pkg.Tipo` only resolved when the file was named `Tipo` — ✅ FIXED 23/11 (lane wasm/caps `192.168.15.15:0`): `firstKofExtFile` now also looks for the DECLARING file of a type in another file of the package; PROOF `ImportTypeInDifferentlyNamedFileE2ETest` 3/3 (type in another file alone, with a NEIGHBOUR, and the honest PKG006 for a missing type), imports/module family 43/43, Énois suites 12/12. WAS: — a type declared in a differently-named file, or one of several types in one file, is invisible (PKG006), and a same-named file that declares something else "sells" the import (SEM011) — 📌 MEASURED 23/11 (lane wasm/caps `192.168.15.15:0`)
 
 **Status:** ✅ FIXED 23/11 — the scan `filesDeclaringType(dir, type)` (top-level `class|record|interface|enum <Tipo>` in `<pkg>/*.kf`) returns the declaring FILE when no `<Tipo>.kf` exists; the import then opens that file whole. HISTORICAL (RED, 23/11):
