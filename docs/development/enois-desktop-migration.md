@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K199 (11/12) — THE DESABAFOS FEED LOOP (app `f3d8554`)
+* `DesabafosFeedState(items, cursor, loadingMore, error)` — the site's `useInfiniteQuery` for the feed: `nextPath()` = `GET /desabafos?limit=24` without a cursor, `?cursor=<c>&limit=24` with one (the `buildQuery` drops empty values); `loadMore()` sets `loadingMore`; `loaded(page)` replaces the items on the first page and APPENDS on "ver mais", the cursor becomes the server's `nextCursor` ("" at the end); `failed()` sets the error and KEEPS the list (the site does not drop loaded posts); `feedState()` for the §K196 paint.
+* PROOF: `EnoisDesabafosFeedLoopE2ETest` native 1/1 against a two-page fixture — `vazio=[/desabafos?limit=24] mais=false`, `pag1 itens=2 cursor=c2 estado=ready`, `mais=[/desabafos?cursor=c2&limit=24]`, `carregando=true`, `pag2 itens=3 cursor=[] mais=false` (d1+d2+d3), `falha=ready` (a failure with items loaded keeps the ready), `SEEN=[GET /desabafos?limit=24, GET /desabafos?cursor=c2&limit=24]`; neighbours `EnoisDesabafos*` 10/0F.
+* NAMED PENDINGS: the publish REFRESH (`invalidateQueries (the first page reloads after a successful publish)`), the session header, the load-more button's hit, the cards' 2-line heights, the reaction boxes.
+* NEXT (named): the publish → refresh wiring (the composer's success resets the list), or the next route from the inventory.
+
 ## §K198 (11/12) — THE DESABAFOS PAGE TOTALS AGREE (app `7c5dd89`)
 * The §K197 "finding" — the composed paint 552 vs `pageHeight(ready)` 712 — was MY PROBE'S mismatched input: the probe painted 1 post but asked `pageHeight(…, 2, true)` (712 is the 2-card page). With the SAME input the paint and the height function agree exactly: ready with 1 card and "Ver mais" = 552 (124 header + 16 + 200 composer + 16 + 196 feed), empty = 456 (124 + 16 + 200 + 16 + 100), and the test now pins both pairs plus the guest 240.
 * PROOF: `EnoisDesabafosPageE2ETest` native 1/1 — `alturas=456/240/552`, `pintado=552 pageHeight=552`, `vazioPintado=456 pageHeight=456`; neighbours `EnoisDesabafos*` 9/0F.
