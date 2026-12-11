@@ -3021,6 +3021,16 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K224 (11/12) — O LEITOR JSON COMPARTILHADO LÊ JSON COM ESPAÇOS (app `e8d97f5`)
+
+* `CatalogoJson` (`libs/CatalogoJson.kf`) — um conserto de leitor compartilhado com alcance real: as respostas no formato `json.MarshalIndent` do servidor (`"reputacao": 5`, `"x": { … }`) liam 0/ausente/vazio em toda tela. Acrescentado `afterSpaces` (checagens de TEXTO — `startsWith(" ")` etc.; caractere montado por código não casa neste nativo, §K223) usado por `stringOrEmpty`, `objectField`, `intOrZero` e `boolOrFalse`; as guardas de caractere agora comparam CÓDIGOS (`charAt(i) as Int == 34` / `123`).
+* SEMÂNTICA do `objectField` (achada ao consertar o feed): ele devolvia o objeto em torno da PRIMEIRA chave — com `"counters":{"reactions":4,…},"reactions":{"LIKE":3}` a `counters.reactions` interna ganhava e o resumo de reações do post sumia. Agora uma chave logo depois de `{` é tratada como interna e pulada quando há outra chave em posição de chave; o objeto de UM autor (`{"u1":{"nome":…}}`) continua lendo.
+* `FigurinhasCatalogue.pageOf` aceita `"items": [`.
+* PROVA (RED-first): `EnoisFigurinhasSpacedJsonE2ETest` — antes do conserto o corpo espalhado dava zero itens e estourava o índice; depois, `compacto=a1/Bia/Bia Nunes/80 48/1` e `espacado=a1/Bia/Bia Nunes/80 48/1` IDÊNTICOS, `vazioItens=0 total=7`. SUÍTE COMPLETA `mvn -o test`: **380 rodados, 378 passam** — as únicas falhas são `EnoisAuthorInfoE2ETest` (o `AuthorInfo.kf` de OUTRA lane não compila mais: `PostHeader` indefinido; falha igual na árvore sem a minha mudança — verificado com stash) e `EnoisTextE2ETest` (o teste de tinta de glifo conhecido). `EnoisFeedPostCounters` e `EnoisFeedCardActions` (que meu primeiro rascunho quebrou) voltaram verdes.
+* DESLIZES MEUS (registrados): minhas primeiras guardas `startsWith` de sinal não casavam com nada — códigos agora; meu primeiro `objectField` devolvia o objeto do post, o segundo derrubava a leitura de um autor único — os testes do feed/figurinhas pegaram antes do commit.
+* PENDÊNCIAS nomeadas: o `objectField` devolvendo o objeto que CONTÉM uma chave interna sem irmã é uma heurística — o `CatalogoJson` não tem parser de aninhamento; o `stringArray` ainda casa `"<field>":[` sem espaço.
+* PRÓXIMO (nomeado): a simetria de espaços do `stringArray`, ou a próxima rota do inventário.
+
 ## §K223 (11/12) — A PERMISSÃO DE ENVIO SÓ ACEITA BOOLEANO DE VERDADE (app `3e375f0`)
 
 * `FigurinhasEnvio.decidir` (`libs/Figurinhas.kf`) — a divergência nomeada do §K222 corrigida: `pode` só é aceito como `true`/`false` (`booleanField`: depois dos espaços JSON, o token tem de ser `true`/`false` seguido de `,`/`}`/fim); um texto `"true"`, um número ou `null` caem na `SEM_PERMISSAO` — o `typeof decisao.pode !== "boolean"` do site.
