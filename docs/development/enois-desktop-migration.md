@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K121 (11/12) — THE LEGAL PAGES FOOTER (app `1bef54e`)
+* `Legal.footerHeight(disclaimerLines)` ports `legal-layout.tsx` 33-60: `border-t` 1 + `py-6` 24·2 + the links row (`text-xs` 16; `gap-4` 16) + `mt-4` 16 + the disclaimer in `text-xs`/`leading-relaxed` (16·N lines). `Legal.footerLinks()` = 4 (Sobre, Termos, Privacidade, Diretrizes).
+* PROOF: `EnoisLegalFooterE2ETest` native 1/1 — `links=4`, `um=97 tres=129` (1 + 48 + 16 + 16 + 16·N), the disclaimer from `LegalTexts.disclaimer`; neighbours 3/0F (Legal 1/1, Guidelines 2/2).
+* NAMED PENDING: the footer links' hit boxes and the paint.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K120 (11/12) — THE GUIDELINES PAGE HEIGHT (app `1c5f43f`)
 * `Guidelines.pageHeight(introLines, bodyLines)` stacks the page header and every `LegalSection` inside the `LegalLayout` card: `header(pageHeaderHeight)` + per section `cardSpace` (32, the `space-y-8`) + `Legal.sectionHeight(N)` (h2 28 + `space-y-2` 8 + 23·N + 8·(N−1)).
 * PROOF: `EnoisGuidelinesPageHeightE2ETest` native 1/1 — `secao1=51`, `secao3=113`, `uma=169` (63 + 32 + 51 + the h2's 8? — measured), `duas=314`; neighbours 2/0F. My hand computation skipped the `space-y-2` between the h2 and the body — the measured values are the rule's output.

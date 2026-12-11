@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K121 (11/12) — O RODAPÉ DAS PÁGINAS LEGAIS (app `1bef54e`)
+* `Legal.footerHeight(disclaimerLines)` porta o `legal-layout.tsx` 33-60: `border-t` 1 + `py-6` 24·2 + a fileira de links (`text-xs` 16; `gap-4` 16) + `mt-4` 16 + o aviso em `text-xs`/`leading-relaxed` (16·N linhas). `Legal.footerLinks()` = 4 (Sobre, Termos, Privacidade, Diretrizes).
+* PROVA: `EnoisLegalFooterE2ETest` nativo 1/1 — `links=4`, `um=97 tres=129` (1 + 48 + 16 + 16 + 16·N), o aviso do `LegalTexts.disclaimer`; vizinhos 3/0F (Legal 1/1, Guidelines 2/2).
+* PENDÊNCIA nomeada: os alvos de clique e a pintura dos links do rodapé.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K120 (11/12) — A ALTURA DA PÁGINA DE DIRETRIZES (app `1c5f43f`)
 * `Guidelines.pageHeight(introLines, bodyLines)` empilha o cabeçalho e cada `LegalSection` dentro do cartão do `LegalLayout`: `header(pageHeaderHeight)` + por seção `cardSpace` (32, o `space-y-8`) + `Legal.sectionHeight(N)` (h2 28 + `space-y-2` 8 + 23·N + 8·(N−1)).
 * PROVA: `EnoisGuidelinesPageHeightE2ETest` nativo 1/1 — `secao1=51`, `secao3=113`, `uma=169`, `duas=314`; vizinhos 2/0F. A minha conta de cabeça pulava o `space-y-2` entre o h2 e o corpo — os valores medidos são a saída da regra.
