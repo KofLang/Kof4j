@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K204 (11/12) — THE APOIAR LETTER PAINT (app `2a72d19`)
+* `Apoiar.paintCarta(b, titleFont, f, x, y, w, viewport, introLines)` paints the letter card: the `surface-card`, the eyebrow in `--primary`, the `text-xl` title, the intro, the nine sections each with a top rule (`border-soft`), the title in `--text-strong` and every paragraph as one line in `--text-subtle` (the `space-y-2` 8 between), and the open-code block (rule, title, text) — returning the §K203 `cartaHeight` (5074 for the six-line intro, agreeing with the measured frame).
+* PROOF: `EnoisApoiarCartaPaintE2ETest` native 1/1 — `carta=[Um papo reto com a comunidade] secoes=9 intro=6 altura=5074`, `pintado=5074 esperado=5074`, frame presented; neighbours `EnoisApoiar*` 4/0F.
+* NAMED PENDINGS: the real font wrap (one line per paragraph here — a long paragraph overflows the width and under-fills the height), the open-code block's LINK row (the GitHub button), the closing blocks, the MOTIVOS' four cards' layout (the 2-column grid on sm).
+* NEXT (named): the next route from the inventory (the Apoiar route now has the cover, the Pix section, the letter and the paint of the letter).
+
 ## §K203 (11/12) — THE APOIAR LETTER HEADER AND FRAME (app `43bccf5`)
 * `ApoiarTexts.cartaEyebrow` ("Carta aberta à comunidade"), `cartaTitulo` ("Um papo reto com a comunidade") and `cartaIntro` (322 chars) verbatim; `Apoiar.linesOf` (~60 columns per line — the real wrap is the font's, a NAMED pending), `ApoiarCarta.linesOf`/`secaoLinesMeasured()` and `Apoiar.cartaHeight(viewport, introLines)` — the letter's card (`surface-card space-y-4 p-5 sm:p-6`): padding, eyebrow 16, title 28, the intro at 20/line, the nine sections (rule 1 + `pt-4` 16 + title 20 + the paragraphs at 20/line and `space-y-2` 8 between) and the open-code block; 5074 px at sm (5066 mobile — only the padding differs).
 * PROOF: `EnoisApoiarCartaFrameE2ETest` native 1/1 — the header texts, `intro=322 lines=6`, `secLines=[18, 23, 17, 17, 23, 17, 13, 16, 7]`, `alturas=5074/5066`; neighbours `EnoisApoiar*` 3/0F.

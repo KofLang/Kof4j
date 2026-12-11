@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K204 (11/12) — A PINTURA DA CARTA DO APOIAR (app `2a72d19`)
+* `Apoiar.paintCarta(b, titleFont, f, x, y, w, viewport, introLines)` pinta o cartão da carta: o `surface-card`, o eyebrow em `--primary`, o título `text-xl`, o intro, as nove seções cada com o fio do topo (`border-soft`), o título em `--text-strong` e cada parágrafo numa linha em `--text-subtle` (o `space-y-2` 8 entre), e o bloco do código (fio, título, texto) — devolvendo o `cartaHeight` do §K203 (5074 para o intro de seis linhas, igual à moldura medida).
+* PROVA: `EnoisApoiarCartaPaintE2ETest` nativo 1/1 — `carta=[Um papo reto com a comunidade] secoes=9 intro=6 altura=5074`, `pintado=5074 esperado=5074`, quadro apresentado; vizinhos `EnoisApoiar*` 4/0F.
+* PENDÊNCIAS nomeadas: a quebra real da fonte (uma linha por parágrafo aqui — um parágrafo longo transborda a largura e subusa a altura), a linha do LINK do bloco do código (o botão do GitHub), os blocos finais, o desenho dos quatro cartões dos MOTIVOS (a grelha de 2 colunas no sm).
+* PRÓXIMO (nomeado): a próxima rota do inventário (a rota Apoiar agora tem a capa, a seção Pix, a carta e a pintura da carta).
+
 ## §K203 (11/12) — O CABEÇALHO E A MOLDURA DA CARTA DO APOIAR (app `43bccf5`)
 * `ApoiarTexts.cartaEyebrow` ("Carta aberta à comunidade"), `cartaTitulo` ("Um papo reto com a comunidade") e `cartaIntro` (322 caracteres) verbatim; `Apoiar.linesOf` (~60 colunas por linha — a quebra real é da fonte, PENDÊNCIA nomeada), `ApoiarCarta.linesOf`/`secaoLinesMeasured()` e `Apoiar.cartaHeight(viewport, introLines)` — o cartão da carta (`surface-card space-y-4 p-5 sm:p-6`): o padding, o eyebrow 16, o título 28, o intro a 20/linha, as nove seções (fio 1 + `pt-4` 16 + título 20 + os parágrafos a 20/linha e `space-y-2` 8 entre) e o bloco do código; 5074 px no sm (5066 no mobile — só o padding muda).
 * PROVA: `EnoisApoiarCartaFrameE2ETest` nativo 1/1 — os textos do cabeçalho, `intro=322 lines=6`, `secLines=[18, 23, 17, 17, 23, 17, 13, 16, 7]`, `alturas=5074/5066`; vizinhos `EnoisApoiar*` 3/0F.
