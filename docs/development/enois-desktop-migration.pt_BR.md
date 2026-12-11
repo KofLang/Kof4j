@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K180 (11/12) — AS REQUISIÇÕES DE VERIFY E REENVIO DO SEGUNDO FATOR (app `f78c81b`)
+* `Login.verifyTwoFactorBody(challengeId, code)` / `Login.verifyTwoFactorPath()` — o `authApi.verifyTwoFactor` do `auth.ts`: `{ "challengeId": …, "code": … }` para `POST /auth/2fa/verify`, cuja resposta é a sessão (`AuthResponse`) classificada pelo `loginResult` do §K177; `Login.resendTwoFactorBody(challengeId)` / `resendTwoFactorPath()` — `{ "challengeId": … }` para `POST /auth/2fa/resend` (o status 202 do site, sem corpo).
+* PROVA: `EnoisLoginTwoFactorRequestE2ETest` nativo 1/1 contra uma fixture — o corpo do verify chega exatamente e a sessão dá `resultado=0` (uma sessão), o corpo do resend chega exatamente (`POST /auth/2fa/resend {"challengeId":"c1"}`); vizinhos `EnoisLogin*` 23/0F.
+* DESLIZE MEU (registrado): a string Java do JSON da fixture entrou com aspas duplamente escapadas e não compilou — corrigida para a forma `"{\"user\":{\"id\":\"u1\"}}"` simples; o teste passou em seguida.
+* PENDÊNCIAS nomeadas: o ESTADO do formulário do segundo fator (o código digitado, os estados `sending`/erro, a mensagem `resent` depois do reenvio), o armazenamento da sessão, a ligação do laço.
+* PRÓXIMO (nomeado): o estado do formulário do segundo fator + a ligação da página (o código digitado → verify → sessão ou erro), ou a próxima tela de rota do inventário.
+
 ## §K179 (11/12) — A PINTURA DO SEGUNDO FATOR (app `1060604`)
 * `Login.paintTwoFactor(b, titleFont, f, x, y, w, byEmail, hintLines, recoveryLines)` pinta o `TwoFactorForm` na geometria do §K178: a marca ShieldCheck, o título `mt-3` 32, a dica `mt-1` escolhida pelo MÉTODO (o texto TOTP ou o de e-mail), o `mt-6`, o rótulo "Código" e a caixa (placeholder "000000 ou código de recuperação", ou "000000" no e-mail), o "Confirmar e entrar" `w-full rounded-full` em `--primary`, o "Reenviar o código por e-mail" `ghost` (sem fundo) e a dica de recuperação `text-xs` centrada — devolvendo `twoFactorHeight` = 320.
 * PROVA: `EnoisLoginTwoFactorPaintE2ETest` nativo 1/1 — `doisFatores=[Confirmar e entrar] metodo=totp altura=320`, `metodo=email altura=320`, `alturas=320/320`, quadro apresentado; vizinhos `EnoisLogin*` 22/0F.

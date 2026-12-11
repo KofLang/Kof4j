@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K180 (11/12) — THE TWO-FACTOR VERIFY AND RESEND REQUESTS (app `f78c81b`)
+* `Login.verifyTwoFactorBody(challengeId, code)` / `Login.verifyTwoFactorPath()` — the `authApi.verifyTwoFactor` of `auth.ts`: `{ "challengeId": …, "code": … }` to `POST /auth/2fa/verify`, whose answer is the session (`AuthResponse`) classified by §K177's `loginResult`; `Login.resendTwoFactorBody(challengeId)` / `resendTwoFactorPath()` — `{ "challengeId": … }` to `POST /auth/2fa/resend` (the site's 202 status, no body needed).
+* PROOF: `EnoisLoginTwoFactorRequestE2ETest` native 1/1 against a fixture — the verify body arrives exactly and its session is `resultado=0` (a session), the resend body arrives exactly (`POST /auth/2fa/resend {"challengeId":"c1"}`); neighbours `EnoisLogin*` 23/0F.
+* MY SLIP (recorded): the test's Java string for the fixture JSON went in with double-escaped quotes and failed to compile — fixed to the plain `"{\"user\":{\"id\":\"u1\"}}"` form; the test then passed.
+* NAMED PENDINGS: the two-factor form's STATE (the typed code, the `sending`/error states, the `resent` message after the resend), the session storage, the loop wiring.
+* NEXT (named): the two-factor form state + the page wiring (the code typed → verify → session or error), or the next route screen from the inventory.
+
 ## §K179 (11/12) — THE TWO-FACTOR SCREEN PAINT (app `1060604`)
 * `Login.paintTwoFactor(b, titleFont, f, x, y, w, byEmail, hintLines, recoveryLines)` paints the `TwoFactorForm` on the §K178 geometry: the ShieldCheck mark, the `mt-3` title 32, the `mt-1` hint chosen by METHOD (the TOTP or the e-mail text), the `mt-6`, the "Código" label and its input box (placeholder "000000 ou código de recuperação", or "000000" for the e-mail method), the `w-full rounded-full` "Confirmar e entrar" in `--primary`, the `ghost` "Reenviar o código por e-mail" (no fill) and the centred `text-xs` recovery hint — returning `twoFactorHeight` = 320.
 * PROOF: `EnoisLoginTwoFactorPaintE2ETest` native 1/1 — `doisFatores=[Confirmar e entrar] metodo=totp altura=320`, `metodo=email altura=320`, `alturas=320/320`, frame presented; neighbours `EnoisLogin*` 22/0F.
