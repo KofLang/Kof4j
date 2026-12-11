@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K166 (11/12) — O CARD DE CADASTRO FECHADO DO /entrar (app `64d98d7`)
+* `Login.paintClosedCard(b, f, x, y, w, bodyLines)` pinta o retorno do `entrar.tsx` quando `SIGNUP_OPEN` é falso: o card `rounded-2xl border border-border bg-card px-4 py-3` (raio 16, `BorderSoft`, fundo `Card`, `px-4`/`py-3`), o título `text-sm font-medium` em `--text-strong` e a descrição `mt-1` em `--muted-foreground`; os textos são `texts.auth.signupClosed` (já em `LoginTexts`). Altura = `closedCardHeight(2)` = 88 (`py-3` 24 + 20 + `mt-1` 4 + as 2 linhas da descrição 40).
+* PROVA: `EnoisLoginClosedCardE2ETest` nativo 1/1 — `texto=Cadastros fechados no momento|A criação de conta`, `pintado=88 esperado=88`, `fechado=[Cadastros fechados no momento] altura=88 linhas=2`, quadro apresentado; vizinhos `EnoisLogin*` 9/0F.
+* DESLIZE MEU (registrado): fixei 84 à mão — 12·2 + 20 + 4 + 40 é 88; o valor medido está fixado.
+* PENDÊNCIAS nomeadas: o RAMO que troca a barra por este card quando o cadastro fecha (o `SIGNUP_OPEN` do site é constante de compilação, hoje true — o caminho de troca é exercitado pela pintura, não ainda pela tela), a quebra da descrição, o formulário de cadastro.
+* PRÓXIMO (nomeado): o formulário de cadastro (a outra metade do `/entrar`), ou a próxima tela de rota do inventário.
+
 ## §K165 (11/12) — A PINTURA DA BARRA DE ABAS DO /entrar (app `8cfe069`)
 * `Login.paintTabs(b, f, x, y, w, active)` pinta a barra de abas medida do `entrar.tsx` (`flex items-center gap-1 rounded-full border border-border bg-card p-1`): raio = altura/2, fundo `Tokens.Card()` e contorno `BorderSoft`, as duas `flex-1` de largura igual (`(w − 8 − 4) / 2`), a ativa preenchida com `Tokens.Primary()` e o rótulo em `--primary-foreground`, o outro rótulo em `--muted-foreground`, os textos de `texts.common` (Entrar / Criar conta); devolve 44.
 * PROVA: `EnoisLoginTabsPaintE2ETest` nativo 1/1 — `abas=[Entrar][Criar conta] ativa=1 barra=44 aba=218x36`, `ativa=0` com a outra, `alturas=44/44`, quadro apresentado; vizinhos `EnoisLogin*` 8/0F.

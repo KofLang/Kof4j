@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K166 (11/12) — THE CLOSED-SIGNUP CARD OF /entrar (app `64d98d7`)
+* `Login.paintClosedCard(b, f, x, y, w, bodyLines)` paints the `entrar.tsx` fallback when `SIGNUP_OPEN` is false: the `rounded-2xl border border-border bg-card px-4 py-3` card (radius 16, `BorderSoft`, `Card` fill, `px-4`/`py-3`), the title `text-sm font-medium` in `--text-strong` and the `mt-1` description in `--muted-foreground`; the texts are `texts.auth.signupClosed` (already in `LoginTexts`). Height = `closedCardHeight(2)` = 88 (`py-3` 24 + 20 + `mt-1` 4 + the description's 2 lines 40).
+* PROOF: `EnoisLoginClosedCardE2ETest` native 1/1 — `texto=Cadastros fechados no momento|A criação de conta`, `pintado=88 esperado=88`, `fechado=[Cadastros fechados no momento] altura=88 linhas=2`, frame presented; neighbours `EnoisLogin*` 9/0F.
+* MY SLIP (recorded): I pinned 84 by hand — 12·2 + 20 + 4 + 40 is 88; the measured value is pinned.
+* NAMED PENDINGS: the BRANCH that swaps the bar for this card when signup closes (the site's `SIGNUP_OPEN` is a compile-time constant, true today — the swap path is exercised by the paint, not yet by the screen), the description's wrap, the signup form.
+* NEXT (named): the signup form (the other half of `/entrar`), or the next route screen from the inventory.
+
 ## §K165 (11/12) — THE /entrar TAB BAR PAINT (app `8cfe069`)
 * `Login.paintTabs(b, f, x, y, w, active)` paints the measured tab bar of `entrar.tsx` (`flex items-center gap-1 rounded-full border border-border bg-card p-1`): radius = height/2, `Tokens.Card()` fill and `BorderSoft` outline, the two `flex-1` tabs of equal width (`(w − 8 − 4) / 2`), the active one filled `Tokens.Primary()` with its label in `--primary-foreground`, the other label in `--muted-foreground`, the texts from `texts.common` (Entrar / Criar conta); returns 44.
 * PROOF: `EnoisLoginTabsPaintE2ETest` native 1/1 — `abas=[Entrar][Criar conta] ativa=1 barra=44 aba=218x36`, `ativa=0` with the other tab, `alturas=44/44`, frame presented; neighbours `EnoisLogin*` 8/0F.
