@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K123 (11/12) — THE LEGAL FOOTER LINK HITS (app `ac3dd5b`)
+* `Legal.footerHit(f, viewport, footerY, px, py)` ports the footer `nav` of `legal-layout.tsx`: the row is `justify-between` with the copyright at the left and the four links at the right (`gap-4`), so the nav is laid out right-to-left by the measured label widths (`Sobre o énóis`, `Termos de Uso`, `Política de Privacidade`, `Diretrizes da Comunidade`); returns `/sobre|/termos|/privacidade|/diretrizes` or "".
+* PROOF: `EnoisLegalFooterHitE2ETest` native 1/1 — the copyright point is "", the links resolve from the right (`[/diretrizes][/privacidade][/sobre]` at a 200 px step; the step skips Termos), a point above the row is ""; neighbours 3/0F.
+* NAMED PENDING: the footer paint and the header/menu paint of the legal shell.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K122 (11/12) — THE LEGAL SHELL GEOMETRY (app `205e204`)
 * `Legal.contentLeft(viewport)` (the `max-w-4xl` column centred), `contentTop(viewport)` (header 56 + `border-b` 1 + `main` `py-10`/`sm:py-14` + the card `p-6`/`sm:p-10`) and `footerTop(viewport, bodyHeight)` (header + border + `main` with the body height + the footer's `border-t`).
 * PROOF: `EnoisLegalShellGeometryE2ETest` native 1/1 — `esq=272/0`, `topo=153/121`, `rodape=750/686`; neighbours 3/0F (Legal 1/1, LegalFooter 1/1).

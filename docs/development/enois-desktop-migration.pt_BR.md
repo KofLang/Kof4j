@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K123 (11/12) — OS ALVOS DOS LINKS DO RODAPÉ LEGAL (app `ac3dd5b`)
+* `Legal.footerHit(f, viewport, footerY, px, py)` porta o `nav` do rodapé do `legal-layout.tsx`: a fileira é `justify-between` com o copyright à esquerda e os quatro links à direita (`gap-4`), então o nav é posto da DIREITA para a esquerda pelas larguras medidas dos rótulos (`Sobre o énóis`, `Termos de Uso`, `Política de Privacidade`, `Diretrizes da Comunidade`); devolve `/sobre|/termos|/privacidade|/diretrizes` ou "".
+* PROVA: `EnoisLegalFooterHitE2ETest` nativo 1/1 — o ponto do copyright é "", os links resolvem da direita (`[/diretrizes][/privacidade][/sobre]` com o passo de 200; o passo pula Termos), um ponto acima da fileira é ""; vizinhos 3/0F.
+* PENDÊNCIA nomeada: a pintura do rodapé e do cabeçalho/menu do casco legal.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K122 (11/12) — A GEOMETRIA DO CASCO DAS PÁGINAS LEGAIS (app `205e204`)
 * `Legal.contentLeft(viewport)` (a coluna `max-w-4xl` centrada), `contentTop(viewport)` (cabeçalho 56 + `border-b` 1 + `main` `py-10`/`sm:py-14` + o cartão `p-6`/`sm:p-10`) e `footerTop(viewport, bodyHeight)` (cabeçalho + fio + `main` com a altura do corpo + o `border-t` do rodapé).
 * PROVA: `EnoisLegalShellGeometryE2ETest` nativo 1/1 — `esq=272/0`, `topo=153/121`, `rodape=750/686`; vizinhos 3/0F (Legal 1/1, LegalFooter 1/1).
