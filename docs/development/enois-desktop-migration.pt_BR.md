@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K213 (11/12) — A NAVEGAÇÃO DO CATÁLOGO DAS FIGURINHAS (app `97f0a21`)
+* `FigurinhasBrowseState` — o `use-figurinhas.ts` do site (`/figurinhas?page&limit&q`, `FIGURINHAS_POR_PAGINA` 48): `nextPath(termo, page)` apara o termo e inclui `q=` só quando ele não é vazio (o `buildQuery` pula vazios), `clampPage(page, totalPages)` mantém 1..totalPages (um catálogo de 0 páginas limita a 1), `showPagination(totalPages)` = `totalPages > 1` (o site devolve null abaixo disso) e `searchPage()` = 1 (uma busca nova recomeça na primeira página).
+* PROVA: `EnoisFigurinhasBrowseStateE2ETest` nativo 1/1 — `vazio=/figurinhas?page=1&limit=48`, `termo=/figurinhas?page=3&limit=48&q=gato` a partir de "  gato ", só espaços descarta a query, `paginas=1/5/3/1` (0→1, 9→5, 3→3, 2 num catálogo de 0 páginas→1), `mostra=false/true busca=1`; vizinhos `EnoisFigurinhas*` 6/0F.
+* PROCESSO: nesta rodada LER o fim do arquivo antes de acrescentar (os três deslizes de chave anteriores não fizeram) — a emenda entrou limpa de primeira.
+* PENDÊNCIAS nomeadas: a busca em si (a requisição `?q=`, o JSON → cartões), o clique nos cartões/páginas ligado ao estado, a geometria do formulário de envio.
+* PRÓXIMO (nomeado): a busca das Figurinhas (o JSON do `GET /figurinhas` → cartões), ou a próxima rota do inventário.
+
 ## §K212 (11/12) — A BUSCA E A PAGINAÇÃO DAS FIGURINHAS (app `77ca27b`)
 * `FigurinhasBrowse` — o `SearchField` e o `FigurinhaComunidadePagination` do DS medidos: a cápsula de busca `h-11 rounded-full bg-surface-card pl-10` com o ícone `left-3.5 h-4` (44 de altura, a coluna do ícone 40) e o `nav` da paginação (`flex items-center justify-center gap-2`, os botões `h-7 w-7 rounded-full border` anterior/próxima e a linha `text-xs` "Página P de N", 28); o `flex flex-col gap-4` da seção põe a grelha 16 abaixo da busca.
 * PROVA: `EnoisFigurinhasBrowseE2ETest` nativo 1/1 — `medidas=44/40/28 bloco=60`, `busca=[Buscar por nome, código ou id] altura=44`, `paginacao=[Página 2 de 5] altura=28`, `pintado=44/28`, quadro apresentado; vizinhos `EnoisFigurinhas*` 5/0F.

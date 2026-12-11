@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K213 (11/12) — THE FIGURINHAS CATALOGUE NAVIGATION (app `97f0a21`)
+* `FigurinhasBrowseState` — the site's `use-figurinhas.ts` (`/figurinhas?page&limit&q`, `FIGURINHAS_POR_PAGINA` 48): `nextPath(termo, page)` trims the term and includes `q=` only when it is non-empty (the `buildQuery` skips empty values), `clampPage(page, totalPages)` keeps 1..totalPages (a 0-page catalogue clamps to 1), `showPagination(totalPages)` = `totalPages > 1` (the site returns null below that) and `searchPage()` = 1 (a new search restarts at the first page).
+* PROOF: `EnoisFigurinhasBrowseStateE2ETest` native 1/1 — `vazio=/figurinhas?page=1&limit=48`, `termo=/figurinhas?page=3&limit=48&q=gato` from "  gato ", whitespace-only drops the query, `paginas=1/5/3/1` (0→1, 9→5, 3→3, 2 on a 0-page→1), `mostra=false/true busca=1`; neighbours `EnoisFigurinhas*` 6/0F.
+* PROCESS: this tick READ the file tail before appending (the three earlier brace slips did not) — the append landed clean first try.
+* NAMED PENDINGS: the fetch itself (the `?q=` request, the JSON → tiles), the click on the tiles/pages wired into the state, the upload form's geometry.
+* NEXT (named): the Figurinhas fetch (the `GET /figurinhas` JSON → tiles), or the next route from the inventory.
+
 ## §K212 (11/12) — THE FIGURINHAS SEARCH AND PAGINATION (app `77ca27b`)
 * `FigurinhasBrowse` — the DS `SearchField` and `FigurinhaComunidadePagination` measured: the search capsule `h-11 rounded-full bg-surface-card pl-10` with the `left-3.5 h-4` icon (44 tall, icon column 40) and the pagination `nav` (`flex items-center justify-center gap-2`, the `h-7 w-7 rounded-full border` previous/next buttons and the `text-xs` "Página P de N" line, 28); the section's `flex flex-col gap-4` puts the grid 16 below the search.
 * PROOF: `EnoisFigurinhasBrowseE2ETest` native 1/1 — `medidas=44/40/28 bloco=60`, `busca=[Buscar por nome, código ou id] altura=44`, `paginacao=[Página 2 de 5] altura=28`, `pintado=44/28`, frame presented; neighbours `EnoisFigurinhas*` 5/0F.
