@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K140 (11/12) — THE CALLREPORTS SECTION WITH ITS LIMIT (app `c607ba4`)
+* `Guidelines.paintCallReports` paints "Denúncias em chamadas" the way `diretrizes.tsx` composes it (`asMarkdownList(callReports)` + `
+
+` + `callReportsLimit`): the four `callReports` items, then the measured `callReportsLimit` paragraph (298 chars, "A captura de tela é feita...", verbatim) as the closing block — the two-block order that §K137 named as pending. The `LegalSection` body is `space-y-2` 8, so the paragraph follows the list after the 8 gap.
+* PROOF: `EnoisGuidelinesCallReportsE2ETest` native 1/1 — `limite=298 comeca=A captura d`, `ultimoItem=[Denúnc]`, `altura=175` (28+8+4·23+6·3 = 146, + 8 + 23), frame presented; neighbours `EnoisGuidelines*E2ETest` 7/0F.
+* DIVERGENCE noted (named pending): the site renders that RichText's list with the `RichText` `ul` classes (`my-2 space-y-1`), not the route's `space-y-1.5`; this paint uses the measured `my-2`/`my-2` 8 above and below the block and `space-y-1.5` 6 between items (the `ul`'s own `space-y-1` is 4) — the 6-between and the exact my-2 margins in the section frame remain a pending, the ORDER and the texts are proved.
+* NEXT (named): the `/suporte` card with the measured tokens (surface-card radius 24, `--primary-text`), then the next route screen from the inventory.
+
 ## §K139 (11/12) — THE LEGAL BACK LINK FROM THE SOURCE (app `1567a6c`)
 * `Legal.backLink()` is the measured footer of every `LegalLayout` route (`termos.tsx`, `privacidade.tsx`, `sobre.tsx`): `texts.legal.footer.backPrefix` + the link `texts.legal.footer.home` — "Voltar para a página inicial" on ALL legal pages (each `<Link to="/">` returns Home). `Legal.paintTermsFooter` now paints the prefix in `--text-subtle` and the link text in `--primary`, the site's `text-primary underline` on the Link.
 * PROOF: `EnoisLegalBackLinkE2ETest` native 1/1 — `prefixo=[Voltar para a ] home=[página inicial]`, `volta=[Voltar para a página inicial]`, `sobre=[Voltar para a página inicial] igual=true`, `comprimento=28 prefixoLen=14`; neighbours `EnoisLegal*E2ETest` 18/0F.

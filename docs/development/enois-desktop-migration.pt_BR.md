@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K140 (11/12) — A SEÇÃO DE DENÚNCIAS EM CHAMADAS COM O LIMITE (app `c607ba4`)
+* `Guidelines.paintCallReports` pinta "Denúncias em chamadas" como o `diretrizes.tsx` compõe (`asMarkdownList(callReports)` + `
+
+` + `callReportsLimit`): os quatro itens de `callReports`, depois o parágrafo-limite MEDIDO (`callReportsLimit`, 298 caracteres, "A captura de tela é feita...", verbatim) como bloco final — a ordem em dois blocos que o §K137 nomeou como pendência. O corpo do `LegalSection` é `space-y-2` 8, então o parágrafo vem depois da lista com o gap de 8.
+* PROVA: `EnoisGuidelinesCallReportsE2ETest` nativo 1/1 — `limite=298 comeca=A captura d`, `ultimoItem=[Denúnc]`, `altura=175` (28+8+4·23+6·3 = 146, + 8 + 23), quadro apresentado; vizinhos `EnoisGuidelines*E2ETest` 7/0F.
+* DIVERGÊNCIA anotada (pendência nomeada): o site desenha a lista desse RichText com as classes do `ul` do `RichText` (`my-2 space-y-1`), não o `space-y-1.5` da rota; esta pintura usa o `my-2` 8 medido acima e abaixo do bloco e `space-y-1.5` 6 entre itens (o `space-y-1` do `ul` é 4) — o 6 entre e as margens exatas do my-2 na moldura da seção seguem pendência; a ORDEM e os textos estão provados.
+* PRÓXIMO (nomeado): o cartão do `/suporte` com os tokens medidos (raio do surface-card 24, `--primary-text`), depois a próxima tela de rota do inventário.
+
 ## §K139 (11/12) — O LINK DE VOLTA DAS PÁGINAS LEGAIS, DA FONTE (app `1567a6c`)
 * `Legal.backLink()` é o rodapé medido de toda rota `LegalLayout` (`termos.tsx`, `privacidade.tsx`, `sobre.tsx`): `texts.legal.footer.backPrefix` + o link `texts.legal.footer.home` — "Voltar para a página inicial" em TODAS as páginas legais (cada `<Link to="/">` volta para a Home). `Legal.paintTermsFooter` agora pinta o prefixo em `--text-subtle` e o texto do link em `--primary`, o `text-primary underline` do Link no site.
 * PROVA: `EnoisLegalBackLinkE2ETest` nativo 1/1 — `prefixo=[Voltar para a ] home=[página inicial]`, `volta=[Voltar para a página inicial]`, `sobre=[Voltar para a página inicial] igual=true`, `comprimento=28 prefixoLen=14`; vizinhos `EnoisLegal*E2ETest` 18/0F.
