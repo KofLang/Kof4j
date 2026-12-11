@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K129 (11/12) — THE LEGAL DOCUMENT FOOTER (app `d9656df`)
+* `LegalTexts.backPrefix()` ("Voltar para a ") and `homeLink()` ("página inicial") are the measured `legal.footer` texts; `Legal.paintTermsFooter(b, font, x, y, w)` draws the document footer (the `border-t` 1, `pt-6` 24, the paragraph at `text-sm` 23) returning 48.
+* PROOF: `EnoisLegalTermsFooterE2ETest` native 1/1 — `rodapeDocumento=[Voltar para a página inicial] altura=48`, frame presented; neighbours 3/0F.
+* NAMED PENDING: the back link's hit box and the section paragraph texts.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K128 (11/12) — THE TERMS SECTIONS (app `b5ecc84`)
 * `Legal.termsTitles()`/`termsParagraphs()` — the 17 sections of `texts.legal.terms.sections`, titles and paragraph counts verbatim from the source; `Legal.paintSection(b, font, x, y, w, title, paragraphs)` draws the `LegalSection` (h2 28, `space-y-2` 8, the paragraphs at 23/line with 8 between) and returns `sectionHeight`; `Legal.termsHeight()` sums the sections with the `space-y-8` 32.
 * PROOF: `EnoisLegalTermsSectionsE2ETest` native 1/1 — `secoes=17 paragrafos=17`, first "1. Aceitação dos termos e idade mínima", last "17. Verificação de identidade e selo Humanidade Comprovada", `secao1=51`; neighbours 3/0F.

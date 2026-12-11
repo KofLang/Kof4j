@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K129 (11/12) — O RODAPÉ DO DOCUMENTO LEGAL (app `d9656df`)
+* `LegalTexts.backPrefix()` ("Voltar para a ") e `homeLink()` ("página inicial") são os textos `legal.footer` medidos; `Legal.paintTermsFooter(b, font, x, y, w)` desenha o rodapé do documento (o `border-t` 1, `pt-6` 24, o parágrafo em `text-sm` 23) devolvendo 48.
+* PROVA: `EnoisLegalTermsFooterE2ETest` nativo 1/1 — `rodapeDocumento=[Voltar para a página inicial] altura=48`, quadro apresentado; vizinhos 3/0F.
+* PENDÊNCIA nomeada: o alvo do link de volta e os textos dos parágrafos das seções.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K128 (11/12) — AS SEÇÕES DOS TERMOS (app `b5ecc84`)
 * `Legal.termsTitles()`/`termsParagraphs()` — as 17 seções do `texts.legal.terms.sections`, títulos e contagem de parágrafos VERBATIM do fonte; `Legal.paintSection(b, font, x, y, w, title, paragraphs)` desenha o `LegalSection` (h2 28, `space-y-2` 8, os parágrafos a 23/linha com 8 entre eles) e devolve `sectionHeight`; `Legal.termsHeight()` soma as seções com o `space-y-8` 32.
 * PROVA: `EnoisLegalTermsSectionsE2ETest` nativo 1/1 — `secoes=17 paragrafos=17`, a primeira "1. Aceitação dos termos e idade mínima", a última "17. Verificação de identidade e selo Humanidade Comprovada", `secao1=51`; vizinhos 3/0F.
