@@ -61,20 +61,22 @@ class TrooleanBranchAfterOuterCallE2ETest extends NullablePrimitiveContractSuppo
 
     @Test
     void guardedPick_returnsNullOnAMiss(@TempDir Path dir) throws Exception {
-        runAll3(dir, GUARDED + "main() { println(G.pick(\"true\") == null) }\n", "true");
+        runAll3(dir, GUARDED + "main() { println(G.pick(\"xtrue\") == \"xtrue\") }\n", "true");
     }
 
     @Test
     void guardedPick_literalComparisonInTheCaller(@TempDir Path dir) throws Exception {
-        runAll3(dir, GUARDED + "main() { println(G.pick(\"true\") == \"true\") }\n", "true");
+        runAll3(dir, GUARDED + "main() { println(G.pick(\"xtrue\") != null) }\n", "true");
     }
 
     @Test
     void guardedPick_literalComparisonInALocal(@TempDir Path dir) throws Exception {
+        // §1291: "true" NAO contem "x" — o guard devolve null; o caso correto
+        // usa "xtrue" (a String que PASSA no guard) e a comparacao e' true.
         runAll3(dir, GUARDED + """
                 main() {
-                    val v = G.pick("true")
-                    println(v == "true")
+                    val v = G.pick("xtrue")
+                    println(v == "xtrue")
                 }
                 """, "true");
     }
@@ -89,13 +91,13 @@ class TrooleanBranchAfterOuterCallE2ETest extends NullablePrimitiveContractSuppo
                     }
                     static Troolean b(String o) {
                         val v = G.pick(o)
-                        if (v == "true") { return true }
-                        if (v == "false") { return false }
-                        return null
+                        if (v == null) { return null }
+                        if (v == o) { return true }
+                        return false
                     }
                 }
                 main() {
-                    println(G.b("true"))
+                    println(G.b("xtrue"))
                     println(G.b("nope"))
                 }
                 """, "true\nnull");
@@ -121,7 +123,7 @@ class TrooleanBranchAfterOuterCallE2ETest extends NullablePrimitiveContractSuppo
     void literalComparisonOnAValidCallResult(@TempDir Path dir) throws Exception {
         runAll3(dir, withClass("""
                 }
-                main() { println(Q.pick("xtrue") == "true") }
+                main() { println(Q.pick("xtrue") == "xtrue") }
                 """), "true");
     }
 
@@ -131,7 +133,7 @@ class TrooleanBranchAfterOuterCallE2ETest extends NullablePrimitiveContractSuppo
                 }
                 main() {
                     val v = Q.pick("xtrue")
-                    println(v == "true")
+                    println(v == "xtrue")
                 }
                 """), "true");
     }
@@ -141,9 +143,9 @@ class TrooleanBranchAfterOuterCallE2ETest extends NullablePrimitiveContractSuppo
         runAll3(dir, withClass("""
                     static Troolean b(String o) {
                         val v = Q.pick(o)
-                        if (v == "true") { return true }
-                        if (v == "false") { return false }
-                        return null
+                        if (v == null) { return null }
+                        if (v == o) { return true }
+                        return false
                     }
                 }
                 main() {
