@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K225 (11/12) — THE LAST SHARED PARSERS READ SPACED JSON (app `9b29278`)
+
+* `CatalogoJson.stringArray` (`libs/CatalogoJson.kf`) — the named §K224 gap closed: the `[` is found after JSON spaces (`"tags": [\"a\", \"b\"]`); before, the spaced array was empty. `FeedPageApi.itemsOf` (`libs/FeedPageApi.kf`) — the feed's own item scan also hard-coded `"items":[`; it now uses `CatalogoJson.afterSpaces`.
+* PROOF (RED-first, through the feed face): in `EnoisFigurinhasSpacedJsonE2ETest` the spaced tags page crashed on `get(0)` before the fix; after: `tags=2:feira/arte`, `tagsCompacto=feira/arte`. FULL SUITE `mvn -o test`: **380 run, 378 pass** — the same 2 non-mine failures as §K224 (`EnoisAuthorInfoE2ETest`: another lane's `AuthorInfo.kf` does not compile, `PostHeader` undefined; `EnoisTextE2ETest`: the known glyph-ink environment test). Figurinhas + Feed neighbours 48/0F.
+* MY SLIPS (recorded): the test's Kof-source escapes needed doubling AGAIN (the established trap — one-level `\"` reaches the Kof string as bare quotes and the string ends early); `join(",")` in the probe did not link on the native (`java_lang_String_kof_list_join` undefined — recorded as a probe limitation, not a screen bug); I removed my probe test before the commit.
+* NAMED PENDINGS: `Catalogo.kf` and `BlogsApi.kf` still scan `"items":[` for the coll-lections/blog replies (comments mention it; no face read today proves a spaced reply there — measured when that face is touched); `objectField` nesting stays a heuristic (§K224).
+* NEXT (named): the `Catalogo.kf`/`BlogsApi.kf` scan symmetry when their faces are touched, or the next route from the inventory.
+
 ## §K224 (11/12) — THE SHARED JSON READER READS SPACED JSON (app `e8d97f5`)
 
 * `CatalogoJson` (`libs/CatalogoJson.kf`) — a shared parser fix with a real blast radius: the server's `json.MarshalIndent`-style replies (`"reputacao": 5`, `"x": { … }`) read as 0/absent/empty for every screen. Added `afterSpaces` (text checks — `startsWith(" ")` etc.; a code-built character does not match on this native, §K223) used by `stringOrEmpty`, `objectField`, `intOrZero` and `boolOrFalse`; character guards now compare codes (`charAt(i) as Int == 34` / `123`).

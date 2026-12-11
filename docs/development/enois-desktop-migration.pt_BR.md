@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K225 (11/12) — OS ÚLTIMOS LEITORES COMPARTILHADOS LÊEM JSON ESPALHADO (app `9b29278`)
+
+* `CatalogoJson.stringArray` (`libs/CatalogoJson.kf`) — a pendência nomeada do §K224 fechada: o `[` é achado depois dos espaços JSON (`"tags": [\"a\", \"b\"]`); antes o array espalhado vinha vazio. `FeedPageApi.itemsOf` (`libs/FeedPageApi.kf`) — a varredura de itens do feed também casava `"items":[` fixo; agora usa `CatalogoJson.afterSpaces`.
+* PROVA (RED-first, pela face do feed): no `EnoisFigurinhasSpacedJsonE2ETest` a página de tags espalhada estourava no `get(0)` antes do conserto; depois: `tags=2:feira/arte`, `tagsCompacto=feira/arte`. SUÍTE COMPLETA `mvn -o test`: **380 rodados, 378 passam** — as mesmas 2 falhas que não são minhas do §K224 (`EnoisAuthorInfoE2ETest`: o `AuthorInfo.kf` de outra lane não compila, `PostHeader` indefinido; `EnoisTextE2ETest`: o teste de ambiente de tinta de glifo). Vizinhos Figurinhas + Feed 48/0F.
+* DESLIZES MEUS (registrados): os escapes do fonte Kof do teste precisaram ser dobrados DE NOVO (a armadilha estabelecida — `\"` de um nível chega à string Kof como aspa pura e a string termina cedo); o `join(",")` da sonda não ligou no nativo (`java_lang_String_kof_list_join` indefinido — registrado como limite da sonda, não bug de tela); removi o teste-sonda antes do commit.
+* PENDÊNCIAS nomeadas: `Catalogo.kf` e `BlogsApi.kf` ainda varrem `"items":[` para as respostas das coleções/blog (os comentários citam; nenhuma face lida hoje prova resposta espalhada ali — medido quando aquela face for tocada); o aninhamento do `objectField` segue heurístico (§K224).
+* PRÓXIMO (nomeado): a simetria das varreduras de `Catalogo.kf`/`BlogsApi.kf` quando as faces delas forem tocadas, ou a próxima rota do inventário.
+
 ## §K224 (11/12) — O LEITOR JSON COMPARTILHADO LÊ JSON COM ESPAÇOS (app `e8d97f5`)
 
 * `CatalogoJson` (`libs/CatalogoJson.kf`) — um conserto de leitor compartilhado com alcance real: as respostas no formato `json.MarshalIndent` do servidor (`"reputacao": 5`, `"x": { … }`) liam 0/ausente/vazio em toda tela. Acrescentado `afterSpaces` (checagens de TEXTO — `startsWith(" ")` etc.; caractere montado por código não casa neste nativo, §K223) usado por `stringOrEmpty`, `objectField`, `intOrZero` e `boolOrFalse`; as guardas de caractere agora comparam CÓDIGOS (`charAt(i) as Int == 34` / `123`).
