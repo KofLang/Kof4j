@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K141 (11/12) — A PINTURA DO CARTÃO DO /suporte (app `c3fe73e`)
+* `Support.paintCard(b, titleFont, f, x, y, w)` pinta o cartão medido do `suporte.tsx`: o `surface-card` no raio medido 24, o ícone `LifeBuoy` (`h-5 w-5`, geometria do SVG do lucide: o anel externo, o interno e os quatro raios de traço 2, escalados a 20/24) em `--primary` na linha do `h1 text-2xl` (`gap-2` 8), o título em `--text-strong` e o subtítulo `mt-1` em `--muted-foreground`; `fullCardHeight()` = 24·2 + 32 + 4 + 20 = 104 (sm:p-6), `cardHeightSmall()` = 88 (p-4). `Support.columnWidth(w)` devolve o `max-w-2xl` 672 recortado.
+* PROVA: `EnoisSupportCardPaintE2ETest` nativo 1/1 — `raio=24 altura=104 pequeno=88`, `coluna=107/672` (672 centrado em 886), `cartao=[Ajuda e suporte] sub=[Conte o que a] altura=104 raio=24`, quadro apresentado; vizinhos `EnoisSupport*` + `EnoisLegal*` 21/0F.
+* DIVERGÊNCIA ENCONTRADA E CORRIGIDA: `SupportMetrics.cardRadius()` devolvia 16 com o comentário "surface-card (--radius-2xl)"; a fonte define `--radius: 1rem` e `--radius-2xl: calc(var(--radius) + 8px)` (styles.css:36/89) = 24 — o mesmo valor medido no cartão legal do §K126. Corrigido para 24.
+* CONTA ERRADA MINHA (registrado, não é defeito do código): meu primeiro teste esperava `fullCardHeight` 80 — 24·2 + 32 + 4 + 20 dá 104; a saída medida (104) está certa, e o teste fixou o valor medido.
+* PENDÊNCIAS nomeadas: os campos do `SupportForm` dentro do cartão (a altura do campo do DS `h-9` 36, rótulos, `space-y-4` 16 por campo, o botão de envio `rounded-full`, o formulário inteiro) — o formulário é a próxima fatia nomeada; o "← Voltar" e o link de "Sugestões" acima e abaixo.
+* PRÓXIMO (nomeado): os campos do formulário de suporte dentro deste cartão (medidos no `support-form.tsx` + `textFieldClasses`), começando por Assunto/Categoria/Descreva/E-mail e o botão de envio.
+
 ## §K140 (11/12) — A SEÇÃO DE DENÚNCIAS EM CHAMADAS COM O LIMITE (app `c607ba4`)
 * `Guidelines.paintCallReports` pinta "Denúncias em chamadas" como o `diretrizes.tsx` compõe (`asMarkdownList(callReports)` + `
 

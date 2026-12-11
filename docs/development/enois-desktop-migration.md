@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K141 (11/12) — THE /suporte CARD PAINT (app `c3fe73e`)
+* `Support.paintCard(b, titleFont, f, x, y, w)` paints the measured card of `suporte.tsx`: the `surface-card` at the measured radius 24, the `LifeBuoy` icon (`h-5 w-5`, lucide SVG geometry: the outer ring, the inner ring and the four spokes of stroke 2, scaled to 20/24) in `--primary` on the `h1 text-2xl` line (`gap-2` 8), the title in `--text-strong` and the `mt-1` subtitle in `--muted-foreground`; `fullCardHeight()` = 24·2 + 32 + 4 + 20 = 104 (sm:p-6), `cardHeightSmall()` = 88 (p-4). `Support.columnWidth(w)` returns the `max-w-2xl` 672 clipped.
+* PROOF: `EnoisSupportCardPaintE2ETest` native 1/1 — `raio=24 altura=104 pequeno=88`, `coluna=107/672` (672 centred in 886), `cartao=[Ajuda e suporte] sub=[Conte o que a] altura=104 raio=24`, frame presented; neighbours `EnoisSupport*` + `EnoisLegal*` 21/0F.
+* DIVERGENCE FOUND AND CORRECTED: `SupportMetrics.cardRadius()` returned 16 with the comment "surface-card (--radius-2xl)"; the source defines `--radius: 1rem` and `--radius-2xl: calc(var(--radius) + 8px)` (styles.css:36/89) = 24 — the same value the legal card measured in §K126. Corrected to 24.
+* MY ARITHMETIC SLIP (recorded, not a code bug): my first test expected `fullCardHeight` 80 — 24·2 + 32 + 4 + 20 is 104; the measured output (104) is right, the test pinned the measured value.
+* NAMED PENDINGS: the `SupportForm` fields inside the card (the DS field height `h-9` 36, labels, `space-y-4` 16 per field, the `rounded-full` submit button, the whole form) — the form is the next named slice; the "← Voltar" link and the "Sugestões" link rows above/below.
+* NEXT (named): the support form fields inside this card (measured from `support-form.tsx` + `textFieldClasses`), starting with Assunto/Categoria/Descreva/E-mail and the submit button.
+
 ## §K140 (11/12) — THE CALLREPORTS SECTION WITH ITS LIMIT (app `c607ba4`)
 * `Guidelines.paintCallReports` paints "Denúncias em chamadas" the way `diretrizes.tsx` composes it (`asMarkdownList(callReports)` + `
 
