@@ -612,15 +612,25 @@ class NativeRiscv64E2ETest implements NativeToolchainAssumptions {
     // chama abs() e o resultado dobra. aarch64 tem o gêmeo em NativeAarch64.
     @Test
     void riscv64SpawnExtern(@TempDir Path tempDir) throws IOException {
+        // §1288 (#1172, o conserto (c)): o extern chamado de um WORKER do
+        // spawn nos cruz é RECUSADO em compile-time (CONC0xx) — o caminho de
+        // IO do glibc em workers de clone cru é o corruptor medido. A face
+        // honesta pós-restrição: a RECUSA É o comportamento correto (o
+        // Programa antigo pendurava/corrompia no runtime).
         assumeNativeRiscv64();
-        String out = runRiscv64(tempDir, """
+        Path src = tempDir.resolve("spawn-extern.kf");
+        Files.writeString(src, """
             extern "libc.so.6" abs(Int x): Int
             main() {
                 val r = spawn { return abs(-5) + abs(3) }
                 println(await r)
             }
             """);
-        assertEquals("8", out);
+        CompilationResult r = driver.compile(src, tempDir.resolve("out"),
+                Target.NATIVE_RISCV64);
+        assertFalse(r.success(),
+                "the extern-in-spawn-worker call must be refused on riscv64 (CONC0xx)");
+        assertTrue(r.diagnostics().getDiagnostics().toString().contains("CONC0xx"));
     }
 
     // NATIVE002-stdlib: métodos String riscv64 (trim/toUpper/toLowerCase/
