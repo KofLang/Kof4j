@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K119 (11/12) — AS SEÇÕES EM RICHTEXT DAS DIRETRIZES (app `e5d3ba8`)
+* `Guidelines.callsRichText`/`callReportsRichText`/`supervisionRichText` montam o `content` do site para as três seções em RichText (`diretrizes.tsx`): em chamadas e supervisão, `intro + "\n\n" + "- item…"`; em denúncias em chamadas, a lista markdown seguida de `"\n\n" + callReportsLimit`. Tudo VERBATIM do `texts.ts` (extraído por script). Fecha a pendência nomeada do §K118.
+* PROVA: `EnoisGuidelinesRichSectionsE2ETest` nativo 1/1 — o intro em 0 e a lista depois de uma linha em branco (chamadas), a lista abre o conteúdo e o limite segue (denúncias em chamadas), o intro abre e a lista segue (supervisão); vizinhos 2/0F (`GuidelinesItems` 1/1, `Guidelines` 2/2).
+* PENDÊNCIA nomeada: a PINTURA RichText destes conteúdos (o renderizador RichText existe; a página de diretrizes não está ligada).
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K118 (11/12) — OS ITENS DAS LISTAS DAS DIRETRIZES (app `adbb350`)
 * O `Guidelines` ganhou `welcomeItems`/`zeroToleranceItems`/`notWelcomeItems`/`reportsItems`/`penaltiesItems` — as cinco listas VERBATIM do `texts.ts` (extraídas do fonte por script, não digitadas), coerentes com o `itemCount` por seção.
 * PROVA: `EnoisGuidelinesItemsE2ETest` nativo 1/1 — `bemVindo=3`, `zero=5`, `naoBem=5`, `denun=4`, `penal=3`, `coerencia=true/true/true/true/true`; `EnoisGuidelinesE2ETest` 2/2 (a contagem de denúncias corrigida para 4 — medida na fonte; minha extração anterior cortava o bloco antes do item e lia 3).

@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K119 (11/12) — THE GUIDELINES RICHTEXT SECTIONS (app `e5d3ba8`)
+* `Guidelines.callsRichText`/`callReportsRichText`/`supervisionRichText` assemble the site's `content` for the three RichText sections (`diretrizes.tsx`): for calls and supervision, `intro + "\n\n" + "- item…"`; for call reports, the markdown list followed by `"\n\n" + callReportsLimit`. All verbatim from `texts.ts` (extracted by script). This closes the §K118 named pending.
+* PROOF: `EnoisGuidelinesRichSectionsE2ETest` native 1/1 — the intro is at 0 and the list after a blank line (calls), the list starts the content and the limit follows (call reports), the intro starts and the list follows (supervision); neighbours 2/0F (`GuidelinesItems` 1/1, `Guidelines` 2/2).
+* NAMED PENDING: the RichText PAINT of these contents (the RichText renderer exists; the guidelines page painting is not wired).
+* NEXT (named): the next route screen from the inventory.
+
 ## §K118 (11/12) — THE GUIDELINES LIST ITEM TEXTS (app `adbb350`)
 * `Guidelines` gained `welcomeItems`/`zeroToleranceItems`/`notWelcomeItems`/`reportsItems`/`penaltiesItems` — the five lists VERBATIM from `texts.ts` (extracted from the source by script, not typed), agreeing with `itemCount` per section.
 * PROOF: `EnoisGuidelinesItemsE2ETest` native 1/1 — `bemVindo=3`, `zero=5`, `naoBem=5`, `denun=4`, `penal=3`, `coerencia=true/true/true/true/true`; `EnoisGuidelinesE2ETest` 2/2 (the reports count corrected to 4 — measured in the source; my earlier extraction cut the block before the item and read 3).
