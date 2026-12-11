@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K122 (11/12) — A GEOMETRIA DO CASCO DAS PÁGINAS LEGAIS (app `205e204`)
+* `Legal.contentLeft(viewport)` (a coluna `max-w-4xl` centrada), `contentTop(viewport)` (cabeçalho 56 + `border-b` 1 + `main` `py-10`/`sm:py-14` + o cartão `p-6`/`sm:p-10`) e `footerTop(viewport, bodyHeight)` (cabeçalho + fio + `main` com a altura do corpo + o `border-t` do rodapé).
+* PROVA: `EnoisLegalShellGeometryE2ETest` nativo 1/1 — `esq=272/0`, `topo=153/121`, `rodape=750/686`; vizinhos 3/0F (Legal 1/1, LegalFooter 1/1).
+* PENDÊNCIA nomeada: a pintura do cabeçalho/menu das páginas legais e os alvos dos links do rodapé.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K121 (11/12) — O RODAPÉ DAS PÁGINAS LEGAIS (app `1bef54e`)
 * `Legal.footerHeight(disclaimerLines)` porta o `legal-layout.tsx` 33-60: `border-t` 1 + `py-6` 24·2 + a fileira de links (`text-xs` 16; `gap-4` 16) + `mt-4` 16 + o aviso em `text-xs`/`leading-relaxed` (16·N linhas). `Legal.footerLinks()` = 4 (Sobre, Termos, Privacidade, Diretrizes).
 * PROVA: `EnoisLegalFooterE2ETest` nativo 1/1 — `links=4`, `um=97 tres=129` (1 + 48 + 16 + 16 + 16·N), o aviso do `LegalTexts.disclaimer`; vizinhos 3/0F (Legal 1/1, Guidelines 2/2).

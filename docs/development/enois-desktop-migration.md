@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K122 (11/12) — THE LEGAL SHELL GEOMETRY (app `205e204`)
+* `Legal.contentLeft(viewport)` (the `max-w-4xl` column centred), `contentTop(viewport)` (header 56 + `border-b` 1 + `main` `py-10`/`sm:py-14` + the card `p-6`/`sm:p-10`) and `footerTop(viewport, bodyHeight)` (header + border + `main` with the body height + the footer's `border-t`).
+* PROOF: `EnoisLegalShellGeometryE2ETest` native 1/1 — `esq=272/0`, `topo=153/121`, `rodape=750/686`; neighbours 3/0F (Legal 1/1, LegalFooter 1/1).
+* NAMED PENDING: the header/menu paint of the legal layout and the footer link hits.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K121 (11/12) — THE LEGAL PAGES FOOTER (app `1bef54e`)
 * `Legal.footerHeight(disclaimerLines)` ports `legal-layout.tsx` 33-60: `border-t` 1 + `py-6` 24·2 + the links row (`text-xs` 16; `gap-4` 16) + `mt-4` 16 + the disclaimer in `text-xs`/`leading-relaxed` (16·N lines). `Legal.footerLinks()` = 4 (Sobre, Termos, Privacidade, Diretrizes).
 * PROOF: `EnoisLegalFooterE2ETest` native 1/1 — `links=4`, `um=97 tres=129` (1 + 48 + 16 + 16 + 16·N), the disclaimer from `LegalTexts.disclaimer`; neighbours 3/0F (Legal 1/1, Guidelines 2/2).
