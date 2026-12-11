@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K116 (11/12) — THE GUEST CONTACT COLUMN (app `573d076`)
+* `Support.guestHeight(viewport, descLines, accountLines, emailLines, hasEmail)` and `Support.columnX(screenW)` port `contato.tsx` `GuestContact`: the `min-h-screen` column `max-w-2xl` (672) centred (`mx-auto`), `px-4`/`sm:px-6` and `py-16` (64), `gap-6` (24) between the header (icon + `text-2xl` 32) and the cards; the email card (`surface-card`, `space-y-3`, the `mailto:` button `py-2`) exists only when `supportApi.config` returns an email.
+* PROOF: `EnoisSupportGuestE2ETest` native 1/1 — `coluna=304/0` (1280 → centred, 600 → flush), `sem-mail=444`, `com-mail=636`, `cartaoTexto=56`; neighbours 2/0F.
+* NAMED PENDING: the authenticated form (`SupportForm`, measured) and the email from the server config (the `supportApi.config` request).
+* NEXT (named): the next route screen from the inventory.
+
 ## §K115 (11/12) — THE ARRIVALS HOLD COUNT AND NOTICE (app `851b386`)
 * `FeedArrivals` gained `heldCount(previous, page, chronological)` (chronological → `countNewPosts`; ranking → the unknown posts, so a reshuffled order can wait without announcing), `holds(previous, page, tab, scrollY)` (the tab decides the chronological mode) and `noticeAt(held, count, scrollY)` (only held, `count > 0` and `scrollY > NEW_POSTS_NOTICE_SCROLL` 200) — the `useFeedArrivals` of `feed-arrivals.ts:90-143`.
 * PROOF: `EnoisFeedArrivalsHoldE2ETest` native 1/1 — `crono=2 ranking=2`, `segura=true/true/false`, `aviso=true/false/true/false/false` (above the limit, at 200, at 201, no posts, not held); neighbours 3/0F.

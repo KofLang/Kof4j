@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K116 (11/12) — A COLUNA DE CONTATO DO CONVIDADO (app `573d076`)
+* `Support.guestHeight(viewport, descLines, accountLines, emailLines, hasEmail)` e `Support.columnX(screenW)` portam o `contato.tsx` `GuestContact`: a coluna `min-h-screen` `max-w-2xl` (672) centrada (`mx-auto`), `px-4`/`sm:px-6` e `py-16` (64), `gap-6` (24) entre o cabeçalho (ícone + `text-2xl` 32) e os cartões; o cartão do e-mail (`surface-card`, `space-y-3`, o botão `mailto:` `py-2`) só existe quando o `supportApi.config` devolve um e-mail.
+* PROVA: `EnoisSupportGuestE2ETest` nativo 1/1 — `coluna=304/0` (1280 → centrada, 600 → colada), `sem-mail=444`, `com-mail=636`, `cartaoTexto=56`; vizinhos 2/0F.
+* PENDÊNCIA nomeada: o formulário autenticado (`SupportForm`, medido) e o e-mail da configuração do servidor (o pedido `supportApi.config`).
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K115 (11/12) — A CONTAGEM GUARDADA E O AVISO (app `851b386`)
 * O `FeedArrivals` ganhou `heldCount(previous, page, chronological)` (cronológico → `countNewPosts`; ranking → os posts desconhecidos, para a ordem reembaralhada esperar sem anunciar), `holds(previous, page, tab, scrollY)` (a aba decide o modo cronológico) e `noticeAt(held, count, scrollY)` (só guardado, `count > 0` e `scrollY > NEW_POSTS_NOTICE_SCROLL` 200) — o `useFeedArrivals` do `feed-arrivals.ts:90-143`.
 * PROVA: `EnoisFeedArrivalsHoldE2ETest` nativo 1/1 — `crono=2 ranking=2`, `segura=true/true/false`, `aviso=true/false/true/false/false` (acima do limite, em 200, em 201, sem posts, não guardado); vizinhos 3/0F.
