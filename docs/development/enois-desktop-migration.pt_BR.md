@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K198 (11/12) — OS TOTAIS DA PÁGINA DESABAFOS CONCORDAM (app `7c5dd89`)
+* O "achado" do §K197 — a pintura montada 552 × `pageHeight(ready)` 712 — era a ENTRADA DESENCONTRADA da minha sonda: ela pintava 1 post mas pedia `pageHeight(…, 2, true)` (712 é a página de 2 cartões). Com a MESMA entrada a pintura e a função de altura concordam exatamente: pronta com 1 cartão e "Ver mais" = 552 (cabeçalho 124 + 16 + compositor 200 + 16 + feed 196), vazia = 456 (124 + 16 + 200 + 16 + 100), e o teste agora prende os dois pares mais o visitante 240.
+* PROVA: `EnoisDesabafosPageE2ETest` nativo 1/1 — `alturas=456/240/552`, `pintado=552 pageHeight=552`, `vazioPintado=456 pageHeight=456`; vizinhos `EnoisDesabafos*` 9/0F.
+* LIÇÃO (registrada, segunda vez nesta lane): um "achado" precisa comparar a MESMA entrada dos dois lados; o do §K187 foi uma string de código errada, o do §K197 uma contagem de cartões errada. Os testes agora mantêm as entradas dos dois lados iguais por construção.
+* PRÓXIMO (nomeado): a ligação do laço do feed (ver mais + o refresh do publicar), ou a próxima rota do inventário.
+
 ## §K197 (11/12) — A MONTAGEM DA PÁGINA DESABAFOS (app `3ee687e`)
 * `Desabafos.pageHeight(viewport, descLines, signedIn, feedState, cards, hasMore)` e `paintPage` empilham a rota como o `desabafos.tsx` compõe no `AppLayout.Main gap="md"` (16): o `PageHeader` com o `mb-4` 16, o compositor (só com sessão — o site rende o `DesabafosPublicacao` só então) e o feed (§K196), a 16 cada. Medido: 456 (com sessão, feed vazio = 124 + 16 + 200 + 16 + 100), 240 (visitante = 124 + 16 + 100), 712 (pronto com um cartão e "Ver mais"); a pintura devolve o próprio total (552 na página de um cartão) e o teste fixa o pageHeight no mesmo caminho.
 * PROVA: `EnoisDesabafosPageE2ETest` nativo 1/1 — `alturas=456/240/712`, `pagina desabafos cabecalho=124 feed=196 altura=552`, `pintado=552`, quadro apresentado; vizinhos `EnoisDesabafos*` 9/0F.

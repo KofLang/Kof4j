@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K198 (11/12) — THE DESABAFOS PAGE TOTALS AGREE (app `7c5dd89`)
+* The §K197 "finding" — the composed paint 552 vs `pageHeight(ready)` 712 — was MY PROBE'S mismatched input: the probe painted 1 post but asked `pageHeight(…, 2, true)` (712 is the 2-card page). With the SAME input the paint and the height function agree exactly: ready with 1 card and "Ver mais" = 552 (124 header + 16 + 200 composer + 16 + 196 feed), empty = 456 (124 + 16 + 200 + 16 + 100), and the test now pins both pairs plus the guest 240.
+* PROOF: `EnoisDesabafosPageE2ETest` native 1/1 — `alturas=456/240/552`, `pintado=552 pageHeight=552`, `vazioPintado=456 pageHeight=456`; neighbours `EnoisDesabafos*` 9/0F.
+* LESSON (recorded, second time in this lane): a "finding" must compare the SAME input on both sides; §K187's was a wrong code string, §K197's a wrong card count. The tests now keep both sides' inputs equal by construction.
+* NEXT (named): the feed loop wiring (load-more + the publish refresh), or the next route from the inventory.
+
 ## §K197 (11/12) — THE DESABAFOS PAGE ASSEMBLY (app `3ee687e`)
 * `Desabafos.pageHeight(viewport, descLines, signedIn, feedState, cards, hasMore)` and `paintPage` stack the route the way `desabafos.tsx` composes it in the `AppLayout.Main gap="md"` (16): the `PageHeader` with its `mb-4` 16, the composer (only with a session — the site renders `DesabafosPublicacao` only then) and the feed (§K196), each 16 apart. Measured: 456 (signed in, empty feed = 124 + 16 + 200 + 16 + 100), 240 (guest = 124 + 16 + 100), 712 (ready with one card and "Ver mais"); the paint returns its own total (552 for the one-card page) and the test pins pageHeight at the same path.
 * PROOF: `EnoisDesabafosPageE2ETest` native 1/1 — `alturas=456/240/712`, `pagina desabafos cabecalho=124 feed=196 altura=552`, `pintado=552`, frame presented; neighbours `EnoisDesabafos*` 9/0F.
