@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K118 (11/12) — OS ITENS DAS LISTAS DAS DIRETRIZES (app `adbb350`)
+* O `Guidelines` ganhou `welcomeItems`/`zeroToleranceItems`/`notWelcomeItems`/`reportsItems`/`penaltiesItems` — as cinco listas VERBATIM do `texts.ts` (extraídas do fonte por script, não digitadas), coerentes com o `itemCount` por seção.
+* PROVA: `EnoisGuidelinesItemsE2ETest` nativo 1/1 — `bemVindo=3`, `zero=5`, `naoBem=5`, `denun=4`, `penal=3`, `coerencia=true/true/true/true/true`; `EnoisGuidelinesE2ETest` 2/2 (a contagem de denúncias corrigida para 4 — medida na fonte; minha extração anterior cortava o bloco antes do item e lia 3).
+* PENDÊNCIA nomeada: as seções de chamadas/denúncias em chamadas/supervisão renderizam por RichText (parágrafo de introdução + lista markdown) e ainda não são pintadas no desktop.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K117 (11/12) — O CABEÇALHO DA PÁGINA DE DIRETRIZES (app `a80c20d`)
 * `GuidelinesTexts.intro()` é o `texts.guidelines.intro` medido (`texts.ts:4376-4377`), e `Guidelines.pageHeaderHeight(lines)` é o `header space-y-2` do `diretrizes.tsx`: h1 `text-2xl` (32) + 8 + o intro em `text-sm` (23/linha, `LegalMetrics.bodyLine`).
 * PROVA: `EnoisGuidelinesHeaderE2ETest` nativo 1/1 — `titulo=Diretrizes da comunidade`, o intro inteiro, `altura1=63 altura3=109` (32 + 8 + 23·n), `secoes=10 itens0=3`; `EnoisGuidelinesE2ETest` 2/2.

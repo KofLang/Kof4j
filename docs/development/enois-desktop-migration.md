@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K118 (11/12) — THE GUIDELINES LIST ITEM TEXTS (app `adbb350`)
+* `Guidelines` gained `welcomeItems`/`zeroToleranceItems`/`notWelcomeItems`/`reportsItems`/`penaltiesItems` — the five lists VERBATIM from `texts.ts` (extracted from the source by script, not typed), agreeing with `itemCount` per section.
+* PROOF: `EnoisGuidelinesItemsE2ETest` native 1/1 — `bemVindo=3`, `zero=5`, `naoBem=5`, `denun=4`, `penal=3`, `coerencia=true/true/true/true/true`; `EnoisGuidelinesE2ETest` 2/2 (the reports count corrected to 4 — measured in the source; my earlier extraction cut the block before the item and read 3).
+* NAMED PENDING: the calls/call-reports/supervision sections render via RichText (intro paragraph + markdown list) and are not painted on the desktop yet.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K117 (11/12) — THE GUIDELINES PAGE HEADER (app `a80c20d`)
 * `GuidelinesTexts.intro()` is the measured `texts.guidelines.intro` (`texts.ts:4376-4377`), and `Guidelines.pageHeaderHeight(lines)` is the `header space-y-2` of `diretrizes.tsx`: h1 `text-2xl` (32) + 8 + the intro in `text-sm` (23/line, `LegalMetrics.bodyLine`).
 * PROOF: `EnoisGuidelinesHeaderE2ETest` native 1/1 — `titulo=Diretrizes da comunidade`, the full intro, `altura1=63 altura3=109` (32 + 8 + 23·n), `secoes=10 itens0=3`; `EnoisGuidelinesE2ETest` 2/2.
