@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K126 (11/12) — THE LEGAL CONTENT CARD PAINT (app `cb7f18c`)
+* `Legal.paintCard(b, font, viewport, bodyHeight)` paints the `surface-card` at the centred column (the `contentLeft + sidePad` x, the header + main padding y), the inner width `contentWidth - 2·sidePad`, the `cardPad` (40 wide / 24 narrow) and the height `pad·2 + bodyHeight`, returning it. The radius is `--radius-2xl`, MEASURED at 24 (`calc(var(--radius) + 8px)`; other libs record 24) — I had written 20 and corrected it.
+* PROOF: `EnoisLegalCardPaintE2ETest` native 1/1 — `cartao=216/113 848x580 interno=40` (1280) and `cartao=16/97 568x548 interno=24` (600); neighbours 3/0F.
+* DIVERGENCE noted (not touched): `CommunityDetail.radius()` returns 20 for `--radius-2xl`, while `CommunityCard`/`Communities` record 24 — a separate lane's file; the legal card uses the measured 24.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K125 (11/12) — THE LEGAL SHELL PAINT (app `ea48dfd`)
 * `Legal.paintShell(b, brandFont, smallFont, viewport, footerY, disclaimerLines)` paints the legal shell with SDL: the "É"+"nóis" brand at the left of the 56 px header and its rule, and at `footerY` the footer (its rule, the copyright, the four right-aligned links with `gap-4`, and the disclaimer at `text-xs`) — returning the footer's bottom. The background colour is not asserted (§1197).
 * PROOF: `EnoisLegalShellPaintE2ETest` native 1/1 — `casco cabecalho=56 rodape=700`, `fim=813` (measured), frame presented; neighbours 3/0F (footer hits, header brand, shell geometry).

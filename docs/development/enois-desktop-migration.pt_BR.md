@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K126 (11/12) — A PINTURA DO CARTÃO DO CONTEÚDO LEGAL (app `cb7f18c`)
+* `Legal.paintCard(b, font, viewport, bodyHeight)` pinta o `surface-card` na coluna centrada (x = `contentLeft + sidePad`, y = cabeçalho + padding do main), a largura interna `contentWidth - 2·sidePad`, o `cardPad` (40 largo / 24 estreito) e a altura `pad·2 + bodyHeight`, devolvendo-a. O raio é `--radius-2xl`, MEDIDO 24 (`calc(var(--radius) + 8px)`; outras libs registram 24) — eu tinha escrito 20 e corrigi.
+* PROVA: `EnoisLegalCardPaintE2ETest` nativo 1/1 — `cartao=216/113 848x580 interno=40` (1280) e `cartao=16/97 568x548 interno=24` (600); vizinhos 3/0F.
+* DIVERGÊNCIA anotada (não tocada): `CommunityDetail.radius()` devolve 20 para `--radius-2xl`, enquanto `CommunityCard`/`Communities` registram 24 — arquivo de outra lane; o cartão legal usa o 24 medido.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K125 (11/12) — A PINTURA DO CASCO LEGAL (app `ea48dfd`)
 * `Legal.paintShell(b, brandFont, smallFont, viewport, footerY, disclaimerLines)` pinta o casco legal com SDL: a marca "É"+"nóis" à esquerda do cabeçalho de 56 e o fio, e em `footerY` o rodapé (o fio, o copyright, os quatro links à direita com `gap-4` e o aviso em `text-xs`), devolvendo o fundo do rodapé. A cor do fundo não é afirmada (§1197).
 * PROVA: `EnoisLegalShellPaintE2ETest` nativo 1/1 — `casco cabecalho=56 rodape=700`, `fim=813` (medido), quadro apresentado; vizinhos 3/0F (alvos do rodapé, marca do cabeçalho, geometria do casco).
