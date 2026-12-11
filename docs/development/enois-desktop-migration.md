@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K150 (11/12) — THE SUPPORT FORM HIT BOXES (app `40ffbff`)
+* `Support.hitAt(x, y, w, textareaLines, px, py)` maps a click on the frame painted by `paintForm` (§K144) to the first field box (`field0`..`field3`, the `Input`/`Textarea` box only — the label is not a target) or the `submit`; `Support.successHitAt(...)` maps the success block's "Abrir outro pedido" (`again`). Both return "" outside their boxes. Geometry reuses the measured `formFieldTop`/`submitTop`/`successButtonTop`.
+* PROOF: `EnoisSupportFormHitE2ETest` native 1/1 — `campos=[field0][field1][field2][field3]`, `rotulo=`/`fora=` empty, `envio=[submit] fim=[]` (half-open), `sucesso=[again] antes=[]`; neighbours `EnoisSupport*` 12/0F.
+* NAMED PENDINGS: the click WIRING into the app loop (the text-field focus/typing needs the live state — the `LoginRequest` precedent), the category `<select>` dropdown (native select not painted; the six labels exist), the image button and its `paperclip` row, the API_ACCESS prefill.
+* NEXT (named): the `<select>` category UI (the listbox opened by the click on field1) or the next route screen from the inventory.
+
 ## §K149 (11/12) — THE SUPPORT ERROR PATH (app `7ae44ba`)
 * `Support.formError(apiMessage)` follows `support-form.tsx`: the API error message when the server sent one, else the measured `texts.support.error` ("Não foi possível enviar o pedido. Tente novamente em instantes."); `Support.formErrorHeight()` = 36 (`py-2` 8·2 + the `text-sm` line) and `Support.paintFormError` paints the `rounded-xl bg-destructive/10 px-4 py-2 text-sm text-destructive` box (radius 12, text at `px-4`/`py-2` in `--destructive`). New token `Tokens.DestructiveSoft()` = #f7e6e8, the site's `bg-destructive/10` (Tailwind mixes the hex token with `#0000` in oklab; the linear blend of (179,0,24)·0.1 over white is within 1).
 * PROOF: `EnoisSupportErrorE2ETest` native 1/1 — `api=[Limite de pedidos atingido.]`, `site=[Não foi possível enviar o pedido. Tente novamente em instantes.]`, `altura=36`, frame presented; neighbours `EnoisSupport*` 11/0F.
