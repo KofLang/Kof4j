@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K134 (11/12) — A COR DE HOVER DO LINK DE VOLTA DA PÁGINA SOBRE (app `bd87217`)
+* `Legal.backLinkColour(hover)` — `themeColor` `--primary` (103,70,245) em repouso e `--text-strong` (29,22,38) no hover, ou seja `text-primary hover:text-foreground` no link de volta do `sobre.tsx`; `Legal.paintAboutAt(..., hover)` pinta com ela, e `paintAbout` mantém o stdout assinado e a altura 229.
+* PROVA: `EnoisLegalAboutBackHoverE2ETest` nativo 1/1 — `repouso=103,70,245 hover=29,22,38`, `alturas=229/229 alvo=/`, `fora=` (vazio), quadro apresentado; vizinhos `EnoisLegal*E2ETest` 15/0F.
+* A cor é afirmada como os VALORES medidos dos tokens, não amostrada no quadro (§1197).
+* MEDIDO no caminho: o harness só traz `Manrope-Regular`/`Manrope-Medium` e o app resolve fontes a 14 e 24 px, não a 12 (a sonda inicial de 12 px / Bold não abriu).
+* PENDÊNCIA nomeada: o hover dos links do nav do casco (`hover:text-foreground` no nav do rodapé do `legal-layout.tsx` — mesma forma, ainda não ligado); o hover do link de volta do rodapé do documento.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K133 (11/12) — O ALVO DO LINK DE VOLTA DO RODAPÉ DO DOCUMENTO (app `48a126f`)
 * `Legal.footerLinkHit(f, x, linkY, px, py)` — a caixa do clique do "Voltar para a página inicial" (`footerLink` em `legal-layout.tsx`): o parágrafo `text-sm` sob a regra e o `pt-6`. A CAIXA DE LINHA do link é mais alta que a linha de 16: Manrope 12 mede 25 para a caixa do link (a altura sai de `f.measure`, não de um descent de glifo), então 9 px espalhados METADE ACIMA e METADE ABAIXO da linha de 16 — meu primeiro chute (tudo como descent abaixo, topo em `linkY`) foi o RED: toda sonda devolvia "".
 * PROVA: `EnoisLegalFooterLinkHitE2ETest` nativo 1/1 — `caixa=-9 largura=145`, `dentro=[/]`, `direita=[/]`, `acima=[]` (y−10), `abaixo=[]` (y+32), `apos=[]` (x+w); vizinhos `EnoisLegal*E2ETest` 14/0F.

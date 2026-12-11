@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K134 (11/12) — THE ABOUT BACK-LINK HOVER COLOUR (app `bd87217`)
+* `Legal.backLinkColour(hover)` — `themeColor` `--primary` (103,70,245) at rest and `--text-strong` (29,22,38) on hover, i.e. `text-primary hover:text-foreground` on the `sobre.tsx` back link; `Legal.paintAboutAt(..., hover)` paints with it, and `paintAbout` keeps its signed stdout and 229 height.
+* PROOF: `EnoisLegalAboutBackHoverE2ETest` native 1/1 — `repouso=103,70,245 hover=29,22,38`, `alturas=229/229 alvo=/`, `fora=` (empty), frame presented; neighbours `EnoisLegal*E2ETest` 15/0F.
+* The colour is asserted as the measured TOKEN values, not sampled from the frame (§1197).
+* MEASURED along the way: the harness ships only `Manrope-Regular`/`Manrope-Medium` and the app resolves fonts at 14 and 24 px, not 12 (my first probe's 12 px / Bold failed to open).
+* NAMED PENDING: the shell nav links' hover (`hover:text-foreground` in `legal-layout.tsx` footer nav — same shape, not yet wired); the hover for the document footer back link.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K133 (11/12) — THE DOCUMENT FOOTER BACK-LINK HIT (app `48a126f`)
 * `Legal.footerLinkHit(f, x, linkY, px, py)` — the click box of "Voltar para a página inicial" (`footerLink` in `legal-layout.tsx`): the text-sm paragraph under the rule and the `pt-6`. The link's LINE BOX is taller than the 16 px line: Manrope 12 measures 25 for the link box (the box's height comes from `f.measure`, not from any glyph descent), so 9 px spread HALF ABOVE and HALF BELOW the 16 px line — my first guess (all of it as descent below, top at `linkY`) was the RED: every probe returned "".
 * PROOF: `EnoisLegalFooterLinkHitE2ETest` native 1/1 — `caixa=-9 largura=145`, `dentro=[/]`, `direita=[/]`, `acima=[]` (y−10), `abaixo=[]` (y+32), `apos=[]` (x+w); neighbours `EnoisLegal*E2ETest` 14/0F.
