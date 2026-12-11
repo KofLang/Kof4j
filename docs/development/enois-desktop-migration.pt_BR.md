@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K136 (11/12) — O PONTEIRO DO NAV DO RODAPÉ LEGAL → ÍNDICE (app `676128e`)
+* `Legal.footerNavAt(f, viewport, footerY, px, py)` devolve o índice do link do nav sob o ponto (0 Sobre, 1 Termos, 2 Privacidade, 3 Diretrizes) ou −1 — a mesma fileira e o mesmo desenho alinhado à direita do `footerHit`, que agora delega (`footerNavAt` + `footerNavPath`); `Legal.footerNavLeft(f, viewport, index)` devolve o x medido do link, então a sonda cai DENTRO de um link em vez de chutar. As três listas de rótulos viraram uma (`Legal.footerNavLabels`).
+* PROVA: `EnoisLegalShellNavIndexE2ETest` nativo 1/1 — `esq=497 dirFim=1064`, `indices=[3][2][1][0]` (cada um sondado em `footerNavLeft + 4`), `rotas=[/diretrizes][/privacidade][/termos][/sobre]` (o footerHit segue o mesmo índice), `fora=-1/-1/-1`; vizinhos `EnoisLegal*E2ETest` 17/0F.
+* MEDIDO: o nav a 1280 com Manrope 14 ocupa x 497..1064; minha sonda inicial em x=1133 estava FORA do nav (footerHit e footerNavAt concordam em ""), e passos fixos de 160 px caem em links diferentes — a borda esquerda medida é a sonda confiável.
+* PENDÊNCIA nomeada: a ligação do laço (a posição do ponteiro nas rotas legais → `paintShellAt(hot)`); o hover do link de volta do rodapé do documento.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K135 (11/12) — O HOVER DO NAV DO CASCO LEGAL (app `f0d4380`)
 * `Legal.navLinkColour(index, hot)` — `--muted-foreground` (91,93,105, `Tokens.MutedForeground`, `oklch(0.48 0.02 280)` claro) em repouso e `--text-strong` (29,22,38) só no link sob o cursor (`hover:text-foreground` em cada `AppLink` do nav do rodapé em `legal-layout.tsx`); `Legal.paintShellAt(..., hot)` pinta o nav com ela (−1: nenhum), e `paintShell` delega com −1 para o stdout assinado e a geometria não mudarem.
 * PROVA: `EnoisLegalShellNavHoverE2ETest` nativo 1/1 — `repouso=91,93,105 hover=29,22,38`, `outro=91,93,105` (só o link do cursor), `fimA=797`/`fimB=797` (o hover não move a geometria), quadro apresentado; vizinhos `EnoisLegal*E2ETest` 16/0F.

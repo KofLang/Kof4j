@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K136 (11/12) — THE LEGAL FOOTER NAV POINTER → INDEX (app `676128e`)
+* `Legal.footerNavAt(f, viewport, footerY, px, py)` returns the index of the nav link under the point (0 Sobre, 1 Termos, 2 Privacidade, 3 Diretrizes) or −1 — the same row and right-aligned layout as `footerHit`, which now delegates to it (`footerNavAt` + `footerNavPath`); `Legal.footerNavLeft(f, viewport, index)` returns the link's measured x, so a probe lands INSIDE a link instead of guessing. The three label lists are one (`Legal.footerNavLabels`).
+* PROOF: `EnoisLegalShellNavIndexE2ETest` native 1/1 — `esq=497 dirFim=1064`, `indices=[3][2][1][0]` (each probed at `footerNavLeft + 4`), `rotas=[/diretrizes][/privacidade][/termos][/sobre]` (footerHit follows the same index), `fora=-1/-1/-1`; neighbours `EnoisLegal*E2ETest` 17/0F.
+* MEASURED: the nav at 1280 with Manrope 14 spans x 497..1064; my first probe at x=1133 was OUTSIDE the nav (footerHit and footerNavAt agreed on ""), and fixed steps of 160 px land in different links — the measured left edge is the reliable probe.
+* NAMED PENDING: the loop wiring (the pointer position on the legal routes → `paintShellAt(hot)`); the hover of the document footer back link.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K135 (11/12) — THE LEGAL SHELL NAV HOVER (app `f0d4380`)
 * `Legal.navLinkColour(index, hot)` — `--muted-foreground` (91,93,105, `Tokens.MutedForeground`, `oklch(0.48 0.02 280)` light) at rest and `--text-strong` (29,22,38) only for the link under the cursor (`hover:text-foreground` on each `AppLink` of the footer nav in `legal-layout.tsx`); `Legal.paintShellAt(..., hot)` paints the nav with it (−1: none), and `paintShell` delegates with −1 so its signed stdout and geometry are unchanged.
 * PROOF: `EnoisLegalShellNavHoverE2ETest` native 1/1 — `repouso=91,93,105 hover=29,22,38`, `outro=91,93,105` (only the cursor's link), `fimA=797`/`fimB=797` (the hover does not move geometry), frame presented; neighbours `EnoisLegal*E2ETest` 16/0F.
