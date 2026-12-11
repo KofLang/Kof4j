@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K161 (11/12) — O SUBLINHADO DO HOVER DO LINK DE CONTATO DO SOBRE (app `9461490`)
+* `Legal.paintSectionLink(..., hover)` desenha o `hover:underline` do link "Contato": o fio de 1 px a 2 px abaixo da base, a convenção medida do `underline` do texto rico (`BlogCuerpoRich`); só no hover, e a página mantém 229. `paintAboutAt(hover)` repassa o sinalizador.
+* PROVA: `EnoisLegalAboutContactHoverE2ETest` nativo 1/1 — `hover=false fio=0` e `hover=true fio=56` (a largura medida do link), `alturas=229/229`; vizinhos `EnoisLegal*` 20/0F.
+* DESLIZE MEU (registrado): o `paintAbout` sempre passa hover=true (§K134, o padrão da página) — meu caso de "repouso" do teste o usava, e as duas impressões saíam hover=true; a correção chama `paintAboutAt(..., false)`.
+* PENDÊNCIAS nomeadas: o ALVO do link "Contato" (`/contato` — a caixa alvo do bloco, como o de volta no §K133), a tela da rota `/contato` em si, o `underline-offset` (o `underline-offset-2` do site é 2 px abaixo do sublinhado do texto; aqui se usa a convenção medida do app, +2).
+* PRÓXIMO (nomeado): a página `/contato` (a rota pública de contato, já medida no `guestHeight` do `Support.kf`), ou a próxima tela de rota do inventário.
+
 ## §K160 (11/12) — O LINK DE CONTATO DO SOBRE (app `1165510`)
 * `Legal.paintSectionWithLink(...)` pinta o terceiro bloco da página Sobre como o `sobre.tsx` escreve: o parágrafo do aviso, a frase de contato e, depois de um espaço, o link "Contato" (`text-primary hover:underline` → `/contato`) fechado por `.</p>`; `paintAboutAt` o usa no lugar da seção simples. O rótulo é `LegalAboutTexts.contactLink()` "Contato" (já medido nos textos).
 * PROVA: `EnoisLegalAboutContactE2ETest` nativo 1/1 — `link=Contato texto=80` (meu primeiro pin dizia 73; o comprimento real é 80), `contato=[Dúvidas … página de contato.] link=[Contato] x=777`, `altura=229` inalterada, quadro apresentado; vizinhos `EnoisLegal*` 19/0F.

@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K161 (11/12) — THE SOBRE CONTACT LINK'S HOVER UNDERLINE (app `9461490`)
+* `Legal.paintSectionLink(..., hover)` draws the `hover:underline` of the "Contato" link: the 1 px underline 2 px under the base, the measured convention of the rich-text `underline` (`BlogCuerpoRich`); only on hover, and the page keeps its 229. `paintAboutAt(hover)` passes its flag through.
+* PROOF: `EnoisLegalAboutContactHoverE2ETest` native 1/1 — `hover=false fio=0` and `hover=true fio=56` (the link's measured width), `alturas=229/229`; neighbours `EnoisLegal*` 20/0F.
+* MY SLIP (recorded): `paintAbout` always passes hover=true (§K134, the page's default look) — my test's "rest" case used it, so both prints said hover=true; the fix calls `paintAboutAt(..., false)`.
+* NAMED PENDINGS: the "Contato" link's HIT (`/contato` — the block's target box, as the back link's was in §K133), the `/contato` route screen itself, the `underline-offset` (the site's `underline-offset-2` is 2 px below the text's underline position; this uses the app's measured +2 convention).
+* NEXT (named): the `/contato` page (the public contact route, already measured in `Support.kf` `guestHeight`), or the next route screen from the inventory.
+
 ## §K160 (11/12) — THE SOBRE CONTACT LINK (app `1165510`)
 * `Legal.paintSectionWithLink(...)` paints the Sobre page's third block the way `sobre.tsx` writes it: the disclaimer paragraph, the contact sentence and, after one space, the "Contato" link (`text-primary hover:underline` → `/contato`) closed by `.</p>`; `paintAboutAt` uses it in place of the plain section. The label is `LegalAboutTexts.contactLink()` "Contato" (already measured in the texts).
 * PROOF: `EnoisLegalAboutContactE2ETest` native 1/1 — `link=Contato texto=80` (my first pin said 73, the real length is 80), `contato=[Dúvidas … página de contato.] link=[Contato] x=777`, `altura=229` unchanged, frame presented; neighbours `EnoisLegal*` 19/0F.
