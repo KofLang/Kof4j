@@ -170,6 +170,14 @@ public final class NativeRuntime {
         RuntimeJsonUtils.emitJsonFindValue(sb);
         RuntimeJsonUtils.emitJsonRequire(sb);
         RuntimeMemory.emitAlloc(sb);
+        // §1274: o handler de stack-overflow é CONDICIONAL ao perfil — o
+        // syscall cru do Linux acorda o gate NATIVE005 do macOS; o macOS usa
+        // o exit da libSystem (a costura M-2). A chamada fica numa linha
+        // ÚNICA e em UMA linha só: o prune dos slices lê ESTE fonte e casa
+        // cada emit por linha (uma chamada multi-linha não casava e o slice
+        // inteiro era podado; um comentário com forma de chamada tb era
+        // casado — NÃO escrever chamadas dentro de comentários aqui).
+        RuntimeMemory.emitStackOverflowHandler(sb);
         RuntimeMemory.emitFree(sb);
         RuntimeGc.emitGc(sb);
         RuntimeConcurrency.emitConcurrency(sb);

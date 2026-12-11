@@ -187,15 +187,23 @@ class NativeAarch64E2ETest implements NativeToolchainAssumptions {
     // translateRiscvToAarch64. Sem o fix: SIGSEGV no primeiro acesso TLS.
     @Test
     void aarch64SpawnExtern(@TempDir Path tempDir) throws IOException {
+        // §1288 (#1172, o conserto (c)): o extern de um worker do spawn nos
+        // cruz é RECUSADO em compile-time (CONC0xx) — a face honesta
+        // pós-restrição (o programa antigo pendurava/corrompia no runtime).
         assumeNativeAarch64();
-        String out = runAarch64(tempDir, """
+        Path src = tempDir.resolve("spawn-extern.kf");
+        Files.writeString(src, """
             extern "libc.so.6" abs(Int x): Int
             main() {
                 val r = spawn { return abs(-5) + abs(3) }
                 println(await r)
             }
             """);
-        assertEquals("8", out);
+        CompilationResult r = driver.compile(src, tempDir.resolve("out"),
+                Target.NATIVE_AARCH64);
+        assertFalse(r.success(),
+                "the extern-in-spawn-worker call must be refused on aarch64 (CONC0xx)");
+        assertTrue(r.diagnostics().getDiagnostics().toString().contains("CONC0xx"));
     }
 
     // NATIVE002-stdlib: métodos String aarch64 (herdado via translateRiscvToAarch64).

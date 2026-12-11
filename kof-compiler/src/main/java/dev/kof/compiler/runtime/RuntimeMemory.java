@@ -62,10 +62,16 @@ public final class RuntimeMemory {
             .balign 8
             kof_main_tid: .quad 0              # tid do main thread p/ o GC (conservador lê a stack)
             kof_main_stack_bottom: .quad 0     # rsp do _start: topo da pilha main; o mark varre rsp..ate_isto (G-6b)
+            kof_stack_limit: .quad 0           # §1274: o piso da pilha (bottom - 8MB) — o prólogo de toda função compara rsp contra isto e salta para STACK001 ao cruzar
             .section .data
             .Lstr_alloc_fail: .asciz "Runtime error: out of memory"
+            .Lstr_stack_overflow: .asciz "STACK001: stack overflow - recursion too deep"
+
             .section .rodata
             .Lkof_alloc_dbg: .ascii "."
+
+
+
             .section .text
             .globl kof_alloc
             .type kof_alloc, @function
@@ -420,6 +426,44 @@ public final class RuntimeMemory {
                 ret
             """);
         }
+    }
+
+    /** §1274: o handler de stack-overflow — o corpo é CONDICIONAL ao perfil:
+     *  o Linux usa o syscall cru (write+exit), o macOS usa o `exit` da
+     *  libSystem (a costura M-2 — o syscall cru acorda o gate NATIVE005 que
+     *  recusa o perfil inteiro). TEM QUE SER .text (a primeira versão nasceu
+     *  no meio do .data e o assembler o marcou como DATA — o salto do
+     *  prólogo dava SIGSEGV de execução-proibida). A pilha está exausta:
+     *  nada de call, nada de write que dependa de stack. SINGLE-PARAM: o
+     *  prune dos slices (RuntimeSlices) resolve cada chamada `X.Y(sb)` por
+     *  reflexão com UM StringBuilder — um segundo parâmetro quebra a
+     *  resolução (NativeRuntimeSliceRegistryTest). O perfil lê-se de
+     *  NativeProfile.active DENTRO (o caller passa a chamada single-param). */
+    public static void emitStackOverflowHandler(StringBuilder sb) {
+        boolean macos = dev.kof.compiler.nat.NativeProfile.active != null
+                && dev.kof.compiler.nat.NativeProfile.active.isMacos();
+        sb.append("            .section .text\n");
+        sb.append("            .globl kof_stack_overflow_handler\n");
+        sb.append("            .type kof_stack_overflow_handler, @function\n");
+        sb.append("            kof_stack_overflow_handler:\n");
+        sb.append("                leaq .Lstr_stack_overflow(%rip), %rsi\n");
+        sb.append("                movq $2, %rdi          # stderr (Linux)\n");
+        sb.append("                movq $45, %rdx         # o texto (medido: 45)\n");
+        if (macos) {
+            sb.append("                xorl %eax, %eax\n");
+            sb.append("                call _write\n");
+        } else {
+            sb.append("                movq $1, %rax          # SYS_write\n");
+            sb.append("                syscall\n");
+        }
+        sb.append("                movq $1, %rdi          # exit(1)\n");
+        if (macos) {
+            sb.append("                call _exit\n");
+        } else {
+            sb.append("                movq $60, %rax         # SYS_exit\n");
+            sb.append("                syscall\n");
+        }
+        sb.append("                hlt\n");
     }
 
     public static void emitFree(StringBuilder sb) {

@@ -81,6 +81,14 @@ final class NativeEntryEmitter {
         if (!macos) {
             sb.append("    movq %rsp, kof_main_stack_bottom(%rip)\n");
         }
+        // §1274: o PISO da pilha main — bottom - 4MB. A reserva tem que ficar
+        // ABAIXO do fim REAL da stack (o ulimit Linux é tipicamente 8MB):
+        // com o piso 4MB acima do fim, o guard dispara enquanto a página
+        // do rsp ainda é mapeada (o handler escreve/roda) — com o piso no
+        // próprio fim, o push do prólogo já SIGSEGV antes da checagem.
+        sb.append("    movq kof_main_stack_bottom(%rip), %rax\n");
+        sb.append("    subq $4194304, %rax\n");
+        sb.append("    movq %rax, kof_stack_limit(%rip)\n");
         // grava o TID do main thread — limita GC ao main (B-0: via costura kof_plat_)
         sb.append("    call kof_plat_thread_id\n");
         sb.append("    movq %rax, kof_main_tid(%rip)\n");

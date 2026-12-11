@@ -81,8 +81,13 @@ final class NativeMethodEmitter {
         sb.append(".type ").append(mangled).append(", @function\n");
         sb.append(mangled).append(":\n");
 
-        sb.append("    pushq %rbp\n");
-        sb.append("    movq %rsp, %rbp\n");
+        // §1274: a GUARDA de stack-overflow compara o rsp DESCONTADO o frame
+        // que ESTA função vai usar (frameSize é calculado abaixo — o check
+        // é emitido depois do cálculo, no fim do prologue): os writes do
+        // frame (`mov ...,-N(%rbp)`) são os primeiros toques na página de
+        // guarda e segfaultam ANTES de qualquer próximo prólogo checar. O
+        // `subq frameSize` vem antes do check; o check compara o rsp
+        // pós-sub contra o piso (3 instruções sem write adicional).
 
         int maxSlot = method.localVariables().stream()
                 .mapToInt(IRLocalVariable::index).max().orElse(0);
@@ -110,8 +115,26 @@ final class NativeMethodEmitter {
         int extraFrame = maxCallStackArgs > 0 ? maxCallStackArgs * 8 : 0;
         int frameSize = Math.max(localsBytes + saveBytes, 16) + extraFrame;
         frameSize = (frameSize + 15) & ~15;
+        // §1274: o prologue PRIMEIRO (pushq %rbp; movq %rsp,%rbp — os writes
+        // dos locais usam -N(%rbp) e o frame tem que existir), o subq do
+        // frame, e a GUARDA por ÚLTIMO (compara o rsp pós-frame contra o
+        // piso: os writes do frame desta função estão cobertos pelo check;
+        // o SIGSEGV só ocorreria DEPOIS do check se o frame cruzasse a
+        // página — impossível com o piso 4MB acima do fim real).
+        sb.append("    pushq %rbp\n");
+        sb.append("    movq %rsp, %rbp\n");
         if (frameSize > 0) {
             sb.append("    subq $").append(frameSize).append(", %rsp\n");
+        }
+        if (!nb.freestanding) {
+            // §1274: a guarda é SO para os perfis host (Linux/macOS x86-64 —
+            // o `kof_main_stack_bottom` é gravado no _start deles). Os perfis
+            // bare-metal (FREESTANDING/BIOS/UEFI) têm as próprias stacks (o
+            // linker script) e o .bss zero é um piso 0: o guard dispararia
+            // em TODA função (o UEFI quebrou com o guard incondicional).
+            sb.append("    movq kof_stack_limit(%rip), %rax\n");
+            sb.append("    cmpq %rax, %rsp\n");
+            sb.append("    jbe kof_stack_overflow_handler\n");
         }
 
         int intArgIdx = 0;
