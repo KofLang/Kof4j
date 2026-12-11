@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K132 (11/12) — A PINTURA DA PÁGINA SOBRE (app `b8d5e07`)
+* `Legal.paintAbout(b, titleFont, smallFont, x, y, w)` pinta a página Sobre: o título (32), o intro, a seção "Projeto independente" via `paintSection` (o aviso e o parágrafo de contato) e o link de volta em `--primary`; devolve `aboutHeight`.
+* PROVA: `EnoisLegalAboutPaintE2ETest` nativo 1/1 — `sobre=[Sobre o énóis] secoes=1 voltar=[Voltar para a página inicial] altura=229`, `altura=229`, quadro apresentado; vizinhos 3/0F.
+* PENDÊNCIA nomeada: o alvo do link de volta.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K131 (11/12) — A ALTURA DA PÁGINA SOBRE (app `3f0aaea`)
 * `Legal.aboutHeight(introLines)` empilha a página Sobre (`sobre.tsx`): o cabeçalho (título 32, gap 8, o intro a 23/linha), um `space-y-8` 32, a seção "Projeto independente" (`sectionHeight(2)` — o aviso e os parágrafos de contato) e a linha de 20 do link de volta.
 * PROVA: `EnoisLegalAboutHeightE2ETest` nativo 1/1 — `um=229`, `dois=252`, a diferença 23 por linha do intro; vizinhos 3/0F.

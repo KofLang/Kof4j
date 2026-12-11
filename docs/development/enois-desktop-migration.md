@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K132 (11/12) — THE ABOUT PAGE PAINT (app `b8d5e07`)
+* `Legal.paintAbout(b, titleFont, smallFont, x, y, w)` paints the Sobre page: the title (32), the intro, the "Projeto independente" section via `paintSection` (the disclaimer and the contact paragraph) and the back link in `--primary`; returns `aboutHeight`.
+* PROOF: `EnoisLegalAboutPaintE2ETest` native 1/1 — `sobre=[Sobre o énóis] secoes=1 voltar=[Voltar para a página inicial] altura=229`, `altura=229`, frame presented; neighbours 3/0F.
+* NAMED PENDING: the back link's hit box.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K131 (11/12) — THE ABOUT PAGE HEIGHT (app `3f0aaea`)
 * `Legal.aboutHeight(introLines)` stacks the Sobre page (`sobre.tsx`): the header (title 32, gap 8, the intro at 23/line), a `space-y-8` 32, the "Projeto independente" section (`sectionHeight(2)` — the disclaimer and the contact paragraphs), and the back link's 20 px line.
 * PROOF: `EnoisLegalAboutHeightE2ETest` native 1/1 — `um=229`, `dois=252`, the difference 23 per intro line; neighbours 3/0F.
