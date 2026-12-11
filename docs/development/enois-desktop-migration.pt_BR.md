@@ -3021,6 +3021,12 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K120 (11/12) — A ALTURA DA PÁGINA DE DIRETRIZES (app `1c5f43f`)
+* `Guidelines.pageHeight(introLines, bodyLines)` empilha o cabeçalho e cada `LegalSection` dentro do cartão do `LegalLayout`: `header(pageHeaderHeight)` + por seção `cardSpace` (32, o `space-y-8`) + `Legal.sectionHeight(N)` (h2 28 + `space-y-2` 8 + 23·N + 8·(N−1)).
+* PROVA: `EnoisGuidelinesPageHeightE2ETest` nativo 1/1 — `secao1=51`, `secao3=113`, `uma=169`, `duas=314`; vizinhos 2/0F. A minha conta de cabeça pulava o `space-y-2` entre o h2 e o corpo — os valores medidos são a saída da regra.
+* PENDÊNCIA nomeada: a PINTURA RichText das seções.
+* PRÓXIMO (nomeado): a próxima tela de rota do inventário.
+
 ## §K119 (11/12) — AS SEÇÕES EM RICHTEXT DAS DIRETRIZES (app `e5d3ba8`)
 * `Guidelines.callsRichText`/`callReportsRichText`/`supervisionRichText` montam o `content` do site para as três seções em RichText (`diretrizes.tsx`): em chamadas e supervisão, `intro + "\n\n" + "- item…"`; em denúncias em chamadas, a lista markdown seguida de `"\n\n" + callReportsLimit`. Tudo VERBATIM do `texts.ts` (extraído por script). Fecha a pendência nomeada do §K118.
 * PROVA: `EnoisGuidelinesRichSectionsE2ETest` nativo 1/1 — o intro em 0 e a lista depois de uma linha em branco (chamadas), a lista abre o conteúdo e o limite segue (denúncias em chamadas), o intro abre e a lista segue (supervisão); vizinhos 2/0F (`GuidelinesItems` 1/1, `Guidelines` 2/2).

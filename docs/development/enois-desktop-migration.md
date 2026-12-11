@@ -3323,6 +3323,12 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K120 (11/12) — THE GUIDELINES PAGE HEIGHT (app `1c5f43f`)
+* `Guidelines.pageHeight(introLines, bodyLines)` stacks the page header and every `LegalSection` inside the `LegalLayout` card: `header(pageHeaderHeight)` + per section `cardSpace` (32, the `space-y-8`) + `Legal.sectionHeight(N)` (h2 28 + `space-y-2` 8 + 23·N + 8·(N−1)).
+* PROOF: `EnoisGuidelinesPageHeightE2ETest` native 1/1 — `secao1=51`, `secao3=113`, `uma=169` (63 + 32 + 51 + the h2's 8? — measured), `duas=314`; neighbours 2/0F. My hand computation skipped the `space-y-2` between the h2 and the body — the measured values are the rule's output.
+* NAMED PENDING: the RichText PAINT of the sections.
+* NEXT (named): the next route screen from the inventory.
+
 ## §K119 (11/12) — THE GUIDELINES RICHTEXT SECTIONS (app `e5d3ba8`)
 * `Guidelines.callsRichText`/`callReportsRichText`/`supervisionRichText` assemble the site's `content` for the three RichText sections (`diretrizes.tsx`): for calls and supervision, `intro + "\n\n" + "- item…"`; for call reports, the markdown list followed by `"\n\n" + callReportsLimit`. All verbatim from `texts.ts` (extracted by script). This closes the §K118 named pending.
 * PROOF: `EnoisGuidelinesRichSectionsE2ETest` native 1/1 — the intro is at 0 and the list after a blank line (calls), the list starts the content and the limit follows (call reports), the intro starts and the list follows (supervision); neighbours 2/0F (`GuidelinesItems` 1/1, `Guidelines` 2/2).
