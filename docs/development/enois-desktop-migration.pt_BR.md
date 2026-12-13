@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K269 (11/12) — A ROTA `/notificacoes/preferencias` (app `c0c2a7c`)
+
+* `PreferenciasDeAviso` (`libs/PreferenciasDeAviso.kf`) — a rota `notificacoes.preferencias.tsx` → `NotificationPreferencesPanel` + o `NotificationPreferences` do DS: os textos da rota e as mensagens `notificationPreferences` do DS verbatim (os oito itens, os quatro títulos/dicas de seção, o push-off, `enablePush`, a nota de segurança, loading/erro/retry, saving/saved/saveError). A pintura da SEÇÃO (`surface-card p-4`: o título `text-base font-medium`, a dica `mt-0.5 text-sm`, as linhas `flex items-center justify-between gap-4 py-3` — o rótulo `text-sm font-medium` + a dica `mt-0.5 text-xs`, o interruptor), o cartão do aparelho e a altura da página.
+* PROVA: `EnoisPreferenciasDeAvisoE2ETest` nativo 1/1 — os textos, `itens` (três), `linha=62`, `secoes=140/203/392`, `pagina=1239` (reconciliada termo a termo), `pintado=140`.
+* DESLIZE MEU (registrado): `switch` é PALAVRA RESERVADA no Kof (PARSE018/016) — a métrica virou `toggleWidth`.
+* PENDÊNCIAS nomeadas: o estado dos interruptores e o pedido de salvar; o fluxo da permissão de push; o esqueleto de carregando e o bloco de erro; a rota é provada seção a seção (sem uma pintura de página única); as cores do interruptor (§1197).
+* PRÓXIMO (nomeado): a próxima rota do inventário (`silenciados` 114, `minhas-inscricoes` 108, `seguranca` 545, `conta`).
+
 ## §K268 (11/12) — A ROTA `/par-de-estudo`, A BUSCA POR OBJETIVO (app `4b3237d`)
 
 * `ParDeEstudo` (`libs/ParDeEstudo.kf`) — a rota `par-de-estudo.tsx` → `StudyPairs`/`GoalSearch`: os textos `texts.studyPairs` verbatim e o cartão do `GoalSearch` (`surface-card space-y-3 p-4`): o título `text-base font-medium` + a dica `text-sm`, a busca `pl-9`, a linha `role=status min-h-4 text-xs` (a dica → carregando → erro → vazio → o plural dos resultados — a ordem do `goal-search.tsx`) e as linhas `divide-y rounded-xl border` (`flex flex-wrap items-center justify-between gap-2 p-3`).
