@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K266 (11/12) — THE PAPO-RETO PANEL WITH AN OPEN TOPIC (app `15b55c0`)
+
+* `PapoReto.panelHeightOpen`/`paintPanelOpen` (`libs/PapoReto.kf`) — the panel whose LIST swaps the opened topic for `PapoAssuntoAberto` (the timeline + related posts inside it), the head, falas line, filters and privacy footer unchanged: `panelHeight(assuntos, state) − itemHeight + PapoAssuntoAberto.height(bars, posts, postsState)`. The formula and the paint share it.
+* PROOF: `EnoisPapoPainelAbertoE2ETest` native 1/1 — `fechado=781`, `aberto=1010/1200/922` (781 − 172 + 401; + the 2 related posts 239 → 1200; the loading timeline 76 → 922), `papo aberto assuntos=3 aberto=1 altura=1010`, `pintado=1010`; neighbours `EnoisPapo*` 5/0F.
+* NAMED PENDINGS: the open/close tap, the window tabs; the block colours (§1197); the route's `PageHeader` + the panel are still not composed into a page paint (the panel is proven standalone).
+* NEXT (named): the next route from the inventory.
+
 ## §K265 (11/12) — THE PAPO-RETO OPEN TOPIC COMPOSED (app `cbeddbd`)
 
 * `PapoAssuntoAberto` (`libs/PapoReto.kf`) — the `papo-panel.tsx` open topic: the `li space-y-2 rounded-xl bg-surface-2 p-3` topic content (title, status, the four metrics, the growth) then, at the item's 8 gap, the `PapoTimeline` (§K263) and `PapoPublicacoes` (§K264) — the `aberto && (…)` branch. `baseHeight` 172; `height(bars, posts, postsState) = 172 + 8 + timeline + 8 + publicações`, shared by the paint.

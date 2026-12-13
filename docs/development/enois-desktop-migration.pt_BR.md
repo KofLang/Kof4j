@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K266 (11/12) — O PAINEL DO PAPO RETO COM UM ASSUNTO ABERTO (app `15b55c0`)
+
+* `PapoReto.panelHeightOpen`/`paintPanelOpen` (`libs/PapoReto.kf`) — o painel cuja LISTA troca o assunto aberto pela `PapoAssuntoAberto` (a linha do tempo + as publicações dentro dele), com a cabeça, a linha das falas, os filtros e o pé da privacidade iguais: `panelHeight(assuntos, state) − itemHeight + PapoAssuntoAberto.height(bars, posts, postsState)`. A fórmula e a pintura a compartilham.
+* PROVA: `EnoisPapoPainelAbertoE2ETest` nativo 1/1 — `fechado=781`, `aberto=1010/1200/922` (781 − 172 + 401; + as 2 publicações 239 → 1200; a linha do tempo de loading 76 → 922), `papo aberto assuntos=3 aberto=1 altura=1010`, `pintado=1010`; vizinhos `EnoisPapo*` 5/0F.
+* PENDÊNCIAS nomeadas: o toque abrir/fechar, as abas da janela; as cores dos blocos (§1197); o `PageHeader` da rota + o painel ainda não estão compostos numa pintura de página (o painel é provado sozinho).
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K265 (11/12) — O ASSUNTO ABERTO DO PAPO RETO COMPOSTO (app `cbeddbd`)
 
 * `PapoAssuntoAberto` (`libs/PapoReto.kf`) — o assunto aberto do `papo-panel.tsx`: o conteúdo do `li space-y-2 rounded-xl bg-surface-2 p-3` (o título, o status, as quatro métricas, o crescimento) e, no vão de 8 do item, o `PapoTimeline` (§K263) e o `PapoPublicacoes` (§K264) — o ramo `aberto && (…)`. `baseHeight` 172; `height(bars, posts, postsState) = 172 + 8 + timeline + 8 + publicações`, compartilhado pela pintura.
