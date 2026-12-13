@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K267 (11/12) — THE `/papo-reto` PAGE COMPOSED (app `7d98d71`)
+
+* `PapoRetoPage` (`libs/PapoReto.kf`) — the route `papo-reto.tsx:77-81`: the `PageHeader` (the route's `texts.papoReto.title`/`subtitle`, 104) and the `PapoPanel` in the `AppContainer` (`AppLayout.Main gap="md"` 16). `height`/`heightOpen` share the sum with the paints.
+* PROOF: `EnoisPapoRetoPageE2ETest` native 1/1 — `alturas=389/389/389` (104 + 16 + 269; the loading and ready states share the panel's 20-line state — checked in the paint, not assumed), `papo pagina assuntos=0 cabecalho=104 altura=389`, `pintado=389`; neighbours `EnoisPapo*` 6/0F.
+* MY SLIPS (recorded): the `PageHeader` import was missing (SEM011); and the interrupted turns left the test's assertions unpinned once — the re-run caught it and the measured figures are pinned.
+* NAMED PENDINGS: the filter tap and the open/close tap; the window tabs; the block colours (§1197); the page is proven with zero topics (with topics the panel's own height applies, §K266).
+* NEXT (named): the next route from the inventory.
+
 ## §K266 (11/12) — THE PAPO-RETO PANEL WITH AN OPEN TOPIC (app `15b55c0`)
 
 * `PapoReto.panelHeightOpen`/`paintPanelOpen` (`libs/PapoReto.kf`) — the panel whose LIST swaps the opened topic for `PapoAssuntoAberto` (the timeline + related posts inside it), the head, falas line, filters and privacy footer unchanged: `panelHeight(assuntos, state) − itemHeight + PapoAssuntoAberto.height(bars, posts, postsState)`. The formula and the paint share it.

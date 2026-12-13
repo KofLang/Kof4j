@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K267 (11/12) — A PÁGINA `/papo-reto` COMPOSTA (app `7d98d71`)
+
+* `PapoRetoPage` (`libs/PapoReto.kf`) — a rota `papo-reto.tsx:77-81`: o `PageHeader` (o `texts.papoReto.title`/`subtitle` da rota, 104) e o `PapoPanel` no `AppContainer` (`AppLayout.Main gap="md"` 16). `height`/`heightOpen` compartilham a soma com as pinturas.
+* PROVA: `EnoisPapoRetoPageE2ETest` nativo 1/1 — `alturas=389/389/389` (104 + 16 + 269; os estados loading e ready compartilham a linha de 20 do painel — conferido na pintura, não suposto), `papo pagina assuntos=0 cabecalho=104 altura=389`, `pintado=389`; vizinhos `EnoisPapo*` 6/0F.
+* DESLIZES MEUS (registrados): faltava o import do `PageHeader` (SEM011); e as rodadas interrompidas deixaram as asserções do teste sem fixar uma vez — a re-execução pegou e as cifras medidas foram fixadas.
+* PENDÊNCIAS nomeadas: o toque nos filtros e o abrir/fechar; as abas da janela; as cores dos blocos (§1197); a página é provada com zero assuntos (com assuntos vale a altura do painel, §K266).
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K266 (11/12) — O PAINEL DO PAPO RETO COM UM ASSUNTO ABERTO (app `15b55c0`)
 
 * `PapoReto.panelHeightOpen`/`paintPanelOpen` (`libs/PapoReto.kf`) — o painel cuja LISTA troca o assunto aberto pela `PapoAssuntoAberto` (a linha do tempo + as publicações dentro dele), com a cabeça, a linha das falas, os filtros e o pé da privacidade iguais: `panelHeight(assuntos, state) − itemHeight + PapoAssuntoAberto.height(bars, posts, postsState)`. A fórmula e a pintura a compartilham.
