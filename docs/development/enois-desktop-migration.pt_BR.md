@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K278 (13/12) — A AUDITORIA MANUAL, SÉTIMO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`notificacoes.index` em diante, pelo significado):
+* `notificacoes.index` (66 linhas) — **MIGRADA**: `Notifications.kf` (a face `NotificationsPanel` do DS) com `EnoisNotificationsE2ETest`; a irmã `notificacoes.preferencias` foi o §K269.
+* `penalidades` (215) — **MIGRADA**: `Penalidades.kf` com `EnoisPenalidadesE2ETest`.
+* `perfil.$username` (1483) — **MIGRADA**: a família Profile — `Profile.kf` (`ProfileMetrics`, `ProfileHeader`) + `ProfileTabs.kf` com `EnoisProfileE2ETest`/`EnoisProfileTabsE2ETest` (a face de abas medida; os diálogos da rota gigante ficam por funcionalidade, como alhures).
+* `perfil.index` (44) — **MIGRADA como redirect**: o `OwnProfileRedirect` manda sessão ausente → `/entrar?tab=login` e sessão → `/perfil/$username`; a TABELA de redirects do `RouteRedirects.kf` (§K270) cobre só os três redirects de site (jogos-diarios, marketplace, /) — este vai junto com a navegação das libs Login/Profile (parcial da família de redirects, nomeada: acrescentá-lo ao `RouteRedirects` é uma linha).
+* `portfolio.$username` (129) e `portfolio.editar` (26) — **NÃO MIGRADAS**: as rotas rendem `PublicPortfolio`/`PortfolioEditorPage` de `@/components/portfolio`; nenhuma lib nem teste com esse nome (a coincidência de palavra-chave em `BlogsPage.kf` é prosa não relacionada).
+* A CONTAGEM até aqui: 11 não migradas, 4 parciais, 27 migradas — das primeiras trinta e seis rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (`post.$postId`, `profissional*`, `projetos*`, `recrutador*`), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K277 (13/12) — A AUDITORIA MANUAL, SEXTO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`mentoria` em diante, pelo significado):

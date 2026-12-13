@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K278 (13/12) — THE MANUAL AUDIT, SEVENTH BATCH (no app change)
+
+* THE METHOD continued (`notificacoes.index` onwards, by meaning):
+* `notificacoes.index` (66 lines) — **MIGRATED**: `Notifications.kf` (the DS `NotificationsPanel` face) with `EnoisNotificationsE2ETest`; the sibling `notificacoes.preferencias` was §K269.
+* `penalidades` (215) — **MIGRATED**: `Penalidades.kf` with `EnoisPenalidadesE2ETest`.
+* `perfil.$username` (1483) — **MIGRATED**: the Profile family `Profile.kf` (`ProfileMetrics`, `ProfileHeader`) + `ProfileTabs.kf` with `EnoisProfileE2ETest`/`EnoisProfileTabsE2ETest` (the tabbed face measured; the giant route's dialogs remain per-feature, as elsewhere).
+* `perfil.index` (44) — **MIGRATED as a redirect**: `OwnProfileRedirect` sends no session → `/entrar?tab=login` and a session → `/perfil/$username`; the redirect TABLE in `RouteRedirects.kf` (§K270) covers only the three site-level redirects (jogos-diarios, marketplace, /) — this one rides the Login/Profile libs' own navigation (partial of the redirect family, named: adding it to `RouteRedirects` is a one-row extension).
+* `portfolio.$username` (129) and `portfolio.editar` (26) — **NOT MIGRATED**: the routes render `PublicPortfolio`/`PortfolioEditorPage` from `@/components/portfolio`; no lib, no test by that name (the `BlogsPage.kf` keyword match is unrelated prose).
+* THE COUNT so far: 11 not migrated, 4 partial, 27 migrated — of the first thirty-six routes audited.
+* NEXT (named): continue the audit (`post.$postId`, `profissional*`, `projetos*`, `recrutador*`), then turn the not-migrated set into the measured migration queue.
+
 ## §K277 (13/12) — THE MANUAL AUDIT, SIXTH BATCH (no app change)
 
 * THE METHOD continued (`mentoria` onwards, by meaning):
