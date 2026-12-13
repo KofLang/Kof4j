@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K264 (11/12) — AS PUBLICAÇÕES RELACIONADAS DO PAPO RETO (app `5651660`)
+
+* `PapoPublicacoes` (`libs/PapoReto.kf`) — o `papo-publicacoes.tsx` do DS: o bloco `space-y-2 border-t border-border pt-2` com a cabeça `flex flex-wrap items-baseline justify-between` (`h4 text-xs font-semibold tracking-wide uppercase` + a contagem `text-xs`, só com itens), os itens (`rounded-lg bg-surface p-2.5 ring-1 ring-border/60`): a linha `flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]` (o selo `rounded-full bg-surface-2 px-2 py-0.5` da fonte — `Publicação`/`Comentário`/`Desabafo`/`Confissão` —, o autor, o `@handle`, o `·` e a hora), o texto `mt-1 line-clamp-6 text-sm` e o "Abrir a publicação" `mt-1 text-xs`; os estados carregando, erro (a linha + o "Tentar de novo" `rounded-full bg-surface-2 px-2.5 py-1 text-xs`) e "Nenhuma publicação com este assunto na janela.". As mensagens verbatim.
+* PROVA: `EnoisPapoPublicacoesE2ETest` nativo 1/1 — os textos, `contagem` singular/plural, `fontes=[Publicação][Comentário][X]`, `item=100`, `alturas=49/49/85/133/239` (cada uma reconciliada termo a termo), `carregando=49`, `erro=85`, `vazio=49`, `pintado=239`; vizinhos `EnoisPapo*` 3/0F.
+* PENDÊNCIAS nomeadas: a cor do ring (`ring-border/60`) e as cores do selo da fonte não são afirmadas (§1197); o "Abrir a publicação" não tem área de clique/rota; a hora e o handle são strings de exemplo; o bloco não está composto no `paintPanel` (o estado aberto do assunto é o chamador).
+* PRÓXIMO (nomeado): a próxima rota do inventário, ou compor a linha do tempo + as publicações no assunto aberto do painel.
+
 ## §K263 (11/12) — A LINHA DO TEMPO DO ASSUNTO DO PAPO RETO (app `229edd8`)
 
 * `PapoTimeline` (`libs/PapoReto.kf`) — o `papo-timeline.tsx` do DS: o cartão `space-y-3 rounded-xl bg-surface-2 p-3` com o rótulo `text-sm font-semibold` e as abas do `flex gap-1` (`24h`/`7d`/`30d`, os rótulos do DS, a ativa preenchida), o gráfico `flex h-20 items-end gap-[2px]` — uma barra `min-w-[4px] flex-1 rounded-t-sm` por bucket com a altura `max(8, round(n / maior × 100))%` de 80 (0 sem o maior) — o eixo `text-[11px]` (`AAAA-MM-DD · Falas por hora`) e os estados carregando / "Sem falas nesta janela.".
