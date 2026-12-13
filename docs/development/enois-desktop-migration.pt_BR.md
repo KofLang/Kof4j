@@ -3021,6 +3021,16 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K273 (11/12) — A AUDITORIA MANUAL, SEGUNDO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`call.$callId` em diante, pelo significado):
+* `call.$callId` (55 linhas) — **NÃO MIGRADA**: a rota de chamada rende `texts.calls.ringing` dentro do provider de chamadas; nenhuma lib/teste `Call` existe (a sessão WebRTC é uma preocupação da casca/plataforma, nomeada como tal).
+* `colecoes` (114) e `colecoes.$colecaoId` — **NÃO MIGRADAS como telas próprias**: `Saved.kf` cobre a tela `salvos` (posts salvos), e `Explore.kf`/`Figurinhas.kf` só LINKAM `/colecoes` (o Tile e a navegação de coleções); as telas das coleções (as pastas, os itens de uma) não têm lib.
+* `comunidades` — **MIGRADA**: `ComunidadesPage`/`ComunidadesScreen`/`ComunidadesGrade` (família §198) mais `CommunityDetail`/`CommunityFeed`/`Channel` com OITO testes (`EnoisCommunity*`, `EnoisChannel*`) cobrindo a rota, o detalhe da comunidade, os membros, o feed e o canal.
+* `conta` (72) — **PARCIALMENTE MIGRADA**: `AccountSettings.kf` cobre o MENU da conta (a linha "Conta e segurança" e a navegação), mas os diálogos da rota (o `ChangeEmailDialog`, `ChangePasswordDialog`, `LinkedAccountsDialog` importados por `conta.tsx`) não têm lib.
+* A CONTAGEM até aqui: 3 não migradas, 2 parciais, 4 migradas — das primeiras dez rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (o canal já está; `denuncias`, `desafios`, `desabafos` verificadas a seguir, `developers`, `diretrizes`), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K272 (11/12) — A AUDITORIA MANUAL, PRIMEIROS VEREDITOS (sem mudança no app)
 
 * O MÉTODO (o nomeado no §K271): a fonte de cada rota lida pelo componente e bloco de texto, depois as libs procuradas pelo SIGNIFICADO (não pelo nome), depois os testes. As quatro primeiras áreas, em ordem alfabética:

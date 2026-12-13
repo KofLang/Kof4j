@@ -3323,6 +3323,16 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K273 (11/12) — THE MANUAL AUDIT, SECOND BATCH (no app change)
+
+* THE METHOD continued (`call.$callId` onwards, by meaning):
+* `call.$callId` (55 lines) — **NOT MIGRATED**: the call-landing route renders `texts.calls.ringing` inside the calls provider; no `Call`/calls lib or test exists (the WebRTC call session is a shell/platform concern, named as such).
+* `colecoes` (114) and `colecoes.$colecaoId` — **NOT MIGRATED as their own screens**: `Saved.kf` covers the `salvos` (saved posts) screen, and `Explore.kf`/`Figurinhas.kf` only LINK to `/colecoes` (the Tile and the collection navigation); the collections screens themselves (the folders, the items inside one) have no lib.
+* `comunidades` — **MIGRATED**: `ComunidadesPage`/`ComunidadesScreen`/`ComunidadesGrade` (§198 family) plus `CommunityDetail`/`CommunityFeed`/`Channel` with EIGHT tests (`EnoisCommunity*`, `EnoisChannel*`) covering the route, the community detail, the members, the feed and the channel.
+* `conta` (72) — **PARTIALLY MIGRATED**: `AccountSettings.kf` covers the account MENU (the "Conta e segurança" row and the navigation), but the route's dialogs (the `ChangeEmailDialog`, `ChangePasswordDialog`, `LinkedAccountsDialog` imported by `conta.tsx`) have no lib.
+* THE COUNT so far: 3 not migrated, 2 partial, 4 migrated — of the first ten routes audited.
+* NEXT (named): continue the audit (`comunidades.$communityId.canais` done; `denuncias`, `desafios`, `desabafos` verified next, `developers`, `diretrizes`), then turn the not-migrated set into the measured migration queue.
+
 ## §K272 (11/12) — THE MANUAL AUDIT, FIRST VERDICTS (no app change)
 
 * THE METHOD (as named in §K271): each route's source read for its screen component and text block, then the libs searched by MEANING (not by name), then the tests searched. The first four areas, alphabetically:
