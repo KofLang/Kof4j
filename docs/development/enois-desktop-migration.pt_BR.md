@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K250 (11/12) — O DIÁLOGO DE CONTESTAÇÃO DA TRANSFERÊNCIA (app `403aebc`)
+
+* `CarteiraContestacao` (`libs/Carteira.kf`) — o `CarteiraContestacaoDialog` do DS (`carteira-views.tsx`): o mesmo painel `max-w-md` 448 `p-5` com o título `flex items-center gap-2 text-base font-semibold` "Contestar transferência" e o `ShieldAlert h-4` em `--destructive`; a explicação `mt-2 text-xs leading-relaxed` (5 linhas, "revertida" destacada), os campos `mt-3 space-y-3` — o Motivo `select h-10 rounded-lg px-3 text-sm` (40) com as quatro opções ("Golpe / fraude", "Não recebi o combinado", "Minha conta foi comprometida", "Outro") e a descrição `Textarea rows=4` (~96) com o rótulo "O que aconteceu (mín. 20 caracteres)" — e a fileira `mt-4` (Cancelar + "Enviar contestação", desabilitado com menos de 20 caracteres).
+* PROVA: `EnoisCarteiraContestacaoE2ETest` nativo 1/1 — os textos, `motivos=[Golpe / fraude][Não recebi o combinado][Minha conta foi comprometida][Outro]`, `altura=404` (p-5 40 + 24 + 8 + 80 + 12 + 60 + 12 + 116 + 16 + 36), `contestacao painel=448 motivo=[Golpe / fraude] altura=404`, `pintado=404`; vizinhos `EnoisCarteira*` 4/0F.
+* DESLIZE MEU (registrado): uma expectativa velha (`altura=332`) sobreviveu à minha edição da explicação; pega na re-execução.
+* PENDÊNCIAS nomeadas: a sobreposição não é pintada; o `select` é um campo fechado (sem menu); o mínimo de 20 caracteres não é imposto visualmente (o botão não é pintado desabilitado); digitação é §K29; o rótulo "Salvando..." pendente não é pintado.
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K249 (11/12) — O DIÁLOGO DE PAGAMENTO DA CARTEIRA (app `13b3011`)
 
 * `CarteiraPagamento` (`libs/Carteira.kf`) — o `CarteiraPagamentoDialog` do DS (`carteira-views.tsx`): o painel `max-w-md` 448 (`rounded-2xl border border-border-soft bg-surface-card p-5`) com o título `text-base font-semibold`, os campos `mt-3 space-y-3` — o destino (`UserPicker`, rótulo `text-xs` + o controle de 36), o valor (`Input` 36 + a linha "Valor ≈ R$ … na cotação de referência") e a mensagem (`Textarea` 60) — o aviso `irreversible` (3 linhas), a `TransferFeePreview` (`rounded-xl border bg-surface-2 p-3`: Valor / Taxa / Total com o `border-t pt-1.5` / Quem recebe, `space-y-1.5`) e a fileira `mt-4 flex justify-end gap-2` (Cancelar ghost + Confirmar transferência 36). Os textos da carteira verbatim.

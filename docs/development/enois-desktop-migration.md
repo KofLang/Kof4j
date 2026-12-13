@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K250 (11/12) — THE TRANSFER-CONTEST DIALOG (app `403aebc`)
+
+* `CarteiraContestacao` (`libs/Carteira.kf`) — the DS `CarteiraContestacaoDialog` (`carteira-views.tsx`): the same `max-w-md` 448 `p-5` panel with the `flex items-center gap-2 text-base font-semibold` title "Contestar transferência" and the `ShieldAlert h-4` in `--destructive`; the `mt-2 text-xs leading-relaxed` explanation (5 lines, "revertida" emphasised), the `mt-3 space-y-3` fields — the Motivo `select h-10 rounded-lg px-3 text-sm` (40) with the four options ("Golpe / fraude", "Não recebi o combinado", "Minha conta foi comprometida", "Outro") and the description `Textarea rows=4` (~96) with the "O que aconteceu (mín. 20 caracteres)" label — and the `mt-4` row (Cancelar + "Enviar contestação", disabled below 20 characters).
+* PROOF: `EnoisCarteiraContestacaoE2ETest` native 1/1 — the texts, `motivos=[Golpe / fraude][Não recebi o combinado][Minha conta foi comprometida][Outro]`, `altura=404` (p-5 40 + 24 + 8 + 80 + 12 + 60 + 12 + 116 + 16 + 36), `contestacao painel=448 motivo=[Golpe / fraude] altura=404`, `pintado=404`; neighbours `EnoisCarteira*` 4/0F.
+* MY SLIP (recorded): a stale expectation (`altura=332`) survived my edit to the explanation; caught by the re-run.
+* NAMED PENDINGS: the overlay is not painted; the `select` is a closed field (no menu); the 20-character minimum is not enforced visually (the button is not painted disabled); typing is §K29; the "Salvando..." pending label is not painted.
+* NEXT (named): the next route from the inventory.
+
 ## §K249 (11/12) — THE WALLET PAYMENT DIALOG (app `13b3011`)
 
 * `CarteiraPagamento` (`libs/Carteira.kf`) — the DS `CarteiraPagamentoDialog` (`carteira-views.tsx`): the `max-w-md` 448 panel (`rounded-2xl border border-border-soft bg-surface-card p-5`) with the `text-base font-semibold` title, the `mt-3 space-y-3` fields — the destination (`UserPicker`, label `text-xs` + the 36 control), the amount (`Input` 36 + the "Valor ≈ R$ … na cotação de referência" line) and the message (`Textarea` 60) — the `irreversible` notice (3 lines), the `TransferFeePreview` (`rounded-xl border bg-surface-2 p-3`: Valor / Taxa / Total with its `border-t pt-1.5` / Quem recebe, `space-y-1.5`) and the `mt-4 flex justify-end gap-2` row (Cancelar ghost + Confirmar transferência 36). The wallet texts verbatim.
