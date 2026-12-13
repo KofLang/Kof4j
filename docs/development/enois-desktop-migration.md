@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K275 (13/12) — THE MANUAL AUDIT, FOURTH BATCH (no app change)
+
+* THE METHOD continued (`documentos` onwards, by meaning):
+* `documentos` (181 lines) — **NOT MIGRATED**: the route renders the DS `DocumentoLegalMeus` (`documento-legal-meus.tsx`, 118 lines: the pending-acceptance list, the explicit accept button, the history) inside `LegalLayout`; `Legal.kf` serves only the document HEADER/FOOTER chrome (the header 32+8+the "Última atualização", the `termsFooterHeight`) — the pending/accept/history surface has no lib and no test.
+* `empresa.$slug` — **MIGRATED**: `EmpresaPage.kf` with `EnoisEmpresaPageE2ETest` (next to `Empresas.kf` + `EnoisEmpresasE2ETest`).
+* `empresas` — **MIGRATED**: the same `Empresas.kf` family.
+* `entrar` — **MIGRATED**: the Login family, 30 `EnoisLogin*` tests (the largest single-route family measured), sharing `LoginMetrics` with `AuthRecovery`.
+* `eventos` — **MIGRATED**: `Events.kf`/`EventCard.kf` with 4 `Enois*Event*` tests (route, card, the grid family).
+* THE COUNT so far: 6 not migrated, 3 partial, 14 migrated — of the first twenty routes audited.
+* NEXT (named): continue the audit (`explorar`, `games*`, `grupos*`, `index`), then turn the not-migrated set into the measured migration queue.
+
 ## §K274 (11/12) — THE MANUAL AUDIT, THIRD BATCH (no app change)
 
 * THE METHOD continued (`denuncias` onwards, by meaning):

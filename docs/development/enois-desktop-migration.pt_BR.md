@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K275 (13/12) — A AUDITORIA MANUAL, QUARTO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`documentos` em diante, pelo significado):
+* `documentos` (181 linhas) — **NÃO MIGRADA**: a rota rende o `DocumentoLegalMeus` do DS (`documento-legal-meus.tsx`, 118 linhas: a lista de aceites pendentes, o botão de aceite explícito, o histórico) dentro do `LegalLayout`; o `Legal.kf` serve só o CABEÇALHO/RODAPÉ do documento (o cabeçalho 32+8+a "Última atualização", o `termsFooterHeight`) — a superfície pendentes/aceite/histórico não tem lib nem teste.
+* `empresa.$slug` — **MIGRADA**: `EmpresaPage.kf` com `EnoisEmpresaPageE2ETest` (ao lado de `Empresas.kf` + `EnoisEmpresasE2ETest`).
+* `empresas` — **MIGRADA**: a mesma família `Empresas.kf`.
+* `entrar` — **MIGRADA**: a família Login, 30 testes `EnoisLogin*` (a maior família de rota única medida), compartilhando `LoginMetrics` com `AuthRecovery`.
+* `eventos` — **MIGRADA**: `Events.kf`/`EventCard.kf` com 4 testes `Enois*Event*` (rota, card, a família da grade).
+* A CONTAGEM até aqui: 6 não migradas, 3 parciais, 14 migradas — das primeiras vinte rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (`explorar`, `games*`, `grupos*`, `index`), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K274 (11/12) — A AUDITORIA MANUAL, TERCEIRO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`denuncias` em diante, pelo significado):
