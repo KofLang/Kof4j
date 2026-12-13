@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K274 (11/12) — THE MANUAL AUDIT, THIRD BATCH (no app change)
+
+* THE METHOD continued (`denuncias` onwards, by meaning):
+* `denuncias` (the reports queue) — **MIGRATED**: `Denuncias.kf` (built on `PostCard` and `VazioDeListaComIcone`) with `EnoisDenunciasE2ETest`.
+* `desafios` (334) — **MIGRATED**: `Challenges.kf` with `EnoisChallengesE2ETest` (the plan's Fase 3 landed 23/11).
+* `desabafos` (266) — **MIGRATED**: the largest family — `Desabafos.kf`, `DesabafosFeedState.kf`, the composer, card, comments, feed and page, with EIGHT `EnoisDesabafos*` tests.
+* `developers` (421) — **NOT MIGRATED as its own screen**: the route renders the API documentation from `texts` constants; only `Explore.kf` links to it. No `Developers` lib or test.
+* `diretrizes` (52) — **MIGRATED**: `Guidelines.kf` (built on `Legal`/`LegalMetrics`) and the LEGAL family serves `sobre`/`termos`/`privacidade` the same way — 20 `EnoisLegal*`/`EnoisGuidelines*` tests.
+* THE COUNT so far: 4 not migrated, 2 partial, 8 migrated — of the first fifteen routes audited.
+* NEXT (named): continue the audit (`documentos`, `empresa.$slug`, `empresas`, `entrar`, `eventos`), then turn the not-migrated set into the measured migration queue.
+
 ## §K273 (11/12) — THE MANUAL AUDIT, SECOND BATCH (no app change)
 
 * THE METHOD continued (`call.$callId` onwards, by meaning):

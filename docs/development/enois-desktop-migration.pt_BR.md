@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K274 (11/12) — A AUDITORIA MANUAL, TERCEIRO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`denuncias` em diante, pelo significado):
+* `denuncias` (a fila de denúncias) — **MIGRADA**: `Denuncias.kf` (construída sobre `PostCard` e `VazioDeListaComIcone`) com `EnoisDenunciasE2ETest`.
+* `desafios` (334) — **MIGRADA**: `Challenges.kf` com `EnoisChallengesE2ETest` (a Fase 3 do plano pousada em 23/11).
+* `desabafos` (266) — **MIGRADA**: a maior família — `Desabafos.kf`, `DesabafosFeedState.kf`, compositor, card, comentários, feed e página, com OITO testes `EnoisDesabafos*`.
+* `developers` (421) — **NÃO MIGRADA como tela própria**: a rota rende a documentação da API das constantes de `texts`; só o `Explore.kf` liga a ela. Sem lib nem teste `Developers`.
+* `diretrizes` (52) — **MIGRADA**: `Guidelines.kf` (sobre `Legal`/`LegalMetrics`) e a família LEGAL serve `sobre`/`termos`/`privacidade` da mesma forma — 20 testes `EnoisLegal*`/`EnoisGuidelines*`.
+* A CONTAGEM até aqui: 4 não migradas, 2 parciais, 8 migradas — das primeiras quinze rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (`documentos`, `empresa.$slug`, `empresas`, `entrar`, `eventos`), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K273 (11/12) — A AUDITORIA MANUAL, SEGUNDO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`call.$callId` em diante, pelo significado):
