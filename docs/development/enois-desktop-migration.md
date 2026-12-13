@@ -3323,6 +3323,22 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K282 (13/12) — THE MANUAL AUDIT, FINAL BATCH: THE AUDIT IS CLOSED (no app change)
+
+* THE METHOD finished (the 13 remaining routes, by meaning):
+* `bancos-de-talentos` (83) and `bancos-de-talentos.$bankId` (154) — **NOT MIGRATED**: the DS `TalentBankDiscovery` routes have no lib and no test (0 matches by meaning).
+* `bloqueados` (113) — **MIGRATED**: `Bloqueados.kf` + test.
+* `contato` (127) and `suporte` (56) — **MIGRATED**: the Support family (`Support.kf`, `SupportScreen.kf`, `SupportFormState.kf`) with 21 tests.
+* `freelances` (568) — **MIGRATED**: `Freelances.kf` (+ `JobDetail.kf` interplay) with `EnoisFreelancesE2ETest`.
+* `moderador` (1673) — **MIGRATED** (the appeals/moderation detail face) with `EnoisModeradorE2ETest` — the §K277 `$reportId` partial shares this front.
+* `murais` (115) and `murais.$muralId` (268) — **NOT MIGRATED**: the DS `MuraisLista`/`MuralFormulario` routes have no lib; the only `Mural` match in libs is a sample string in `Carteira.kf` `itemsExample()`.
+* `responsavel` (267) — **MIGRATED**: `Responsavel.kf` + `EnoisResponsavelE2ETest`.
+* `servicos` (887) — **MIGRATED**: the services marketplace face with `EnoisServicosE2ETest` (next to `MeusServicos.kf` for `meus-servicos`).
+* `wrapped` (29) — **MIGRATED**: `Wrapped.kf` + `EnoisWrappedE2ETest` (the `WrappedContainer` shell).
+* `__root` (316) — **NOT A SCREEN**: the providers/toasts/AgeGate shell; its parts are platform concerns (the DS `ToastProvider` surface is app-wide, not one route).
+* THE AUDIT IS CLOSED: all 101 route files (60 screen routes + the tests/root excluded) accounted for across 10 batches — the final tally: **17 not migrated, 5 partial, 49 migrated of 101 route files audited**; the not-migrated set is now the named migration queue (agenda surface, call, colecoes screens, developers, documentos (admin+meus), games (4 routes), minhas-inscricoes, portfolio (2), recrutador.bancos (2), bancos-de-talentos (2), murais (2), vitrines).
+* NEXT (named): order the 17-route queue by measured cost (smallest first, per D-FUTURE-PROMOTION criteria) and migrate the first one — the natural opener is `wrapped`-class routes already done, so `documentos` (the DS DocumentoLegalMeus inside the existing LegalLayout) or `murais` (a list+form, 115 lines) as the cheapest complete increments.
+
 ## §K281 (13/12) — THE MANUAL AUDIT, TENTH BATCH (no app change)
 
 * THE METHOD continued (`vagas` onwards, by meaning):

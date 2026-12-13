@@ -3021,6 +3021,22 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K282 (13/12) — A AUDITORIA MANUAL, LOTE FINAL: A AUDITORIA ESTÁ FECHADA (sem mudança no app)
+
+* O MÉTODO terminou (as 13 rotas restantes, pelo significado):
+* `bancos-de-talentos` (83) e `bancos-de-talentos.$bankId` (154) — **NÃO MIGRADAS**: as rotas do `TalentBankDiscovery` do DS não têm lib nem teste (0 coincidências pelo significado).
+* `bloqueados` (113) — **MIGRADA**: `Bloqueados.kf` + teste.
+* `contato` (127) e `suporte` (56) — **MIGRADAS**: a família Support (`Support.kf`, `SupportScreen.kf`, `SupportFormState.kf`) com 21 testes.
+* `freelances` (568) — **MIGRADA**: `Freelances.kf` (+ a interação com `JobDetail.kf`) com `EnoisFreelancesE2ETest`.
+* `moderador` (1673) — **MIGRADA** (a face de detalhe/recursos da moderação) com `EnoisModeradorE2ETest` — a parcial `$reportId` do §K277 compartilha essa frente.
+* `murais` (115) e `murais.$muralId` (268) — **NÃO MIGRADAS**: as rotas do `MuraisLista`/`MuralFormulario` do DS não têm lib; a única coincidência de `Mural` nas libs é uma string de exemplo em `itemsExample()` do `Carteira.kf`.
+* `responsavel` (267) — **MIGRADA**: `Responsavel.kf` + `EnoisResponsavelE2ETest`.
+* `servicos` (887) — **MIGRADA**: a face do marketplace de serviços com `EnoisServicosE2ETest` (ao lado do `MeusServicos.kf` para `meus-servicos`).
+* `wrapped` (29) — **MIGRADA**: `Wrapped.kf` + `EnoisWrappedE2ETest` (a casca `WrappedContainer`).
+* `__root` (316) — **NÃO É TELA**: a casca de providers/toasts/AgeGate; suas partes são preocupações de plataforma (a superfície `ToastProvider` do DS é do app inteiro, não de uma rota).
+* A AUDITORIA ESTÁ FECHADA: os 101 arquivos de rota contabilizados em 10 lotes — o total final: **17 não migradas, 5 parciais, 49 migradas de 101 arquivos de rota auditados**; o conjunto não migrado é agora a fila nomeada de migração (superfície agenda, call, telas colecoes, developers, documentos (admin+meus), games (4 rotas), minhas-inscricoes, portfolio (2), recrutador.bancos (2), bancos-de-talentos (2), murais (2), vitrines).
+* PRÓXIMO (nomeado): ordenar a fila de 17 rotas pelo custo medido (a menor primeiro, pelos critérios D-FUTURE-PROMOTION) e migrar a primeira — os candidatos mais baratos e completos são `murais` (lista+formulário, 115 linhas) e `documentos` (o DocumentoLegalMeus do DS dentro do LegalLayout existente).
+
 ## §K281 (13/12) — A AUDITORIA MANUAL, DÉCIMO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`vagas` em diante, pelo significado):
