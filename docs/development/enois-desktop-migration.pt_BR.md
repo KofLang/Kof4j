@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K244 (11/12) — A PÁGINA `/colagem` COMPOSTA (app `d33c728`)
+
+* `ColagemPage` (`libs/Colagem.kf`) — a rota `colagem.tsx:79-91` na ordem: a coluna `AppLayout.Main gap="md"` (16) com o `PageHeader` (Colagem + a descrição, 104 com uma linha), o `ColagemComposer` (288) e o `ColagemPhotoGrid` — o estado (100) ou os ladrilhos (446 para 4 fotos: duas linhas de 221 + o vão de 4) mais o "Carregar mais fotos" (36) quando `hasMore`, com UM `space-y-4` (16) acima.
+* PROVA: `EnoisColagemPageE2ETest` nativo 1/1 — `pagina estado=empty … altura=524` (104 + 16 + 288 + 16 + 100), `pagina estado=ready fotos=4 mais=true … altura=922` (870 + 16 + 36), `pagina estado=ready fotos=4 mais=false … altura=870`; vizinhos `EnoisColagem*` 5/0F.
+* DESLIZES MEUS (registrados): minha soma no papel supunha os 4 ladrilhos numa linha (221) — eles quebram em duas (446); e o ramo do carregar-mais tinha um vão DUPLO de 16 (`paintLoadMore(..., cy + 16, ...)` mais o `+ stackGap()`), enquanto o site tem um único `space-y-4`. Ambos foram achados reconciliando o medido 922 termo a termo; o vão duplo foi consertado na lib.
+* PENDÊNCIAS nomeadas: a página é uma pintura — o chamador (não ligado, casca §K29) decide o estado e o `hasMore`; as fotos são remotas (§K93); o slot de ação do cabeçalho está vazio (o site não passa nenhuma nesta rota).
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K243 (11/12) — A LISTA DE CONTRIBUIÇÕES DA COLAGEM (app `da222ad`)
 
 * `ColagemComments` (`libs/Colagem.kf`) — a seção do `colagem-comments.tsx` do DS: `space-y-3` (12), o título `h3 text-sm font-semibold` com o singular/plural (`1 contribuição` / `N contribuições`), os itens (`li flex gap-2`: o avatar `h-8 w-8`, o nome `text-xs font-medium`, o texto `text-sm` e a linha `Reply h-3`, `space-y-1` 4 entre) e a linha vazia (`Ninguém contribuiu ainda. Diga algo ou cole uma foto.`).

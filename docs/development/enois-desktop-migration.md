@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K244 (11/12) — THE `/colagem` PAGE COMPOSED (app `d33c728`)
+
+* `ColagemPage` (`libs/Colagem.kf`) — the route `colagem.tsx:79-91` in order: the `AppLayout.Main gap="md"` column (16) with the `PageHeader` (Colagem + the subtitle, 104 with one description line), the `ColagemComposer` (288) and the `ColagemPhotoGrid` — the state (100) or the tiles (446 for 4 photos: two rows of 221 + the 4 gap) plus "Carregar mais fotos" (36) when `hasMore`, one `space-y-4` (16) above it.
+* PROOF: `EnoisColagemPageE2ETest` native 1/1 — `pagina estado=empty … altura=524` (104 + 16 + 288 + 16 + 100), `pagina estado=ready fotos=4 mais=true … altura=922` (870 + 16 + 36), `pagina estado=ready fotos=4 mais=false … altura=870`; neighbours `EnoisColagem*` 5/0F.
+* MY SLIPS (recorded): my paper sum assumed the 4 tiles fit ONE row (221) — they wrap to two (446); and the load-more branch had a DOUBLE 16 gap (`paintLoadMore(..., cy + 16, ...)` plus `+ stackGap()`), while the site has a single `space-y-4`. Both were found by reconciling the measured 922 term by term; the double gap was fixed in the lib.
+* NAMED PENDINGS: the page is a paint — the caller (not wired, §K29 shell) decides the state and `hasMore`; the photos are remote (§K93); the header's action slot is empty (the site passes none for this route).
+* NEXT (named): the next route from the inventory.
+
 ## §K243 (11/12) — THE COLAGEM COMMENTS LIST (app `da222ad`)
 
 * `ColagemComments` (`libs/Colagem.kf`) — the DS `colagem-comments.tsx` section: `space-y-3` (12), the `h3 text-sm font-semibold` title with the singular/plural (`1 contribuição` / `N contribuições`), the items (`li flex gap-2`: the `h-8 w-8` avatar, the `text-xs font-medium` name, the `text-sm` text and the `Reply h-3` line, `space-y-1` 4 between), and the empty line (`Ninguém contribuiu ainda. Diga algo ou cole uma foto.`).
