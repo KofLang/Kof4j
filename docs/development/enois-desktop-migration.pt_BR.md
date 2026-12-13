@@ -3021,6 +3021,16 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K272 (11/12) — A AUDITORIA MANUAL, PRIMEIROS VEREDITOS (sem mudança no app)
+
+* O MÉTODO (o nomeado no §K271): a fonte de cada rota lida pelo componente e bloco de texto, depois as libs procuradas pelo SIGNIFICADO (não pelo nome), depois os testes. As quatro primeiras áreas, em ordem alfabética:
+* `admin.documentos` (146 linhas, a tela ADMIN dos documentos legais: `DocumentoLegalAdmin` do DS, os ROTULOS de `texts.documentos.admin`) — **NÃO MIGRADA**. Nenhuma lib `DocumentoLegal`/documentos-admin existe; a busca por significado não achou nada.
+* `agenda` (431 linhas) e as sub-rotas `agenda.$entryId`, `agenda_.assinatura` (125), `agenda_.disponibilidade` (92) — **PARCIALMENTE MIGRADA**: `DisponibilidadePage`/`Availability` cobre `agenda_.disponibilidade` (a tela de disponibilidade com os limites), mas a AGENDA em si (a superfície do calendário, os compromissos, o diálogo de importar, a assinatura) não tem lib nem teste.
+* `auth.reset` (198) e `auth.verify` (165) — **MIGRADAS**: `AuthRecovery.kf` (`AuthResetTexts`: "Definir nova senha", as linhas de sucesso, a grelha do LoginMetrics compartilhada com `/entrar`) com `EnoisAuthRecoveryE2ETest`.
+* `auth.callback` (114) — **NÃO MIGRADA**: sem lib; é o callback do OAuth que trata o código do provedor (uma preocupação da casca/fluxo, nomeada como tal).
+* A CONTAGEM até aqui: 2 não migradas, 1 parcial (1 de 4 sub-rotas), 2 migradas — das primeiras seis rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (`call.$callId`, `colecoes*`, `comunidades*`, `conta`, e o resto), registrando cada veredito; as não migradas viram a fila de migração em ordem medida.
+
 ## §K271 (11/12) — O INVENTÁRIO RE-MEDIDO (sem mudança no app)
 
 * OS FATOS, medidos no repo do app: **233 libs `.kf`** e **408 arquivos `Enois*E2ETest`**. Testes por área: Login 31, BlogPost 12, Community 6, Feed 39, Projects 6, Jobs 2, Events 1, Messages 1, Mentoring 1, Roleplay 7, Wrapped 1, Thermometer 1, Security 1, MutedUsers 1, Preferencias 1, ParDeEstudo 1, Sugestoes 2, Papo 6.

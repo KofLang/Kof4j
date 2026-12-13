@@ -3323,6 +3323,16 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K272 (11/12) — THE MANUAL AUDIT, FIRST VERDICTS (no app change)
+
+* THE METHOD (as named in §K271): each route's source read for its screen component and text block, then the libs searched by MEANING (not by name), then the tests searched. The first four areas, alphabetically:
+* `admin.documentos` (146 lines, the legal-documents ADMIN screen: `DocumentoLegalAdmin` from the DS, the ROTULOS from `texts.documentos.admin`) — **NOT MIGRATED**. No `DocumentoLegal`/admin-documents lib exists; the search found nothing by meaning.
+* `agenda` (431 lines) and its sub-routes `agenda.$entryId`, `agenda_.assinatura` (125), `agenda_.disponibilidade` (92) — **PARTIALLY MIGRATED**: `DisponibilidadePage`/`Availability` covers `agenda_.disponibilidade` (the availability screen with its limits), but the AGENDA itself (the calendar surface, the entries, the import dialog, the signature) has no lib and no test.
+* `auth.reset` (198) and `auth.verify` (165) — **MIGRATED**: `AuthRecovery.kf` (`AuthResetTexts`: "Definir nova senha", the success lines, the LoginMetrics grid shared with `/entrar`) with `EnoisAuthRecoveryE2ETest`.
+* `auth.callback` (114) — **NOT MIGRATED**: no lib; it is the OAuth callback handling the provider code (a shell/flow concern, named as such).
+* THE COUNT so far: 2 not migrated, 1 partially (1 of 4 sub-routes), 2 migrated — of the first six routes audited.
+* NEXT (named): continue the audit (`call.$callId`, `colecoes*`, `comunidades*`, `conta`, then the rest), recording each verdict; the not-migrated routes become the migration queue in measured order.
+
 ## §K271 (11/12) — THE INVENTORY RE-MEASURED (no app change)
 
 * THE FACTS, measured in the app repo: **233 `.kf` libs** and **408 `Enois*E2ETest` files**. Per-area test counts: Login 31, BlogPost 12, Community 6, Feed 39, Projects 6, Jobs 2, Events 1, Messages 1, Mentoring 1, Roleplay 7, Wrapped 1, Thermometer 1, Security 1, MutedUsers 1, Preferencias 1, ParDeEstudo 1, Sugestoes 2, Papo 6.
