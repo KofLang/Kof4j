@@ -3323,6 +3323,16 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K229 (11/12) — THE FIGURINHAS PAGE CARRIES THE SESSION INTO THE LIVE GRID (app `1561e1c`)
+
+* `FigurinhasCatalogueSection.paintOwned(..., meuId)` — the section with the session: `ready` paints `paintCatalogueOwned` (the per-owner actions row from §K228); error/empty unchanged (the shared `paint`).
+* `FigurinhasPage.paintWithSession(..., logado, permissao, grande, meuId)` — the full route page as `paintDecided` but with the owned section; height 909, the same as the session-less page (the row takes no new space — it lives inside the card).
+* `FigurinhasPage.actionAt(pagina, meuId, px, py, gridX, gridTop, w, viewport)` — a click resolved to the action the PAINTED row shows: `usar:<codigo>` (index 0), `remover:<id>` (index 1 when mine), `denunciar:<id>` (index 1 when another's, index 2 when a third is painted), `""` for a guest (no row) or outside it. The columns/rows come from the same `FigurinhasLibrary` math as the paint.
+* PROOF: `EnoisFigurinhasSessionPageE2ETest` native 1/1 against a local `HttpServer` (two items, authors u1/u2): `secao owned estado=ready meuId=[u1] altura=317`, `pagina=909`, `cliques=[usar:kevin]/[remover:a1]`, `meuId=[usar:kevin]/[denunciar:a2]` (a third user clicking the other author's second button), `guest=[]`, `fora=[]`; neighbours `EnoisFigurinhas*` 18/0F.
+* MY SLIPS (recorded): my first test clicked the FIRST button of the other author's card expecting "denunciar" — it is the second button (index 1) there; and my second click was on card 1's second button for user u3 (u3 ≠ u1 → "usar" is index 0, so that click landed on "usar:cafe"? no: on the own card, hit 1 = remover). Fixed to the coordinates the paint uses; the click bookkeeping is the site's order (usar always first).
+* NAMED PENDINGS: `actionAt` is a pure resolver — no action executes yet (copy needs the clipboard, report needs the dialog, remove needs `DELETE /figurinhas/:id` — named); the live app does not yet call `paintWithSession` (the app shell passes no session id — a shell-level slice); the hit ignores scroll (the native page has no scroll offset yet).
+* NEXT (named): the shell threading the session id into the Figurinhas route (or the next route from the inventory).
+
 ## §K228 (11/12) — THE CATALOGUE GRID CARRIES ITS ACTIONS PER THE SESSION (app `2302092`)
 
 * `FigurinhaCartao` now carries `autorId` (additive field) so ownership can be judged from the parsed page. `FigurinhasLibrary.paintCatalogueOwned(b, f, x, y, w, viewport, pagina, meuId)` paints each card's actions per the site's `cartoesDoCatalogo`: `meuId == autorId` → usar + remover (2 buttons, 80 wide); another author with a session → usar + denunciar (2, 80); no session → none (the site opens the callbacks only with `meuId`). The catalog's footer math was extracted to `FigurinhasLibrary.runFooter` (shared by both paints — no duplicated arithmetic).

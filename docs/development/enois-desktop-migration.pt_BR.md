@@ -3021,6 +3021,16 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K229 (11/12) — A PÁGINA DAS FIGURINHAS LEVA A SESSÃO À GRELHA VIVA (app `1561e1c`)
+
+* `FigurinhasCatalogueSection.paintOwned(..., meuId)` — a seção com a sessão: `ready` pinta a `paintCatalogueOwned` (a fileira de ações por dono do §K228); erro/vazio inalterados (o `paint` compartilhado).
+* `FigurinhasPage.paintWithSession(..., logado, permissao, grande, meuId)` — a página inteira da rota como a `paintDecided` mas com a seção própria; altura 909, a mesma da página sem sessão (a fileira não ocupa espaço novo — vive dentro do cartão).
+* `FigurinhasPage.actionAt(pagina, meuId, px, py, gridX, gridTop, w, viewport)` — um clique resolvido à ação da fileira PINTADA: `usar:<codigo>` (índice 0), `remover:<id>` (índice 1 quando é meu), `denunciar:<id>` (índice 1 de outro, índice 2 quando um terceiro é pintado), `""` para visitante (sem fileira) ou fora dela. As colunas/linhas vêm da mesma conta do `FigurinhasLibrary` da pintura.
+* PROVA: `EnoisFigurinhasSessionPageE2ETest` nativo 1/1 contra um `HttpServer` local (dois itens, autores u1/u2): `secao owned estado=ready meuId=[u1] altura=317`, `pagina=909`, `cliques=[usar:kevin]/[remover:a1]`, `meuId=[usar:kevin]/[denunciar:a2]` (um terceiro clicando o segundo botão do cartão de outro), `guest=[]`, `fora=[]`; vizinhos `EnoisFigurinhas*` 18/0F.
+* DESLIZES MEUS (registrados): o primeiro teste clicou o PRIMEIRO botão do cartão de outro esperando "denunciar" — ali é o segundo (índice 1); o segundo clique era no segundo botão do cartão 1 para o u3. Consertado às coordenadas que a pintura usa; a contagem segue a ordem do site (usar sempre primeiro).
+* PENDÊNCIAS nomeadas: o `actionAt` é um resolvedor PURO — nenhuma ação executa ainda (copiar precisa da área de transferência, denunciar do diálogo, remover do `DELETE /figurinhas/:id` — nomeadas); o app vivo ainda não chama a `paintWithSession` (a casca não passa id de sessão — fatia da casca); o hit ignora rolagem (a página nativa ainda não tem deslocamento).
+* PRÓXIMO (nomeado): a casca levando o id da sessão à rota das Figurinhas (ou a próxima rota do inventário).
+
 ## §K228 (11/12) — A GRELHA DO CATÁLOGO CARREGA AS AÇÕES POR SESSÃO (app `2302092`)
 
 * O `FigurinhaCartao` agora carrega o `autorId` (campo aditivo), para a posse ser julgada da página lida. `FigurinhasLibrary.paintCatalogueOwned(b, f, x, y, w, viewport, pagina, meuId)` pinta as ações de cada cartão pela regra do `cartoesDoCatalogo`: `meuId == autorId` → usar + remover (2 botões, 80 de largura); autor outro com sessão → usar + denunciar (2, 80); sem sessão → nenhuma (o site só abre os retornos com `meuId`). A conta do rodapé do catálogo foi extraída para `FigurinhasLibrary.runFooter` (compartilhada pelas duas pinturas).
