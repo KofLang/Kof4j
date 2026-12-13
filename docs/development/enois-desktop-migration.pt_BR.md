@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K238 (11/12) — OS ESQUELETOS DE CARREGAMENTO DAS SEÇÕES DO PACK (app `b3d88c0`)
+
+* `BoasVindas.paintPackSectionState(..., loading)` (`libs/BoasVindas.kf`) — o ramo de carregamento do `onboarding-view.tsx:341-356`: a cabeça SEM o contador (`!loading &&`), depois a `grid gap-2 sm:grid-cols-2` com DOIS esqueletos — cada um `flex items-center gap-3 rounded-2xl border border-border-soft p-3` com o disco `h-10 w-10 shrink-0 rounded-full` (`Skeleton` = `rounded-md bg-surface-2`, o `animate-pulse` não pintado) e as duas barras (`h-3.5 w-2/3` e `h-3 w-1/3`, `space-y-2` 8). Altura do cartão = `p-3` 24 + o disco 40 = 64; a seção 32 + 64 = 96. O `paintPackSection` antigo delega com `loading = false`.
+* PROVA: `EnoisBoasVindasE2ETest` ampliado — `esqueletos=2 cartao=332x64 barra=268/2` (duas colunas de (672 − 8) / 2), `carregando=96 esqueleto=64`; nativo 1/1.
+* PENDÊNCIAS nomeadas: o `animate-pulse` (o brilho do esqueleto) não é pintado — a regra do §1197 deixa a cor fora da prova; o `aria-label` do `role=status` não é alcançável na pintura; as barras não têm texto por desenho.
+* PRÓXIMO (nomeado): a próxima rota do inventário, ou os chips do TokenInput do passo de interesses (bloqueador §K29).
+
 ## §K237 (11/12) — SELEÇÃO, TETO E CLIQUE DOS CARTÕES DO PACK (app `72206d8`)
 
 * `BoasVindas` (`libs/BoasVindas.kf`) — os estados do `PackCard` do `onboarding-view.tsx:393-406`: `paintPackCardsSel(..., selected, full)` — o marcado é `border-primary/60 bg-primary/5` (o preenchimento `PrimarySoft` + a borda `Primary`) com o círculo `h-5 w-5` CHEIO (`Primary` + o visto em `PrimaryText`); os outros `border-soft` + `surface-card` com o círculo vazio. No teto os não marcados são os DESABILITADOS (`disabled={full && !selected}`). A linha `limitReached` ("Limite atingido. Desmarque um pra escolher outro.") é desenhada sob a seção cheia (`showsLimit(cards, cap)`, `capFor(heading)` = 6 comunidades / 6 grupos / 8 pessoas). `packHit(px, py, x, y, w, cards, full, selected)` resolve o clique ao índice do cartão na grade de 2 colunas; no teto só o MARCADO aceita.

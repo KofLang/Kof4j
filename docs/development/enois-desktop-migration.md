@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K238 (11/12) — THE ONBOARDING PACK SECTIONS' LOADING SKELETONS (app `b3d88c0`)
+
+* `BoasVindas.paintPackSectionState(..., loading)` (`libs/BoasVindas.kf`) — the `onboarding-view.tsx:341-356` loading branch: the head WITHOUT the count (`!loading &&`), then the `grid gap-2 sm:grid-cols-2` with TWO skeletons — each `flex items-center gap-3 rounded-2xl border border-border-soft p-3` with the `h-10 w-10 shrink-0 rounded-full` disc (`Skeleton` = `rounded-md bg-surface-2`, `animate-pulse` not painted) and the two bars (`h-3.5 w-2/3` and `h-3 w-1/3`, `space-y-2` 8). Card H = `p-3` 24 + the 40 disc = 64; the section 32 + 64 = 96. The old `paintPackSection` delegates with `loading = false`.
+* PROOF: `EnoisBoasVindasE2ETest` extended — `esqueletos=2 cartao=332x64 barra=268/2` (two columns of (672 − 8) / 2), `carregando=96 esqueleto=64`; native 1/1.
+* NAMED PENDINGS: the `animate-pulse` (the skeleton shimmer) is not painted — the §1197 rule keeps the colour out of the proof anyway; the `role=status` `aria-label` is not reachable in the paint; the bars are `text`-free by design.
+* NEXT (named): the next route from the inventory, or the TokenInput chips of the interests step (§K29 blocker).
+
 ## §K237 (11/12) — THE ONBOARDING PACK CARDS' SELECTION, CAP AND HIT (app `72206d8`)
 
 * `BoasVindas` (`libs/BoasVindas.kf`) — the `PackCard` states from `onboarding-view.tsx:393-406`: `paintPackCardsSel(..., selected, full)` — the selected card is `border-primary/60 bg-primary/5` (the `PrimarySoft` fill + the `Primary` border) with the `h-5 w-5` circle FILLED (`Primary` + the check in `PrimaryText`); the others `border-soft` + `surface-card` with the empty circle. At the cap the unselected cards are the DISABLED ones (`disabled={full && !selected}`). The `limitReached` line ("Limite atingido. Desmarque um pra escolher outro.") is drawn under a full section (`showsLimit(cards, cap)`, `capFor(heading)` = 6 communities / 6 groups / 8 people). `packHit(px, py, x, y, w, cards, full, selected)` resolves a click to the card index on the 2-column grid; at the cap only the SELECTED card accepts it.
