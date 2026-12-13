@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K277 (13/12) — THE MANUAL AUDIT, SIXTH BATCH (no app change)
+
+* THE METHOD continued (`mentoria` onwards, by meaning):
+* `mentoria` (1063 lines) — **MIGRATED**: `Mentoring.kf` (`MentoringMetrics`, `MentoringScreen`) with THREE tests (`EnoisMentoringE2ETest`, `EnoisMentorListE2ETest`, `EnoisMentorRegisterE2ETest`); the `CalendarSlotPicker`/`MentorAgendaDialog` face measured separately in the plan (the §198-era agenda slice).
+* `meus-servicos` (448) — **MIGRATED**: `MeusServicos.kf` (`MeusServicosScreen`) with `EnoisMeusServicosE2ETest`.
+* `minhas-inscricoes` (108) — **NOT MIGRATED**: the route renders the DS `TalentBankMyEnrollments`; no enrollments lib or test (the audit's keyword sweep for "inscri" found only incidental matches).
+* `moderacao` (645) — **MIGRATED**: `Moderacao.kf` (`ModeracaoScreen`, built on `Denuncias.kf`) with `EnoisModeracaoE2ETest`.
+* `moderacao.$reportId` (197) — **NOT MIGRATED as its own screen**: only the moderator detail face `EnoisModeradorE2ETest` exists; the report-detail route's `Badge`/`Button` verdict surface has no dedicated lib (named partial).
+* THE COUNT so far: 10 not migrated, 4 partial, 23 migrated — of the first thirty routes audited.
+* NEXT (named): continue the audit (`notificacoes.index`, `penalidades`, `perfil*`, `portfolio*`), then turn the not-migrated set into the measured migration queue.
+
 ## §K276 (13/12) — THE MANUAL AUDIT, FIFTH BATCH (no app change)
 
 * THE METHOD continued (`explorar` onwards, by meaning):

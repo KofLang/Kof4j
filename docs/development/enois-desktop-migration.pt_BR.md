@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K277 (13/12) — A AUDITORIA MANUAL, SEXTO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`mentoria` em diante, pelo significado):
+* `mentoria` (1063 linhas) — **MIGRADA**: `Mentoring.kf` (`MentoringMetrics`, `MentoringScreen`) com TRÊS testes (`EnoisMentoringE2ETest`, `EnoisMentorListE2ETest`, `EnoisMentorRegisterE2ETest`); a face `CalendarSlotPicker`/`MentorAgendaDialog` medida à parte no plano (a fatia da agenda da era §198).
+* `meus-servicos` (448) — **MIGRADA**: `MeusServicos.kf` (`MeusServicosScreen`) com `EnoisMeusServicosE2ETest`.
+* `minhas-inscricoes` (108) — **NÃO MIGRADA**: a rota rende o `TalentBankMyEnrollments` do DS; nenhuma lib nem teste de inscrições (a varredura por "inscri" achou só coincidências).
+* `moderacao` (645) — **MIGRADA**: `Moderacao.kf` (`ModeracaoScreen`, construída sobre `Denuncias.kf`) com `EnoisModeracaoE2ETest`.
+* `moderacao.$reportId` (197) — **NÃO MIGRADA como tela própria**: só a face de detalhe do moderador `EnoisModeradorE2ETest` existe; a superfície de veredito da rota (o `Badge`/`Button`) não tem lib dedicada (parcial nomeada).
+* A CONTAGEM até aqui: 10 não migradas, 4 parciais, 23 migradas — das primeiras trinta rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (`notificacoes.index`, `penalidades`, `perfil*`, `portfolio*`), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K276 (13/12) — A AUDITORIA MANUAL, QUINTO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`explorar` em diante, pelo significado):
