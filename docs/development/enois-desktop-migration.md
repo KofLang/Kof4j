@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K263 (11/12) — THE PAPO-RETO TOPIC TIMELINE (app `229edd8`)
+
+* `PapoTimeline` (`libs/PapoReto.kf`) — the DS `papo-timeline.tsx`: the `space-y-3 rounded-xl bg-surface-2 p-3` card with the `text-sm font-semibold` label and the `flex gap-1` window tabs (`24h`/`7d`/`30d`, the DS labels "24 horas"/"7 dias"/"30 dias", the active one filled), the `flex h-20 items-end gap-[2px]` chart — one `min-w-[4px] flex-1 rounded-t-sm` bar per bucket whose height is `max(8, round(n / maior × 100))%` of 80 (0 when the max is 0) — the `text-[11px]` axis (`YYYY-MM-DD · Falas por hora`) and the loading / "Sem falas nesta janela." states.
+* PROOF: `EnoisPapoRetoTimelineE2ETest` native 1/1 — `janelas=[24 horas][7 dias][30 dias]`, `falas=[1 fala][3 falas]`, `barras=6/8/40/80/0` (the 8% floor at 80 px is 6, not 8), `alturas=76/164`, `carregando=76`, `vazio=76`, `timeline barras=5 maior=10 barra=113 altura=164` ((600 − 24 − 8) / 5), `pintado=164`; neighbours `EnoisPapo*` 2/0F.
+* MY SLIPS (recorded): my expected bar for 1-of-10 was 8 px — the site's `max(8, …)` is a PERCENTAGE floor, so 8% of the 80 px chart is 6 px (the measurement corrected me); I also left an unused `val h = PapoReto.panelHeight(0)` in the paint and removed it before the commit.
+* NAMED PENDINGS: the bar colours (`bg-primary/70`) are not asserted (§1197); the window tabs' tap; the buckets are sample values; the axis date is a sample.
+* NEXT (named): the `PapoPublicacoes` (related posts), or the next route from the inventory.
+
 ## §K262 (11/12) — THE `/papo-reto` ROUTE (app `175d512`)
 
 * `PapoReto` (`libs/PapoReto.kf`) — the route `papo-reto.tsx` → the DS `PapoPanel`: `PapoRetoTexts` (the route's title/subtitle and the DS `paporeto.ts` messages verbatim — the plural forms of `falasAnalisadas`/`pessoas`, the four filters, the statuses, `abrirTimeline`, the growth labels and the privacy text). The PANEL (`section space-y-4 rounded-2xl border border-border p-4`): the `MessageCircle` badge + the `text-base font-semibold` title and the `text-sm` subtitle; the state (the loading line; the error's line + the `rounded-full bg-surface-2 px-3 py-1.5 text-sm` retry); the falas-analisadas `text-xs`; the filter row (Todos active, then Emergindo/Persistindo/Aquecendo); the `ol space-y-2` of topics (`rounded-xl bg-surface-2 p-3`: the title + status, the count and growth, and the `grid-cols-2 min-[380px]:grid-cols-4` metrics); the `border-t pt-3` privacy footer.

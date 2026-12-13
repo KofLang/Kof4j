@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K263 (11/12) — A LINHA DO TEMPO DO ASSUNTO DO PAPO RETO (app `229edd8`)
+
+* `PapoTimeline` (`libs/PapoReto.kf`) — o `papo-timeline.tsx` do DS: o cartão `space-y-3 rounded-xl bg-surface-2 p-3` com o rótulo `text-sm font-semibold` e as abas do `flex gap-1` (`24h`/`7d`/`30d`, os rótulos do DS, a ativa preenchida), o gráfico `flex h-20 items-end gap-[2px]` — uma barra `min-w-[4px] flex-1 rounded-t-sm` por bucket com a altura `max(8, round(n / maior × 100))%` de 80 (0 sem o maior) — o eixo `text-[11px]` (`AAAA-MM-DD · Falas por hora`) e os estados carregando / "Sem falas nesta janela.".
+* PROVA: `EnoisPapoRetoTimelineE2ETest` nativo 1/1 — `janelas=[24 horas][7 dias][30 dias]`, `falas=[1 fala][3 falas]`, `barras=6/8/40/80/0` (o piso de 8% em 80 px é 6, não 8), `alturas=76/164`, `carregando=76`, `vazio=76`, `timeline barras=5 maior=10 barra=113 altura=164`, `pintado=164`; vizinhos `EnoisPapo*` 2/0F.
+* DESLIZES MEUS (registrados): minha expectativa da barra de 1-de-10 era 8 px — o `max(8, …)` do site é um piso em PORCENTAGEM, então 8% dos 80 px do gráfico é 6 (a medição me corrigiu); também deixei um `val h = PapoReto.panelHeight(0)` sem uso no paint e o removi antes do commit.
+* PENDÊNCIAS nomeadas: as cores das barras (`bg-primary/70`) não são afirmadas (§1197); o toque nas abas; os buckets são valores de exemplo; a data do eixo é exemplo.
+* PRÓXIMO (nomeado): o `PapoPublicacoes` (publicações relacionadas), ou a próxima rota do inventário.
+
 ## §K262 (11/12) — A ROTA `/papo-reto` (app `175d512`)
 
 * `PapoReto` (`libs/PapoReto.kf`) — a rota `papo-reto.tsx` → o `PapoPanel` do DS: `PapoRetoTexts` (o título/descrição da rota e as mensagens `paporeto.ts` verbatim — os plurais de `falasAnalisadas`/`pessoas`, os quatro filtros, os estados, `abrirTimeline`, os rótulos de crescimento e a privacidade). O PAINEL (`section space-y-4 rounded-2xl border p-4`): o selo `MessageCircle` + o título `text-base font-semibold` e a descrição `text-sm`; o estado (a linha de carregando; o erro com a linha + o "Tentar de novo" `rounded-full bg-surface-2 px-3 py-1.5 text-sm`); as falas analisadas `text-xs`; a fileira dos filtros (Todos ativo); a `ol space-y-2` dos assuntos (`rounded-xl bg-surface-2 p-3`: o título + o status, a contagem e o crescimento, e as métricas `grid-cols-2 min-[380px]:grid-cols-4`); o pé `border-t pt-3` da privacidade.
