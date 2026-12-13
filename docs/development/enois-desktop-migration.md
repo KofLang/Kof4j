@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K286 (13/12) — THE MURAIS/$MURALID BOARD LANDED (`libs/MuralQuadro.kf`, app `85ed32b`): the fourth queue slice — the DS `MuralQuadro` face
+
+* MEASURED (app @ `85ed32b`; the DS `murais/mural-quadro.tsx` 133; the words `messages/defaults/murais.ts` `muraisQuadro` verbatim):
+* `EnoisMuralQuadroE2ETest` native 2/2: the DS words `Compartilhar mural`/`Editar mural`/`Remover mural`, the confirm dialog pair (title/body), `colarPlaceholder=Link ou id da publicação para colar`, `Colar`/`Colando…`, `coladas=Publicações do mural`, `vazio=Ninguém colou nada ainda. Cole a primeira publicação.`, `contrib=1 publicação colada/7 publicações coladas` (singular at 1), `coladoPor=colado por joao`, the tirar family (`Tirar do mural`, `Tirar esta publicação do mural?`, `A publicação continua no feed. Ela só sai deste quadro.`); `gap=16/8` (space-y-4 / form gap-2); `quadro=204` (the board: title 28 + description + the `dono · N publicações coladas` meta + the owner action row + the paste bar Input 40 + the Colar button); `semAcoes=true` (the visitor's board is measurably shorter — the `ehDono` row is out); `coladasVazio=104` (the h3 + the `py-6` centered empty); `metaColada=16` (the per-paste `colado por N` text-xs line).
+* THE COMPILE GAP (found + fixed): `Font` in a lib WITHOUT `import enois.Text` resolves the ROOT builtin font face, which lacks `measure`/`drawTextColoured` (SEM025 storm measured); Murais.kf worked because PostCard pulls Text transitively. The rule: a screen lib that touches `Font` methods directly needs `import enois.Text` (named in the §K283 lesson list).
+* NAMED PENDINGS: the ConfirmDialogs (remove/tirar) are drawn as words, not as the Radix dialog face; the Popover share menu is out (the route passes `compartilhar` conditionally); the pasted posts render via the feed's PostCard (children), out of this slice.
+* NEXT (named): the games family (4 routes, the audit's largest contiguous gap — `games` 687 + `games.painel` 355 + `games.$username` 211 + the player 19), then the remaining 11.
+
 ## §K285 (13/12) — THE VITRINES ROUTE LANDED (`libs/Vitrines.kf`, app `b66d618`): the queue's third slice — the DS `PortfolioCard` exploration face + `PortfolioExploreError`
 
 * MEASURED (app @ `b66d618`; the route `vitrines.tsx` 157 + the DS `portfolio-explore/portfolio-card.tsx` + `portfolio-explore-error.tsx` + `messages/defaults/portfolio-explore.ts`; texts `texts.ts` "portfolio" verbatim):
