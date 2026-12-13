@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K257 (11/12) — A ABA LOJA COMPOSTA (app `8711f4e`)
+
+* A aba 1 do `CarteiraPage` (`libs/Carteira.kf`) — o `TabsContent value="loja" className="space-y-10 pt-5"` do `carteira.tsx:228-231`: o `CosmeticShop` (os looks + o catálogo, `paintShop`) e depois a `MarketplaceSection` (a coluna de 896, o estado vazio), a 40. Na largura 1024 da página a loja divide 689 (catálogo) + 28 + 307 (looks — 30%, abaixo do teto 370) e tem 637; o marketplace vazio 244; o conteúdo da aba (depois do `pt-5` 20) 921; a página 1137.
+* PROVA: `EnoisCarteiraLojaTabE2ETest` nativo 1/1 — `loja grade esquerda=689 direita=307`, `marketplace estado=empty … altura=244`, `aba=loja altura=921`, `loja=1137`; a asserção "a loja é pendência" do teste do §K251 substituída pela composição real (e uma checagem de que `conteudo=pendente` não aparece mais); vizinhos `EnoisCarteira*` 11/0F.
+* DESLIZES MEUS (registrados): o parâmetro da página é `f`, não `bodyFont` (SEM011); e minhas somas no papel diziam 941 e depois 1117 — o medido 921/1137 fecha quando o `pt-5` 20 é posto entre as abas e o conteúdo da aba (eu o contei duas vezes e depois o omiti).
+* PENDÊNCIAS nomeadas: a aba "Meus itens" (os itens possuídos) segue pendência nomeada; os estados da loja, os botões e diálogos do marketplace (como nos §K254/§K256); o `space-y-10` é o vão da própria aba (`TabsContent` da rota).
+* PRÓXIMO (nomeado): a aba "Meus itens", ou a próxima rota do inventário.
+
 ## §K256 (11/12) — A SEÇÃO DO MARKETPLACE (app `b79c58d`)
 
 * `CarteiraMarketplace` (`libs/Carteira.kf`) — a `MarketplaceSection` (`marketplace-section.tsx`): a coluna `mx-auto w-full max-w-4xl` (896) com o `PageHeader` (o ícone `Store`, "Marketplace" e a descrição; os botões "Vender conteúdo"/"Publicar tema" só com sessão — não pintados), a busca (`pl-9` + o `Search h-4`, 36), as pílulas dos tipos (`px-3 py-1 text-xs`, a ativa `bg-primary`; "Todas" + os sete `MARKETPLACE_KIND_LABELS` verbatim) e o catálogo: a `ul grid gap-4 sm:grid-cols-2 lg:grid-cols-3` dos `ListingCard`s (a miniatura `h-16` em `p-3 pb-0`, o corpo `p-4 gap-2` com a pílula `text-[11px]` do tipo, o título `line-clamp-2`, o "Vendido por", a descrição `line-clamp-3`, o "Ver detalhes", o preço `text-lg` com o Sparkles e o "Comprar"); os estados — carregando/erro (`py-10 text-center text-sm`) e vazio (`surface-card rounded-2xl p-8` com o `Store h-10`, "Nada à venda ainda." + a dica).
