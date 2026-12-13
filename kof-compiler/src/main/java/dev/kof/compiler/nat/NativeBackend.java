@@ -537,18 +537,6 @@ public class NativeBackend implements Backend {
     // machine é a MESMA do x86_64, com a ABI RISC-V (s11=fp, s2=pilha de
     // operandos, ra/s2 preservados). Caminho feliz validado em qemu-riscv64;
     // ops fora do subset → diagnóstico NATIVE002 (nunca binário mudo).
-    // ---- NATIVE002-stdlib: HTTP client riscv64 (asm puro) -----------------
-    // Port de NativeHttpRuntime (x86_64) para a convenção riscv64: args em
-    // a0..a7, resultado em a0, syscalls asm-generic (socket=198, connect=203,
-    // write=64, read=63, close=57 — MESMA tabela do aarch64). O aarch64 herda
-    // via translateRiscvToAarch64 (por isso a3 é evitado: colide com gp=x3).
-    // HTTP/1.1 + Connection: close + read-ate-EOF; body após \r\n\r\n.
-    static void emitRiscvHttp(StringBuilder sb) {
-        NativeRiscvHttpSupport.emit(sb);
-        NativeRiscvHttpCore.emit(sb);
-        NativeRiscvHttpVerbs.emit(sb);
-    }
-
     // Runtime riscv64 EM ASSEMBLY PURO (Kof é Kof — sem C; mesmo estilo do
     // x86_64 em NativeRuntime: raw syscall + layout de objeto idêntico).
     // Layout de String: typeId@0(i32) super@4(i32) vtable@8(ptr) len@16(i32)

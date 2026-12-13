@@ -209,7 +209,7 @@ public final class ExpressionInstanceCallLowerer {
         return ExpressionBuiltinInstanceCalls.lowerHttpResponse(driver, mc, ops, owner, localIdx, locals, recvType);
     }
     if (KofIo.isIoType(recvType)) {
-        return ExpressionBuiltinInstanceCalls.lowerIo(driver, mc, ops, owner, localIdx, locals, recvType);
+        return ExpressionBuiltinInstanceIo.lowerIo(driver, mc, ops, owner, localIdx, locals, recvType);
     }
     // #847 face 2: `path()` num receptor STRING é IDENTIDADE — nenhuma chamada é
     // emitida (o valor é a própria String). Mesma decisão da forma de CAMPO

@@ -200,7 +200,7 @@ final class NativeArchEmitter {
             }
             if (nb.usesHttp) break;
         }
-        if (nb.usesHttp) NativeBackend.emitRiscvHttp(sb);
+        if (nb.usesHttp) NativeRiscvHttpPieces.emit(sb);
         if (NativeRiscvNetEmit.usesNet(module)) NativeRiscvNetEmit.emit(sb);
         if (usesSpawn) NativeRiscvSpawn.emitRiscvSpawn(sb);
 
@@ -424,7 +424,7 @@ final class NativeArchEmitter {
             }
             if (usesHttpA) break;
         }
-        if (usesHttpA) NativeBackend.emitRiscvHttp(riscvSb);
+        if (usesHttpA) NativeRiscvHttpPieces.emit(riscvSb);
         if (NativeRiscvNetEmit.usesNet(module)) NativeRiscvNetEmit.emit(riscvSb);
         if (usesSpawnA) NativeRiscvSpawn.emitRiscvSpawn(riscvSb);
 
