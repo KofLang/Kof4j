@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K268 (11/12) — A ROTA `/par-de-estudo`, A BUSCA POR OBJETIVO (app `4b3237d`)
+
+* `ParDeEstudo` (`libs/ParDeEstudo.kf`) — a rota `par-de-estudo.tsx` → `StudyPairs`/`GoalSearch`: os textos `texts.studyPairs` verbatim e o cartão do `GoalSearch` (`surface-card space-y-3 p-4`): o título `text-base font-medium` + a dica `text-sm`, a busca `pl-9`, a linha `role=status min-h-4 text-xs` (a dica → carregando → erro → vazio → o plural dos resultados — a ordem do `goal-search.tsx`) e as linhas `divide-y rounded-xl border` (`flex flex-wrap items-center justify-between gap-2 p-3`).
+* PROVA: `EnoisParDeEstudoE2ETest` nativo 1/1 — os textos, `resultados` singular/plural, os três estados, `linha=62`, `alturas=152/228/356`, `pintadoVazio=152`, `pintado=292`.
+* NOTA MINHA (registrada): antes desta fatia conferi se o `/termometro` já estava migrado — está (`Thermometer.kf` + `EnoisThermometerE2ETest`), então a rodada pegou a MENOR rota genuinamente não migrada (`par-de-estudo`, 23 linhas de fonte). A rota NÃO tem `PageHeader` (só o AppContainer), o que a leitura do componente confirmou.
+* PENDÊNCIAS nomeadas: o bloco das propostas, a visão (o cartão do par, o check-in, o pedido), o seletor de temas; a digitação da busca e o pedido (§K29); a rota ainda não tem composição de página (o cartão é provado sozinho); o botão das linhas não tem área de clique.
+* PRÓXIMO (nomeado): a próxima rota do inventário (as não migradas restantes são `silenciados` 114, `minhas-inscricoes` 108, `seguranca` 545, `conta`, `notificacoes.preferencias` 31).
+
 ## §K267 (11/12) — A PÁGINA `/papo-reto` COMPOSTA (app `7d98d71`)
 
 * `PapoRetoPage` (`libs/PapoReto.kf`) — a rota `papo-reto.tsx:77-81`: o `PageHeader` (o `texts.papoReto.title`/`subtitle` da rota, 104) e o `PapoPanel` no `AppContainer` (`AppLayout.Main gap="md"` 16). `height`/`heightOpen` compartilham a soma com as pinturas.
