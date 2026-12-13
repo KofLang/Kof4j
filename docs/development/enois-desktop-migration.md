@@ -3323,6 +3323,16 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K279 (13/12) — THE MANUAL AUDIT, EIGHTH BATCH (no app change)
+
+* THE METHOD continued (`post.$postId` onwards, by meaning):
+* `post.$postId` (216 lines) — **MIGRATED**: the `PostCard.kf`/`PostActions.kf` family with 14 `EnoisPost*` tests (`EnoisPostCard`, `EnoisPostDetail`, `EnoisPostComments`, `EnoisPostActions`, the skeletons).
+* `profissional` (654) and `profissional_.$username` (262) — **PARTIALLY MIGRATED**: `ProfessionalComposerNotice.kf` (`ProfessionalNoticeTexts`/`Metrics`, the `texts.ts` 1734–1741 face) covers the composer notice only; the routes' `BannerHtmlFrame`/profile surfaces have no lib (`EnoisProfessional*` = 0 tests).
+* `projetos.index` (198), `projetos.$username` (84), `projetos.$username.$projectSlug` (155), `projetos.painel` (202) — **MIGRATED**: the largest measured family — `ProjectDetail.kf`, `CreatorProjects.kf`, `ProjectsPanel.kf`, `ProjectPanelSubmit.kf`, `ProjectApi.kf` with 33 `EnoisProject*`/`EnoisCreatorProjects*` tests (API, transport, cover download, form, author, detail, panel submit).
+* `recrutador.bancos` (239) and `recrutador.bancos.$bankId.$enrollmentId` (111) — **NOT MIGRATED**: the recruiter talent-bank routes have no lib and no test (0 matches by meaning; `TalentBank` only appears in the DS-side `minhas-inscricoes`).
+* THE COUNT so far: 12 not migrated, 5 partial, 31 migrated — of the first forty-three routes audited.
+* NEXT (named): continue the audit (`rede`, `roleplay*`, `salvos`, `selos`), then turn the not-migrated set into the measured migration queue.
+
 ## §K278 (13/12) — THE MANUAL AUDIT, SEVENTH BATCH (no app change)
 
 * THE METHOD continued (`notificacoes.index` onwards, by meaning):

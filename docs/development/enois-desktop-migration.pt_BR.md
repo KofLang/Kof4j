@@ -3021,6 +3021,16 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K279 (13/12) — A AUDITORIA MANUAL, OITAVO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`post.$postId` em diante, pelo significado):
+* `post.$postId` (216 linhas) — **MIGRADA**: a família `PostCard.kf`/`PostActions.kf` com 14 testes `EnoisPost*` (`EnoisPostCard`, `EnoisPostDetail`, `EnoisPostComments`, `EnoisPostActions`, os skeletons).
+* `profissional` (654) e `profissional_.$username` (262) — **PARCIALMENTE MIGRADAS**: o `ProfessionalComposerNotice.kf` (`ProfessionalNoticeTexts`/`Metrics`, a face `texts.ts` 1734–1741) cobre só o aviso do compositor; as superfícies `BannerHtmlFrame`/perfil das rotas não têm lib (`EnoisProfessional*` = 0 testes).
+* `projetos.index` (198), `projetos.$username` (84), `projetos.$username.$projectSlug` (155), `projetos.painel` (202) — **MIGRADAS**: a maior família medida — `ProjectDetail.kf`, `CreatorProjects.kf`, `ProjectsPanel.kf`, `ProjectPanelSubmit.kf`, `ProjectApi.kf` com 33 testes `EnoisProject*`/`EnoisCreatorProjects*` (API, transport, cover download, form, author, detail, panel submit).
+* `recrutador.bancos` (239) e `recrutador.bancos.$bankId.$enrollmentId` (111) — **NÃO MIGRADAS**: as rotas do banco de talentos do recrutador não têm lib nem teste (0 coincidências pelo significado; `TalentBank` só aparece no lado DS do `minhas-inscricoes`).
+* A CONTAGEM até aqui: 12 não migradas, 5 parciais, 31 migradas — das primeiras quarenta e três rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (`rede`, `roleplay*`, `salvos`, `selos`), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K278 (13/12) — A AUDITORIA MANUAL, SÉTIMO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`notificacoes.index` em diante, pelo significado):
