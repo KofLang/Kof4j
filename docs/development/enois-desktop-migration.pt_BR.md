@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K276 (13/12) — A AUDITORIA MANUAL, QUINTO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`explorar` em diante, pelo significado):
+* `explorar` (73 linhas) — **MIGRADA**: o `Explore.kf` é o próprio `ExploreHub` do DS (`record Tile`, `record Section`, `ExploreMetrics`, `ExploreHub`) com `EnoisExploreE2ETest`.
+* `games.$username` (211, a página do criador) e `games.$username.$gameSlug` (19, o outlet do player) — **NÃO MIGRADAS**: só o `GameCreator.kf` existe (uma peça de painel/criação, `EnoisGameCreatorE2ETest`); a rota `DeveloperPage` (a divisão `CreatorPage`/`Outlet`, `GameIcon`/`UserBadges`) e o player não têm lib.
+* `games.painel` (355) e `games` (687) — **NÃO MIGRADAS** (a mesma frente: nenhuma lib de hub/painel).
+* `grupos` (660) e `grupos.$slug` (1597) — **MIGRADAS**: `Groups.kf` (`GroupMetrics`, `GroupScreen`) com `EnoisGroupsE2ETest`/`EnoisGroupE2ETest`.
+* `index` (844) — **MIGRADA**: esta é a LANDING, não o feed — `Landing.kf` (`LandingTexts`, `LandingMetrics`, `Landing`) com `EnoisLandingE2ETest`; o redirect de sessão `/`→`/feed` já é o `RouteRedirects.kf` (§K270).
+* A CONTAGEM até aqui: 8 não migradas, 3 parciais, 20 migradas — das primeiras vinte e cinco rotas auditadas.
+* PRÓXIMO (nomeado): continuar a auditoria (`mentoria`, `meus-servicos`, `minhas-inscricoes`, `moderacao*`), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K275 (13/12) — A AUDITORIA MANUAL, QUARTO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`documentos` em diante, pelo significado):

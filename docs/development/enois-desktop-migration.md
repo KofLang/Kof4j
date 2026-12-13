@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K276 (13/12) — THE MANUAL AUDIT, FIFTH BATCH (no app change)
+
+* THE METHOD continued (`explorar` onwards, by meaning):
+* `explorar` (73 lines) — **MIGRATED**: `Explore.kf` is the DS `ExploreHub` itself (`record Tile`, `record Section`, `ExploreMetrics`, `ExploreHub`) with `EnoisExploreE2ETest`.
+* `games.$username` (211, the creator page) and `games.$username.$gameSlug` (19, the player outlet) — **NOT MIGRATED**: only `GameCreator.kf` exists (a panel/creation piece, `EnoisGameCreatorE2ETest`); the `DeveloperPage` route (`CreatorPage`/`Outlet` split, `GameIcon`/`UserBadges`) and the player have no lib.
+* `games.painel` (355) and `games` (687) — **NOT MIGRATED** (same front: no hub/painel lib).
+* `grupos` (660) and `grupos.$slug` (1597) — **MIGRATED**: `Groups.kf` (`GroupMetrics`, `GroupScreen`) with `EnoisGroupsE2ETest`/`EnoisGroupE2ETest`.
+* `index` (844) — **MIGRATED**: this is the LANDING, not the feed — `Landing.kf` (`LandingTexts`, `LandingMetrics`, `Landing`) with `EnoisLandingE2ETest`; the `/`→`/feed` session redirect is already `RouteRedirects.kf` (§K270).
+* THE COUNT so far: 8 not migrated, 3 partial, 20 migrated — of the first twenty-five routes audited.
+* NEXT (named): continue the audit (`mentoria`, `meus-servicos`, `minhas-inscricoes`, `moderacao*`), then turn the not-migrated set into the measured migration queue.
+
 ## §K275 (13/12) — THE MANUAL AUDIT, FOURTH BATCH (no app change)
 
 * THE METHOD continued (`documentos` onwards, by meaning):
