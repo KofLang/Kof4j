@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K280 (13/12) — THE MANUAL AUDIT, NINTH BATCH: FIRST FULLY-MIGRATED BATCH (no app change)
+
+* THE METHOD continued (`rede` onwards, by meaning):
+* `rede` (291 lines) — **MIGRATED**: `Network.kf` (the DS `NetworkRequests`/`NetworkRequest` face) with `EnoisNetworkE2ETest`.
+* `roleplay` (135) and `roleplay.$slug` (530) — **MIGRATED**: the Roleplay family `Roleplay.kf`, `RoleplayCampaign.kf` (the DS `RoleplayDirectory`/`RoleplayCampaignPage`), `RoleplayWorld.kf` with SEVEN `EnoisRoleplay*` tests.
+* `salvos` (57) — **MIGRATED**: `Saved.kf` (the route's own `PostCard` list) with `EnoisSavedE2ETest` — closing the §K273 open question: `Saved.kf` indeed serves `salvos`.
+* `selos` (229) — **MIGRATED**: `Seals.kf` (`SealsMetrics`, `SealsScreen`) + `PostSealPicker.kf` with `EnoisSealsE2ETest`/`EnoisPostSealPickerE2ETest`.
+* THE BATCH: 5 audited, 5 migrated — the first audit round with zero not-migrated verdicts.
+* THE COUNT so far: 12 not migrated, 5 partial, 36 migrated — of the first forty-eight routes audited (three quarters migrated).
+* NEXT (named): finish the audit (`vagas*`, `vitrines`, then the remaining stragglers), then turn the not-migrated set into the measured migration queue.
+
 ## §K279 (13/12) — THE MANUAL AUDIT, EIGHTH BATCH (no app change)
 
 * THE METHOD continued (`post.$postId` onwards, by meaning):

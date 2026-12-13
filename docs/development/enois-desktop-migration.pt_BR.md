@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K280 (13/12) — A AUDITORIA MANUAL, NONO LOTE: PRIMEIRO LOTE TODO MIGRADO (sem mudança no app)
+
+* O MÉTODO continuou (`rede` em diante, pelo significado):
+* `rede` (291 linhas) — **MIGRADA**: `Network.kf` (a face `NetworkRequests`/`NetworkRequest` do DS) com `EnoisNetworkE2ETest`.
+* `roleplay` (135) e `roleplay.$slug` (530) — **MIGRADAS**: a família Roleplay — `Roleplay.kf`, `RoleplayCampaign.kf` (o `RoleplayDirectory`/`RoleplayCampaignPage` do DS), `RoleplayWorld.kf` — com SETE testes `EnoisRoleplay*`.
+* `salvos` (57) — **MIGRADA**: `Saved.kf` (a lista própria de `PostCard` da rota) com `EnoisSavedE2ETest` — fechando a questão aberta do §K273: o `Saved.kf` de fato serve `salvos`.
+* `selos` (229) — **MIGRADA**: `Seals.kf` (`SealsMetrics`, `SealsScreen`) + `PostSealPicker.kf` com `EnoisSealsE2ETest`/`EnoisPostSealPickerE2ETest`.
+* O LOTE: 5 auditadas, 5 migradas — a primeira rodada da auditoria com zero vereditos de não-migrada.
+* A CONTAGEM até aqui: 12 não migradas, 5 parciais, 36 migradas — das primeiras quarenta e oito rotas auditadas (três quartos migrados).
+* PRÓXIMO (nomeado): terminar a auditoria (`vagas*`, `vitrines`, e os rezagores que restarem), e depois transformar o conjunto não migrado na fila medida de migração.
+
 ## §K279 (13/12) — A AUDITORIA MANUAL, OITAVO LOTE (sem mudança no app)
 
 * O MÉTODO continuou (`post.$postId` em diante, pelo significado):
