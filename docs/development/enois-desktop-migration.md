@@ -3323,6 +3323,15 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K247 (11/12) — THE `/carteira` ROUTE (app `f6b1d02`)
+
+* `Carteira` (`libs/Carteira.kf`) — the route `carteira.tsx` → the `CarteiraSaldoCard` (`carteira-views.tsx`): `CarteiraTexts` (the `texts.wallet` + `texts.frameShop` strings verbatim), the FAÍSCA FORMATTING of `lib/faisca.ts` (`format(mf)`: milésimos → "N faíscas M fagulhas"; the zero parts dropped — "0 faíscas 830 fagulhas" is noise; the singular only at |1|; the sign on the INTEGER part), the three tabs (`TabsTrigger h-9 px-3 gap-1.5 rounded-lg text-xs` with the `h-4` icons, the active `PrimarySoft`; 302 wide), the head (title `text-3xl` 36 + 8 + subtitle 20 = 64) and the saldo card (`surface-card space-y-4 p-6`: the Sparkles + "FAÍSCAS" label, the `text-4xl` balance, the fagulhas explanation, the key, the "Pagar" button and the notice; 332).
+* A REAL BUG FOUND BY THE TEST: my first `format(-1500)` printed "1 faísca 500 fagulhas" — the sign was lost because I took the absolute value and never re-applied it to the integer part (the site's `Math.trunc(total / SCALE) * sinal`). Fixed; the test now pins `-1 faísca 500 fagulhas` and `-830 fagulhas`.
+* PROOF: `EnoisCarteiraE2ETest` native 1/1 — `saldo=[101 faíscas 830 fagulhas][2 faíscas][830 fagulhas][0 faíscas][1 faísca][-830 fagulhas][-1 faísca 500 fagulhas]`, `unidades=[faísca][faíscas][fagulha]`, `alturas=64/332`, `abas=302`, `pintadoAbas=40`, `pintadoSaldo=332`.
+* MY SLIP (recorded): my first card-height expectation (288) was a guess; the measured 332 reconciles term by term (`48 + 16 + 16 + 40 + 16 + 48 + 16 + 16 + 16 + 36 + 16 + 48`).
+* NAMED PENDINGS: the `SaciSpot` mascot; the Loja and Meus itens tabs' content; the `CarteiraExtrato` (the history list); the pay/contest dialogs; the loading/error states of the card; the `Intl` thousands separator (the site's `nf.format` puts "1.234"; the Kof format prints "1234" — a NAMED divergence for balances ≥ 1000 faíscas).
+* NEXT (named): the wallet history (`CarteiraExtrato`), or the next route from the inventory.
+
 ## §K246 (11/12) — THE CONFESSIONÁRIO COMMENTS BLOCK (app `528e4c0`)
 
 * `ConfessionarioComments` (`libs/Confessionario.kf`) — the DS `confessionario-comments.tsx`: the `section space-y-3 border-t border-border pt-3` (the 1 border + 12 top), the items (`li flex gap-2`: the `h-8 w-8` `surface-2` badge with the `UserRound h-3.5`, the `text-xs font-medium` "Alguém" and the `text-sm` comment, `space-y-1` 4), the empty line (`Ninguém comentou ainda.`), and the field — the `Textarea` 60 + the `sm rounded-full` "Comentar" (32). The DS comment texts (`empty`, `placeholder` "Comente sem se identificar…", `Comentar`, `Enviando…`) were added to `ConfessionarioDsTexts`.
