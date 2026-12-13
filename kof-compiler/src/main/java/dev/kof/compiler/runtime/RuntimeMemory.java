@@ -62,7 +62,7 @@ public final class RuntimeMemory {
             .balign 8
             kof_main_tid: .quad 0              # tid do main thread p/ o GC (conservador lê a stack)
             kof_main_stack_bottom: .quad 0     # rsp do _start: topo da pilha main; o mark varre rsp..ate_isto (G-6b)
-            kof_stack_limit: .quad 0           # §1274: o piso da pilha (bottom - 8MB) — o prólogo de toda função compara rsp contra isto e salta para STACK001 ao cruzar
+            kof_stack_limit: .quad 0           # §1274: o piso da pilha main (bottom - 4MB); #1219: o prólogo dispara STACK001 só com rsp na janela (piso - 4MB, piso] — workers ficam fora
             .section .data
             .Lstr_alloc_fail: .asciz "Runtime error: out of memory"
             .Lstr_stack_overflow: .asciz "STACK001: stack overflow - recursion too deep"
@@ -460,7 +460,10 @@ public final class RuntimeMemory {
         if (macos) {
             sb.append("                call _exit\n");
         } else {
-            sb.append("                movq $60, %rax         # SYS_exit\n");
+            // #1219: exit_group, nao exit — o SYS_exit (60) encerra SO a thread
+            // corrente: com um worker vivo o processo seguia (ou pendurava)
+            // depois do STACK001 da main.
+            sb.append("                movq $231, %rax        # SYS_exit_group\n");
             sb.append("                syscall\n");
         }
         sb.append("                hlt\n");

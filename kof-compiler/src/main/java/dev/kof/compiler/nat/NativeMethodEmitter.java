@@ -132,9 +132,17 @@ final class NativeMethodEmitter {
             // bare-metal (FREESTANDING/BIOS/UEFI) têm as próprias stacks (o
             // linker script) e o .bss zero é um piso 0: o guard dispararia
             // em TODA função (o UEFI quebrou com o guard incondicional).
+            // #1219: o guard é uma JANELA (kof_stack_limit - 4MB, kof_stack_limit]
+            // e não um piso único. O piso é derivado da pilha da MAIN; a pilha
+            // de um worker de `spawn` (pthread_create -> mmap) fica muito ABAIXO
+            // dela, e o `jbe` antigo disparava STACK001 na primeira função de
+            // TODO worker (o await lia 0, rc=0). Fora da janela -> nenhum disparo.
+            // `limit - rsp` sem sinal: rsp acima do piso dá um número enorme;
+            // rsp até 4MB abaixo dá < 4MB. Um só load, como antes.
             sb.append("    movq kof_stack_limit(%rip), %rax\n");
-            sb.append("    cmpq %rax, %rsp\n");
-            sb.append("    jbe kof_stack_overflow_handler\n");
+            sb.append("    subq %rsp, %rax\n");
+            sb.append("    cmpq $4194304, %rax\n");
+            sb.append("    jb kof_stack_overflow_handler\n");
         }
 
         int intArgIdx = 0;
