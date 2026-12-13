@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K259 (11/12) — THE WALLET PAGE HEIGHT ACROSS EVERY TAB (app `5dc12fc`)
+
+* `CarteiraPage.tabHeight(tab, w)`/`pageHeight(tab, w)` (`libs/Carteira.kf`) — the formula §K258 named as missing: the page (Voltar 20 + 24 + the head 64 + 24 + the tabs 40 + 24 = 196) plus the tab — 0: the wallet content 1075; 1: the Loja (20 + the shop + the `space-y-10` 40 + the marketplace FILTERS + the empty card); 2: Meus itens (20 + the empty box). The page heights: 1271 / 1137 / 328.
+* TWO REAL BUGS FOUND by comparing the formula with the paint (the point of the round):
+  1. `lojaTabHeight` returned 857 while the paint drew 941 — the marketplace section's FILTERS (search 36 + 8 + chips 24 + `mb-4` 16 = 84) were not in the sum; now `filtersHeight()` is counted.
+  2. The Meus itens branch of `CarteiraPage.paint` drew NOTHING for an account with no items — the site renders the empty box (`owned.length === 0`). The paint returned 232 (a blank tab) against the formula's 328; it now paints `paintBox(..., false)` and both are 328.
+* PROOF: `EnoisCarteiraPageHeightE2ETest` native 1/1 — `abas=1075/941/132`, `paginas=1271/1137/328`, `pintadas=1271/1137/328` (the formula and the paint AGREE on all three tabs, each reconciled term by term); neighbours `EnoisCarteira*` 13/0F.
+* MY SLIPS (recorded): my first estimates of the tab heights (941/328 by eye) were wrong; only the formula-vs-paint comparison settled each. The lesson repeats and stands: a height written by hand next to a paint is a claim, not a measurement.
+* NAMED PENDINGS: the tab heights are for the empty/large-state samples (the marketplace with listings is taller); the "Meus itens" with items (the Ativos + groups, §K258) is not part of `tabHeight` yet (only the empty case); the wallet content remains sample data.
+* NEXT (named): the next route from the inventory.
+
 ## §K258 (11/12) — THE "MEUS ITENS" TAB (app `0c83d7b`)
 
 * `CarteiraMeusItens` (`libs/Carteira.kf`) — the `OwnedItems` (`owned-items.tsx`): the EMPTY box (`rounded-2xl border border-border-soft bg-surface-card p-6 text-sm`: "Nada comprado ainda. O que você comprar na loja aparece aqui." + the `mt-3` "Ir para a loja" `sm` button, 112) and the ERROR box (the same shell: "Não foi possível carregar os seus itens." + "Tentar de novo", 112); the populated tab (`space-y-6`): the "Ativos no perfil" section (`space-y-3`: the `text-sm font-semibold uppercase tracking-widest` `h2` + the `mt-1 text-xs` hint, the `space-y-2` rows) and the "Seus itens" section (`space-y-4`: the `h2` + one group per kind with the `text-xs font-medium` `h3`); a ROW is `flex items-center gap-3 rounded-2xl border border-border-soft bg-surface-card p-3` — the `h-10 w-10 rounded-lg` square, the `text-sm font-semibold` name, the `text-xs` kind and the `sm` "Equipar"/"Tirar" button (64 tall). The `myItems` + `kinds` texts verbatim (the eight kinds: Molduras/Emblemas/Temas do cartão/Nomes/Placas/Banners/Efeitos/Jardins). The tab 2 is wired into `CarteiraPage` (the `pt-5` and the tab).

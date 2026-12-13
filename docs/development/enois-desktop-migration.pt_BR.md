@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K259 (11/12) — A ALTURA DA PÁGINA DA CARTEIRA EM TODA ABA (app `5dc12fc`)
+
+* `CarteiraPage.tabHeight(tab, w)`/`pageHeight(tab, w)` (`libs/Carteira.kf`) — a fórmula que o §K258 nomeou como faltante: a página (Voltar 20 + 24 + a cabeça 64 + 24 + as abas 40 + 24 = 196) mais a aba — 0: o conteúdo da carteira 1075; 1: a Loja (20 + a loja + o `space-y-10` 40 + os FILTROS do marketplace + o cartão vazio); 2: Meus itens (20 + a caixa vazia). As páginas: 1271 / 1137 / 328.
+* DUAS FALHAS REAIS achadas comparando a fórmula com a pintura (o ponto da rodada):
+  1. `lojaTabHeight` devolvia 857 enquanto a pintura desenhava 941 — os FILTROS da seção do marketplace (busca 36 + 8 + pílulas 24 + `mb-4` 16 = 84) não estavam na soma; agora o `filtersHeight()` é contado.
+  2. O ramo Meus itens do `CarteiraPage.paint` não desenhava NADA para uma conta sem itens — o site rende a caixa vazia (`owned.length === 0`). A pintura devolvia 232 (aba em branco) contra 328 da fórmula; agora pinta o `paintBox(..., false)` e ambas são 328.
+* PROVA: `EnoisCarteiraPageHeightE2ETest` nativo 1/1 — `abas=1075/941/132`, `paginas=1271/1137/328`, `pintadas=1271/1137/328` (a fórmula e a pintura CONCORDAM nas três abas, cada uma reconciliada termo a termo); vizinhos `EnoisCarteira*` 13/0F.
+* DESLIZES MEUS (registrados): minhas primeiras estimativas das abas (941/328 a olho) estavam erradas; só a comparação fórmula-vs-pintura resolveu cada uma. A lição se repete e fica: uma altura escrita à mão ao lado de uma pintura é uma afirmação, não uma medição.
+* PENDÊNCIAS nomeadas: as alturas das abas são para as amostras vazias/grandes (o marketplace com listagens é mais alto); o "Meus itens" com itens (Ativos + grupos, §K258) ainda não entra no `tabHeight` (só o vazio); o conteúdo da carteira segue com dados de amostra.
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K258 (11/12) — A ABA "MEUS ITENS" (app `0c83d7b`)
 
 * `CarteiraMeusItens` (`libs/Carteira.kf`) — o `OwnedItems` (`owned-items.tsx`): a caixa VAZIA (`rounded-2xl border border-border-soft bg-surface-card p-6 text-sm`: "Nada comprado ainda. O que você comprar na loja aparece aqui." + o "Ir para a loja" `sm` `mt-3`, 112) e a caixa de ERRO (a mesma casca: "Não foi possível carregar os seus itens." + "Tentar de novo", 112); a aba com itens (`space-y-6`): a seção "Ativos no perfil" (`space-y-3`: o `h2` `text-sm font-semibold uppercase tracking-widest` + a dica `mt-1 text-xs`, as linhas `space-y-2`) e a seção "Seus itens" (`space-y-4`: o `h2` + um grupo por tipo com o `h3 text-xs font-medium`); uma LINHA é `flex items-center gap-3 rounded-2xl border bg-surface-card p-3` — o quadrado `h-10 w-10 rounded-lg`, o nome `text-sm font-semibold`, o tipo `text-xs` e o botão `sm` "Equipar"/"Tirar" (64 de altura). Os textos `myItems` + `kinds` verbatim (os oito tipos). A aba 2 está ligada ao `CarteiraPage`.
