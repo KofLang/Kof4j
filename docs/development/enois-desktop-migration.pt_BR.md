@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K265 (11/12) — O ASSUNTO ABERTO DO PAPO RETO COMPOSTO (app `cbeddbd`)
+
+* `PapoAssuntoAberto` (`libs/PapoReto.kf`) — o assunto aberto do `papo-panel.tsx`: o conteúdo do `li space-y-2 rounded-xl bg-surface-2 p-3` (o título, o status, as quatro métricas, o crescimento) e, no vão de 8 do item, o `PapoTimeline` (§K263) e o `PapoPublicacoes` (§K264) — o ramo `aberto && (…)`. `baseHeight` 172; `height(bars, posts, postsState) = 172 + 8 + timeline + 8 + publicações`, compartilhado pela pintura.
+* PROVA: `EnoisPapoAssuntoAbertoE2ETest` nativo 1/1 — `base=172`, `alturas=313/401/591/437` derivadas dos componentes já provados (76+49 loading; 164+49; 164+239 com 2 posts; 164+85 no erro dos posts), `assuntoAberto altura=401`, `pintado=401`, `pintado2=313`.
+* DESLIZES MEUS (registrados): minhas primeiras expectativas (509/609/555) eram SUPOSIÇÕES e erradas; o conjunto correto vem dos componentes já provados no §K263/§K264, não recontado à mão.
+* PENDÊNCIAS nomeadas: a altura do painel com um assunto aberto ainda não é uma variante do `panelHeight`; o toque abrir/fechar; a aba da janela; as cores dos blocos (§1197).
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K264 (11/12) — AS PUBLICAÇÕES RELACIONADAS DO PAPO RETO (app `5651660`)
 
 * `PapoPublicacoes` (`libs/PapoReto.kf`) — o `papo-publicacoes.tsx` do DS: o bloco `space-y-2 border-t border-border pt-2` com a cabeça `flex flex-wrap items-baseline justify-between` (`h4 text-xs font-semibold tracking-wide uppercase` + a contagem `text-xs`, só com itens), os itens (`rounded-lg bg-surface p-2.5 ring-1 ring-border/60`): a linha `flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]` (o selo `rounded-full bg-surface-2 px-2 py-0.5` da fonte — `Publicação`/`Comentário`/`Desabafo`/`Confissão` —, o autor, o `@handle`, o `·` e a hora), o texto `mt-1 line-clamp-6 text-sm` e o "Abrir a publicação" `mt-1 text-xs`; os estados carregando, erro (a linha + o "Tentar de novo" `rounded-full bg-surface-2 px-2.5 py-1 text-xs`) e "Nenhuma publicação com este assunto na janela.". As mensagens verbatim.

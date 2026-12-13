@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K265 (11/12) — THE PAPO-RETO OPEN TOPIC COMPOSED (app `cbeddbd`)
+
+* `PapoAssuntoAberto` (`libs/PapoReto.kf`) — the `papo-panel.tsx` open topic: the `li space-y-2 rounded-xl bg-surface-2 p-3` topic content (title, status, the four metrics, the growth) then, at the item's 8 gap, the `PapoTimeline` (§K263) and `PapoPublicacoes` (§K264) — the `aberto && (…)` branch. `baseHeight` 172; `height(bars, posts, postsState) = 172 + 8 + timeline + 8 + publicações`, shared by the paint.
+* PROOF: `EnoisPapoAssuntoAbertoE2ETest` native 1/1 — `base=172`, `alturas=313/401/591/437` derived from the pinned components (76+49 loading; 164+49; 164+239 with 2 posts; 164+85 on the posts error), `assuntoAberto altura=401`, `pintado=401`, `pintado2=313` — the paint returns the formula's figures.
+* MY SLIPS (recorded): my first expected figures (509/609/555) were GUESSES and wrong; the correct set is derived from the component heights already proven in §K263/§K264, not recomputed by hand. The first run's ratios matched once derived.
+* NAMED PENDINGS: the panel's own height with an open topic is not yet a `panelHeight` variant (the topic is composed on its own); the open/close tap; the window tab; the block colours (§1197).
+* NEXT (named): the next route from the inventory.
+
 ## §K264 (11/12) — THE PAPO-RETO RELATED POSTS (app `5651660`)
 
 * `PapoPublicacoes` (`libs/PapoReto.kf`) — the DS `papo-publicacoes.tsx`: the `space-y-2 border-t border-border pt-2` block with the `flex flex-wrap items-baseline justify-between` head (`h4 text-xs font-semibold tracking-wide uppercase` "Publicações relacionadas" + the `text-xs` count, only with items), the items (`rounded-lg bg-surface p-2.5 ring-1 ring-border/60`): the `flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]` line (the `rounded-full bg-surface-2 px-2 py-0.5` source pill — `Publicação`/`Comentário`/`Desabafo`/`Confissão` — the author, the `@handle`, the `·` and the time), the `mt-1 line-clamp-6 text-sm` text and the `mt-1 text-xs` "Abrir a publicação"; the loading, the error (line + the `rounded-full bg-surface-2 px-2.5 py-1 text-xs` retry) and the "Nenhuma publicação com este assunto na janela." states. The messages verbatim (the count plural, `semAutor`, `abrir`, the four source labels).
