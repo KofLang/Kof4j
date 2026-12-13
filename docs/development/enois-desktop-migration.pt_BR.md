@@ -3021,6 +3021,15 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K262 (11/12) — A ROTA `/papo-reto` (app `175d512`)
+
+* `PapoReto` (`libs/PapoReto.kf`) — a rota `papo-reto.tsx` → o `PapoPanel` do DS: `PapoRetoTexts` (o título/descrição da rota e as mensagens `paporeto.ts` verbatim — os plurais de `falasAnalisadas`/`pessoas`, os quatro filtros, os estados, `abrirTimeline`, os rótulos de crescimento e a privacidade). O PAINEL (`section space-y-4 rounded-2xl border p-4`): o selo `MessageCircle` + o título `text-base font-semibold` e a descrição `text-sm`; o estado (a linha de carregando; o erro com a linha + o "Tentar de novo" `rounded-full bg-surface-2 px-3 py-1.5 text-sm`); as falas analisadas `text-xs`; a fileira dos filtros (Todos ativo); a `ol space-y-2` dos assuntos (`rounded-xl bg-surface-2 p-3`: o título + o status, a contagem e o crescimento, e as métricas `grid-cols-2 min-[380px]:grid-cols-4`); o pé `border-t pt-3` da privacidade.
+* PROVA: `EnoisPapoRetoE2ETest` nativo 1/1 — os textos, `falas` e `pessoas` plurais, `item=172 filtros=315`, `alturas=269/421/781`, `pintadoVazio=269`, `pintadoErro=313`, `pintado=781`.
+* UMA FALHA REAL ACHADA: o primeiro `panelHeight` ignorava o ESTADO — o erro desenha um retry de 36 abaixo de uma linha de 20, mas a fórmula devolvia a altura de ready (265 nos dois). O `panelHeightState` agora recebe o estado (o erro +44) e a fórmula casa com a pintura em 313.
+* DESLIZE MEU (registrado): depois de acrescentar o termo do estado comparei a pintura com a saída do `panelHeight` ANTIGO e por um momento acreditei numa segunda divergência — a fórmula já concordava (269/781/313). A lição: comparar o que é equivalente.
+* PENDÊNCIAS nomeadas: o `PageHeader` da rota e o painel não estão compostos numa pintura de página; o toque nos filtros e a abertura do tempo/publicações (o `PapoTimeline`/`PapoPublicacoes` do DS) não estão construídos; as métricas são números de exemplo; as cores do status (`COR_DO_STATUS`) não são afirmadas (§1197).
+* PRÓXIMO (nomeado): o tempo/publicações do papo, ou a próxima rota do inventário.
+
 ## §K261 (11/12) — A PÁGINA `/sugestoes` COMPOSTA (app `993d222`)
 
 * `SugestoesPage` (`libs/Sugestoes.kf`) — a coluna do `sugestoes.tsx:18-45` (`mx-auto w-full max-w-2xl space-y-6`, 672, 24): o "Voltar", o cartão do formulário e o "Minhas sugestões". `height(mine)` e `paint(...)` COMPARTILHAM a mesma soma (a lição do §K259 aplicada de antemão, não depois de uma discordância): `backLine 20 + 24 + cardHeight 454 + 24 + mineHeight(n)`.

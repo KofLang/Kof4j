@@ -3323,6 +3323,15 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K262 (11/12) — THE `/papo-reto` ROUTE (app `175d512`)
+
+* `PapoReto` (`libs/PapoReto.kf`) — the route `papo-reto.tsx` → the DS `PapoPanel`: `PapoRetoTexts` (the route's title/subtitle and the DS `paporeto.ts` messages verbatim — the plural forms of `falasAnalisadas`/`pessoas`, the four filters, the statuses, `abrirTimeline`, the growth labels and the privacy text). The PANEL (`section space-y-4 rounded-2xl border border-border p-4`): the `MessageCircle` badge + the `text-base font-semibold` title and the `text-sm` subtitle; the state (the loading line; the error's line + the `rounded-full bg-surface-2 px-3 py-1.5 text-sm` retry); the falas-analisadas `text-xs`; the filter row (Todos active, then Emergindo/Persistindo/Aquecendo); the `ol space-y-2` of topics (`rounded-xl bg-surface-2 p-3`: the title + status, the count and growth, and the `grid-cols-2 min-[380px]:grid-cols-4` metrics); the `border-t pt-3` privacy footer.
+* PROOF: `EnoisPapoRetoE2ETest` native 1/1 — the texts, `falas=[1 fala analisada na última semana][42 falas analisadas na última semana]`, `pessoas=[1 pessoa distinta][7 pessoas distintas]`, `item=172 filtros=315`, `alturas=269/421/781`, `pintadoVazio=269`, `pintadoErro=313`, `pintado=781`.
+* A REAL GAP FOUND: the first `panelHeight` ignored the STATE — the error draws a 36 px retry below a 20 px line, yet the formula returned the ready height (265 for both). `panelHeightState` now takes the state (the error +44), and the formula matches the paint at 313.
+* MY SLIP (recorded): after adding the state term I compared the paint against the OLD `panelHeight` output and briefly believed a second disagreement existed — the formula already agreed (269/781/313). The lesson: compare like with like.
+* NAMED PENDINGS: the route's `PageHeader` and the panel are not composed into one page paint; the filter tap and the timeline/subject open (the DS `PapoTimeline`/`PapoPublicacoes`) are not built; the metrics are sample numbers; the status colours (`COR_DO_STATUS`) are not asserted (§1197).
+* NEXT (named): the papo timeline/publicações, or the next route from the inventory.
+
 ## §K261 (11/12) — THE `/sugestoes` PAGE COMPOSED (app `993d222`)
 
 * `SugestoesPage` (`libs/Sugestoes.kf`) — the `sugestoes.tsx:18-45` column (`mx-auto w-full max-w-2xl space-y-6`, 672, 24): the "Voltar" link, the form card and "Minhas sugestões". `height(mine)` and `paint(...)` SHARE the same sum (the §K259 lesson applied up front rather than after a disagreement): `backLine 20 + 24 + cardHeight 454 + 24 + mineHeight(n)`.
