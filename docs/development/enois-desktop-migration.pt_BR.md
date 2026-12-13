@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K271 (11/12) — O INVENTÁRIO RE-MEDIDO (sem mudança no app)
+
+* OS FATOS, medidos no repo do app: **233 libs `.kf`** e **408 arquivos `Enois*E2ETest`**. Testes por área: Login 31, BlogPost 12, Community 6, Feed 39, Projects 6, Jobs 2, Events 1, Messages 1, Mentoring 1, Roleplay 7, Wrapped 1, Thermometer 1, Security 1, MutedUsers 1, Preferencias 1, ParDeEstudo 1, Sugestoes 2, Papo 6.
+* A CORREÇÃO DO §K268 CONFIRMADA DE NOVO: as rotas que listei lá como "não migradas" — `termometro`, `silenciados`, `seguranca`, `mensagens` — TODAS já têm lib e teste.
+* O QUE NÃO FOI POSSÍVEL (e não foi afirmado): uma tabela por rota "coberta/não coberta" derivada por heurística. Três scripts tentaram (casamento por componente importado, por nome de classe, por nome de rota) e cada um deu uma resposta diferente e errada — as libs têm o nome da FUNÇÃO, não da rota (`Legal.kf` serve `sobre`/`termos`/`privacidade`; `Network.kf` serve `rede`). Uma tabela escrita à mão ou inferida seria uma afirmação falsa, então o plano registra as CONTAGENS MEDIDAS e para aí.
+* PENDÊNCIA HONESTA: a lacuna real por rota exige uma AUDITORIA MANUAL, rota a rota, lendo a fonte de cada uma e procurando lib + teste pelo SIGNIFICADO (como `termometro`→`Thermometer` foi achado) — mais lenta, mas a única que dá um número verdadeiro.
+* PRÓXIMO (nomeado): essa auditoria manual, rota a rota, começando pelo TOPO da lista alfabética (`admin.documentos`, `agenda*`, `auth.*`) e registrando cada veredito no plano.
+
 ## §K270 (11/12) — OS REDIRECIONAMENTOS DE ROTA DO SITE (app `0feea18`)
 
 * `RouteRedirects` (`libs/RouteRedirects.kf`) — os três redirecionamentos `beforeLoad` medidos: `/jogos-diarios` → `/games?categoria=diarios`, `/marketplace` → `/carteira?tab=loja`, `/` → `/feed` SÓ com sessão. Uma tabela pura; o chamador navega.

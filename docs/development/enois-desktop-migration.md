@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K271 (11/12) — THE INVENTORY RE-MEASURED (no app change)
+
+* THE FACTS, measured in the app repo: **233 `.kf` libs** and **408 `Enois*E2ETest` files**. Per-area test counts: Login 31, BlogPost 12, Community 6, Feed 39, Projects 6, Jobs 2, Events 1, Messages 1, Mentoring 1, Roleplay 7, Wrapped 1, Thermometer 1, Security 1, MutedUsers 1, Preferencias 1, ParDeEstudo 1, Sugestoes 2, Papo 6.
+* THE §K268 CORRECTION CONFIRMED AGAIN: the routes I listed there as "unmigrated" — `termometro` (`Thermometer.kf`/`EnoisThermometerE2ETest`), `silenciados` (`MutedUsers.kf` + test), `seguranca` (`Security.kf` + test), `mensagens` (`Messages.kf` + test) — ALL already have a lib and a test.
+* WHAT WAS NOT POSSIBLE (and was NOT claimed): a per-route "covered/uncovered" table derived by heuristic. Three scripts tried (component-import match, class-name match, route-name match) each gave a different wrong answer — the libs are named after the feature, not the route (`Legal.kf` serves `sobre`/`termos`/`privacidade`; `Network.kf` serves `rede`). A hand-written or inferred table would be a false statement, so the plan records the MEASURED COUNTS and stops there.
+* HONEST PENDENCY: the true per-route gap needs a MANUAL audit, route by route, reading each route's source and looking for its lib + test by meaning (the way `termometro`→`Thermometer` was found) — a slower process, but the only one that gives a true number.
+* NEXT (named): that manual audit, route by route, starting at the TOP of the route list alphabetically (`admin.documentos`, `agenda*`, `auth.*`) and recording each verdict in the plan.
+
 ## §K270 (11/12) — THE SITE'S ROUTE REDIRECTS (app `0feea18`)
 
 * `RouteRedirects` (`libs/RouteRedirects.kf`) — the three `beforeLoad` redirects measured: `/jogos-diarios` → `/games?categoria=diarios` (`jogos-diarios.tsx:12`), `/marketplace` → `/carteira?tab=loja` (`marketplace.tsx:11`), `/` → `/feed` ONLY with a session (`index.tsx:21-24`, `hasSessionFlag()`). A pure table; the caller navigates.
