@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K246 (11/12) — THE CONFESSIONÁRIO COMMENTS BLOCK (app `528e4c0`)
+
+* `ConfessionarioComments` (`libs/Confessionario.kf`) — the DS `confessionario-comments.tsx`: the `section space-y-3 border-t border-border pt-3` (the 1 border + 12 top), the items (`li flex gap-2`: the `h-8 w-8` `surface-2` badge with the `UserRound h-3.5`, the `text-xs font-medium` "Alguém" and the `text-sm` comment, `space-y-1` 4), the empty line (`Ninguém comentou ainda.`), and the field — the `Textarea` 60 + the `sm rounded-full` "Comentar" (32). The DS comment texts (`empty`, `placeholder` "Comente sem se identificar…", `Comentar`, `Enviando…`) were added to `ConfessionarioDsTexts`.
+* PROOF: `EnoisConfessionarioComentariosE2ETest` native 1/1 — `alturas=141/165/217/269 item=40` (empty 1 + 12 + 16; each item 40; two items 217), `comentarios itens=0 altura=141 botao=91x32`, `comentarios itens=2 altura=217`, `pintado=141/217`; neighbours `EnoisConfessionario*` 2/0F.
+* MY SLIPS (recorded): my first expected heights (177/261) and the two-item value (213) were GUESSES and all wrong — pinned to the measured 165/269/217 after verifying each sum (`1 + 12 + 12 + 60 + 8 + 32` base plus the items and their gaps).
+* NAMED PENDINGS: the remove button of a comment (`Trash2 h-3`) is not painted; the loading/error lines are not painted (the empty is); typing is §K29; the field has no counter; the comment text's wrap is one line per paragraph.
+* NEXT (named): the next route from the inventory.
+
 ## §K245 (11/12) — THE `/confessionario` ROUTE (app `68d6fb0`)
 
 * `Confessionario` (`libs/Confessionario.kf`) — the route `confessionario.tsx` → the DS `ConfessionarioComposer`/`ConfessionarioFeed`/`ConfessionarioCard`: `ConfessionarioTexts` (the route's `texts.confessionario` verbatim, 16 strings) and `ConfessionarioDsTexts` (the DS defaults — the feed states, the composer hint/placeholder/publish, "Alguém", the three reactions, the report/remove labels and the singular/plural comments). The COMPOSER (`section space-y-3 rounded-2xl border p-4`): hint, Textarea 60, the `gap-2 rounded-full` "Contar" (36) with the ScrollText → 168. The CARD (`article space-y-3 rounded-2xl border p-4`): the `h-9 w-9` badge, "Alguém" + the time, the story `text-sm`, the comment count → 32 + 36 + 12 + lines × 20 + 12 + 20 (132 for 1 line). The feed states (100). The PAGE: PageHeader 104 + 16 + composer + 16 + the cards 16 apart + "Ver mais histórias" 36 → 404 empty, 676 with two cards.
