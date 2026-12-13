@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K281 (13/12) — A AUDITORIA MANUAL, DÉCIMO LOTE (sem mudança no app)
+
+* O MÉTODO continuou (`vagas` em diante, pelo significado):
+* `vagas` (1412 linhas) — **MIGRADA**: `Jobs.kf` (`JobsMetrics`/`JobsScreen`, `JobCardMetrics`/`JobCard`) com `EnoisJobsE2ETest`/`EnoisJobCardE2ETest`.
+* `vagas.minhas` (366) — **MIGRADA**: a mesma família Jobs (minhas vagas) com `EnoisMyJobsE2ETest`.
+* `vagas.$jobId` (591) — **MIGRADA**: `JobDetailMetrics`/a face de detalhe com `EnoisJobDetailE2ETest`.
+* `vagas.$jobId.candidaturas` (476) — **MIGRADA**: `Applications.kf` (`ApplicationsMetrics`, `ApplicationsScreen`) com 4 testes `EnoisJob*`/`EnoisMyJobs*` cobrindo a família.
+* `vitrines` (157) — **NÃO MIGRADA**: a rota rende o `PortfolioCard`/`PortfolioExploreError` do DS; o único teste `EnoisVitrine*` (`EnoisVitrineCarregamentoE2ETest`) cobre a vitrine de CARREGAMENTO das comunidades (`Carregamento.kf`), outra superfície — sem lib/teste para a vitrine de portfólios.
+* A CONTAGEM até aqui: 13 não migradas, 5 parciais, 40 migradas — das primeiras cinquenta e três rotas auditadas (75%).
+* PRÓXIMO (nomeado): fechar a auditoria (os rezagores restantes), e depois transformar o conjunto não migrado (13 rotas) na fila medida de migração.
+
 ## §K280 (13/12) — A AUDITORIA MANUAL, NONO LOTE: PRIMEIRO LOTE TODO MIGRADO (sem mudança no app)
 
 * O MÉTODO continuou (`rede` em diante, pelo significado):

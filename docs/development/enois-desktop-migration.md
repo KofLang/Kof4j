@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K281 (13/12) — THE MANUAL AUDIT, TENTH BATCH (no app change)
+
+* THE METHOD continued (`vagas` onwards, by meaning):
+* `vagas` (1412 lines) — **MIGRATED**: `Jobs.kf` (`JobsMetrics`/`JobsScreen`, `JobCardMetrics`/`JobCard`) with `EnoisJobsE2ETest`/`EnoisJobCardE2ETest`.
+* `vagas.minhas` (366) — **MIGRATED**: the same Jobs family (my jobs) with `EnoisMyJobsE2ETest`.
+* `vagas.$jobId` (591) — **MIGRATED**: `JobDetailMetrics`/the detail face with `EnoisJobDetailE2ETest`.
+* `vagas.$jobId.candidaturas` (476) — **MIGRATED**: `Applications.kf` (`ApplicationsMetrics`, `ApplicationsScreen`) with 4 `EnoisJob*`/`EnoisMyJobs*` tests covering the family.
+* `vitrines` (157) — **NOT MIGRATED**: the route renders the DS `PortfolioCard`/`PortfolioExploreError`; the only `EnoisVitrine*` test (`EnoisVitrineCarregamentoE2ETest`) covers the COMMUNITIES loading showcase (`Carregamento.kf`), a different surface — no lib/test for the portfolios vitrine.
+* THE COUNT so far: 13 not migrated, 5 partial, 40 migrated — of the first fifty-three routes audited (75%).
+* NEXT (named): close the audit (the remaining stragglers), then turn the not-migrated set (13 routes) into the measured migration queue.
+
 ## §K280 (13/12) — THE MANUAL AUDIT, NINTH BATCH: FIRST FULLY-MIGRATED BATCH (no app change)
 
 * THE METHOD continued (`rede` onwards, by meaning):
