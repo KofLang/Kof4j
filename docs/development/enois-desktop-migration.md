@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K239 (11/12) — THE ONBOARDING PACK ERROR BLOCK (app `8074d66`)
+
+* `BoasVindas.paintPackError`/`paintPackFailed` (`libs/BoasVindas.kf`) — the `onboarding-view.tsx:158-170` `packError` branch: `role=alert`, `surface-card flex flex-col items-center gap-3 px-4 py-10 text-center` — the aviso `text-sm font-medium text-text-strong` (the DS `error` message) and the `Button variant=outline w-auto rounded-full` (`h-auto px-8 py-2` = 36) with the `RotateCcw` (`size-4` 16) and "Tentar de novo". Block 148 = `py-10` 40 + the 20 line + `gap-3` 12 + the 36 button + `py-10` 40. `paintPackFailed` = progress (step 2) + the header + the error block INSTEAD of the three sections + the footer → 399.
+* PROOF: `EnoisBoasVindasE2ETest` extended — `packErro=[Não deu pra carregar as sugestões agora.] botao=191x36 altura=148`, `passo=pack erro altura=399`, `packErro=399 bloco=148`; native 1/1.
+* MY SLIPS (recorded, the arithmetic one twice): my paper sums for the page said 471 (subtracting three sections from the 503 empty page, wrong because the error REPLACES them) and then 379 (using 58 for the header, which is the ONE-line height — `paintHeader` returns `32 + 6 + lines × 20` = 78 for two lines). The measured 399 was right; the explanation now reconciles term by term.
+* NAMED PENDINGS: the retry button's hover; the `RotateCcw` is a circle stroke, not the lucide arrow glyph; the error path is a paint — the caller (not wired, §K29 shell) decides `packError`.
+* NEXT (named): the next route from the inventory.
+
 ## §K238 (11/12) — THE ONBOARDING PACK SECTIONS' LOADING SKELETONS (app `b3d88c0`)
 
 * `BoasVindas.paintPackSectionState(..., loading)` (`libs/BoasVindas.kf`) — the `onboarding-view.tsx:341-356` loading branch: the head WITHOUT the count (`!loading &&`), then the `grid gap-2 sm:grid-cols-2` with TWO skeletons — each `flex items-center gap-3 rounded-2xl border border-border-soft p-3` with the `h-10 w-10 shrink-0 rounded-full` disc (`Skeleton` = `rounded-md bg-surface-2`, `animate-pulse` not painted) and the two bars (`h-3.5 w-2/3` and `h-3 w-1/3`, `space-y-2` 8). Card H = `p-3` 24 + the 40 disc = 64; the section 32 + 64 = 96. The old `paintPackSection` delegates with `loading = false`.

@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K239 (11/12) — O BLOCO DE ERRO DO PACK DO ONBOARDING (app `8074d66`)
+
+* `BoasVindas.paintPackError`/`paintPackFailed` (`libs/BoasVindas.kf`) — o ramo `packError` do `onboarding-view.tsx:158-170`: `role=alert`, `surface-card flex flex-col items-center gap-3 px-4 py-10 text-center` — o aviso `text-sm font-medium text-text-strong` (a mensagem `error` do DS) e o `Button variant=outline w-auto rounded-full` (`h-auto px-8 py-2` = 36) com o `RotateCcw` (`size-4` 16) e "Tentar de novo". Bloco 148 = `py-10` 40 + a linha 20 + `gap-3` 12 + o botão 36 + `py-10` 40. `paintPackFailed` = progresso (passo 2) + cabeçalho + o bloco de erro NO LUGAR das três seções + o rodapé → 399.
+* PROVA: `EnoisBoasVindasE2ETest` ampliado — `packErro=[Não deu pra carregar as sugestões agora.] botao=191x36 altura=148`, `passo=pack erro altura=399`, `packErro=399 bloco=148`; nativo 1/1.
+* DESLIZES MEUS (registrados, o da aritmética duas vezes): minhas somas no papel para a página diziam 471 (subtraindo três seções da página vazia de 503, errado porque o erro as SUBSTITUI) e depois 379 (usando 58 para o cabeçalho, que é a altura de UMA linha — o `paintHeader` devolve `32 + 6 + linhas × 20` = 78 com duas). O medido 399 estava certo; a explicação agora fecha termo a termo.
+* PENDÊNCIAS nomeadas: o hover do botão de recarregar; o `RotateCcw` é um traço circular, não o glifo de seta do lucide; o caminho de erro é uma pintura — o chamador (não ligado, casca §K29) decide o `packError`.
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K238 (11/12) — OS ESQUELETOS DE CARREGAMENTO DAS SEÇÕES DO PACK (app `b3d88c0`)
 
 * `BoasVindas.paintPackSectionState(..., loading)` (`libs/BoasVindas.kf`) — o ramo de carregamento do `onboarding-view.tsx:341-356`: a cabeça SEM o contador (`!loading &&`), depois a `grid gap-2 sm:grid-cols-2` com DOIS esqueletos — cada um `flex items-center gap-3 rounded-2xl border border-border-soft p-3` com o disco `h-10 w-10 shrink-0 rounded-full` (`Skeleton` = `rounded-md bg-surface-2`, o `animate-pulse` não pintado) e as duas barras (`h-3.5 w-2/3` e `h-3 w-1/3`, `space-y-2` 8). Altura do cartão = `p-3` 24 + o disco 40 = 64; a seção 32 + 64 = 96. O `paintPackSection` antigo delega com `loading = false`.
