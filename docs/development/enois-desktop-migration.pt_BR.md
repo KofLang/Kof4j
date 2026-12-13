@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K270 (11/12) — OS REDIRECIONAMENTOS DE ROTA DO SITE (app `0feea18`)
+
+* `RouteRedirects` (`libs/RouteRedirects.kf`) — os três redirecionamentos `beforeLoad` medidos: `/jogos-diarios` → `/games?categoria=diarios`, `/marketplace` → `/carteira?tab=loja`, `/` → `/feed` SÓ com sessão. Uma tabela pura; o chamador navega.
+* A CORREÇÃO DO INVENTÁRIO (a parte importante da rodada): minha lista do §K268 de "rotas não migradas" estava ERRADA em três dos quatro nomes — `termometro` (`Thermometer.kf`), `silenciados` (`MutedUsers.kf`) e `seguranca` (`Security.kf`) já têm libs e testes. Conferi cada uma antes de escrever código e não havia tela a construir. As rotas sem lib são os REDIRECIONAMENTOS puros (`jogos-diarios`, `marketplace`) — sem tela, uma regra de navegação — e esta rodada migrou essas regras.
+* PROVA: `EnoisRouteRedirectsE2ETest` nativo 1/1 — `regras=3`, `jogos=[/games?categoria=diarios]`, `marketplace=[/carteira?tab=loja]`, `raizCom=[/feed] raizSem=[]`, `outras=[][][]`.
+* PENDÊNCIAS nomeadas: um caminho COM query (`/jogos-diarios?x=1`) não casa — o roteador do site tira a query antes do `beforeLoad`; a tabela não está ligada a um roteador (a casca ainda não tem, §K29); a página de entrada sem sessão da raiz não está migrada.
+* PRÓXIMO (nomeado): re-derivar o inventário real a partir do mapeamento rota→lib (não de uma lista escrita à mão), ou a próxima fatia medida.
+
 ## §K269 (11/12) — A ROTA `/notificacoes/preferencias` (app `c0c2a7c`)
 
 * `PreferenciasDeAviso` (`libs/PreferenciasDeAviso.kf`) — a rota `notificacoes.preferencias.tsx` → `NotificationPreferencesPanel` + o `NotificationPreferences` do DS: os textos da rota e as mensagens `notificationPreferences` do DS verbatim (os oito itens, os quatro títulos/dicas de seção, o push-off, `enablePush`, a nota de segurança, loading/erro/retry, saving/saved/saveError). A pintura da SEÇÃO (`surface-card p-4`: o título `text-base font-medium`, a dica `mt-0.5 text-sm`, as linhas `flex items-center justify-between gap-4 py-3` — o rótulo `text-sm font-medium` + a dica `mt-0.5 text-xs`, o interruptor), o cartão do aparelho e a altura da página.
