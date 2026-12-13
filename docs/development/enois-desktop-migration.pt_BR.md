@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K230 (11/12) — O ESTADO DA DIGITAÇÃO DA BUSCA DAS FIGURINHAS (app `0022b02`)
+
+* `FigurinhasSearch`/`FigurinhasSearchState` (`libs/Figurinhas.kf`) — a sequência de digitação do site (`figurinhas.tsx`: `useState("")` + `useDebouncedValue(busca.trim(), 300)` + `onTermoChange` → `setBusca` + `setPagina(1)`): `type(s, typed, now)` guarda a caixa crua (`typed`) e o termo aparado como PENDENTE e volta a página a 1; `applied(s, now)` devolve o termo pendente só quando `now − last ≥ 300` (`debounceMs()` ao lado de `nextPath`), então `path(s, now)` leva o MESMO termo que o site a t = 0, 299 ou 300 ms; o `goTo` limita; uma tecla nova reinicia o relógio; só espaços não é termo. Puro — o tempo vem de fora.
+* PROVA: `EnoisFigurinhasSearchStateE2ETest` nativo 1/1 — `atraso=300`, `vazio=[ /figurinhas?page=1&limit=48]`, `digitando pagina=1 aparado=[gato] digitou=[  gato ]`, `antes300=[/figurinhas?page=1&limit=48]` (ainda o termo anterior), `em300=[/figurinhas?page=1&limit=48&q=gato]`, `paginaVoltou=1 de=3`, `limpa=[/figurinhas?page=1&limit=48]`, `novaTecla=[…] [...]&q=cao`, `clamp=3`; vizinhos `EnoisFigurinhas*` 19/0F.
+* DESLIZES MEUS (registrados): primeiro escrevi um `settle` cujos dois ramos devolviam o mesmo — operação nula; removido antes do teste. Depois a linha do teste chamava `goTo(3)` e afirmava que a página continuava 1 — estava afirmando a regra errada; é o `type` que reinicia.
+* PENDÊNCIAS nomeadas: o CAMPO de busca ainda não recebe caracteres reais (`paintSearch` desenha o placeholder; eventos de entrada não estão ligados na casca do app); o relógio do debounce vem do chamador (nenhum timer na lib) — um laço da casca forneceria o `now`; o texto `busca` pintado quando não vazio ainda não é desenhado.
+* PRÓXIMO (nomeado): ligar caracteres digitados ao `state.type` pelos eventos de entrada nativos (fatia da casca), ou a próxima rota do inventário.
+
 ## §K229 (11/12) — A PÁGINA DAS FIGURINHAS LEVA A SESSÃO À GRELHA VIVA (app `1561e1c`)
 
 * `FigurinhasCatalogueSection.paintOwned(..., meuId)` — a seção com a sessão: `ready` pinta a `paintCatalogueOwned` (a fileira de ações por dono do §K228); erro/vazio inalterados (o `paint` compartilhado).

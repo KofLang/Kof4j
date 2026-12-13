@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K230 (11/12) — THE FIGURINHAS SEARCH TYPING STATE (app `0022b02`)
+
+* `FigurinhasSearch`/`FigurinhasSearchState` (`libs/Figurinhas.kf`) — the site's typing sequence (`figurinhas.tsx`: `useState("")` + `useDebouncedValue(busca.trim(), 300)` + `onTermoChange` → `setBusca` + `setPagina(1)`): `type(s, typed, now)` keeps the raw box (`typed`) and the trimmed term as PENDING and resets the page to 1; `applied(s, now)` returns the pending term only once `now − last ≥ 300` (`debounceMs()` beside `nextPath`), so `path(s, now)` sends the SAME term the site would at t = 0, 299 or 300 ms; `goTo` clamps; a new key restarts the clock; whitespace-only is no term. Pure — the time comes in, no clock in the lib.
+* PROOF: `EnoisFigurinhasSearchStateE2ETest` native 1/1 — `atraso=300`, `vazio=[ /figurinhas?page=1&limit=48]` (empty term), `digitando pagina=1 aparado=[gato] digitou=[  gato ]`, `antes300=[/figurinhas?page=1&limit=48]` (still the previous term), `em300=[/figurinhas?page=1&limit=48&q=gato]`, `paginaVoltou=1 de=3`, `limpa=[/figurinhas?page=1&limit=48]`, `novaTecla=[…] [...]&q=cao`, `clamp=3`; neighbours `EnoisFigurinhas*` 19/0F.
+* MY SLIPS (recorded): I first wrote a `settle` helper whose two branches returned the same result — a no-op; removed before the test. Then my test line called `goTo(3)` and asserted the page was still 1 — it was asserting the wrong rule; `type` is what resets.
+* NAMED PENDINGS: the search FIELD does not take real typed characters yet (`paintSearch` draws the placeholder; input events are not wired in the app shell); the debounce clock is driven by the caller (no timer in the lib) — a shell loop would supply `now`; the painted `busca` text when non-empty is not drawn.
+* NEXT (named): wiring typed characters into `state.type` from the native input events (a shell slice), or the next route from the inventory.
+
 ## §K229 (11/12) — THE FIGURINHAS PAGE CARRIES THE SESSION INTO THE LIVE GRID (app `1561e1c`)
 
 * `FigurinhasCatalogueSection.paintOwned(..., meuId)` — the section with the session: `ready` paints `paintCatalogueOwned` (the per-owner actions row from §K228); error/empty unchanged (the shared `paint`).
