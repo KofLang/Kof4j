@@ -3323,6 +3323,16 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K252 (11/12) — THE WALLET QUOTATION AND STREAK CARDS (app `50d0f05`)
+
+* `CarteiraCotacao` (`libs/Carteira.kf`) — the `CotacaoCard` (`cotacao-card.tsx`): `section surface-card space-y-3 p-6` — the `TrendingUp h-4` + "Cotação de referência" (`text-xs font-medium uppercase tracking-widest`), the "não é câmbio" pill (`bg-surface-2 px-2 py-0.5 text-[11px]`), "1 faísca = R$ …" (`text-2xl font-semibold`), "Seu saldo ≈ R$ …" (`text-sm`), the sparkline (`h-12`, a `Primary` stroke — the site's green/red is not asserted, §1197) and the reference-price paragraph. The BRL formatting mirrors the `Intl` `{style: currency, minimumFractionDigits: 2, maximumFractionDigits: 4}`: 2–4 decimals with trailing zeros trimmed to two, the pt-BR thousands dot, and ROUNDING to four decimals.
+* `CarteiraStreak` (`libs/Carteira.kf`) — the DS `StreakCard` ZERO state (`streak.currentDays === 0 && !todayDone`): the `Sprout` badge (`h-7 w-7`), "Sua sequência", "Comece hoje, no seu ritmo" + the hint; 128.
+* Both wired into `CarteiraPage`'s wallet tab (tab 904 = 20 + 332 + 24 + 228 + 24 + 128 + 24 + 124; page 1100).
+* PROOF: `EnoisCarteiraCotacaoE2ETest` native 1/1 — `brl=[R$ 0,0102][R$ 1,035][R$ 1,00][R$ 0,005][R$ 1.234,5679]` (the five cases match node's `Intl`), `alturas=228/128`, `cotacao 1=[R$ 0,0102] saldo=[R$ 1,0302] altura=228`, `streak estado=zero altura=128`; `EnoisCarteiraPageE2ETest` re-pinned (tab 904, page 1100); neighbours `EnoisCarteira*` 6/0F.
+* A REAL BUG found by the test: my first BRL format produced "R$ 1,0350" and "R$ 1.234,56789" — wrong fraction width and no rounding; fixed against the measured Intl outputs (now "R$ 1,035" and "R$ 1.234,5679"). My first height expectation (216) was a guess; 228 pinned.
+* NAMED PENDINGS: the streak card's FULL variant (the 7-day grid, the longest, the milestone, the freeze states, the today line) is not built; the sparkline is a straight stroke (no real history); the quotation values are samples (10200 µ = R$ 0,0102); the SaciSpot and the Loja/Meus itens tabs remain.
+* NEXT (named): the streak full variant, the Loja tab, or the next route from the inventory.
+
 ## §K251 (11/12) — THE CARTEIRA PAGE COMPOSED (app `f9ad268`)
 
 * `CarteiraPage` (`libs/Carteira.kf`) — the `carteira.tsx:164-238` column (`mx-auto w-full max-w-5xl space-y-6`, 1024, 24 between children): the "Voltar" link (`inline-flex gap-1.5 text-sm` + the `h-4` arrow, 20), the `flex items-start justify-between gap-3` head (title `text-3xl` 36 + 8 + subtitle 20 = 64), the `Tabs` band (36 + `pb-1` 4 = 40) and the active tab's content — "carteira" as the `mx-auto max-w-2xl space-y-6 pt-5` column (672, 24, 20) with the `CarteiraSaldoCard` (332) and the empty `CarteiraExtrato` (124); "loja"/"minhas" print `conteudo=pendente` (named pendings, not built).
