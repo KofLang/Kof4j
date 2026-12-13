@@ -3021,6 +3021,15 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K243 (11/12) — A LISTA DE CONTRIBUIÇÕES DA COLAGEM (app `da222ad`)
+
+* `ColagemComments` (`libs/Colagem.kf`) — a seção do `colagem-comments.tsx` do DS: `space-y-3` (12), o título `h3 text-sm font-semibold` com o singular/plural (`1 contribuição` / `N contribuições`), os itens (`li flex gap-2`: o avatar `h-8 w-8`, o nome `text-xs font-medium`, o texto `text-sm` e a linha `Reply h-3`, `space-y-1` 4 entre) e a linha vazia (`Ninguém contribuiu ainda. Diga algo ou cole uma foto.`).
+* UMA FALHA REAL ACHADA PELO TESTE: o primeiro `paint` devolvia 32 para a lista vazia sem desenhar a linha vazia — o ramo `state.kind === "ready" && comments.length === 0` do site. Corrigido: a linha vazia é desenhada e a lista tem 48 (título 20 + 12 + a linha 16).
+* PROVA: `EnoisColagemComentariosE2ETest` nativo 1/1 — `item=60/36/224` (com texto 16 + 4 + 20 + 4 + 16; sem 36; com a foto 224), `lista=48/92/236` (vazia / 1 / 3 itens), `contribuicoes itens=3 item=60 altura=236`, `pintado=236`, `vazio=48`; vizinhos `EnoisColagem*` 4/0F.
+* DESLIZES MEUS (registrados): minhas primeiras asserções eram suposições (`item=44/32/208`, `vazio=32`); depois de conferir cada soma contra o código os valores medidos foram fixados, e a falha da linha vazia foi consertada na LIB, não maquiada no teste.
+* PENDÊNCIAS nomeadas: o avatar do comentarista é um disco `surface-2` (imagem remota, §K93); os botões de responder/remover não têm área de clique; a foto do comentário (`max-h-40`) está modelada no `itemHeight` mas não é pintada; as linhas de carregando/erro não são pintadas; digitar uma contribuição é §K29.
+* PRÓXIMO (nomeado): a próxima rota do inventário.
+
 ## §K242 (11/12) — O DIÁLOGO DA FOTO DA COLAGEM (app `65b51af`)
 
 * `ColagemDialog` (`libs/Colagem.kf`) — o `colagem-photo-dialog.tsx` do DS + a casca do `DialogContent` (`max-w-lg` 512, `p-6` 24, `gap-4` 16, `rounded-lg` 12): a autoria (`h-8 w-8` avatar + o nome `text-sm`), a `figure` (a caixa da foto + o `figcaption text-sm`), a fileira das reações (`❤ N` + `Reagir`, 32) com o `ghost sm` "Remover minha foto" do dono e a seção `ColagemComments` (o título, a linha vazio/carregando/erro, o campo `Texto ou uma fotografia…` e "Contribuir"). `ColagemDialogTexts` traz as mensagens `colagemDialog`/`colagemComments` do DS verbatim, com o título singular/plural (`1 contribuição` / `N contribuições`). Alturas: contribuições 164, o diálogo 732 / 752 / 772 para 0 / 1 / 2 linhas de legenda; o painel tem 512 e o paint devolve `height(1)` (752).

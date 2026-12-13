@@ -3323,6 +3323,15 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K243 (11/12) — THE COLAGEM COMMENTS LIST (app `da222ad`)
+
+* `ColagemComments` (`libs/Colagem.kf`) — the DS `colagem-comments.tsx` section: `space-y-3` (12), the `h3 text-sm font-semibold` title with the singular/plural (`1 contribuição` / `N contribuições`), the items (`li flex gap-2`: the `h-8 w-8` avatar, the `text-xs font-medium` name, the `text-sm` text and the `Reply h-3` line, `space-y-1` 4 between), and the empty line (`Ninguém contribuiu ainda. Diga algo ou cole uma foto.`).
+* A REAL GAP FOUND BY THE TEST: the first `paint` returned 32 for an empty list without drawing the empty line — the site's `state.kind === "ready" && comments.length === 0` branch. Fixed: the empty line is drawn and the list is 48 (title 20 + 12 + the line 16).
+* PROOF: `EnoisColagemComentariosE2ETest` native 1/1 — `item=60/36/224` (with text 16 + 4 + 20 + 4 + 16; without 36; with the photo 224), `lista=48/92/236` (empty / 1 / 3 items), `contribuicoes itens=3 item=60 altura=236`, `pintado=236`, `vazio=48`; neighbours `EnoisColagem*` 4/0F.
+* MY SLIPS (recorded): my first assertions were guesses (`item=44/32/208`, `vazio=32`); after verifying each sum against the code the measured values were pinned, and the empty-line gap was fixed in the LIB, not papered over in the test.
+* NAMED PENDINGS: the commenter's avatar is a `surface-2` disc (remote image, §K93); the reply/remove buttons have no hit areas; the comment photo (`max-h-40`) is modelled in `itemHeight` but not painted; the loading/error lines are not painted; typing a contribution is §K29.
+* NEXT (named): the next route from the inventory.
+
 ## §K242 (11/12) — THE COLAGEM PHOTO DIALOG (app `65b51af`)
 
 * `ColagemDialog` (`libs/Colagem.kf`) — the DS `colagem-photo-dialog.tsx` + the `DialogContent` shell (`max-w-lg` 512, `p-6` 24, `gap-4` 16, `rounded-lg` 12): the author row (`h-8 w-8` avatar + the `text-sm` name), the `figure` (the photo box + the `figcaption text-sm`), the reactions row (`❤ N` + `Reagir`, 32) with the owner's `ghost sm` "Remover minha foto", and the `ColagemComments` section (the title, the empty/loading/error line, the `Texto ou uma fotografia…` field and "Contribuir"). `ColagemDialogTexts` carries the DS `colagemDialog`/`colagemComments` messages verbatim, with the singular/plural title (`1 contribuição` / `N contribuições`). Heights: comments 164, the dialog 732 / 752 / 772 for 0 / 1 / 2 caption lines; the panel is 512 wide and the paint returns `height(1)` (752).
