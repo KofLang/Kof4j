@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K233 (11/12) — THE APP README RECORDS THE FIGURINHAS ROUTE'S REAL STATE (app `72c21f5`)
+
+* `README.md` (app) — a new "Rota Figurinhas" entry stating what is actually there: the measured blocks (`PageHeader`, the envio card `FigurinhasEnvioBlock` 456, the per-track aviso with `FigurinhasEnvio.decidir` accepting only a BOOLEAN `pode`, the section states loading 16 / error+retry 144 / empty 104, the 65×181 card with the DS `h-8` row, the per-owner actions 38×32 with the 44 touch target, the API-total counter and the pagination), the pure typing (`FigurinhasSearchState`, 300 ms) and driver (`FigurinhasRouteDriver`) machines, the JSON reader rules (spaced JSON, nested objects), and the NAMED pendings: one-line paragraphs, remote images (§K93), no click/hover wiring, the shell not calling the driver (the app README itself records the cause — typing is §K29, the game backend has no `TEXT_INPUT`), no session id into the route, no cancellation.
+* BATTERY (measured this round): `mvn -o test` **386 run, 384 pass** — the 2 failures are `EnoisAuthorInfoE2ETest` (another lane's `AuthorInfo.kf` does not compile) and `EnoisTextE2ETest` (§1197's 0 px). Stated in the README with their causes.
+* NAMED PENDINGS: the README's older "Estado" paragraphs still carry stale battery counts (91, 90) from November — not rewritten this round (a full README audit is its own slice); the Figurinhas entry is the current one.
+* NEXT (named): the next route from the inventory, or a README audit of the stale battery counts.
+
 ## §K232 (11/12) — THE FIGURINHAS ROUTE DRIVER (app `774723e`)
 
 * `FigurinhasRouteState`/`FigurinhasRouteDriver` (`libs/Figurinhas.kf`) — the route as a pure, clock-injected state machine for the caller: `key`/`backspace` (page → 1, clock restarts), `frame` (settle), `pathToFetch` (the next request only when the path differs from the last one — no repeat), `beginFetch`/`loaded`/`failed`, `goTo` (clamped by the page's `totalPages`, re-arms the request, moves the page hint), `sectionState` = `Figurinhas.state` (loading → error → empty → ready). The fetch is DECIDED here and EXECUTED by the caller, as `BlogNewPostDriver` does.

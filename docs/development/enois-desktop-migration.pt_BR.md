@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K233 (11/12) — O README DO APP REGISTRA O ESTADO REAL DA ROTA DAS FIGURINHAS (app `72c21f5`)
+
+* `README.md` (app) — uma entrada nova "Rota Figurinhas" dizendo o que de fato existe: os blocos medidos (`PageHeader`, o cartão de envio `FigurinhasEnvioBlock` 456, o aviso por trilho com `FigurinhasEnvio.decidir` aceitando só `pode` BOOLEANO, os estados da seção loading 16 / erro+retry 144 / vazio 104, o cartão 65×181 com a fileira `h-8` do DS, as ações por dono 38×32 com alvo de 44, o contador do total da API e a paginação), as máquinas puras de digitação (`FigurinhasSearchState`, 300 ms) e do driver (`FigurinhasRouteDriver`), as regras do leitor de JSON (espalhado, aninhado) e as PENDÊNCIAS nomeadas: parágrafos de uma linha, imagens remotas (§K93), cliques/hover não ligados, a casca não chamando o driver (o próprio README registra a causa — a digitação é o §K29, o backend de jogo não tem `TEXT_INPUT`), sem id de sessão na rota, sem cancelamento.
+* BATERIA (medida nesta rodada): `mvn -o test` **386 rodados, 384 passam** — as 2 falhas são `EnoisAuthorInfoE2ETest` (o `AuthorInfo.kf` de outra lane não compila) e `EnoisTextE2ETest` (o `0 px` do §1197). Escritas no README com as causas.
+* PENDÊNCIAS nomeadas: os parágrafos antigos do "Estado" ainda trazem contagens de bateria velhas (91, 90) de novembro — não reescritos nesta rodada (uma auditoria completa do README é fatia própria); a entrada das Figurinhas é a atual.
+* PRÓXIMO (nomeado): a próxima rota do inventário, ou uma auditoria do README das contagens velhas.
+
 ## §K232 (11/12) — O DRIVER DA ROTA DAS FIGURINHAS (app `774723e`)
 
 * `FigurinhasRouteState`/`FigurinhasRouteDriver` (`libs/Figurinhas.kf`) — a rota como máquina de estados pura com relógio injetado para o chamador: `key`/`backspace` (página → 1, relógio reinicia), `frame` (assenta), `pathToFetch` (o próximo pedido só quando o caminho difere do último — sem repetição), `beginFetch`/`loaded`/`failed`, `goTo` (limitado pelo `totalPages` da página, re-arma o pedido, move a dica de página), `sectionState` = `Figurinhas.state` (loading → error → empty → ready). O pedido é DECIDIDO aqui e EXECUTADO pelo chamador, como no `BlogNewPostDriver`.
