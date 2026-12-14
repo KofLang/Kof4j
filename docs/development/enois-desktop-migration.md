@@ -3323,6 +3323,15 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K318 (13/12) — THE FRESH SUITE DIED MID-RUN, MEASURED (no app change): 188 classes / 197 tests / 0 failures before the process was cut
+
+* WHICH SUITE: the `/tmp/enois-suite3.log` run started in §K317, after the §K316 text-test fix.
+* WHAT WAS MEASURED (parsed from the log, not assumed): the log **stopped at 188 completed classes = 197 tests, 0 failures, 0 errors, 0 skips**, no `DONE rc=` line was ever written, and a `/proc` scan found **NO `mvn`/`java` for this repo alive** — only the session's own command shells. The run was CUT (the background launcher's parent was killed by the turn interruption; the same mode seen in §K300), not crashed by a test.
+* THE LAST CLASS completed was `EnoisFeedPanelE2ETest` (1/1). The classes AFTER it in `target/surefire-reports` may be stale from earlier runs, so the 188/197 is a LOWER bound, not the suite total.
+* THIS ROUND CLAIMS NO SUITE NUMBER. What it CAN state, honestly: across the 197 tests that DID run in this fresh post-fix pass, there was **zero failure** — the §K316 white-on-white red is gone in this pass's fragment, but the complete 463/0 (modulo env) is still unproven because the run never finished.
+* THE HONEST CONSTRAINT (named): a full `mvn -o test` on this tree (~440 classes, each compiling a native program) **exceeds one turn's wall-clock** and is killed when the turn ends — §K301 (450/2) and §K315 (463/1) finished only because their launcher outlived the turn. A future full run needs either (a) a launcher that survives the turn (a detached `nohup`/`setsid` writing the log), or (b) the next round reading the log after the shell that spawned it has been re-parented. Named so the number is not claimed by wish.
+* NEXT (named): re-launch the suite detached (`setsid … > log &`) and read `/tmp/enois-suite4.log` in a later round; or continue next-item deepening by maintainer choice.
+
 ## §K317 (13/12) — THE WHITE-ON-WHITE DEFECT IS UNIQUE: THE WHOLE INK-TEST CORPUS AUDITED (no app change before the fresh suite finishes)
 
 * THE QUESTION (§K316's named warning): the one test drew white-on-white and could never pass — did ANY OTHER ink-asserting test carry the same defect?

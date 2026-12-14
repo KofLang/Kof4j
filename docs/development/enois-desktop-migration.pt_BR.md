@@ -3021,6 +3021,15 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K318 (13/12) — A SUÍTE FRESCA MORREU NO MEIO, MEDIDA (sem mudança no app): 188 classes / 197 testes / 0 falhas antes do processo ser cortado
+
+* QUAL SUÍTE: a execução `/tmp/enois-suite3.log` iniciada no §K317, depois da correção do teste de texto do §K316.
+* O QUE FOI MEDIDO (extraído do log, não presumido): o log **parou em 188 classes completas = 197 testes, 0 falhas, 0 erros, 0 skips**, nunca foi escrita a linha `DONE rc=`, e uma varredura de `/proc` achou **NENHUM `mvn`/`java` deste repo vivo** — só os shells de comando da sessão. A execução foi CORTADA (o pai do lançador em segundo plano foi morto pela interrupção do turno; o mesmo modo visto no §K300), não derrubada por um teste.
+* A ÚLTIMA CLASSE completa foi `EnoisFeedPanelE2ETest` (1/1). As classes DEPOIS dela em `target/surefire-reports` podem ser velhas de execuções anteriores, então o 188/197 é um LIMITE INFERIOR, não o total da suíte.
+* ESTA RODADA NÃO AFIRMA UM NÚMERO DE SUÍTE. O que ela PODE afirmar, honestamente: nos 197 testes que DE FATO rodaram nesta passagem fresca pós-correção, houve **zero falha** — o vermelho branco-sobre-branco do §K316 sumiu no fragmento desta passagem, mas o 463/0 completo (a menos do ambiente) segue não provado porque a execução nunca terminou.
+* A RESTRIÇÃO HONESTA (nomeada): um `mvn -o test` completo nesta árvore (~440 classes, cada uma compilando um programa nativo) **excede o relógio de um turno** e é morto quando o turno termina — §K301 (450/2) e §K315 (463/1) terminaram só porque o lançador sobreviveu ao turno. Uma execução completa futura precisa de (a) um lançador que sobreviva ao turno (um `nohup`/`setsid` destacado escrevendo o log), ou (b) a rodada seguinte lendo o log depois de o shell que o gerou ser re-parenteado. Nomeado para que o número não seja afirmado por desejo.
+* PRÓXIMO (nomeado): relançar a suíte destacada (`setsid … > log &`) e ler `/tmp/enois-suite4.log` numa rodada posterior; ou continuar o aprofundamento por item a critério da mantenedora.
+
 ## §K317 (13/12) — O DEFEITO BRANCO-SOBRE-BRANCO É ÚNICO: TODO O CORPO DE TESTES DE TINTA AUDITADO (sem mudança no app antes de a suíte fresca terminar)
 
 * A PERGUNTA (o aviso nomeado no §K316): o único teste desenhava branco-sobre-branco e nunca podia passar — algum OUTRO teste de tinta carregava o mesmo defeito?
