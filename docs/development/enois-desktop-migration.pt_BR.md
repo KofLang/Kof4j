@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K307 (13/12) — AS IMAGENS DO JOGO POUSARAM (`libs/GameImages.kf`, app `57f2715`): o alvo de aprofundamento nomeado no §K306 — a regra de fallback do `GameIcon` e a geometria do banner
+
+* MEDIDO (app @ `57f2715`; o DS `games/game-icon.tsx` 50 + `game-banner.tsx` 39):
+* `EnoisGameImagesE2ETest` nativo 1/1: a ORDEM (`icone` → `capa` → `favicon` → `controle`); o `onError` cai para `controle` (o card nunca fica com a imagem quebrada); `faviconPossivel` é falso para uma url vazia ou não-http(s) (a regra do `faviconOf` do DS); o banner escolhe `foto` sobre `html`; `geo=48/12/128/176` (o ícone h-12 / rounded-xl; o banner h-32 / sm:h-44); as caixas pintadas `iconeAltura=48`, `capaAltura=48`, `bannerMobile=128`, `bannerWide=176`.
+* PENDÊNCIAS NOMEADAS (honesto): o CONTEÚDO da imagem é decorativo (`alt=""`), então esta fatia prova a REGRA e a CAIXA, nunca pixels amostrados — o decodificar/desenhar a imagem é a família §1197; a resolução de url do `resolveMediaUrl`/`faviconOf` é o lado de dados; o recorte arredondado da imagem object-cover é um detalhe de pintura que o DS aplica, desenhado aqui como a caixa arredondada.
+* PRÓXIMO (nomeado): o aprofundamento continua com os campos do `CalendarEntryForm` da agenda (o diálogo de criar/editar) ou outro item nomeado; as famílias games e coleções estão agora completas, incluindo a sua regra de imagem.
+
 ## §K306 (13/12) — O CARTÃO DE POST GUARDADO POUSOU (`libs/ColecaoPostCartao.kf`, app `9705a98`): o ÚLTIMO componente nomeado da fila fechada
 
 * MEDIDO (app @ `9705a98`; o DS `colecoes/colecao-post-cartao.tsx` 50; as palavras `colecoesQuadro` verbatim):

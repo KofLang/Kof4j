@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K307 (13/12) — THE GAME IMAGES LANDED (`libs/GameImages.kf`, app `57f2715`): the §K306 named deepening target — the `GameIcon` fallback rule and the banner geometry
+
+* MEASURED (app @ `57f2715`; the DS `games/game-icon.tsx` 50 + `game-banner.tsx` 39):
+* `EnoisGameImagesE2ETest` native 1/1: the ORDER (`icone` → `capa` → `favicon` → `controle`); the `onError` falls to `controle` (the card never shows a broken image); `faviconPossivel` is false for an empty or non-http(s) url (the DS `faviconOf` rule); the banner picks `foto` over `html`; `geo=48/12/128/176` (the icon h-12 / rounded-xl; the banner h-32 / sm:h-44); the painted boxes `iconeAltura=48`, `capaAltura=48`, `bannerMobile=128`, `bannerWide=176`.
+* NAMED PENDINGS (honest): the image CONTENT is decorative (`alt=""`), so this slice proves the RULE and the BOX, never sampled pixels — the image decode/draw is the §1197 family; `resolveMediaUrl`/`faviconOf`'s URL resolution are the data side; the rounded clip of the object-cover image is a paint detail the DS applies, drawn here as the rounded box.
+* NEXT (named): the deepening continues with the agenda's `CalendarEntryForm` fields (the create/edit dialog) or another named item; the games family and the collections family are both now complete including their image rule.
+
 ## §K306 (13/12) — THE SAVED-POST CARD LANDED (`libs/ColecaoPostCartao.kf`, app `9705a98`): the LAST named component of the closed queue
 
 * MEASURED (app @ `9705a98`; the DS `colecoes/colecao-post-cartao.tsx` 50; the `colecoesQuadro` words verbatim):
