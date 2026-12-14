@@ -3323,6 +3323,15 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K317 (13/12) — THE WHITE-ON-WHITE DEFECT IS UNIQUE: THE WHOLE INK-TEST CORPUS AUDITED (no app change before the fresh suite finishes)
+
+* THE QUESTION (§K316's named warning): the one test drew white-on-white and could never pass — did ANY OTHER ink-asserting test carry the same defect?
+* THE AUDIT (every ink-reading test in `test/java/dev/enois/desktop`, 32 files that call `readPixel`/`& 255 <`/scan for ink):
+  * only TWO also touch text rendering: `EnoisTextE2ETest` (fixed in §K316 to `drawTextColoured(...,0,0,0)`) and `EnoisImageTextureE2ETest` — but the latter's match is `drawTexture`, a SUBSTRING false positive, not text drawing (`clearFrame(0,0,0)` + a 32×16 texture + `readPixel(1,1)`, no font);
+  * the other 30 read ink from SHAPES (avatars, cards, covers, thermometer bars, the reach/analytics gradients) — none draws a glyph, so none can suffer the white-on-white shape.
+* CONCLUSION: the white-on-white defect is UNIQUE to `EnoisTextE2ETest` and it is fixed. No other ink assertion was armed to fail by construction. (The corpus scan is naive — a `drawText` substring also matches `drawTexture` — so the two hits were checked by hand, not trusted by grep.)
+* THE FRESH SUITE (honest, unclaimed this round): a new `mvn -o test` started (`/tmp/enois-suite3.log`) is in flight at ~12 of ~440 classes at record time; this round does NOT claim a number — the completed result lands in the next round that finishes it (it exceeds one turn's wall-clock).
+
 ## §K316 (13/12) — THE LAST SUITE RED ROOT-CAUSED: A TEST DEFECT, NOT THE KOF AND NOT §1197 (`test/java/dev/enois/desktop/EnoisTextE2ETest.java`, app `abfc607`)
 
 * THE QUESTION: the §K315 suite was 463 run / 1 failure, `EnoisTextE2ETest.pixels_de_tinta=0`. Was it §1197 (the fillRect colour face), a Kof glyph bug, or the test?

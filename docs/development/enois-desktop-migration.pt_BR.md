@@ -3021,6 +3021,15 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K317 (13/12) — O DEFEITO BRANCO-SOBRE-BRANCO É ÚNICO: TODO O CORPO DE TESTES DE TINTA AUDITADO (sem mudança no app antes de a suíte fresca terminar)
+
+* A PERGUNTA (o aviso nomeado no §K316): o único teste desenhava branco-sobre-branco e nunca podia passar — algum OUTRO teste de tinta carregava o mesmo defeito?
+* A AUDITORIA (todo teste que lê tinta em `test/java/dev/enois/desktop`, 32 arquivos que chamam `readPixel`/`& 255 <`/varrem tinta):
+  * só DOIS também tocam renderização de texto: `EnoisTextE2ETest` (corrigido no §K316 para `drawTextColoured(...,0,0,0)`) e `EnoisImageTextureE2ETest` — mas o casamento deste último é `drawTexture`, um FALSO POSITIVO por substring, não desenho de texto (`clearFrame(0,0,0)` + uma textura 32×16 + `readPixel(1,1)`, sem fonte);
+  * os outros 30 leem tinta de FORMAS (avatares, cartões, capas, barras do termômetro, os gradientes de alcance/números) — nenhum desenha glifo, então nenhum pode sofrer a forma branco-sobre-branco.
+* CONCLUSÃO: o defeito branco-sobre-branco é ÚNICO do `EnoisTextE2ETest` e está corrigido. Nenhuma outra asserção de tinta estava armada para falhar por construção. (A varredura é ingênua — a substring `drawText` também casa `drawTexture` — então os dois hits foram checados à mão, não confiados ao grep.)
+* A SUÍTE FRESCA (honesta, não afirmada nesta rodada): um novo `mvn -o test` iniciado (`/tmp/enois-suite3.log`) está em voo, por volta de 12 de ~440 classes no momento do registro; esta rodada NÃO afirma um número — o resultado completo pousa na próxima rodada que a concluir (excede o relógio de um turno).
+
 ## §K316 (13/12) — O ÚLTIMO VERMELHO DA SUÍTE ENCONTRADO NA RAIZ: UM DEFEITO DE TESTE, NÃO O KOF E NÃO O §1197 (`test/java/dev/enois/desktop/EnoisTextE2ETest.java`, app `abfc607`)
 
 * A PERGUNTA: a suíte do §K315 era 463 executados / 1 falha, `EnoisTextE2ETest.pixels_de_tinta=0`. Era o §1197 (a face de cor do fillRect), um bug de glifo no Kof, ou o teste?
