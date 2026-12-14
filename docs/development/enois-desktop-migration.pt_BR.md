@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K312 (13/12) — O CARTÃO DE ASSINATURA DA AGENDA POUSOU (`libs/AssinaturaAgenda.kf`, app `9e33fd8`): o item nomeado no §K311 — o cartão de assinatura `.ics`, nos dois estados
+
+* MEDIDO (app @ `9e33fd8`; o DS `calendar/calendar-subscription-card.tsx` 202; as palavras `calendar.subscription` verbatim):
+* `EnoisAssinaturaAgendaE2ETest` nativo 1/1: `Assinar em outro calendário` + `Tudo`; o estado VAZIO (`Nenhum link ainda` + o emptyHint completo); o estado ATIVO (`Seu link está ativo` + `Desde 10/12/2026.`); o aviso do token-uma-vez (`O endereço completo só foi mostrado quando o link nasceu…`); `Criar link`/`Criando...` + `Gerar outro link` + `Revogar link`; os dois pares de confirm (`Gerar outro link?`/`Gerar` e `Revogar o link?`/`Revogar`); o trio do copiar (`Copiar endereço do link`/`Endereço copiado.`/`Não foi possível copiar. Selecione o texto e copie à mão.`); o bloco fresco (`Copie o endereço agora` + `Ele só é mostrado desta uma vez; guarde no seu calendário externo.`); `gap=16/16`; `cabecalhoVazio=72` (o emptyHint quebra), `cabecalhoAtivo=56` (a linha ativa curta), `fresco=140` (título + hint + o `<code>` do endereço + Copiar), `acoes=32`, `criar=32`.
+* PENDÊNCIAS NOMEADAS (honesto): as mutações de criar/regenerar/revogar e a criação do token são o lado de dados do servidor/rota (o DS rende o token fresco que o servidor acabou de criar — não o guarda); a escrita no clipboard e o seu `copied`/`copyFailed` são da plataforma; o abrir/fechar dos confirms é interação.
+* PRÓXIMO (nomeado): o aprofundamento continua — o `CalendarDayView` (a coluna do dia) ou o scroll da `PillRow` de dias da `CalendarAvailabilitySurface` são as próximas peças nomeadas do calendário; depois delas o calendário fica mais profundo do que qualquer pendência nomeada no plano.
+
 ## §K311 (13/12) — A CASCA DA ROTA /AGENDA/DISPONIBILIDADE POUSOU (`libs/DisponibilidadeRota.kf`, app `e0aa7e2`): a casca da página dentro da qual a superfície do §K310 mora
 
 * MEDIDO (app @ `e0aa7e2`; a rota `agenda_.disponibilidade.tsx` 92; as palavras `texts.agenda.availability` + `texts.agenda.retry` verbatim):

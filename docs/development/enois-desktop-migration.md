@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K312 (13/12) — THE CALENDAR SUBSCRIPTION CARD LANDED (`libs/AssinaturaAgenda.kf`, app `9e33fd8`): the §K311 named next item — the `.ics` subscription card, both states
+
+* MEASURED (app @ `9e33fd8`; the DS `calendar/calendar-subscription-card.tsx` 202; the `calendar.subscription` words verbatim):
+* `EnoisAssinaturaAgendaE2ETest` native 1/1: `Assinar em outro calendário` + `Tudo`; the EMPTY state (`Nenhum link ainda` + the full emptyHint); the ACTIVE state (`Seu link está ativo` + `Desde 10/12/2026.`); the token-once warning (`O endereço completo só foi mostrado quando o link nasceu…`); `Criar link`/`Criando...` + `Gerar outro link` + `Revogar link`; both confirm pairs (`Gerar outro link?`/`Gerar` and `Revogar o link?`/`Revogar`); the copy trio (`Copiar endereço do link`/`Endereço copiado.`/`Não foi possível copiar. Selecione o texto e copie à mão.`); the fresh block (`Copie o endereço agora` + `Ele só é mostrado desta uma vez; guarde no seu calendário externo.`); `gap=16/16`; `cabecalhoVazio=72` (the emptyHint wraps), `cabecalhoAtivo=56` (the short active line), `fresco=140` (title + hint + the `<code>` address + Copiar), `acoes=32`, `criar=32`.
+* NAMED PENDINGS (honest): the create/regenerate/revoke mutations and the token-creation are the route's/server's data side (the DS renders the fresh token the server just created — it does not hold it); the clipboard write and its `copied`/`copyFailed` are platform; the confirm dialogs' open/close are interaction.
+* NEXT (named): the deepening continues — the `CalendarDayView` (the day column) or the `CalendarAvailabilitySurface` day `PillRow` scroll are the next named calendar pieces; after them the calendar is deeper than any named pending in the plan.
+
 ## §K311 (13/12) — THE /AGENDA/DISPONIBILIDADE ROUTE SHELL LANDED (`libs/DisponibilidadeRota.kf`, app `e0aa7e2`): the page wrapper the §K310 surface sits inside
 
 * MEASURED (app @ `e0aa7e2`; the route `agenda_.disponibilidade.tsx` 92; the `texts.agenda.availability` words + `texts.agenda.retry` verbatim):
