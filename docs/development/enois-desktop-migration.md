@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K303 (13/12) — THE GAME EDITOR DIALOG LANDED (`libs/GameEditorDialog.kf`, app `6519754`): closing the §K288/§K302 named pending — the third per-route deepening slice
+
+* MEASURED (app @ `6519754`; the DS `games/game-editor-dialog.tsx` 477; the `gameEditorDialog` words verbatim, including its own `stages` 5 / `aspects` 4 lists):
+* `EnoisGameEditorDialogE2ETest` native 1/1: `titulo=Editar jogo` + the full description; the three section titles (`Identidade visual`/`Endereço e título`/`Ficha`); the identity block (`Foto de perfil do jogo`/`Enviar foto`/`Remover foto do jogo`); the banner block (`Banner da página`/`Enviar foto do banner`/`Remover banner`); the address block (`Título`/`Endereço do jogo`/`Link do jogo (onde ele roda)`); the ficha block (`Descrição curta`/`Descrição`/`Gêneros (separados por vírgula)`/`Idiomas (separados por vírgula)`); the selects (`Estágio`/`Proporção do quadro`/`Distribuição`); the distribution (`Grátis`/`Pago (faíscas)`/`Preço em faíscas`); the misc (`Versão`/`Site do jogo`/`Suporte`); the footer (`Excluir jogo`/`Salvar`/`Salvando...`); `Excluir este jogo?`; the 5 stages measured (`Em desenvolvimento` first) and the 4 aspects measured (`Widescreen (16:9)` first); `painel=768`; `gap=20/12`; `cabecalho=72`, `secao=512` (a 6-field card), `rodape=40`, `exclusaoAlt=124`.
+* NAMED PENDINGS (honest): the image/HTML banner uploads (`uploading === "icon"`/`"banner"`, the `bannerHtml` sandbox) and the save/delete mutations are the route's data/interaction side; the `stages`/`aspects` selects' expanded option lists are rendered from the two measured lists; the `maxLength`s and the price-required-when-paid rule are validation behaviour, not paint.
+* NEXT (named): the deepening continues with the `GameUpdateDialog` (the "publicar novidade" dialog) — the last dialog pending in the games family — or the identical-shaped `GameAnalyticsCard`.
+
 ## §K302 (13/12) — THE MURAL FORM DIALOG LANDED (`libs/MuralFormDialog.kf`, app `8d9e2f6`): closing the §K283 named pending — the second per-route deepening slice
 
 * MEASURED (app @ `8d9e2f6`; the DS `murais/mural-formulario.tsx` 82; the `muraisFormulario` words verbatim):
