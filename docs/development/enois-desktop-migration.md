@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K311 (13/12) — THE /AGENDA/DISPONIBILIDADE ROUTE SHELL LANDED (`libs/DisponibilidadeRota.kf`, app `e0aa7e2`): the page wrapper the §K310 surface sits inside
+
+* MEASURED (app @ `e0aa7e2`; the route `agenda_.disponibilidade.tsx` 92; the `texts.agenda.availability` words + `texts.agenda.retry` verbatim):
+* `EnoisDisponibilidadeRotaE2ETest` native 1/1: `seo=Disponibilidade · Énóis`; `titulo=Sua disponibilidade` + the subtitle; `carga=Carregando...` (the `LoadingState`); `erro=Não foi possível carregar sua disponibilidade.`; the `errorLoadHint` that names WHY a failed read refuses editing ("Sem ler a semana salva, salvar apagaria o que você já tinha. Tente carregar de novo."); `retry=Tentar de novo`; `gap=24/32` (space-y-6 / p-8); `cabecalho=59` (the PageHeader title 32 + the subtitle wrap ·23 + the desc top 4), `cargaAlt=100` (the centered LoadingState), `erro=163` (the EmptyState: title + the wrapped hint + the Tentar de novo outline).
+* WHY THIS IS A DISTINCT SLICE (honest): the §K310 covered the `CalendarAvailabilitySurface` (the week editor). The ROUTE around it — the `PageHeader` and, crucially, the LOAD-FAILURE state that refuses editing so a save can't wipe an unread week — is a separate painted shell the surface never draws. This slice closes that, with the hint (the app's own words, not the DS's) measured verbatim.
+* NAMED PENDINGS (honest): the `calendarApi.availability()` query and the `setAvailability` replacement mutation are the route's data side; the `browserZone()` resolution (the `Intl.DateTimeFormat` time zone) is the platform's; the retry refetch is a wire.
+* NEXT (named): every named family and route in the queue is now drawable including its shells. The remaining fronts, honestly: the full-suite measurement (450 / 2 → 1 fixed / 1 known §1197) and the §1197 ink readback (a Kof/known-bugs front), plus next-item deepening by the maintainer's choice (e.g. the agenda's `CalendarDayView`, the `CalendarAvailabilitySurface` day `PillRow` scroll, or the `agenda_.assinatura` subscription card fields).
+
 ## §K310 (13/12) — THE CALENDAR AVAILABILITY WEEK LANDED (`libs/DisponibilidadeAgenda.kf`, app `aca8999`): the LAST named calendar surface
 
 * MEASURED (app @ `aca8999`; the DS `calendar/calendar-availability-surface.tsx` 48 (the wiring) + `calendar-availability.tsx` 194 (the draw) + `lib/calendar/calendar-availability-draft.ts` `MAX_WINDOWS = 50`; the `calendar.availability` words verbatim):
