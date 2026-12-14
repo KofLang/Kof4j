@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K330 (13/12) — THE README'S STALE FAILURE CORRECTED (`README.md`, app `a133535`) + the consumer recheck with `app/Main.kf`
+
+* THE CONSUMER RECHECK WITH THE SHELL (the §K329 lesson applied): re-ran the class-reference scan over `libs/` AND `app/Main.kf` AND `test/`. The 38 classes it flags all resolve by meaning: every `*Metrics`/`*Texts` is read by its own `Screen` class, and the non-metric "suspects" (`PreviewBlock`, `CatalogoItem`, `MediaFetchResult`, `SubmitRoute`, `PanelSheet`, `CivilDayValue`, `Tile`, `Route`) are RECORDS/ENUMS used inside their own file (`blocks`, `itemOf`, `ensureReturningBytes`, `submitRequest`/`route` construct them). **No dead class, no second `MediaAction`-style break.**
+* THE REAL FINDING — the README stated a failure that does not exist: two sentences read "Bateria **91 testes, 1 falha** (só o `0 px` do §1197)" and "A bateria é **90 testes, 1 falha** … o `EnoisTextE2ETest` (`0 px` de tinta) … pendência §1197". The MEASURED state is **473 tests, 0 failures** (§K328), and the old `0 px` was NOT the §1197 — per §K316 it was the test drawing WHITE text on a WHITE background (`drawText` defaults to white), invisible by construction; fixed to `drawTextColoured(…,0,0,0)` it passes.
+* THE FIX (`a133535`): the README now states the measured suite (473/0) and correctly attributes the old `0 px` to the white-on-white test defect, not to a Kof pixel-readback bug. A reader following the README would have believed a Kof bug was barring the work — it was a stale test that had already been fixed.
+* WHY IT MATTERS: the brief's step 4 asks to keep the app README's state real. A README that claims a phantom failure is the same honesty failure as a plan entry that claims an unwired pending that is wired (§K329) — both are stale text outliving a fix. The measured state and the doc now agree.
+* NEXT (named): the consumer scan is clean (no dead class), the suite is green (473/0); the next deepening is the maintainer's choice.
+
 ## §K329 (13/12) — CORRECTION OF MY OWN RECORD: THE TWO "UNWIRED UI" PENDINGS WERE FALSE (no app change) — both are wired AND proven in `app/Main.kf`
 
 * WHAT I CLAIMED (§K323, §K326, §K328): the feed tab click (`FeedScreen.tabAt`) and the media touch (`MediaAction`) were "tested-but-UNWIRED entry points" needing the event loop — repeated as a carried pending three times.
