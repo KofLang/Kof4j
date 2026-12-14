@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K308 (13/12) — O DIÁLOGO DO COMPROMISSO POUSOU (`libs/CompromissoForm.kf`, app `129a8da`): o próximo item nomeado no §K307
+
+* MEDIDO (app @ `129a8da`; o DS `calendar/calendar-entry-form-dialog.tsx` 428; as palavras `calendar.form` verbatim, incluindo as quatro repetições):
+* `EnoisCompromissoFormE2ETest` nativo 1/1: `Novo compromisso`/`Editar compromisso`; os rótulos de campo (`Agenda`/`Tipo`/`Título`/`Descrição (opcional)`/`Dia`/`Começa`/`Termina`/`Fuso do compromisso`); os placeholders; `allDayHint` + o `recurrenceHint` completo; as quatro repetições (`Não repetir`/`Toda semana`/`A cada duas semanas`/`Todo mês`); `conflictWarning` singular-no-1 (`Você já tem um compromisso…` vs `Você já tem 3 compromissos…`); as mensagens de validação (`Escolha um dia válido.`/`Informe o horário no formato hh:mm.`/`O fim precisa ser depois do começo.`); `zoneHint=Horário de America/Sao_Paulo`; `Salvar`/`Salvando...`/`Cancelar`; `painel=640`; `gap=16/24`; `titulo=48`, `campoTitulo=78`, `campoRec=116` (um campo com hint que quebra), `ctAlt=78` (a fileira de duas colunas), `rodape=40`, `conflitoAlt=16`.
+* MEU DESLIZE (nomeado): o primeiro teste fixou `titulo=40` — um palpite. O valor MEDIDO é `titulo=48` (o `panelPad` 24 em cima + a `titleLine` 24; o padding inferior é somado pelo elemento seguinte, não pela função do título). Refixado no 48 medido; a lição reafirmada: nunca fincar um número de palpite — rodar uma vez e fincar o que a tela imprime (a família §K259).
+* PENDÊNCIAS NOMEADAS (honesto): a detecção de conflito, a regra do não-salvar, a validação de repetição/duração e a mutação de salvar são o lado de dados/lógica da rota; os popovers dos selects `Agenda`/`Tipo` são da plataforma.
+* PRÓXIMO (nomeado): o aprofundamento continua — o `CalendarEntryDetail` (a página do compromisso que a agenda abre) ou o `CalendarAvailabilitySurface` (a semana de disponibilidade) são os próximos componentes nomeados do calendário.
+
 ## §K307 (13/12) — AS IMAGENS DO JOGO POUSARAM (`libs/GameImages.kf`, app `57f2715`): o alvo de aprofundamento nomeado no §K306 — a regra de fallback do `GameIcon` e a geometria do banner
 
 * MEDIDO (app @ `57f2715`; o DS `games/game-icon.tsx` 50 + `game-banner.tsx` 39):

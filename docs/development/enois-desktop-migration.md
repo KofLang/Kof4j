@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K308 (13/12) — THE CALENDAR ENTRY FORM DIALOG LANDED (`libs/CompromissoForm.kf`, app `129a8da`): the §K307 named next item
+
+* MEASURED (app @ `129a8da`; the DS `calendar/calendar-entry-form-dialog.tsx` 428; the `calendar.form` words verbatim, including the four recurrences):
+* `EnoisCompromissoFormE2ETest` native 1/1: `Novo compromisso`/`Editar compromisso`; the field labels (`Agenda`/`Tipo`/`Título`/`Descrição (opcional)`/`Dia`/`Começa`/`Termina`/`Fuso do compromisso`); the placeholders; `allDayHint` + the full `recurrenceHint`; the four recurrences (`Não repetir`/`Toda semana`/`A cada duas semanas`/`Todo mês`); `conflictWarning` singular-at-1 (`Você já tem um compromisso…` vs `Você já tem 3 compromissos…`); the validation messages (`Escolha um dia válido.`/`Informe o horário no formato hh:mm.`/`O fim precisa ser depois do começo.`); `zoneHint=Horário de America/Sao_Paulo`; `Salvar`/`Salvando...`/`Cancelar`; `painel=640`; `gap=16/24`; `titulo=48`, `campoTitulo=78`, `campoRec=116` (a field with a wrapping hint), `ctAlt=78` (the two-column row), `rodape=40`, `conflitoAlt=16`.
+* MY SLIP (named): the first test pinned `titulo=40` — a guess. The MEASURED value is `titulo=48` (the `panelPad` 24 on top + the `titleLine` 24; the bottom padding is added by the next element, not the title function). Re-pinned to the measured 48; the lesson restated: never pin a guessed number — run once and pin what the screen prints (the §K259-family).
+* NAMED PENDINGS (honest): the conflict detection, the cannot-save rule, the recurrence/duration validation and the save mutation are the route's data/logic side; the `Agenda`/`Tipo` select popovers are the platform's.
+* NEXT (named): the deepening continues — the `CalendarEntryDetail` (the entry page the agenda opens) or the `CalendarAvailabilitySurface` (the availability week) are the next named calendar components.
+
 ## §K307 (13/12) — THE GAME IMAGES LANDED (`libs/GameImages.kf`, app `57f2715`): the §K306 named deepening target — the `GameIcon` fallback rule and the banner geometry
 
 * MEASURED (app @ `57f2715`; the DS `games/game-icon.tsx` 50 + `game-banner.tsx` 39):
