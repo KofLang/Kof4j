@@ -3021,6 +3021,16 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K309 (13/12) — A PÁGINA DO COMPROMISSO POUSOU (`libs/CompromissoDetalhe.kf`, app `8ce00e8`): o próximo item nomeado no §K308
+
+* MEDIDO (app @ `8ce00e8`; o DS `calendar/calendar-entry-detail.tsx` 289; as palavras `calendar.detail`/`calendar`/`calendar.participations` verbatim):
+* `EnoisCompromissoDetalheE2ETest` nativo 1/1: `Voltar à agenda`; `Editar`/`Cancelar compromisso`/`Cancelando...`; `Este compromisso foi cancelado.`/`Sem descrição.`/`Dia inteiro`; `Sua resposta` + `Aceitar`/`Talvez`/`Recusar`; as quatro participações (`Convite sem resposta`/`Você confirmou`/`Você recusou`/`Você marcou talvez`); `participantsTitle` singular-no-1 (`1 convidado`/`3 convidados`) + `Ninguém convidado ainda.`; o convidar (`Convidar`/`@ de quem convidar`/`Convidar`/`Convidando...`); `zoneHint=Horário de America/Sao_Paulo`; `when(start,end)=… às …`; `removeParticipant=Remover maria do compromisso`; `gap=16/32`; `cabecalho=130` (o voltar + o ícone do tipo + o título + tipo·escopo + o quando + o fuso), `corpo=68` (a descrição + a fileira de ações) / `corpoCancelado=120` (com o aviso de cancelado), `resposta=84` (o h2 + a participação + as três respostas), `convidados=110` (o título + os participantes/vazio + a fileira de convidar).
+* DOIS DESLIZES CORRIGIDOS E NOMEADOS (ambos da mesma régua de honestidade):
+  1. o corpo primeiro desenhava um marcador mudo `…` como a descrição quando nenhuma era passada — exatamente a violação de honestidade do §K294. A pintura agora recebe a STRING real da descrição; a linha `Sem descrição.` do DS é desenhada só quando a descrição é de fato vazia. Verificado e corrigido antes da rodada.
+  2. `Tokens.Subtle` não existe — o token é `Tokens.TextSubtle` (tempestade SEM025 na compilação, medida); corrigido e reexecutado ao verde.
+* PENDÊNCIAS NOMEADAS (honesto): as mutações de RSVP (aceitar/recusar/talvez), a de convidar, a de cancelar e a remoção de participante são o lado de dados/interação da rota; a consulta do compromisso é dados; os rótulos de `kinds`/`scopes` são do bloco `calendar` (já medidos no §K298 e reusados aqui como tipo · escopo).
+* PRÓXIMO (nomeado): o aprofundamento continua — o `CalendarAvailabilitySurface` (a semana de disponibilidade, a última superfície nomeada do calendário) ou o `CalendarDayView` (a coluna do dia) são os próximos componentes nomeados do calendário.
+
 ## §K308 (13/12) — O DIÁLOGO DO COMPROMISSO POUSOU (`libs/CompromissoForm.kf`, app `129a8da`): o próximo item nomeado no §K307
 
 * MEDIDO (app @ `129a8da`; o DS `calendar/calendar-entry-form-dialog.tsx` 428; as palavras `calendar.form` verbatim, incluindo as quatro repetições):

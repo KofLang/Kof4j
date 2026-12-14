@@ -3323,6 +3323,16 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K309 (13/12) — THE CALENDAR ENTRY DETAIL PAGE LANDED (`libs/CompromissoDetalhe.kf`, app `8ce00e8`): the §K308 named next item
+
+* MEASURED (app @ `8ce00e8`; the DS `calendar/calendar-entry-detail.tsx` 289; the `calendar.detail`/`calendar`/`calendar.participations` words verbatim):
+* `EnoisCompromissoDetalheE2ETest` native 1/1: `Voltar à agenda`; `Editar`/`Cancelar compromisso`/`Cancelando...`; `Este compromisso foi cancelado.`/`Sem descrição.`/`Dia inteiro`; `Sua resposta` + `Aceitar`/`Talvez`/`Recusar`; the four participations (`Convite sem resposta`/`Você confirmou`/`Você recusou`/`Você marcou talvez`); `participantsTitle` singular-at-1 (`1 convidado`/`3 convidados`) + `Ninguém convidado ainda.`; the invite (`Convidar`/`@ de quem convidar`/`Convidar`/`Convidando...`); `zoneHint=Horário de America/Sao_Paulo`; `when(start,end)=… às …`; `removeParticipant=Remover maria do compromisso`; `gap=16/32`; `cabecalho=130` (the back + the type icon + the title + kind·scope + the when + the zone), `corpo=68` (the description + the actions row) / `corpoCancelado=120` (with the cancelled notice), `resposta=84` (the h2 + the participation + the three answers), `convidados=110` (the title + the participants/empty + the invite row).
+* TWO SLIPS FIXED AND NAMED (both from the same honesty bar):
+  1. the body first drew a mute `…` marker as the description when none was passed — exactly the §K294 honesty violation. The paint now takes the REAL description string; the DS `Sem descrição.` line is drawn only when the description is truly empty. Checked and corrected before the run.
+  2. `Tokens.Subtle` does not exist — the token is `Tokens.TextSubtle` (SEM025 storm on compile, measured); fixed and re-run to green.
+* NAMED PENDINGS (honest): the RSVP mutations (accept/decline/tentative), the invite mutation, the cancel mutation and the participant removal are the route's data/interaction side; the entry load query is data; the `kinds`/`scopes` labels are the `calendar` block's (already measured in §K298 and reused here as type · scope).
+* NEXT (named): the deepening continues — the `CalendarAvailabilitySurface` (the availability week, the last named calendar surface) or the `CalendarDayView` (the day column) are the next named calendar components.
+
 ## §K308 (13/12) — THE CALENDAR ENTRY FORM DIALOG LANDED (`libs/CompromissoForm.kf`, app `129a8da`): the §K307 named next item
 
 * MEASURED (app @ `129a8da`; the DS `calendar/calendar-entry-form-dialog.tsx` 428; the `calendar.form` words verbatim, including the four recurrences):
