@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K328 (13/12) — THE FRESH SUITE IS GREEN: 473 run / 0 failures / 0 errors / 0 skips (no regression from the two app fixes)
+
+* THE NAMED NEXT from §K327, completed: the detached run `/tmp/enois-suite5.log` (started in §K327 on the tree WITH the §K324 tab-paint fix and the §K326 `MediaAction` import fix) FINISHED — `DONE rc=0` and **`Tests run: 473, Failures: 0, Errors: 0, Skipped: 0`**.
+* THE DELTA: §K320's green was **463/0**; this run is **473/0** — **+10 tests**, all green, and the two APP FIXES (the feed screen now paints its tabs; `MediaAction` now compiles) introduced **zero regression** across the 473. Every claim of this stretch (§K321 CivilDay, §K322 mentor slug, §K323 tabs hit, §K324 tab paint, §K325 shell header, §K326 media action, plus §K320's login limits) is held by the full suite, not only its focused run.
+* THE HONEST STATE: the app tree passes cleanly end-to-end on the native x86-64 harness with `SDL_VIDEODRIVER=dummy`. The only remaining reds ever named in this lane were the §K301 `EnoisAuthorInfo` (fixed, import) and the §K315/§K316 `EnoisText` (fixed, white-on-white) — both gone since §K320, confirmed again here.
+* NAMED PENDINGS (carried, not lost): the UI-lane wiring of the two tested-but-unwired entry points — the feed tab click (`FeedScreen.tabAt` → the query) and the media touch (`MediaAction` → the action) — are follow-ups, recorded since §K323/§K326, not features that "work"; they need the event loop in `AppContainer`/`Main.kf`, which is not this lane's screen work.
+* NEXT (named): the scan-lead pass is exhausted (every §K319 lead resolved: covered or, for `MediaAction`, fixed); the next deepening is the maintainer's choice, or the UI-lane wiring of the two named entry points. The suite is green (473/0) and every family/route is drawable.
+
 ## §K327 (13/12) — THE SCAN LEADS RESOLVED: `PanelSheet` WAS COVERED, AND THE `MediaAction` BREAK IS UNIQUE (no app change; suite in flight)
 
 * `PanelSheet` (the last §K319 lead): **already covered** — `EnoisProjectPanelFrameE2ETest` proves every transition (`closed=false/false/false`, `new=true/true/[]`, `edit=true/true/[Painel aberto]/[DADOS]`, `confirm=true/[…]`, `close=false`). The scan lead was a name-only miss (the test is named after `ProjectPanelFrame`, the composite, not the `PanelSheet` enum). The style of §K321/§K322/§K325, non-defective.
