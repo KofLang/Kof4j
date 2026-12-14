@@ -3323,6 +3323,18 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K316 (13/12) — THE LAST SUITE RED ROOT-CAUSED: A TEST DEFECT, NOT THE KOF AND NOT §1197 (`test/java/dev/enois/desktop/EnoisTextE2ETest.java`, app `abfc607`)
+
+* THE QUESTION: the §K315 suite was 463 run / 1 failure, `EnoisTextE2ETest.pixels_de_tinta=0`. Was it §1197 (the fillRect colour face), a Kof glyph bug, or the test?
+* THE PROBES (native, `SDL_VIDEODRIVER=dummy`, each a RED-first measurement):
+  * a solid **4×4 opaque** texture drawn via `drawTextureSheared` → `tex=0,0,0` at the centre (the TEXTURE PATH paints);
+  * the same with **alpha 0** → `alpha0=255,255,255` (an alpha-0 texture paints NOTHING, i.e. leaves the white background — the sane SDL3 blend behaviour);
+  * the exact test string `"Énóis"` drawn with `drawTextColoured(..., 0, 0, 0)` → **`tinta_preto=718`** px of dark ink.
+* THE ROOT CAUSE: the test called `f.drawText(b, "Énóis", 20, 60)` — `drawText` defaults to **WHITE** (`255,255,255`, `Text.kf:91`) — over a `clearFrame(255,255,255)` **white** background, then scanned for pixels `& 255 < 250`. White on white is invisible by construction; the scan could ONLY ever read 0. The defect is in the TEST, not the backend (the Kof4j `Sdl3BackendE2ETest` readback is 7/7, the §1197 fillRect face is CLOSED not-a-bug), and not a Kof gap.
+* THE FIX (in the app, where the defect lived): `drawTextColoured(b, "Énóis", 20, 60, 0, 0, 0)` — black ink on the white background — with a comment naming why. `EnoisTextE2ETest` is now **1/1 native green**; `line=45`, `adv_A=20`, `draw_adv=81`, ink present.
+* CONSEQUENCE: the full suite's single known red is GONE (pending a fresh full run). This is the third honesty catch of the migration — §K294 (mute marker), §K309 (mute `…`), §K316 (a test whose assertion could never pass) — and a warning for the next agent: a red named "known-§1197" must be re-measured, not inherited.
+* NAMED PENDING: this proves the GLYPH path paints when the colour differs from the background; a screen test that asserts TEXT ink must use a non-background colour (documented so the next text test does not repeat it).
+
 ## §K315 (13/12) — THE FULL SUITE COMPLETED AND MEASURED (463 run / 1 failure): the §K301 number improved, and the stale reports separated from real reds
 
 * MEASURED (the background run started in §K314, `/tmp/enois-suite2.log`, finished rc=0 with `failure.ignore`; tree @ `f64eb1d30` + the 5 rounds of libs/tests since §K301):

@@ -3021,6 +3021,18 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K316 (13/12) — O ÚLTIMO VERMELHO DA SUÍTE ENCONTRADO NA RAIZ: UM DEFEITO DE TESTE, NÃO O KOF E NÃO O §1197 (`test/java/dev/enois/desktop/EnoisTextE2ETest.java`, app `abfc607`)
+
+* A PERGUNTA: a suíte do §K315 era 463 executados / 1 falha, `EnoisTextE2ETest.pixels_de_tinta=0`. Era o §1197 (a face de cor do fillRect), um bug de glifo no Kof, ou o teste?
+* AS SONDAS (nativas, `SDL_VIDEODRIVER=dummy`, cada uma uma medição RED-first):
+  * uma textura **4×4 opaca** desenhada via `drawTextureSheared` → `tex=0,0,0` no centro (o CAMINHO DE TEXTURA pinta);
+  * a mesma com **alfa 0** → `alpha0=255,255,255` (uma textura com alfa 0 não pinta NADA, i.e. deixa o fundo branco — o blend sadio do SDL3);
+  * a string exata do teste `"Énóis"` desenhada com `drawTextColoured(..., 0, 0, 0)` → **`tinta_preto=718`** px de tinta escura.
+* A CAUSA RAIZ: o teste chamava `f.drawText(b, "Énóis", 20, 60)` — o `drawText` pinta **BRANCO** por padrão (`255,255,255`, `Text.kf:91`) — sobre um fundo `clearFrame(255,255,255)` **branco**, e então varria por pixels `& 255 < 250`. Branco sobre branco é invisível por construção; a varredura só podia ler 0. O defeito é do TESTE, não do backend (o `Sdl3BackendE2ETest` do Kof4j é 7/7; a face do fillRect do §1197 está FECHADA como não-bug), e não é gap do Kof.
+* A CORREÇÃO (no app, onde o defeito morava): `drawTextColoured(b, "Énóis", 20, 60, 0, 0, 0)` — tinta preta sobre o fundo branco — com um comentário dizendo o porquê. `EnoisTextE2ETest` agora é **1/1 nativo verde**; `line=45`, `adv_A=20`, `draw_adv=81`, tinta presente.
+* CONSEQUÊNCIA: o único vermelho conhecido da suíte SUMIU (pendente de uma execução completa fresca). É a terceira honestidade desta migração — §K294 (marcador mudo), §K309 (`…` mudo), §K316 (um teste cuja asserção nunca podia passar) — e um aviso para o próximo agente: um vermelho chamado "conhecido §1197" deve ser remensurado, não herdado.
+* PENDÊNCIA NOMEADA: isto prova o caminho do GLIFO a pintar quando a cor difere do fundo; um teste de tela que afirma tinta de TEXTO tem de usar uma cor não-fundo (documentado para o próximo teste de texto não repetir).
+
 ## §K315 (13/12) — A SUÍTE COMPLETA TERMINOU E FOI MEDIDA (463 executados / 1 falha): o número do §K301 melhorou, e os relatórios velhos separados dos vermelhos reais
 
 * MEDIDO (a execução em segundo plano iniciada no §K314, `/tmp/enois-suite2.log`, terminou rc=0 com `failure.ignore`; árvore @ `f64eb1d30` + as 5 rodadas de libs/testes desde o §K301):
