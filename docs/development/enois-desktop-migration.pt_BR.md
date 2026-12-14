@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K300 (13/12) — O DIÁLOGO DO FORMULÁRIO DE COLEÇÃO POUSOU (`libs/ColecaoFormDialog.kf`, app `9508aab`): fechando a pendência nomeada do §K297 — a primeira fatia de aprofundamento por rota
+
+* MEDIDO (app @ `9508aab`; o DS `colecoes/colecao-formulario.tsx` 82; as palavras `colecoesFormulario` verbatim):
+* `EnoisColecaoFormDialogE2ETest` nativo 1/1: `titulos=Criar coleção/Editar coleção`; `campos=Título/Descrição (opcional)`; `placeholders=Como essa pasta se chama?|Que posts moram aqui?`; `salvar=Salvar/Salvando…`; `painel=512`; `gap=24/16` (o painel p-6 / o form space-y-4); `criarAlt=336`/`editarAlt=336` (o título por modo + o Input Título h-10 + a Textarea Descrição 80 + o Salvar w-full — a altura não muda com o texto do título).
+* PENDÊNCIAS NOMEADAS (honesto): as guardas `maxLength` 120/500 e o `tituloObrigatorio` são validação/comportamento da rota, não pintura — não são desenhados por esta fatia; a animação de abrir/fechar e o manuseio nativo de arquivo/Enter são da plataforma.
+* A SUÍTE (registrada honestamente, não afirmada): o app tem agora 429 arquivos de teste e 250 libs. Uma execução da suíte INTEIRA foi iniciada em segundo plano nesta rodada; no momento do registro ela ainda estava em voo (os marcadores `Tests run` do mvn aparecendo à medida que cada classe termina) — esta rodada NÃO afirma suíte verde nem vermelha. O resultado completo é registrado na próxima rodada que a concluir. O `-Dmaven.test.failure.ignore=true` deixa a execução seguir através das falhas para que a contagem real fique visível.
+* PRÓXIMO (nomeado): o aprofundamento por rota continua — a próxima pendência concreta da fila fechada é o diálogo `MuralFormulario` (pendências do §K283) ou o `GameEditorDialog`/`GameUpdateDialog` (§K288), ou concluir a medição da suíte inteira e registrar a contagem de falhas.
+
 ## §K299 (13/12) — O LANDING + PAINEL DA CHAMADA POUSARAM (`libs/Chamada.kf`, app `f977416`): a "casca WebRTC sem pintura própria" do §K273 ganha agora a sua face estática
 
 * MEDIDO (app @ `f977416`; a rota `call.$callId.tsx` 55 + o provider das chamadas; as palavras do `texts.calls` verbatim):

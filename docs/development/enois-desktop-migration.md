@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K300 (13/12) — THE COLLECTION FORM DIALOG LANDED (`libs/ColecaoFormDialog.kf`, app `9508aab`): closing the §K297 named pending — the first per-route deepening slice
+
+* MEASURED (app @ `9508aab`; the DS `colecoes/colecao-formulario.tsx` 82; the `colecoesFormulario` words verbatim):
+* `EnoisColecaoFormDialogE2ETest` native 1/1: `titulos=Criar coleção/Editar coleção`; `campos=Título/Descrição (opcional)`; `placeholders=Como essa pasta se chama?|Que posts moram aqui?`; `salvar=Salvar/Salvando…`; `painel=512`; `gap=24/16` (the p-6 panel / space-y-4 form); `criarAlt=336`/`editarAlt=336` (the title by mode + the Título Input h-10 + the Descrição Textarea 80 + the Salvar w-full — the height does not change with the title text).
+* NAMED PENDINGS (honest): the `maxLength` 120/500 guards and the `tituloObrigatorio` are the route's validation behaviour, not paint — they are not drawn by this slice; the open/close animation and the native file/Enter handling are the platform's.
+* THE SUITE (recorded honestly, not claimed): the app now has 429 test files and 250 libs. A FULL suite run was started in the background this round; at the time of recording it was still in flight (mvn `Tests run` markers appearing as each class finishes) — this round does NOT claim a green or a red suite. The full result is recorded in the next round that completes it. The `-Dmaven.test.failure.ignore=true` keeps the run going through failures so the real fail count is visible.
+* NEXT (named): the per-route deepening continues — the next concrete pending from the closed queue is the `MuralFormulario` dialog (§K283 pendings) or the `GameEditorDialog`/`GameUpdateDialog` (§K288), or finishing the full-suite measurement and recording its fail count.
+
 ## §K299 (13/12) — THE CALL LANDING + PANEL LANDED (`libs/Chamada.kf`, app `f977416`): the §K273 "WebRTC shell, no paint of its own" now has its static face
 
 * MEASURED (app @ `f977416`; the route `call.$callId.tsx` 55 + the calls provider; the `texts.calls` words verbatim):
