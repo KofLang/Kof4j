@@ -3323,6 +3323,16 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K301 (13/12) — THE FULL SUITE MEASURED (450 tests) AND THE ONE REAL FAILURE FIXED (`libs/AuthorInfo.kf`, app `eb10afc`): the honest suite result the §K300 left open
+
+* MEASURED (the background run started in §K300, finished this round; app @ `eb10afc` after the fix):
+* `mvn -o test` (all 429 test files, 250 libs) → **`Tests run: 450, Failures: 2, Errors: 0, Skipped: 0`** (rc=0 with `failure.ignore`, so the run reached the end). The two failures:
+  1. `EnoisAuthorInfoE2ETest` — **a REAL defect, now FIXED**: `SEM011: Undefined variable or type: 'PostHeader' in return type of method 'post'`. `AuthorInfo.kf` returns a `PostHeader` record declared in `libs/PostHeader.kf` (both written in the same `480838c` commit) but never imported its sibling — the same import discipline the §K283/§K286 lessons recorded. Adding `import enois.PostHeader` makes the test green again (**1/1 native**, re-run this round).
+  2. `EnoisTextE2ETest` — **the known §1197 readback face**: `as letras pintaram tinta de verdade: 0 px` (every `readPixel` answers `-1` on this host). Not a screen defect; the same environmental/known-bug red the plan has carried since §K270-era. Named, not hidden, not waived.
+* THE HONEST NUMBER: **450 run, 1 real failure fixed, 1 known-§1197 red remaining.** The suite is now 449 green / 1 known red by construction (the §1197 ink capability), not by any weakened assertion and not by any skip.
+* THE LESSON (re-proven for the third time in the migration): a lib that names a sibling's DECLARED TYPE (a record) in a signature needs the explicit `import enois.<Sibling>` — the harness installing all of `libs/` as `enois/` does not make the name visible without it (it did for classes referenced by the `enois.X` qualifier, but a bare record type in a return position needs the import).
+* NEXT (named): the per-route deepening continues — the `MuralFormulario` dialog (§K283) or the `GameEditorDialog`/`GameUpdateDialog` (§K288) — and the suite is now measured as 450/2→1, which the next full run confirms; the §1197 ink red stays named until the readback capability lands (a Kof/known-bugs front, not this lane's screen work).
+
 ## §K300 (13/12) — THE COLLECTION FORM DIALOG LANDED (`libs/ColecaoFormDialog.kf`, app `9508aab`): closing the §K297 named pending — the first per-route deepening slice
 
 * MEASURED (app @ `9508aab`; the DS `colecoes/colecao-formulario.tsx` 82; the `colecoesFormulario` words verbatim):

@@ -3021,6 +3021,16 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K301 (13/12) — A SUÍTE INTEIRA MEDIDA (450 testes) E A ÚNICA FALHA REAL CORRIGIDA (`libs/AuthorInfo.kf`, app `eb10afc`): o resultado honesto da suíte que o §K300 deixou em aberto
+
+* MEDIDO (a execução em segundo plano iniciada no §K300, terminada nesta rodada; app @ `eb10afc` depois da correção):
+* `mvn -o test` (todos os 429 arquivos de teste, 250 libs) → **`Tests run: 450, Failures: 2, Errors: 0, Skipped: 0`** (rc=0 com `failure.ignore`, então a execução chegou ao fim). As duas falhas:
+  1. `EnoisAuthorInfoE2ETest` — **um defeito REAL, agora CORRIGIDO**: `SEM011: Undefined variable or type: 'PostHeader' in return type of method 'post'`. O `AuthorInfo.kf` devolve um record `PostHeader` declarado em `libs/PostHeader.kf` (os dois escritos no mesmo commit `480838c`) mas nunca importou o irmão — a mesma disciplina de import que as lições dos §K283/§K286 registraram. Acrescentar `import enois.PostHeader` faz o teste voltar ao verde (**1/1 nativo**, reexecutado nesta rodada).
+  2. `EnoisTextE2ETest` — **a face de leitura conhecida do §1197**: `as letras pintaram tinta de verdade: 0 px` (todo `readPixel` responde `-1` neste host). Não é defeito de tela; o mesmo vermelho ambiental/conhecido que o plano carrega desde a era §K270. Nomeado, não escondido, não dispensado.
+* O NÚMERO HONESTO: **450 executados, 1 falha real corrigida, 1 vermelho conhecido do §1197 restante.** A suíte agora é 449 verdes / 1 vermelho conhecido por construção (a capacidade de tinta do §1197), não por nenhuma asserção enfraquecida e não por nenhum skip.
+* A LIÇÃO (re-provada pela terceira vez na migração): uma lib que nomeia o TIPO DECLARADO de um irmão (um record) numa assinatura precisa do `import enois.<Irmão>` explícito — o harness instalar todo o `libs/` como `enois/` não torna o nome visível sem ele (funcionou para classes referenciadas pelo qualificador `enois.X`, mas um tipo record nu numa posição de retorno precisa do import).
+* PRÓXIMO (nomeado): o aprofundamento por rota continua — o diálogo `MuralFormulario` (§K283) ou os `GameEditorDialog`/`GameUpdateDialog` (§K288) — e a suíte está agora medida como 450/2→1, que a próxima execução completa confirma; o vermelho de tinta do §1197 fica nomeado até a capacidade de leitura pousar (uma frente Kof/known-bugs, não o trabalho de tela desta lane).
+
 ## §K300 (13/12) — O DIÁLOGO DO FORMULÁRIO DE COLEÇÃO POUSOU (`libs/ColecaoFormDialog.kf`, app `9508aab`): fechando a pendência nomeada do §K297 — a primeira fatia de aprofundamento por rota
 
 * MEDIDO (app @ `9508aab`; o DS `colecoes/colecao-formulario.tsx` 82; as palavras `colecoesFormulario` verbatim):
