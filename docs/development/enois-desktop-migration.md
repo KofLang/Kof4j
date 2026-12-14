@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K313 (13/12) — THE CALENDAR DAY VIEW LANDED (`libs/DiaAgenda.kf`, app `5217ee7`): the §K312 named next item — the day column and its entry rows
+
+* MEASURED (app @ `5217ee7`; the DS `calendar/calendar-day-view.tsx` 86 + `calendar/calendar-entry-row.tsx` 162 + `calendar/calendar-error-state.tsx`; the `calendar` words verbatim):
+* `EnoisDiaAgendaE2ETest` native 1/1: `Carregando a agenda...`/`Não foi possível carregar a agenda.`/`Tentar de novo`; `Não foi possível registrar sua resposta.` (the respond error); `Nada marcado neste dia` + `Escolha outro dia ou crie um compromisso.`; the pills (`Cancelado`/`Convite`/`Dia inteiro`); the RSVP answers (`Aceitar`/`Talvez`/`Recusar`); `timeRange=09:00 às 12:00`; `openEntry=Abrir Almoço`; `gap=8/8`; `erroResp=32` (the `rounded-xl bg-destructive/10` notice), `vazio=100` (the empty day), `simples=56` (a plain entry row: the type icon + title + time), `convite=80` (++ the three RSVP chips), `erroLeitura=184` (the `CalendarErrorState`: icon + text + Tentar de novo).
+* NAMED PENDINGS (honest): the RSVP mutations, the row selection and the item `href` are the route's interaction; the day/time formatting (`timeLabel`, the day title) is the data side; the per-kind icon colour is the `kinds` block's (drawn as the muted icon box).
+* NEXT (named): the calendar is now deeper than any named plan pending — the availability day `PillRow` scroll is the only scroll behaviour left, which is platform. The next front is the maintainer's choice: another family's deepening or the full-suite measurement and the §1197 ink readback (Kof/known-bugs).
+
 ## §K312 (13/12) — THE CALENDAR SUBSCRIPTION CARD LANDED (`libs/AssinaturaAgenda.kf`, app `9e33fd8`): the §K311 named next item — the `.ics` subscription card, both states
 
 * MEASURED (app @ `9e33fd8`; the DS `calendar/calendar-subscription-card.tsx` 202; the `calendar.subscription` words verbatim):

@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K313 (13/12) — A COLUNA DO DIA POUSOU (`libs/DiaAgenda.kf`, app `5217ee7`): o item nomeado no §K312 — a coluna do dia e as suas linhas de compromisso
+
+* MEDIDO (app @ `5217ee7`; o DS `calendar/calendar-day-view.tsx` 86 + `calendar/calendar-entry-row.tsx` 162 + `calendar/calendar-error-state.tsx`; as palavras `calendar` verbatim):
+* `EnoisDiaAgendaE2ETest` nativo 1/1: `Carregando a agenda...`/`Não foi possível carregar a agenda.`/`Tentar de novo`; `Não foi possível registrar sua resposta.` (o erro de resposta); `Nada marcado neste dia` + `Escolha outro dia ou crie um compromisso.`; as pílulas (`Cancelado`/`Convite`/`Dia inteiro`); as respostas de RSVP (`Aceitar`/`Talvez`/`Recusar`); `timeRange=09:00 às 12:00`; `openEntry=Abrir Almoço`; `gap=8/8`; `erroResp=32` (o aviso `rounded-xl bg-destructive/10`), `vazio=100` (o dia vazio), `simples=56` (uma linha simples: o ícone do tipo + o título + o horário), `convite=80` (++ os três chips de RSVP), `erroLeitura=184` (o `CalendarErrorState`: ícone + texto + Tentar de novo).
+* PENDÊNCIAS NOMEADAS (honesto): as mutações de RSVP, a seleção da linha e o `href` do item são o lado de interação da rota; a formatação de dia/horário (`timeLabel`, o título do dia) é o lado de dados; a cor do ícone por tipo é do bloco `kinds` (desenhado como a caixa de ícone muted).
+* PRÓXIMO (nomeado): o calendário agora está mais profundo do que qualquer pendência nomeada no plano — o scroll da `PillRow` de dias da disponibilidade é o único comportamento de scroll que resta, e é da plataforma. A próxima frente é a escolha da mantenedora: o aprofundamento de outra família ou a medição da suíte e o readback de tinta do §1197 (Kof/known-bugs).
+
 ## §K312 (13/12) — O CARTÃO DE ASSINATURA DA AGENDA POUSOU (`libs/AssinaturaAgenda.kf`, app `9e33fd8`): o item nomeado no §K311 — o cartão de assinatura `.ics`, nos dois estados
 
 * MEDIDO (app @ `9e33fd8`; o DS `calendar/calendar-subscription-card.tsx` 202; as palavras `calendar.subscription` verbatim):
