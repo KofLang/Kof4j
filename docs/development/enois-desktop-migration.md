@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K325 (13/12) — THE SHELL HEADER GETS ITS CONTRACT (`test/java/dev/enois/desktop/EnoisShellHeaderE2ETest.java`, app `68e5116`)
+
+* WHICH LEAD from the scan + the §K320/§K324 method (open, read the consumers): `ShellHeader` (`libs/ShellHeader.kf`, the guest shell's header: the "É nóis" mark and the "Entrar" pill). Read the consumers: it is called by `ComunidadesPage.paint` → so `EnoisComunidadesPageCompostaE2ETest` exercises it, BUT that test asserts only `larg=`, the topics, `fim=` — NEVER the header itself (the brand, the pill, the 65 height). Exercised, contract zero.
+* `EnoisShellHeaderE2ETest` native 1/1: `ShellHeader.paint(...)` returns `alt=65` (the header height); an INK SCAN of the left column (`x<360`) finds the "É nóis" brand (`esq=1`); of the right column (`x>=900`) finds the "Entrar" pill (`dir=1`). The brand is the split-colour mark (`É` in `Foreground`, `nóis` in `Primary`) inside the rounded mark box; the pill is `Primary` with the `onPrimary` label — measured by INK, not by a colour sample (§1197-family bar kept: white-on-white would read 0, and this header's mark/pill are dark on white, so the scan is a real proof).
+* CONCLUSION: the code was right; it simply had no proof of its visible face. Same shape as §K321/§K322 — a real surface, non-defective, now evidenced.
+* NEXT (named): the remaining scan leads (`MediaAction`, `PanelSheet`) — same method. The suite was green at §K320 (463/0); six tests added since (Login limits, CivilDay ×2, RichTextLines ×2, Mentor slug, FeedScreen tabs, FeedTabsHit, ShellHeader).
+
 ## §K324 (13/12) — A REAL MIGRATION GAP FIXED: THE FEED SCREEN NOW PAINTS ITS TABS (`libs/FeedScreen.kf`, app `f1d5330`)
 
 * THE GAP (found by the §K323 lead, measured before fixing): `FeedScreen.paint` only did `cy = cy + FeedTabs.height()` — it RESERVED the strip's height and never called `FeedTabs.paint`, so the client drew **no tabs at all**; it received `activeTab` and never used it, and `FeedTabs.paint` had **no caller in the whole tree** (`grep FeedTabs.paint libs/` = 0). Meanwhile the site (`feed.tsx` 1747-1764) renders the six `TabsTrigger`s with icons and labels. So the desktop feed was missing a visible, measured control the production site shows.
