@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K322 (13/12) — THE MENTOR SLUG CONTRACT COMPLETED (`test/java/dev/enois/desktop/EnoisMentorSlugLimitsE2ETest.java`, app `968ecea`)
+
+* WHICH LEAD from the scan: `MentorRegisterLimits` (`libs/MentorRegister.kf`). Read the consumers: `EnoisMentorRegisterE2ETest` covers the SPARKS boundaries (49999→false, 50000→true, 10000000→true, 10000001→false) and the short/bad-char slug ("ab", "mel mentoria"), but NEVER the slug LENGTH ceiling and the `/i` case rule. The contract is `/^[a-z0-9-]{3,100}$/i`; only the 3 floor and the char class were pinned.
+* `EnoisMentorSlugLimitsE2ETest` native 1/1: `lim=3/100`; a slug of exactly **100** chars is VALID (the ceiling is inclusive), **101** is REFUSED (slugMax=100), **2** is below the floor (refused), **3** is the floor (valid); UPPERCASE `Mel-Mentoria` is VALID (the `/i` flag), and `sala-2026` (digits + hyphen) is valid.
+* CONCLUSION: the whole `/^[a-z0-9-]{3,100}$/i` contract is now pinned. The code was right; it simply had no length/case boundary proof — the same shape as §K321 (a real surface, non-defective, now evidenced).
+* NEXT (named): the remaining scan leads (`FeedPostCounters`, `FeedTabsHit`, `MediaAction`, `ShellHeader`, `PanelSheet`) — same method: open, read the consumers, judge, and only write a proof if a real contract is unpinned. The suite was green at §K320 (463/0); five tests added since (Login limits, CivilDay ×2, RichTextLines ×2, Mentor slug).
+
 ## §K321 (13/12) — THE CIVIL-DATE ARITHMETIC GETS ITS CALENDAR-EDGE PROOF (`test/java/dev/enois/desktop/EnoisCivilDayE2ETest.java`, app `7468980`)
 
 * WHICH LEAD from the §K319/§K320 scan: `CivilDay` (the Howard-Hinnant `daysFromCivil`/`fromDays` in `libs/PostTimeLabel.kf`, used by `PostTimeLabel`, `PostCard` and `SupportTickets`). Verified by READING THE CONSUMERS (§K320's method): `EnoisPostTimeLabelE2ETest` exercises it, but only through dates in NOV/DEC 2026 — never a leap day, never a century edge, never a round-trip, never a NEGATIVE day number. That is the real gap the name scan pointed at.

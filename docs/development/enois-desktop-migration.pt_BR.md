@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K322 (13/12) — O CONTRATO DO SLUG DE MENTOR COMPLETADO (`test/java/dev/enois/desktop/EnoisMentorSlugLimitsE2ETest.java`, app `968ecea`)
+
+* QUAL PISTA da varredura: `MentorRegisterLimits` (`libs/MentorRegister.kf`). Lendo os consumidores: o `EnoisMentorRegisterE2ETest` cobre as fronteiras de FAÍSCAS (49999→false, 50000→true, 10000000→true, 10000001→false) e o slug curto/malformado ("ab", "mel mentoria"), mas NUNCA o TETO de COMPRIMENTO do slug e a regra `/i` de maiúsculas. O contrato é `/^[a-z0-9-]{3,100}$/i`; só o piso 3 e a classe de caracteres estavam fincados.
+* `EnoisMentorSlugLimitsE2ETest` nativo 1/1: `lim=3/100`; um slug de exatamente **100** é VÁLIDO (o teto é inclusivo), **101** é RECUSADO (slugMax=100), **2** está abaixo do piso (recusado), **3** é o piso (válido); `Mel-Mentoria` em MAIÚSCULAS é VÁLIDA (a flag `/i`), e `sala-2026` (dígitos + hífen) é válido.
+* CONCLUSÃO: todo o contrato `/^[a-z0-9-]{3,100}$/i` está agora fincado. O código estava certo; simplesmente não tinha prova de fronteira de comprimento/caixa — a mesma forma do §K321 (superfície real, não defeituosa, agora com evidência).
+* PRÓXIMO (nomeado): as pistas restantes (`FeedPostCounters`, `FeedTabsHit`, `MediaAction`, `ShellHeader`, `PanelSheet`) — o mesmo método: abrir, ler os consumidores, julgar, e só escrever prova se um contrato real estiver sem fixação. A suíte estava verde no §K320 (463/0); cinco testes acrescentados desde então (limites do login, CivilDay ×2, RichTextLines ×2, slug do mentor).
+
 ## §K321 (13/12) — A ARITMÉTICA CIVIL GANHA A SUA PROVA DE BORDA DE CALENDÁRIO (`test/java/dev/enois/desktop/EnoisCivilDayE2ETest.java`, app `7468980`)
 
 * QUAL PISTA da varredura do §K319/§K320: `CivilDay` (o `daysFromCivil`/`fromDays` de Howard Hinnant em `libs/PostTimeLabel.kf`, usado por `PostTimeLabel`, `PostCard` e `SupportTickets`). Verificada LENDO OS CONSUMIDORES (o método do §K320): o `EnoisPostTimeLabelE2ETest` a exercita, mas só por datas de NOV/DEZ de 2026 — nunca um dia bissexto, nunca uma borda de século, nunca um round-trip, nunca um número de dias NEGATIVO. É a lacuna real que a varredura por nome apontou.
