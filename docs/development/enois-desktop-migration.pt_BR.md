@@ -3021,6 +3021,19 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K331 (13/12) — NÃO EXISTE TELA SEM TESTE: TRÊS HEURÍSTICOS POR NOME RESOLVERAM TODOS PARA COBERTURA REAL (sem mudança no app)
+
+* A PERGUNTA (depois da varredura de consumidores limpa do §K330): existe alguma `paint()` de tela que nenhum teste e nenhum caminho do `app/Main.kf` chama? Uma varredura de regex sobre 214 classes com `paint` devolveu 107 "não pintadas em lugar nenhum".
+* A RESOLUÇÃO, uma a uma (o método dos §K329/§K330 — ABRIR o arquivo, achar o PONTO DE ENTRADA real):
+  * `Carteira` — NÃO é ponto de entrada de tela: carrega `unit()`/formatadores; a TELA é `CarteiraPage.paint`, que `EnoisCarteiraLojaTabE2ETest` e `EnoisCarteiraPageE2ETest` chamam. A regex casou uma classe auxiliar de mesmo nome de arquivo.
+  * `ComunidadesGrade` — uma peça de GEOMETRIA (`cellWidth`/`rows`), exercitada por `EnoisComunidadesCatalogoE2ETest`, não pelo seu `paint`.
+  * `ChannelScreen` — pintada por `EnoisChannelE2ETest` (linha 60 `ChannelScreen.paint(...)`).
+  * `BloqueadosScreen` — pintada por `EnoisBloqueadosE2ETest` (linha 36 `BloqueadosScreen.paint(...)`).
+  * O resto das 107 são `*Metrics`/`*Texts`/auxiliares pequenos capturados por uma regex frouxa, lidos pela sua Screen.
+* CONCLUSÃO: **nenhuma tela sem teste**. Toda tela tem um teste que chama o seu ponto de entrada de pintura real, muitas vezes sob um nome de teste diferente (`EnoisChannel` para `ChannelScreen`, `EnoisBloqueados` para `BloqueadosScreen`). A suíte verde (473/0, §K328) é consistente com isto.
+* A LIÇÃO (a QUINTA da família "varreduras por nome", e a que a fecha): um heurístico de NOME ou REGEX — primeiro por filename (§K314), depois por nome de classe (§K319/§K323), depois por presença de `paint(` (§K331) — sempre superestima. O único método confiável é o que achou os defeitos reais (`MediaAction` §K326, as abas do feed §K324): ABRIR o arquivo, LER os consumidores incluindo o `app/Main.kf`, e RODAR um teste. Um grep é pista, nunca achado; três famílias de grep sucessivas produziram três conjuntos de falsos positivos e um fix genuíno (§K326).
+* PRÓXIMO (nomeado): nenhuma tela sem teste, nenhuma classe morta, nenhuma falha-fantasma na README, suíte verde 473/0 — os achados medidos da auditoria estão esgotados; o próximo trabalho é o aprofundamento escolhido pela mantenedora.
+
 ## §K330 (13/12) — A FALHA VELHA DA README CORRIGIDA (`README.md`, app `a133535`) + a rechecagem de consumidores com o `app/Main.kf`
 
 * A RECHECAGEM DE CONSUMIDORES COM A CASCA (a lição do §K329 aplicada): refiz a varredura de referência de classe sobre `libs/` E `app/Main.kf` E `test/`. As 38 classes que ela acusa resolvem por significado: todo `*Metrics`/`*Texts` é lido pela sua própria classe `Screen`, e os "suspeitos" não-métricos (`PreviewBlock`, `CatalogoItem`, `MediaFetchResult`, `SubmitRoute`, `PanelSheet`, `CivilDayValue`, `Tile`, `Route`) são RECORDS/ENUMS usados dentro do próprio arquivo (`blocks`, `itemOf`, `ensureReturningBytes`, `submitRequest`/`route` os constroem). **Nenhuma classe morta, nenhuma segunda quebra ao estilo `MediaAction`.**

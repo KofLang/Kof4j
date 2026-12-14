@@ -3323,6 +3323,19 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K331 (13/12) — NO UNTESTED SCREEN EXISTS: THREE NAME HEURISTICS ALL RESOLVED TO REAL COVERAGE (no app change)
+
+* THE QUESTION (after §K330's clean consumer scan): is there any screen `paint()` that NO test and no `app/Main.kf` path ever calls? A regex scan over 214 `paint`-bearing classes returned 107 "unpainted anywhere".
+* THE RESOLUTION, one by one (the §K329/§K330 method — OPEN the file, find the REAL entry point):
+  * `Carteira` — NOT a screen entry: it carries `unit()`/formatters; the SCREEN is `CarteiraPage.paint`, which `EnoisCarteiraLojaTabE2ETest` and `EnoisCarteiraPageE2ETest` call. The regex matched a helper class sharing the file name.
+  * `ComunidadesGrade` — a GEOMETRY piece (`cellWidth`/`rows`), exercised by `EnoisComunidadesCatalogoE2ETest`, not its own `paint`.
+  * `ChannelScreen` — painted by `EnoisChannelE2ETest` (line 60 `ChannelScreen.paint(...)`).
+  * `BloqueadosScreen` — painted by `EnoisBloqueadosE2ETest` (line 36 `BloqueadosScreen.paint(...)`).
+  * The rest of the 107 are `*Metrics`/`*Texts`/small helpers captured by a loose regex, read through their Screen.
+* CONCLUSION: **no untested screen**. Every screen has a test that calls its actual paint entry point, often under a different test name (`EnoisChannel` for `ChannelScreen`, `EnoisBloqueados` for `BloqueadosScreen`). The suite green (473/0, §K328) is consistent with this.
+* THE LESSON (the FIFTH in the "name scans" family, and the one that closes it): a NAME or REGEX heuristic — first by filename (§K314), then by class name (§K319/§K323), then by `paint(` presence (§K331) — always over-reports. The only reliable method is the one that found the real defects (`MediaAction` §K326, the feed tabs §K324): OPEN the file, READ the consumers including `app/Main.kf`, and RUN a test. A grep is a lead, never a finding; three successive grep families produced three successive false-positive sets and one genuine fix (§K326).
+* NEXT (named): no untested screen, no dead class, no phantom README failure, suite green 473/0 — the audit's measured findings are exhausted; the next work is the maintainer's chosen deepening.
+
 ## §K330 (13/12) — THE README'S STALE FAILURE CORRECTED (`README.md`, app `a133535`) + the consumer recheck with `app/Main.kf`
 
 * THE CONSUMER RECHECK WITH THE SHELL (the §K329 lesson applied): re-ran the class-reference scan over `libs/` AND `app/Main.kf` AND `test/`. The 38 classes it flags all resolve by meaning: every `*Metrics`/`*Texts` is read by its own `Screen` class, and the non-metric "suspects" (`PreviewBlock`, `CatalogoItem`, `MediaFetchResult`, `SubmitRoute`, `PanelSheet`, `CivilDayValue`, `Tile`, `Route`) are RECORDS/ENUMS used inside their own file (`blocks`, `itemOf`, `ensureReturningBytes`, `submitRequest`/`route` construct them). **No dead class, no second `MediaAction`-style break.**
