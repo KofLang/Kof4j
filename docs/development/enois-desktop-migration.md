@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K305 (13/12) — THE GAME ANALYTICS CARD LANDED (`libs/GameAnalytics.kf`, app `ca38140`): the LAST named games component — the games family is now COMPLETE
+
+* MEASURED (app @ `ca38140`; the DS `games/game-analytics-card.tsx` 97; the `gameAnalyticsCard` words verbatim, including its own `WINDOWS = [7, 30, 90]`):
+* `EnoisGameAnalyticsE2ETest` native 1/1: `titulo=Números de uso`; the four stats (`Sessões`/`Pessoas distintas`/`Na biblioteca`/`Novidades`); the states (`Carregando...`/`Não foi possível carregar os números agora.`); the three windows `7d/30d/90d`; `views=1234 visualizações nos últimos 30 dias`; `Grafico=Gráfico de visualizações por dia (30 dias)`; `gap=8/80` (grid gap-2 / the h-20 chart); `cabecalho=32` (the title + the three window pills), `loadAlt=28`, `grade=48` (the 4-stat grid with the label over the value, `toLocaleString("pt-BR")` by the caller), `graficoAlt=100` (the views line + the h-20 bar chart, one bar per day from a 0..100 value).
+* THE GAMES FAMILY IS COMPLETE: hub (`§K289`), creator page (`§K287`), panel (`§K288`), player (`§K290`), editor dialog (`§K303`), new-update dialog (`§K304`) and now the analytics card (`§K305`) all have a lib + native proof.
+* NAMED PENDINGS (honest): the analytics query (`gamesApi.analytics(gameId, days)`) and the `days` selection on the server are the route's data side; the bar values come from the backend series (the chart draws whatever 0..100 values it is handed, never a fabricated series); the `toLocaleString("pt-BR")` number formatting is done by the caller, not by this slice.
+* NEXT (named): the deepening continues with the `ColecaoPostCartao`/`ColecaoQuadro` child cards (§K297) — the last remaining named components from the closed queue.
+
 ## §K304 (13/12) — THE GAME UPDATE DIALOG LANDED (`libs/GameUpdateDialog.kf`, app `09119cd`): the LAST games-family dialog — the fourth per-route deepening slice
 
 * MEASURED (app @ `09119cd`; the DS `games/game-update-dialog.tsx` 98; the `gameUpdateDialog` words verbatim):

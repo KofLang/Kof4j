@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K305 (13/12) — O CARTÃO DE NÚMEROS POUSOU (`libs/GameAnalytics.kf`, app `ca38140`): o ÚLTIMO componente nomeado da família games — a família games está COMPLETA
+
+* MEDIDO (app @ `ca38140`; o DS `games/game-analytics-card.tsx` 97; as palavras `gameAnalyticsCard` verbatim, incluindo as suas `WINDOWS = [7, 30, 90]`):
+* `EnoisGameAnalyticsE2ETest` nativo 1/1: `titulo=Números de uso`; os quatro números (`Sessões`/`Pessoas distintas`/`Na biblioteca`/`Novidades`); os estados (`Carregando...`/`Não foi possível carregar os números agora.`); as três janelas `7d/30d/90d`; `views=1234 visualizações nos últimos 30 dias`; `grafico=Gráfico de visualizações por dia (30 dias)`; `gap=8/80` (grid gap-2 / o h-20 do gráfico); `cabecalho=32` (o título + as três pílulas de janela), `loadAlt=28`, `grade=48` (a grade dos 4 números com o rótulo sobre o valor, o `toLocaleString("pt-BR")` pelo chamador), `graficoAlt=100` (a linha de visualizações + o h-20 com barras, uma por dia a partir de um valor 0..100).
+* A FAMÍLIA GAMES ESTÁ COMPLETA: hub (`§K289`), página do criador (`§K287`), painel (`§K288`), player (`§K290`), diálogo do editor (`§K303`), diálogo de novidade (`§K304`) e agora o cartão de números (`§K305`) têm todos lib + prova nativa.
+* PENDÊNCIAS NOMEADAS (honesto): a consulta dos números (`gamesApi.analytics(gameId, days)`) e a escolha de `days` no servidor são o lado de dados da rota; os valores das barras vêm da série do backend (o gráfico desenha os valores 0..100 que recebe, nunca uma série fabricada); a formatação `toLocaleString("pt-BR")` é feita pelo chamador, não por esta fatia.
+* PRÓXIMO (nomeado): o aprofundamento continua com os cartões-filho `ColecaoPostCartao`/`ColecaoQuadro` (§K297) — os últimos componentes nomeados restantes da fila fechada.
+
 ## §K304 (13/12) — O DIÁLOGO DE PUBLICAR NOVIDADE POUSOU (`libs/GameUpdateDialog.kf`, app `09119cd`): o ÚLTIMO diálogo da família games — a quarta fatia de aprofundamento por rota
 
 * MEDIDO (app @ `09119cd`; o DS `games/game-update-dialog.tsx` 98; as palavras `gameUpdateDialog` verbatim):
