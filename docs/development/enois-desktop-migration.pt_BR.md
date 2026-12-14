@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K304 (13/12) — O DIÁLOGO DE PUBLICAR NOVIDADE POUSOU (`libs/GameUpdateDialog.kf`, app `09119cd`): o ÚLTIMO diálogo da família games — a quarta fatia de aprofundamento por rota
+
+* MEDIDO (app @ `09119cd`; o DS `games/game-update-dialog.tsx` 98; as palavras `gameUpdateDialog` verbatim):
+* `EnoisGameUpdateDialogE2ETest` nativo 1/1: `titulo=Publicar novidade`; o hint (`Conte o que mudou nesta versão. Quem acompanha você recebe um aviso no Énóis.`); os três campos (`Título da novidade`/`O que mudou`/`Versão (opcional)`); os placeholders (`Versão 1.2 no ar` | `Corrigi o bug do save, adicionei uma fase nova…`); `acao=Publicar novidade/Publicando...`; `painel=560`; `gap=12/24` (space-y-3 / p-6); `alt=446` (o título + a quebra do hint + o Input do título + a Textarea do corpo + o Input da versão + o Publicar).
+* PENDÊNCIAS NOMEADAS (honesto): os `maxLength` 200 (título) / 4000 (corpo) do DS e a mutação de publicar são o lado de validação/dados da rota, não pintura; o abrir/fechar modal é da plataforma.
+* A FAMÍLIA GAMES ESTÁ PLENAMENTE DESENHÁVEL: o hub (§K289), a página do criador (§K287), o painel (§K288), o player (§K290), o diálogo do editor (§K303) e agora o diálogo de novidade (§K304) têm todos lib + prova nativa. O único componente de games ainda nomeado é o `GameAnalyticsCard` (um cartão de dados — a frente de gráfico/figura).
+* PRÓXIMO (nomeado): o aprofundamento continua com o `GameAnalyticsCard` ou, alternativamente, os cartões-filho `ColecaoPostCartao`/`ColecaoQuadro` (§K297) — ambos são os componentes nomeados restantes da fila fechada.
+
 ## §K303 (13/12) — O DIÁLOGO DE EDITAR O JOGO POUSOU (`libs/GameEditorDialog.kf`, app `6519754`): fechando a pendência nomeada do §K288/§K302 — a terceira fatia de aprofundamento por rota
 
 * MEDIDO (app @ `6519754`; o DS `games/game-editor-dialog.tsx` 477; as palavras `gameEditorDialog` verbatim, incluindo as listas de `stages` 5 / `aspects` 4 do próprio bloco):

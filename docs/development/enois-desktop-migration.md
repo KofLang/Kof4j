@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K304 (13/12) — THE GAME UPDATE DIALOG LANDED (`libs/GameUpdateDialog.kf`, app `09119cd`): the LAST games-family dialog — the fourth per-route deepening slice
+
+* MEASURED (app @ `09119cd`; the DS `games/game-update-dialog.tsx` 98; the `gameUpdateDialog` words verbatim):
+* `EnoisGameUpdateDialogE2ETest` native 1/1: `titulo=Publicar novidade`; the hint (`Conte o que mudou nesta versão. Quem acompanha você recebe um aviso no Énóis.`); the three fields (`Título da novidade`/`O que mudou`/`Versão (opcional)`); the placeholders (`Versão 1.2 no ar` | `Corrigi o bug do save, adicionei uma fase nova…`); `acao=Publicar novidade/Publicando...`; `painel=560`; `gap=12/24` (space-y-3 / p-6); `alt=446` (the title + the hint wrap + the Título Input + the body Textarea + the version Input + the Publicar).
+* NAMED PENDINGS (honest): the DS `maxLength` 200 (title) / 4000 (body) and the publish mutation are the route's validation/data side, not paint; the modal open/close is the platform's.
+* THE GAMES FAMILY IS FULLY DRAWABLE: the hub (§K289), the creator page (§K287), the panel (§K288), the player (§K290), the editor dialog (§K303) and now the update dialog (§K304) all have a lib + native proof. The only games component still named is the `GameAnalyticsCard` (a data card — the chart/figure front).
+* NEXT (named): the deepening continues with the `GameAnalyticsCard` or, alternatively, the `ColecaoPostCartao`/`ColecaoQuadro` child cards (§K297) — both are the remaining named components from the closed queue.
+
 ## §K303 (13/12) — THE GAME EDITOR DIALOG LANDED (`libs/GameEditorDialog.kf`, app `6519754`): closing the §K288/§K302 named pending — the third per-route deepening slice
 
 * MEASURED (app @ `6519754`; the DS `games/game-editor-dialog.tsx` 477; the `gameEditorDialog` words verbatim, including its own `stages` 5 / `aspects` 4 lists):
