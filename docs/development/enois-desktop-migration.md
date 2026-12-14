@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K310 (13/12) — THE CALENDAR AVAILABILITY WEEK LANDED (`libs/DisponibilidadeAgenda.kf`, app `aca8999`): the LAST named calendar surface
+
+* MEASURED (app @ `aca8999`; the DS `calendar/calendar-availability-surface.tsx` 48 (the wiring) + `calendar-availability.tsx` 194 (the draw) + `lib/calendar/calendar-availability-draft.ts` `MAX_WINDOWS = 50`; the `calendar.availability` words verbatim):
+* `EnoisDisponibilidadeAgendaE2ETest` native 1/1: `titulo=Quando você costuma estar disponível` + the full hint; the 7 days (`Segunda`…`Domingo`, 1..7; out of range → ``); the empty (`Nenhuma janela na semana — Adicione pelo menos uma janela com começo e fim.`); the window (`Começa`/`Termina` + `Remover Segunda, 09:00–12:00` via `removeWindow(windowLabel(day,hours))`); `Adicionar janela`/`Salvar disponibilidade`/`Salvando...`; `zoneHint`; `A semana admite no máximo 50 janelas.` (`tooManyProblem(MAX_WINDOWS)`) + the overlaps message; `limites=50/7`; `cabecalho=42`, `vazio=36`, `janela=116`, `rodape=108`.
+* NAMED PENDINGS (honest): the DRAFT wiring (the server's `windows` → `windowsToDrafts`, the new-array re-seed) and the save mutation are the route's data/logic (the DS comment "loading the week, the mutation and the error stay with the app (D18)"); the overlap/clock/end-before-start validation is logic; the day `PillRow`'s expand-on-scroll is the platform's.
+* THE CALENDAR IS NOW FULLY DRAWABLE: the agenda surface (§K298), the entry form dialog (§K308), the entry detail (§K309) and the availability week (§K310) all have a lib + native proof. The games, collections, recruiter, portfolio, documents, developers and agenda families are complete.
+
 ## §K309 (13/12) — THE CALENDAR ENTRY DETAIL PAGE LANDED (`libs/CompromissoDetalhe.kf`, app `8ce00e8`): the §K308 named next item
 
 * MEASURED (app @ `8ce00e8`; the DS `calendar/calendar-entry-detail.tsx` 289; the `calendar.detail`/`calendar`/`calendar.participations` words verbatim):

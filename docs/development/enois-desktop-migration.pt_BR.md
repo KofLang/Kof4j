@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K310 (13/12) — A SEMANA DE DISPONIBILIDADE POUSOU (`libs/DisponibilidadeAgenda.kf`, app `aca8999`): a ÚLTIMA superfície nomeada do calendário
+
+* MEDIDO (app @ `aca8999`; o DS `calendar/calendar-availability-surface.tsx` 48 (a fiação) + `calendar-availability.tsx` 194 (o desenho) + `lib/calendar/calendar-availability-draft.ts` `MAX_WINDOWS = 50`; as palavras `calendar.availability` verbatim):
+* `EnoisDisponibilidadeAgendaE2ETest` nativo 1/1: `titulo=Quando você costuma estar disponível` + o hint completo; os 7 dias (`Segunda`…`Domingo`, 1..7; fora da faixa → ``); o vazio (`Nenhuma janela na semana — Adicione pelo menos uma janela com começo e fim.`); a janela (`Começa`/`Termina` + `Remover Segunda, 09:00–12:00` via `removeWindow(windowLabel(day,hours))`); `Adicionar janela`/`Salvar disponibilidade`/`Salvando...`; `zoneHint`; `A semana admite no máximo 50 janelas.` (`tooManyProblem(MAX_WINDOWS)`) + a mensagem de sobreposição; `limites=50/7`; `cabecalho=42`, `vazio=36`, `janela=116`, `rodape=108`.
+* PENDÊNCIAS NOMEADAS (honesto): a fiação do RASCUNHO (o `windows` do servidor → `windowsToDrafts`, a re-semente com o array novo) e a mutação de salvar são o lado de dados/lógica da rota (o comentário do DS "loading the week, the mutation and the error stay with the app (D18)"); a validação de sobreposição/relógio/começo-antes-do-fim é lógica; a expansão no scroll da `PillRow` dos dias é da plataforma.
+* O CALENDÁRIO ESTÁ AGORA PLENAMENTE DESENHÁVEL: a superfície da agenda (§K298), o diálogo do compromisso (§K308), o detalhe do compromisso (§K309) e a semana de disponibilidade (§K310) têm todos lib + prova nativa. As famílias games, coleções, recrutador, portfólio, documentos, developers e agenda estão completas.
+
 ## §K309 (13/12) — A PÁGINA DO COMPROMISSO POUSOU (`libs/CompromissoDetalhe.kf`, app `8ce00e8`): o próximo item nomeado no §K308
 
 * MEDIDO (app @ `8ce00e8`; o DS `calendar/calendar-entry-detail.tsx` 289; as palavras `calendar.detail`/`calendar`/`calendar.participations` verbatim):
