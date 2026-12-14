@@ -3021,6 +3021,19 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K314 (13/12) — A AUDITORIA DE COBERTURA: NÃO EXISTE LACUNA DE TESTE (sem mudança no app antes de a suíte terminar)
+
+* MEDIDO (árvore do app; 263 libs, ~440 arquivos de teste):
+* Uma varredura por nome-de-arquivo achou **31 libs cujo filename não está em nenhum filename de teste** — então cada uma foi checada por SIGNIFICADO nos fontes de teste, não pelo nome. As classes que poderiam plausivelmente ser uma TELA descoberta foram procuradas explicitamente:
+  * `ComunidadesGrade` → referenciada em **1** arquivo de teste;
+  * `ComunidadesScreen` → **2**;
+  * `LocationFilter` → **1**;
+  * `ProjectFormDialog` → **4**;
+  * `ProjectConfirmDelete` → **1**.
+* As 26 restantes são HELPERS compartilhados (Tokens, Draw, PageHeaderMetrics, FieldMetrics, DescriptionBlock, TextsCommon, VazioDeListaComIcone etc.) exercitados pelas telas que os usam, ou módulos de dados/fiação (CatalogoJson, DraftDates, SupportTickets, FeedTabsHit, MediaGridHit, LoginPageLoop) cobertos pelos testes da sua funcionalidade. **Conclusão: o nome de arquivo ausente é artefato de convenção de nome, NÃO uma prova ausente.** Nenhuma lib foi escrita ou alterada nesta rodada com base num nome.
+* A SUÍTE (honesto, não afirmada nesta rodada): um `mvn -o test` COMPLETO foi iniciado (`/tmp/enois-suite2.log`); no momento do registro estava por volta de 257 de ~440 classes e ainda em execução. Esta rodada NÃO afirma verde nem vermelho — o resultado completo pousa na próxima rodada que a concluir (a execução excede o relógio de um turno). A medição completa anterior (§K301) foi 450 executados / 2 falhas, 1 real corrigida (AuthorInfo) e 1 vermelho conhecido do §1197.
+* PRÓXIMO (nomeado): a rodada que concluir o `/tmp/enois-suite2.log` registra a contagem; caso contrário, o próximo item de aprofundamento vem da escolha da mantenedora (todas as famílias nomeadas e o calendário estão mais profundos do que qualquer pendência nomeada).
+
 ## §K313 (13/12) — A COLUNA DO DIA POUSOU (`libs/DiaAgenda.kf`, app `5217ee7`): o item nomeado no §K312 — a coluna do dia e as suas linhas de compromisso
 
 * MEDIDO (app @ `5217ee7`; o DS `calendar/calendar-day-view.tsx` 86 + `calendar/calendar-entry-row.tsx` 162 + `calendar/calendar-error-state.tsx`; as palavras `calendar` verbatim):

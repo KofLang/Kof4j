@@ -3323,6 +3323,19 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K314 (13/12) — THE COVERAGE AUDIT: NO TEST GAP EXISTS (no app change before the suite finishes)
+
+* MEASURED (app tree; 263 libs, 429→~440 test files):
+* A stem-name scan found **31 libs whose filename is not in any test filename** — so each was checked by MEANING against the test sources rather than by name. The classes that could plausibly be an uncovered SCREEN were looked up explicitly:
+  * `ComunidadesGrade` → referenced in **1** test file;
+  * `ComunidadesScreen` → **2**;
+  * `LocationFilter` → **1**;
+  * `ProjectFormDialog` → **4**;
+  * `ProjectConfirmDelete` → **1**.
+* The remaining 26 are shared HELPERS (Tokens, Draw, PageHeaderMetrics, FieldMetrics, DescriptionBlock, TextsCommon, VazioDeListaComIcone, etc.) exercised through the screens that use them, or data/wiring modules (CatalogoJson, DraftDates, SupportTickets, FeedTabsHit, MediaGridHit, LoginPageLoop) covered by their feature tests. **Conclusion: the missing stem-name is a filename convention artefact, NOT a missing proof.** No lib was written or changed this round on the strength of a name.
+* THE SUITE (honest, unclaimed this round): a FULL `mvn -o test` was started (`/tmp/enois-suite2.log`); at record time it was at ~257 of ~440 classes and still running. This round does NOT claim green or red — the completed result lands in the next round that finishes it (the run exceeds a single turn's wall-clock). The previous full measurement (§K301) was 450 run / 2 failures, 1 real fixed (AuthorInfo) and 1 known-§1197 red.
+* NEXT (named): the round that completes `/tmp/enois-suite2.log` records the count; otherwise the next deepening item comes from the maintainer's choice (all named families and the calendar are deeper than any named pending).
+
 ## §K313 (13/12) — THE CALENDAR DAY VIEW LANDED (`libs/DiaAgenda.kf`, app `5217ee7`): the §K312 named next item — the day column and its entry rows
 
 * MEASURED (app @ `5217ee7`; the DS `calendar/calendar-day-view.tsx` 86 + `calendar/calendar-entry-row.tsx` 162 + `calendar/calendar-error-state.tsx`; the `calendar` words verbatim):
