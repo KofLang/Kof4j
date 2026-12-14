@@ -3021,6 +3021,14 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K287 (13/12) — A PÁGINA DO CRIADOR GAMES/$USERNAME POUSOU (`libs/GameCriador.kf`, app `2b62dd7`): a quinta fatia da fila, abrindo a família games
+
+* MEDIDO (app @ `2b62dd7`; a rota `games.$username.tsx` 52-211; as palavras `texts.games.developer` verbatim):
+* `EnoisGameCriadorE2ETest` nativo 2/2: `loading=Carregando…`; `notFound=Criador não encontrado.`; `jogos=1 jogo/5 jogos` e `seguidores=1 seguidor/12 seguidores` (o singular-no-1 do DS-na-rota); `follow=Acompanhar`/`following=Acompanhando`; `editPage=Editar minha página`; `noGames=Nenhum jogo publicado ainda.`; `coluna=768` (max-w-3xl); `capa=160/80` (sm:h-40 / o fallback h-20); o cartão do criador `cartao=306` (bio + 2 chips de link) e `cartaoDono=188` (dono, sem bio/links — 160 da capa − 40 de elevação do avatar + p-5 + o bloco); a grade de jogos `bloco3=156` (2 colunas, gap-3); o vazio `vazio=84` (p-8 + a linha); o loading `loadingAltura=120` (py-10).
+* UM DESLIZE (nomeado): o ternário aninhado no rótulo do botão foi PARSE041 — a lição do §K284 aplicada na hora (uma cadeia de ifs, nenhum RED persistente além do parse).
+* PENDÊNCIAS NOMEADAS: a imagem da capa / o avatar são pintados como as caixas de superfície (a busca da imagem é a frente da família §1197/§1196); os emblemas e o filtro `safeHref` dos links são o lado de dados da rota; a mutação de seguir não é desenhada.
+* PRÓXIMO (nomeado): a família games continua — `games.painel` (355, o painel do criador), o hub `games` (687), o player (`games.$username.$gameSlug`, 19) — depois as 10 restantes.
+
 ## §K286 (13/12) — O QUADRO MURAIS/$MURALID POUSOU (`libs/MuralQuadro.kf`, app `85ed32b`): a quarta fatia da fila — a face `MuralQuadro` do DS
 
 * MEDIDO (app @ `85ed32b`; o DS `murais/mural-quadro.tsx` 133; as palavras `messages/defaults/murais.ts` `muraisQuadro` verbatim):

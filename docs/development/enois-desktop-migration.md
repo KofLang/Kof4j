@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K287 (13/12) — THE GAMES/$USERNAME CREATOR PAGE LANDED (`libs/GameCriador.kf`, app `2b62dd7`): the fifth queue slice, opening the games family
+
+* MEASURED (app @ `2b62dd7`; the route `games.$username.tsx` 52-211; the words `texts.games.developer` verbatim):
+* `EnoisGameCriadorE2ETest` native 2/2: `loading=Carregando…`; `notFound=Criador não encontrado.`; `jogos=1 jogo/5 jogos` and `seguidores=1 seguidor/12 seguidores` (the DS-in-route singular-at-1); `follow=Acompanhar`/`following=Acompanhando`; `editPage=Editar minha página`; `noGames=Nenhum jogo publicado ainda.`; `coluna=768` (max-w-3xl); `capa=160/80` (sm:h-40 / the h-20 fallback); the creator card `cartao=306` (bio + 2 link chips) and `cartaoDono=188` (owner, no bio/links — 160 cover − 40 avatar lift + p-5 + the block); the games grid `bloco3=156` (2 columns, gap-3); the empty `vazio=84` (p-8 + the line); the loading `loadingAltura=120` (py-10).
+* ONE SLIP (named): the nested ternary in the button label was PARSE041 — the §K284 lesson applied immediately (an if-chain, 0 persisted RED beyond the parse).
+* NAMED PENDINGS: the cover image / avatar are painted as the surface boxes (the image fetch is the §1197/§1196-family rendering front); the badges and the `safeHref` link filtering are the route's data side; the follow mutation is not drawn.
+* NEXT (named): the games family continues — `games.painel` (355, the creator panel), the `games` hub (687), the player (`games.$username.$gameSlug`, 19) — then the remaining 10.
+
 ## §K286 (13/12) — THE MURAIS/$MURALID BOARD LANDED (`libs/MuralQuadro.kf`, app `85ed32b`): the fourth queue slice — the DS `MuralQuadro` face
 
 * MEASURED (app @ `85ed32b`; the DS `murais/mural-quadro.tsx` 133; the words `messages/defaults/murais.ts` `muraisQuadro` verbatim):
