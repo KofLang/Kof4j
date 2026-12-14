@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K302 (13/12) — THE MURAL FORM DIALOG LANDED (`libs/MuralFormDialog.kf`, app `8d9e2f6`): closing the §K283 named pending — the second per-route deepening slice
+
+* MEASURED (app @ `8d9e2f6`; the DS `murais/mural-formulario.tsx` 82; the `muraisFormulario` words verbatim):
+* `EnoisMuralFormDialogE2ETest` native 1/1: `titulos=Criar mural/Editar mural`; `campos=Título/Descrição (opcional)`; `placeholders=Como esse mural se chama?|Que publicações moram aqui?`; `salvar=Salvar/Salvando…`; `painel=512`; `gap=24/16`; `criarAlt=336`/`editarAlt=336` — the same measured form shape as the collection dialog (§K300): title by mode + the Título Input h-10 + the Descrição Textarea 80 + the Salvar w-full.
+* NAMED PENDINGS (honest): the DS `maxLength` 120 (title) / 500 (description) and the empty-title disabled state are the route's validation behaviour, not paint; the modal open/close is the platform's.
+* NEXT (named): the deepening continues — the `GameEditorDialog`/`GameUpdateDialog` (§K288) is the next concrete dialog pending; after that the queue's dialogues are drawn.
+
 ## §K301 (13/12) — THE FULL SUITE MEASURED (450 tests) AND THE ONE REAL FAILURE FIXED (`libs/AuthorInfo.kf`, app `eb10afc`): the honest suite result the §K300 left open
 
 * MEASURED (the background run started in §K300, finished this round; app @ `eb10afc` after the fix):

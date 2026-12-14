@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K302 (13/12) — O DIÁLOGO DO FORMULÁRIO DE MURAL POUSOU (`libs/MuralFormDialog.kf`, app `8d9e2f6`): fechando a pendência nomeada do §K283 — a segunda fatia de aprofundamento por rota
+
+* MEDIDO (app @ `8d9e2f6`; o DS `murais/mural-formulario.tsx` 82; as palavras `muraisFormulario` verbatim):
+* `EnoisMuralFormDialogE2ETest` nativo 1/1: `titulos=Criar mural/Editar mural`; `campos=Título/Descrição (opcional)`; `placeholders=Como esse mural se chama?|Que publicações moram aqui?`; `salvar=Salvar/Salvando…`; `painel=512`; `gap=24/16`; `criarAlt=336`/`editarAlt=336` — a mesma forma medida do diálogo de coleção (§K300): o título por modo + o Input Título h-10 + a Textarea Descrição 80 + o Salvar w-full.
+* PENDÊNCIAS NOMEADAS (honesto): o `maxLength` 120 (título) / 500 (descrição) do DS e o estado desabilitado com o título vazio são validação/comportamento da rota, não pintura; o abrir/fechar modal é da plataforma.
+* PRÓXIMO (nomeado): o aprofundamento continua — o `GameEditorDialog`/`GameUpdateDialog` (§K288) é a próxima pendência concreta de diálogo; depois disso os diálogos da fila estão desenhados.
+
 ## §K301 (13/12) — A SUÍTE INTEIRA MEDIDA (450 testes) E A ÚNICA FALHA REAL CORRIGIDA (`libs/AuthorInfo.kf`, app `eb10afc`): o resultado honesto da suíte que o §K300 deixou em aberto
 
 * MEDIDO (a execução em segundo plano iniciada no §K300, terminada nesta rodada; app @ `eb10afc` depois da correção):
