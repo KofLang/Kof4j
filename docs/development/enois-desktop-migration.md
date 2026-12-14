@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K329 (13/12) — CORRECTION OF MY OWN RECORD: THE TWO "UNWIRED UI" PENDINGS WERE FALSE (no app change) — both are wired AND proven in `app/Main.kf`
+
+* WHAT I CLAIMED (§K323, §K326, §K328): the feed tab click (`FeedScreen.tabAt`) and the media touch (`MediaAction`) were "tested-but-UNWIRED entry points" needing the event loop — repeated as a carried pending three times.
+* THE MEASUREMENT (opening `app/Main.kf`, which I had not read for this): **both are wired**:
+  1. THE FEED TAB CLICK: `app/Main.kf` `clickAt(...)` on the feed branch does `val tab = FeedTabsHit.at(body, x, y, px, py)`; when `tab != "" && tab != this.feedTab` it sets `this.feedTab = tab` and RE-QUERIES (`BlogDraftSync.sendVia(apiBase, FeedPageApi.list("", 20, this.feedTab, "", ""))`), replacing `this.feed`. PROVEN by `EnoisAppFeedLoopE2ETest`: `aba=ALL status=200 posts=1` and `aba=TRENDING status=200 posts=1` (the first tab switch re-requests, the second too), plus `rota=/feed aba=FOR_YOU posts=1`.
+  2. THE MEDIA TOUCH: `app/Main.kf:472` `&& MediaAction.opensStage(g.video)` inside the video-thumb hit → `this.stageOpen = true; this.stageVideo = g.video`. PROVEN by `EnoisAppFeedLightboxE2ETest`: `rota=/feed palco=aberto`, `palco=1280x900 video=1280x720`, `palco som=Silenciar`.
+* WHY THE MISTAKE: I judged "unwired" from the absence of a caller among the `libs/*.kf` (the screen libs), and never opened `app/Main.kf` — the actual shell. The libs are DRAWING code; the shell is the EVENT LOOP, and the loop lives in `app/Main.kf`. The §K320 lesson was "read the consumers" — but I scanned `libs/` and `test/`, not `app/`. That is the real slip, and it propagated into three plan entries.
+* THE CORRECTION: there is NO UI-lane wiring pending for these two entry points; they are implemented and proven. The §K323/§K326/§K328 "named pending" line is RETRACTED — the honest statement is: the tab click and the media touch were already wired in the shell, and only their individual lib functions needed (and now have) their own proofs.
+* THE LESSON (the fourth in this family): "no consumer in `libs/`/`test/`" does NOT mean "no consumer" — `app/Main.kf` is the loop and must be in every consumer check. A pending named on a partial scan is an over-claim; opening the shell would have shown both wirings in one read.
+* NEXT (named): no UI wiring pending; the suite is green (473/0 at §K328); the next deepening is the maintainer's choice.
+
 ## §K328 (13/12) — THE FRESH SUITE IS GREEN: 473 run / 0 failures / 0 errors / 0 skips (no regression from the two app fixes)
 
 * THE NAMED NEXT from §K327, completed: the detached run `/tmp/enois-suite5.log` (started in §K327 on the tree WITH the §K324 tab-paint fix and the §K326 `MediaAction` import fix) FINISHED — `DONE rc=0` and **`Tests run: 473, Failures: 0, Errors: 0, Skipped: 0`**.

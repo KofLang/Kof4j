@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K329 (13/12) — CORREÇÃO DO MEU PRÓPRIO REGISTRO: AS DUAS PENDÊNCIAS "SEM FIAÇÃO DE UI" ERAM FALSAS (sem mudança no app) — ambas estão ligadas E provadas no `app/Main.kf`
+
+* O QUE EU AFIRMEI (§K323, §K326, §K328): o clique da aba do feed (`FeedScreen.tabAt`) e o toque na mídia (`MediaAction`) eram "pontos de entrada testados-mas-SEM FIAÇÃO" que precisavam do loop de eventos — repetido como pendência carregada três vezes.
+* A MEDIÇÃO (abrindo o `app/Main.kf`, que eu não havia lido para isto): **as duas estão ligadas**:
+  1. O CLIQUE DA ABA DO FEED: o `clickAt(...)` do `app/Main.kf` no ramo do feed faz `val tab = FeedTabsHit.at(body, x, y, px, py)`; quando `tab != "" && tab != this.feedTab` ele faz `this.feedTab = tab` e RE-CONSULTA (`BlogDraftSync.sendVia(apiBase, FeedPageApi.list("", 20, this.feedTab, "", ""))`), trocando `this.feed`. PROVADO pelo `EnoisAppFeedLoopE2ETest`: `aba=ALL status=200 posts=1` e `aba=TRENDING status=200 posts=1` (a primeira troca de aba re-busca, a segunda também), mais `rota=/feed aba=FOR_YOU posts=1`.
+  2. O TOQUE NA MÍDIA: `app/Main.kf:472` `&& MediaAction.opensStage(g.video)` dentro do hit da miniatura de vídeo → `this.stageOpen = true; this.stageVideo = g.video`. PROVADO pelo `EnoisAppFeedLightboxE2ETest`: `rota=/feed palco=aberto`, `palco=1280x900 video=1280x720`, `palco som=Silenciar`.
+* POR QUE O ERRO: julguei "sem fiação" pela ausência de chamador entre as `libs/*.kf` (as libs de tela), e nunca abri o `app/Main.kf` — a casca de verdade. As libs são código de DESENHO; a casca é o LOOP DE EVENTOS, e o loop mora em `app/Main.kf`. A lição do §K320 foi "ler os consumidores" — mas varri `libs/` e `test/`, não `app/`. Esse é o deslize real, e ele se propagou por três entradas do plano.
+* A CORREÇÃO: NÃO há pendência de fiação de UI para esses dois pontos; eles estão implementados e provados. A linha de "pendência nomeada" dos §K323/§K326/§K328 é RETRATADA — a afirmação honesta é: o clique da aba e o toque na mídia já estavam ligados na casca, e só as funções individuais das suas libs precisavam (e agora têm) prova própria.
+* A LIÇÃO (a quarta desta família): "sem consumidor em `libs/`/`test/`" NÃO significa "sem consumidor" — o `app/Main.kf` é o loop e precisa entrar em toda checagem de consumidor. Uma pendência nomeada sobre uma varredura parcial é um excesso de claim; abrir a casca teria mostrado as duas fiações numa leitura só.
+* PRÓXIMO (nomeado): nenhuma fiação de UI pendente; a suíte está verde (473/0 no §K328); o próximo aprofundamento é a escolha da mantenedora.
+
 ## §K328 (13/12) — A SUÍTE FRESCA ESTÁ VERDE: 473 executados / 0 falhas / 0 erros / 0 skips (sem regressão dos dois fixes do app)
 
 * O PRÓXIMO nomeado no §K327, concluído: a execução destacada `/tmp/enois-suite5.log` (iniciada no §K327 na árvore COM o fix de pintura das abas do §K324 e o fix do import do `MediaAction` do §K326) TERMINOU — `DONE rc=0` e **`Tests run: 473, Failures: 0, Errors: 0, Skipped: 0`**.
