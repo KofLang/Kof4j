@@ -3323,6 +3323,14 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K295 (13/12) — THE DEVELOPERS DOC PAGE LANDED (`libs/Developers.kf`, app `fa735ce`): the thirteenth queue slice — the public API documentation, closing the §K274 "developers not migrated" verdict
+
+* MEASURED (app @ `fa735ce`; the route `developers.tsx` 421; the words `texts.developers` + `texts.developersChrome` verbatim; the module/use-case titles from `constants/developers-api.ts`):
+* `EnoisDevelopersE2ETest` native 2/2: `titulo=API do Énóis` + the full subtitle; the three anchors (`Começando`/`Módulos`/`Casos de uso`); the section titles (`Filosofia`/`Origens autorizadas`/`Começando`/`Versão da API`/`Paginação`/`Erros`/`Estado e contato`); the sandbox title (`API pública = sandbox. Produção só com pedido aprovado`); `baseUrlHint=Todas as rotas ficam sob`; the full `philosophy` paragraph; the version hint; `copy/copied` (`Copiar exemplo`/`Copiado`); the 25 module titles measured (first `Autenticação e conta` / last `Jogos diários`); the 9 use-case titles measured (first `Mostrar uma publicação do Énóis em outro site`); `coluna=896` (max-w-4xl); `gap=24/20` (space-y-6 / p-5); `cabecalho=96`, `secao=112`, `codigo=88` (a 4-line code block), `endpoint=64` (the method pill + path), `lista=44`.
+* THE §K274 CLOSURE: the audit listed this route as "renders the API documentation from constants; only `Explore.kf` links — no lib". Now there IS a lib with the words and the geometry, on a RED-to-GREEN native proof.
+* NAMED PENDINGS: the `DeveloperOriginsSection` (the origin-registration form) is the route's data/interaction side; the per-endpoint request/response payloads and the sections' full paragraph bodies are content the page renders from its constants (the layout frames them, the code blocks are sized boxes); the module/use-case accordion expansion is behaviour.
+* NEXT (named): the remaining 3 — the colecoes screens, the agenda surface, call (the pure landing/redirect — measures as the §K273 call's WebRTC shell) and admin.documentos.
+
 ## §K294 (13/12) — THE CANDIDATE DETAIL LANDED (`libs/FichaInscrito.kf`, app `2bf56ad`): the twelfth queue slice — the DS `TalentBankCandidateDetail` closers of the recruiter family
 
 * MEASURED (app @ `2bf56ad`; the route `recrutador.bancos.$bankId.$enrollmentId.tsx` 111 → the DS `talent-bank-candidate-detail.tsx` 267; the DS `talentBank.candidateDetail` words verbatim + the route's `texts.talentBanks`):
