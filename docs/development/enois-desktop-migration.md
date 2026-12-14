@@ -3323,6 +3323,17 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K306 (13/12) — THE SAVED-POST CARD LANDED (`libs/ColecaoPostCartao.kf`, app `9705a98`): the LAST named component of the closed queue
+
+* MEASURED (app @ `9705a98`; the DS `colecoes/colecao-post-cartao.tsx` 50; the `colecoesQuadro` words verbatim):
+* `EnoisColecaoPostCartaoE2ETest` native 1/1: `meta=guardado em 10/12/2026` (`colecoesQuadro.guardadoEm`); `tirar=Tirar da coleção`; `confirm=Tirar este post da coleção?`; `confirmBody=O post continua salvo no seu perfil. Ele só sai desta pasta.`; `gap=8/16` (gap-2 / text-xs); `linha=16` (the meta row: "guardado em D" left, "Tirar da coleção" right, `justify-between`); `confirmAlt=80` (the tirar confirm panel).
+* THE WHY THIS IS JUSTIFIED (honest): the §K297 record stated the `ColecaoPostCartao` was "the routes' interaction/content side". Investigating, the `colecao-quadro` frame (header, guardar bar, the "Posts da coleção" block) was ALREADY drawn in §K297 — but the per-post meta row the board puts UNDER each post ("guardado em D" + Tirar) is a distinct painted piece that had no lib. This slice draws exactly that, closing the §K297 partial without re-drawing the frame.
+* NAMED PENDINGS (honest): the confirm's open/close and the `tirar` mutation are the route's interaction side; the saved post's own body (the feed's `PostCard`) is already a lib, so the board now composes the two.
+* NEXT (named): the deepening targets named per §K287–§K306 are all drawn. The remaining fronts, honestly:
+  * the full suite is measured at 450 / 2 → 1 real fixed / 1 known-§1197 red (the next full run confirms it after the §K301 AuthorInfo fix and the rounds since);
+  * the §1197 ink-readback is a Kof/known-bugs capability front, not this lane's screen work;
+  * the per-row deepening continues by maintainer choice (e.g. the `GameCover`/`GameIcon`/`GameBanner` image components, or the agenda's `CalendarEntryForm` fields) — pick the next named item; none is uncontested.
+
 ## §K305 (13/12) — THE GAME ANALYTICS CARD LANDED (`libs/GameAnalytics.kf`, app `ca38140`): the LAST named games component — the games family is now COMPLETE
 
 * MEASURED (app @ `ca38140`; the DS `games/game-analytics-card.tsx` 97; the `gameAnalyticsCard` words verbatim, including its own `WINDOWS = [7, 30, 90]`):

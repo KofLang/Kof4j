@@ -3021,6 +3021,17 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K306 (13/12) — O CARTÃO DE POST GUARDADO POUSOU (`libs/ColecaoPostCartao.kf`, app `9705a98`): o ÚLTIMO componente nomeado da fila fechada
+
+* MEDIDO (app @ `9705a98`; o DS `colecoes/colecao-post-cartao.tsx` 50; as palavras `colecoesQuadro` verbatim):
+* `EnoisColecaoPostCartaoE2ETest` nativo 1/1: `meta=guardado em 10/12/2026` (`colecoesQuadro.guardadoEm`); `tirar=Tirar da coleção`; `confirm=Tirar este post da coleção?`; `confirmBody=O post continua salvo no seu perfil. Ele só sai desta pasta.`; `gap=8/16` (gap-2 / text-xs); `linha=16` (a linha de meta: "guardado em D" à esquerda, "Tirar da coleção" à direita, `justify-between`); `confirmAlt=80` (o painel do confirm de tirar).
+* O PORQUÊ DA JUSTIFICATIVA (honesto): o registro do §K297 disse que o `ColecaoPostCartao` era "o lado de interação/conteúdo das rotas". Investigando, o QUADRO do `colecao-quadro` (o cabeçalho, a barra de guardar, o bloco "Posts da coleção") JÁ tinha sido desenhado no §K297 — mas a linha de meta por post que o quadro coloca SOB cada post ("guardado em D" + Tirar) é uma peça pintada distinta que não tinha lib. Esta fatia desenha exatamente isso, fechando a parcial do §K297 sem redesenhar o quadro.
+* PENDÊNCIAS NOMEADAS (honesto): o abrir/fechar do confirm e a mutação `tirar` são o lado de interação da rota; o corpo do post guardado (o `PostCard` do feed) já é uma lib, então o quadro agora compõe os dois.
+* PRÓXIMO (nomeado): os alvos de aprofundamento nomeados nos §K287–§K306 estão todos desenhados. As frentes restantes, honestamente:
+  * a suíte completa é medida em 450 / 2 → 1 real corrigida / 1 vermelho conhecido do §1197 (a próxima execução completa confirma, após a correção do AuthorInfo do §K301 e as rodadas desde então);
+  * o readback de tinta do §1197 é uma frente de capacidade do Kof/known-bugs, não o trabalho de tela desta lane;
+  * o aprofundamento por linha continua a critério da mantenedora (ex.: os componentes de imagem `GameCover`/`GameIcon`/`GameBanner`, ou os campos do `CalendarEntryForm` da agenda) — escolha o próximo item nomeado; nenhum está incontestado.
+
 ## §K305 (13/12) — O CARTÃO DE NÚMEROS POUSOU (`libs/GameAnalytics.kf`, app `ca38140`): o ÚLTIMO componente nomeado da família games — a família games está COMPLETA
 
 * MEDIDO (app @ `ca38140`; o DS `games/game-analytics-card.tsx` 97; as palavras `gameAnalyticsCard` verbatim, incluindo as suas `WINDOWS = [7, 30, 90]`):
