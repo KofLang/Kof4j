@@ -3323,6 +3323,15 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K315 (13/12) — THE FULL SUITE COMPLETED AND MEASURED (463 run / 1 failure): the §K301 number improved, and the stale reports separated from real reds
+
+* MEASURED (the background run started in §K314, `/tmp/enois-suite2.log`, finished rc=0 with `failure.ignore`; tree @ `f64eb1d30` + the 5 rounds of libs/tests since §K301):
+* `mvn -o test` → **`Tests run: 463, Failures: 1, Errors: 0, Skipped: 0`** — up from §K301's 450 (+13 new tests: §K302–§K313's dialog/detail/availability/day-view/shell suites) and DOWN from 2 failures.
+* THE ONE FAILURE is `EnoisTextE2ETest.theManropeGlyphsPaintRealInk` → `pixels_de_tinta=0`: the known §1197 ink-readback face (every `readPixel` answers `-1` on this host). Still named, not waived; the §K301 `EnoisAuthorInfoE2ETest` red did NOT recur (its import fix held across 13 rounds).
+* THE STALE-REPORT TRAP (found and named): `target/surefire-reports/` keeps `.txt` files for classes that NO LONGER EXIST — three show `Failures: 1` (`EnoisAppBlogDialogE2ETest` @22:23, `EnoisLegalTermsBackLabelE2ETest` @01:01, `EnoisPostTimeLabelProbeE2ETest`) but `mvn -Dtest=<name>` answers "No tests matching pattern … were executed" and `ls test/… | grep -c` returns 0: they are renamed/removed classes left behind. The SESSION number is the log's `Tests run` summary, never a `grep -l FAILURE target/surefire-reports/*.txt` (which reports ghosts). Named so the next session re-runs by class and trusts the log line.
+* NAMED PENDINGS (honest): the §1197 ink red stays until the readback capability lands (a Kof/known-bugs front, not this lane's screens); the suite is otherwise 462/463 by construction.
+* NEXT (named): the next deepening item is the maintainer's choice (the calendar and every named family are deeper than any named pending in the plan); otherwise the §1197 readback.
+
 ## §K314 (13/12) — THE COVERAGE AUDIT: NO TEST GAP EXISTS (no app change before the suite finishes)
 
 * MEASURED (app tree; 263 libs, 429→~440 test files):

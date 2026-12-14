@@ -3021,6 +3021,15 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K315 (13/12) — A SUÍTE COMPLETA TERMINOU E FOI MEDIDA (463 executados / 1 falha): o número do §K301 melhorou, e os relatórios velhos separados dos vermelhos reais
+
+* MEDIDO (a execução em segundo plano iniciada no §K314, `/tmp/enois-suite2.log`, terminou rc=0 com `failure.ignore`; árvore @ `f64eb1d30` + as 5 rodadas de libs/testes desde o §K301):
+* `mvn -o test` → **`Tests run: 463, Failures: 1, Errors: 0, Skipped: 0`** — subiu de 450 do §K301 (+13 testes novos: as suítes de diálogo/detalhe/disponibilidade/dia/casca dos §K302–§K313) e DESCEU de 2 falhas.
+* A ÚNICA FALHA é `EnoisTextE2ETest.theManropeGlyphsPaintRealInk` → `pixels_de_tinta=0`: a face conhecida de leitura de tinta do §1197 (todo `readPixel` responde `-1` neste host). Nomeada, não dispensada; o vermelho `EnoisAuthorInfoE2ETest` do §K301 NÃO se repetiu (a correção do import resistiu por 13 rodadas).
+* A ARMADILHA DO RELATÓRIO VELHO (achada e nomeada): `target/surefire-reports/` mantém `.txt` de classes que NÃO EXISTEM MAIS — três mostram `Failures: 1` (`EnoisAppBlogDialogE2ETest` @22:23, `EnoisLegalTermsBackLabelE2ETest` @01:01, `EnoisPostTimeLabelProbeE2ETest`) mas `mvn -Dtest=<nome>` responde "No tests matching pattern … were executed" e `ls test/… | grep -c` devolve 0: são classes renomeadas/removidas deixadas para trás. O número da SESSÃO é o resumo `Tests run` do log, nunca um `grep -l FAILURE target/surefire-reports/*.txt` (que reporta fantasmas). Nomeado para a próxima sessão reexecutar por classe e confiar na linha do log.
+* PENDÊNCIAS NOMEADAS (honesto): o vermelho de tinta do §1197 fica até a capacidade de leitura pousar (uma frente Kof/known-bugs, não as telas desta lane); a suíte fora isso é 462/463 por construção.
+* PRÓXIMO (nomeado): o próximo item de aprofundamento é a escolha da mantenedora (o calendário e toda família nomeada estão mais profundos do que qualquer pendência nomeada no plano); caso contrário, o readback do §1197.
+
 ## §K314 (13/12) — A AUDITORIA DE COBERTURA: NÃO EXISTE LACUNA DE TESTE (sem mudança no app antes de a suíte terminar)
 
 * MEDIDO (árvore do app; 263 libs, ~440 arquivos de teste):
