@@ -3323,6 +3323,13 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K288 (13/12) — THE GAMES/PAINEL CREATOR PANEL LANDED (`libs/GamePainel.kf`, app `452e710`): the sixth queue slice — the games family's editor half
+
+* MEASURED (app @ `452e710`; the route `games.painel.tsx` 34-355; the words `texts.games.panel` verbatim):
+* `EnoisGamePainelE2ETest` native 2/2: `titulo=Painel do criador` + the full description; `perfil=Minha página de criador`; the four field labels (`Nome de estúdio ou criador (opcional)`, `Uma linha sobre o que você faz`, `Sobre você ou o estúdio`, `Links separados por vírgula (site, GitHub, itch.io)`); `foto=Trocar foto/Remover foto`; `capa=Trocar capa/Remover capa`; `salvar=Salvar`; `tituloJogos=Meus jogos`; `vazio=Você ainda não enviou nenhum jogo.`; `status=Na fila de revisão/Publicado/Recusado/Fora do ar`; `acoes=Ver página/Editar/Números/Publicar novidade`; `coluna=768` (max-w-3xl); `gap=20/12` (space-y-5 / space-y-3); `cabecalho=76`; `cartao=544` (the profile card: h2 + the avatar h-14 + the upload chip + the hint + the cover chip + the hint + 3 Inputs h-10 + the Textarea 120 + the Salvar); `vazioAltura=100` (the `p-6` card); `lista=248` (2 items: `p-3` + the icon h-10 + 8 + the h-8 action row).
+* NAMED PENDINGS: the upload controls are painted as the word labels (the media upload is the route's data side); the editor/update/analytics dialogs (`GameEditorDialog`/`GameUpdateDialog`/`GameAnalyticsCard`) stay out — the panel's surface only; the avatar initial fallback and the cover image are boxes.
+* NEXT (named): the games hub (`games`, 687, the catalogue with the category tabs and the daily challenges), the player (`games.$username.$gameSlug`, 19), then the remaining 9 (colecoes screens, agenda surface, call, developers, admin.documentos, minhas-inscricoes, portfolio.editar, recrutador.bancos ×2, bancos-de-talentos ×2).
+
 ## §K287 (13/12) — THE GAMES/$USERNAME CREATOR PAGE LANDED (`libs/GameCriador.kf`, app `2b62dd7`): the fifth queue slice, opening the games family
 
 * MEASURED (app @ `2b62dd7`; the route `games.$username.tsx` 52-211; the words `texts.games.developer` verbatim):

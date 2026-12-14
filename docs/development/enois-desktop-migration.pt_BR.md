@@ -3021,6 +3021,13 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K288 (13/12) — O PAINEL DO CRIADOR GAMES/PAINEL POUSOU (`libs/GamePainel.kf`, app `452e710`): a sexta fatia da fila — a metade de edição da família games
+
+* MEDIDO (app @ `452e710`; a rota `games.painel.tsx` 34-355; as palavras `texts.games.panel` verbatim):
+* `EnoisGamePainelE2ETest` nativo 2/2: `titulo=Painel do criador` + a descrição completa; `perfil=Minha página de criador`; os quatro rótulos de campo (`Nome de estúdio ou criador (opcional)`, `Uma linha sobre o que você faz`, `Sobre você ou o estúdio`, `Links separados por vírgula (site, GitHub, itch.io)`); `foto=Trocar foto/Remover foto`; `capa=Trocar capa/Remover capa`; `salvar=Salvar`; `tituloJogos=Meus jogos`; `vazio=Você ainda não enviou nenhum jogo.`; `status=Na fila de revisão/Publicado/Recusado/Fora do ar`; `acoes=Ver página/Editar/Números/Publicar novidade`; `coluna=768` (max-w-3xl); `gap=20/12` (space-y-5 / space-y-3); `cabecalho=76`; `cartao=544` (o cartão do perfil: h2 + o avatar h-14 + o chip de upload + o hint + o chip da capa + o hint + 3 Inputs h-10 + o Textarea 120 + o Salvar); `vazioAltura=100` (o cartão `p-6`); `lista=248` (2 itens: `p-3` + o ícone h-10 + 8 + a fileira de ações h-8).
+* PENDÊNCIAS NOMEADAS: os controles de upload são pintados como os rótulos de palavra (o upload de mídia é o lado de dados da rota); os diálogos editor/update/analytics (`GameEditorDialog`/`GameUpdateDialog`/`GameAnalyticsCard`) ficam fora — só a superfície do painel; a inicial do fallback do avatar e a imagem da capa são caixas.
+* PRÓXIMO (nomeado): o hub `games` (687, o catálogo com as abas de categoria e os desafios diários), o player (`games.$username.$gameSlug`, 19), depois as 9 restantes (telas colecoes, superfície agenda, call, developers, admin.documentos, minhas-inscricoes, portfolio.editar, recrutador.bancos ×2, bancos-de-talentos ×2).
+
 ## §K287 (13/12) — A PÁGINA DO CRIADOR GAMES/$USERNAME POUSOU (`libs/GameCriador.kf`, app `2b62dd7`): a quinta fatia da fila, abrindo a família games
 
 * MEDIDO (app @ `2b62dd7`; a rota `games.$username.tsx` 52-211; as palavras `texts.games.developer` verbatim):
