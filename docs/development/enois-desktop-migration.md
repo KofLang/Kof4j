@@ -3323,6 +3323,15 @@ APP: `ac214d1`.
 * MEASURED along the way (also NOT trusted across the harness): `Long` division `/`, `&&` on `Long` comparisons, and a two-call expression inside `if` all gave wrong values THERE while right standalone; the plain per-line comparisons were right everywhere.
 * NEXT (named): reduce the harness minimum — a lib function taking `(iso, now: Long)` and printing `now - epoch(iso)` with the locals — and, once it reproduces, file it as the known-bugs family entry with the app test.
 
+## §K321 (13/12) — THE CIVIL-DATE ARITHMETIC GETS ITS CALENDAR-EDGE PROOF (`test/java/dev/enois/desktop/EnoisCivilDayE2ETest.java`, app `7468980`)
+
+* WHICH LEAD from the §K319/§K320 scan: `CivilDay` (the Howard-Hinnant `daysFromCivil`/`fromDays` in `libs/PostTimeLabel.kf`, used by `PostTimeLabel`, `PostCard` and `SupportTickets`). Verified by READING THE CONSUMERS (§K320's method): `EnoisPostTimeLabelE2ETest` exercises it, but only through dates in NOV/DEC 2026 — never a leap day, never a century edge, never a round-trip, never a NEGATIVE day number. That is the real gap the name scan pointed at.
+* `EnoisCivilDayE2ETest` native 2/2, the numbers fixed against the calendar (`python3 datetime` reference, the real contract):
+  * `daysFromCivil`: `1970-01-01=0`; `2000-02-29=11016` (a 400-divisible leap day); `2024-02-29=19782`; `1900-03-01=-25508` (1900 is NOT a leap year — the century rule); `2100-03-01=47541` (2100 is NOT leap); `2023-03-01=19417`;
+  * `fromDays` is the EXACT inverse: `daysFromCivil(2000,2,29)` → `2000-2-29`, `(1900,3,1)` → `1900-3-1`, `fromDays(0)` = `1970-1-1`, `fromDays(-25508)` = `1900-3-1` (the negative branch).
+* CONCLUSION: Hinnant's civil arithmetic is correct on every edge measured — the leap rules, the century rules, the inverse and the negative days all hold. The name-scan lead resolved to a real but NON-defective surface: the code was right, it simply had never been pinned against the calendar.
+* NEXT (named): the remaining scan leads (`FeedPostCounters`, `FeedTabsHit`, `MediaAction`, `ShellHeader`, `PanelSheet`, `MentorRegisterLimits`) are checked the same way — open the file, read the consumers, and only then judge whether a real contract is unpinned. The suite is green (463/0 at §K320; +3 tests since).
+
 ## §K320 (13/12) — THE SUITE IS GREEN: 463 run / 0 failures, plus a boundary proof and a correction of §K319 (`test/java/dev/enois/desktop/EnoisLoginLimitsE2ETest.java`, app `1b0dbd6`)
 
 * THE HEADLINE — the detached suite (§K319, `/tmp/enois-suite4.log`) FINISHED: `DONE rc=0` and **`Tests run: 463, Failures: 0, Errors: 0, Skipped: 0`**. The suite is GREEN. Both prior reds are gone: the §K301 `EnoisAuthorInfo` (import fixed) and the §K315/§K316 `EnoisText` (white-on-white fixed). The §K300/§K314 "unclaimed in flight" runs now stand resolved by a COMPLETED measurement — the full tree (263 libs, ~440 test classes, every test compiling a native program) passes cleanly on the detached launcher.

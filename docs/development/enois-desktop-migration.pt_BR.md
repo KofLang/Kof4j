@@ -3021,6 +3021,15 @@ APP: `ac214d1`.
 * MEDIDO no caminho (também NÃO confiável através do harness): a divisão `/` de `Long`, o `&&` em comparações de `Long` e uma expressão com duas chamadas dentro do `if` deram valores errados LÁ e certos isolados; as comparações simples por linha deram certo em todo lugar.
 * PRÓXIMO (nomeado): reduzir o mínimo do harness — uma função de biblioteca que recebe `(iso, now: Long)` e imprime `now - epoch(iso)` com os locais — e, reproduzindo, catalogar como a entrada da família no known-bugs com o teste do app.
 
+## §K321 (13/12) — A ARITMÉTICA CIVIL GANHA A SUA PROVA DE BORDA DE CALENDÁRIO (`test/java/dev/enois/desktop/EnoisCivilDayE2ETest.java`, app `7468980`)
+
+* QUAL PISTA da varredura do §K319/§K320: `CivilDay` (o `daysFromCivil`/`fromDays` de Howard Hinnant em `libs/PostTimeLabel.kf`, usado por `PostTimeLabel`, `PostCard` e `SupportTickets`). Verificada LENDO OS CONSUMIDORES (o método do §K320): o `EnoisPostTimeLabelE2ETest` a exercita, mas só por datas de NOV/DEZ de 2026 — nunca um dia bissexto, nunca uma borda de século, nunca um round-trip, nunca um número de dias NEGATIVO. É a lacuna real que a varredura por nome apontou.
+* `EnoisCivilDayE2ETest` nativo 2/2, os números fixados contra o calendário (referência `python3 datetime`, o contrato real):
+  * `daysFromCivil`: `1970-01-01=0`; `2000-02-29=11016` (um bissexto divisível por 400); `2024-02-29=19782`; `1900-03-01=-25508` (1900 NÃO é bissexto — a regra do século); `2100-03-01=47541` (2100 NÃO é bissexto); `2023-03-01=19417`;
+  * `fromDays` é o INVERSO exato: `daysFromCivil(2000,2,29)` → `2000-2-29`, `(1900,3,1)` → `1900-3-1`, `fromDays(0)` = `1970-1-1`, `fromDays(-25508)` = `1900-3-1` (o ramo negativo).
+* CONCLUSÃO: a aritmética civil de Hinnant está correta em toda borda medida — as regras de bissexto, as regras de século, o inverso e os dias negativos seguem. A pista da varredura se resolveu numa superfície real mas NÃO defeituosa: o código estava certo, só nunca havia sido fincado contra o calendário.
+* PRÓXIMO (nomeado): as pistas restantes da varredura (`FeedPostCounters`, `FeedTabsHit`, `MediaAction`, `ShellHeader`, `PanelSheet`, `MentorRegisterLimits`) são checadas do mesmo modo — abrir o arquivo, ler os consumidores, e só então julgar se um contrato real está sem prova. A suíte está verde (463/0 no §K320; +3 testes desde então).
+
 ## §K320 (13/12) — A SUÍTE ESTÁ VERDE: 463 executados / 0 falhas, mais uma prova de fronteira e uma correção do §K319 (`test/java/dev/enois/desktop/EnoisLoginLimitsE2ETest.java`, app `1b0dbd6`)
 
 * A MANCHETE — a suíte destacada (§K319, `/tmp/enois-suite4.log`) TERMINOU: `DONE rc=0` e **`Tests run: 463, Failures: 0, Errors: 0, Skipped: 0`**. A suíte está VERDE. Os dois vermelhos anteriores sumiram: o `EnoisAuthorInfo` do §K301 (import corrigido) e o `EnoisText` do §K315/§K316 (branco-sobre-branco corrigido). As execuções "em voo, não afirmadas" dos §K300/§K314 agora se resolvem por uma medição COMPLETA — a árvore inteira (263 libs, ~440 classes de teste, cada teste compilando um programa nativo) passa limpa no lançador destacado.
