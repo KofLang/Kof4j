@@ -233,8 +233,8 @@ public final class KofEditorContent {
                 { "name": "comment.line.double-slash.kof", "match": "//.*$" },
                 { "name": "comment.block.kof", "begin": "/\\\\*", "end": "\\\\*/" },
                 { "name": "string.quoted.double.kof", "begin": "\\"", "end": "\\"" },
-                { "name": "keyword.control.kof", "match": "\\\\b(if|else|for|while|do|switch|case|break|continue|return|throw|try|catch|finally|instanceof|as|new|this|super)\\\\b" },
-                { "name": "keyword.declaration.kof", "match": "\\\\b(class|interface|record|extends|implements|sealed|permits|package|import|public|private|protected|static|final|abstract|var|val|void|constructor)\\\\b" },
+                { "name": "keyword.control.kof", "match": "\\\\b(if|else|for|while|do|switch|case|break|continue|return|throw|try|catch|finally|instanceof|as|new|this|super|spawn|await|assert)\\\\b" },
+                { "name": "keyword.declaration.kof", "match": "\\\\b(class|interface|record|enum|entity|extern|extends|implements|sealed|permits|package|import|public|private|protected|static|final|abstract|var|val|void|constructor)\\\\b" },
                 { "name": "constant.language.kof", "match": "\\\\b(true|false|null)\\\\b" },
                 { "name": "storage.type.kof", "match": "\\\\b(Bool|Byte|Short|Int|Long|Float|Double|Char|String|List|Map|Set)\\\\b" }
               ]
