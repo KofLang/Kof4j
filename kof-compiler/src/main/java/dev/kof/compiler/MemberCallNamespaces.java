@@ -313,11 +313,14 @@ final class MemberCallNamespaces {
             for (ExpressionNode arg : mc.arguments()) argTypes.add(SemExpressionTyper.inferType(sa, arg, scope));
             // TLS hardening slice 1: the SNI overload's list literal — the
             // element type follows from the listOf call itself.
-            if ("listenSecure".equals(mc.methodName()) && mc.arguments().size() == 2
-                    && mc.arguments().get(1) instanceof MethodCallExpr lc
-                    && "listOf".equals(lc.methodName()) && lc.receiver() == null) {
-                for (ExpressionNode e : lc.arguments()) SemExpressionTyper.inferType(sa, e, scope);
-                argTypes.set(1, new Type.ClassType("kof", "List", List.of(KofWeb.SECURE_HOST)));
+            if ("listenSecure".equals(mc.methodName())
+                    && (mc.arguments().size() == 2 || mc.arguments().size() == 3)) {
+                int listIdx = mc.arguments().size() == 2 ? 1 : 2;
+                if (mc.arguments().get(listIdx) instanceof MethodCallExpr lc
+                        && "listOf".equals(lc.methodName()) && lc.receiver() == null) {
+                    for (ExpressionNode e : lc.arguments()) SemExpressionTyper.inferType(sa, e, scope);
+                    argTypes.set(listIdx, new Type.ClassType("kof", "List", List.of(KofWeb.SECURE_HOST)));
+                }
             }
             KofWeb.WebCall webCall = KofWeb.instanceMethod(mc.methodName(), argTypes);
             if (webCall != null) return webCall.returnType();

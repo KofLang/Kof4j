@@ -212,10 +212,21 @@ public final class KofWeb {
                 if (argTypes.size() == 1 && isInt(argTypes.get(0))) {
                     yield new WebCall("kof_web_listen_secure", VOID, List.of(STR, INT));
                 }
+                // #1239: host-bound TLS (mirrors listen(host, port), #1114) —
+                // additive faces; the wildcard forms above stay untouched.
+                if (argTypes.size() == 2 && isString(argTypes.get(0)) && isInt(argTypes.get(1))) {
+                    yield new WebCall("kof_web_listen_secure_host", VOID,
+                            List.of(STR, STR, INT));
+                }
                 if (argTypes.size() == 3 && isInt(argTypes.get(0))
                         && isString(argTypes.get(1)) && isString(argTypes.get(2))) {
                     yield new WebCall("kof_web_listen_secure_pem", VOID,
                             List.of(STR, INT, STR, STR));
+                }
+                if (argTypes.size() == 4 && isString(argTypes.get(0)) && isInt(argTypes.get(1))
+                        && isString(argTypes.get(2)) && isString(argTypes.get(3))) {
+                    yield new WebCall("kof_web_listen_secure_pem_host", VOID,
+                            List.of(STR, STR, INT, STR, STR));
                 }
                 // TLS hardening slice 1: SNI — one process, many hostnames.
                 // The list is flattened by the lowering into three parallel
@@ -226,6 +237,11 @@ public final class KofWeb {
                         && isSecureHostList(argTypes.get(1))) {
                     yield new WebCall("kof_web_listen_secure_sni", VOID,
                             List.of(STR, INT, STR, STR, STR));
+                }
+                if (argTypes.size() == 3 && isString(argTypes.get(0)) && isInt(argTypes.get(1))
+                        && isSecureHostList(argTypes.get(2))) {
+                    yield new WebCall("kof_web_listen_secure_sni_host", VOID,
+                            List.of(STR, STR, INT, STR, STR, STR));
                 }
                 yield null;
             }
@@ -269,9 +285,10 @@ public final class KofWeb {
             case "kof_web_serve_dir" -> "WEB005";
             case "kof_web_security", "kof_web_security_opts", "kof_web_policy",
                  "kof_web_route_opts" -> "WEB006";
-            case "kof_web_listen_secure", "kof_web_listen_secure_pem",
-                 "kof_web_listen_secure_sni", "kof_web_reload_tls_pem",
-                 "kof_web_reload_tls_sni" -> "WEB002";
+            case "kof_web_listen_secure", "kof_web_listen_secure_host",
+                 "kof_web_listen_secure_pem", "kof_web_listen_secure_pem_host",
+                 "kof_web_listen_secure_sni", "kof_web_listen_secure_sni_host",
+                 "kof_web_reload_tls_pem", "kof_web_reload_tls_sni" -> "WEB002";
             default -> "WEB001";
         };
     }

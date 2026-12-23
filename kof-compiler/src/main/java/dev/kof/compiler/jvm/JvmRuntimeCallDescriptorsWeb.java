@@ -24,8 +24,11 @@ public final class JvmRuntimeCallDescriptorsWeb {
             case "kof_web_listen" -> "(Ljava/lang/String;I)V";
             case "kof_web_listen_host" -> "(Ljava/lang/String;Ljava/lang/String;I)V";
             case "kof_web_listen_secure" -> "(Ljava/lang/String;I)V";
+            case "kof_web_listen_secure_host" -> "(Ljava/lang/String;Ljava/lang/String;I)V";
             case "kof_web_listen_secure_pem" -> "(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V";
+            case "kof_web_listen_secure_pem_host" -> "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V";
             case "kof_web_listen_secure_sni" -> "(Ljava/lang/String;I[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V";
+            case "kof_web_listen_secure_sni_host" -> "(Ljava/lang/String;Ljava/lang/String;I[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V";
             case "kof_web_reload_tls_pem" -> "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V";
             case "kof_web_reload_tls_sni" -> "(Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V";
             case "kof_web_serve_dir" -> "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V";
