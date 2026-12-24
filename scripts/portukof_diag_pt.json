@@ -910,6 +910,13 @@
       "pt": "esperado um literal de texto dentro do quantificador"
     }
   ],
+  "PARSE102": [
+    {
+      "arity": 0,
+      "en": "'val' is a reserved word (it declares an immutable variable); write 'var val = ...' for a variable, or pick another name",
+      "pt": "'val' é uma palavra reservada (declara uma variável imutável); escreva 'var val = ...' para uma variável, ou escolha outro nome"
+    }
+  ],
   "SEM001": [
     {
       "arity": 2,
