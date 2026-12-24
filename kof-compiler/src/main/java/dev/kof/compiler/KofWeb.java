@@ -245,6 +245,24 @@ public final class KofWeb {
                 }
                 yield null;
             }
+            case "listenSecureMtls" -> {
+                // #1239 item 2: mutual TLS — the server presents cert/key AND
+                // requires a client certificate signed by clientCaPem; a
+                // connection without a valid client cert fails the handshake.
+                if (argTypes.size() == 4 && isInt(argTypes.get(0))
+                        && isString(argTypes.get(1)) && isString(argTypes.get(2))
+                        && isString(argTypes.get(3))) {
+                    yield new WebCall("kof_web_listen_secure_mtls", VOID,
+                            List.of(STR, INT, STR, STR, STR));
+                }
+                if (argTypes.size() == 5 && isString(argTypes.get(0)) && isInt(argTypes.get(1))
+                        && isString(argTypes.get(2)) && isString(argTypes.get(3))
+                        && isString(argTypes.get(4))) {
+                    yield new WebCall("kof_web_listen_secure_mtls_host", VOID,
+                            List.of(STR, STR, INT, STR, STR, STR));
+                }
+                yield null;
+            }
             case "port" -> argTypes.isEmpty()
                     ? new WebCall("kof_web_port", INT, List.of(STR))
                     : null;
@@ -288,7 +306,8 @@ public final class KofWeb {
             case "kof_web_listen_secure", "kof_web_listen_secure_host",
                  "kof_web_listen_secure_pem", "kof_web_listen_secure_pem_host",
                  "kof_web_listen_secure_sni", "kof_web_listen_secure_sni_host",
-                 "kof_web_reload_tls_pem", "kof_web_reload_tls_sni" -> "WEB002";
+                 "kof_web_reload_tls_pem", "kof_web_reload_tls_sni",
+                 "kof_web_listen_secure_mtls", "kof_web_listen_secure_mtls_host" -> "WEB002";
             default -> "WEB001";
         };
     }

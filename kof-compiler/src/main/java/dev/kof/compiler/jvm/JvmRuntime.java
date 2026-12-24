@@ -195,6 +195,7 @@ public static boolean hasRuntimeFn(String methodName) {
                 + JvmWebWsRuntime.source()
                 + JvmRuntimeTlsServer.source()
                 + JvmRuntimeTlsHostServer.source()
+                + JvmRuntimeTlsMtls.source()
                 + JvmAcmeRuntime.source()
                 + JvmAcmeOrderRuntime.source()
                 + JvmAcmeFinalizeRuntime.source()
