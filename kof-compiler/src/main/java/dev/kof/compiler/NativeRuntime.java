@@ -100,6 +100,7 @@ import dev.kof.compiler.runtime.RuntimeStringParseFp;
 import dev.kof.compiler.runtime.RuntimeStringSearch;
 import dev.kof.compiler.runtime.RuntimeTime;
 import dev.kof.compiler.runtime.RuntimeTimeIso;
+import dev.kof.compiler.runtime.RuntimeTimeInstantIso;
 import dev.kof.compiler.runtime.RuntimeTimeMonthIso;
 import dev.kof.compiler.runtime.RuntimeUi;
 import dev.kof.compiler.runtime.RuntimeValidation;
@@ -240,6 +241,7 @@ public final class NativeRuntime {
         RuntimeTime.emitIoTimeFunctions(sb);
         RuntimeTime.emitKofTimeFunctions(sb);
         RuntimeTimeIso.emitTimeIsoFunctions(sb);
+        RuntimeTimeInstantIso.emit(sb);
         RuntimeTimeMonthIso.emitAddMonths(sb);
         RuntimeTimeMonthIso.emitAddYears(sb);
         RuntimeTimeMonthIso.emitStartEndOf(sb);
