@@ -136,7 +136,15 @@ final class NativeMethodEmitter {
             // principal -> o piso global (main_bottom - 4MB) disparava em todo
             // worker. O trampolim grava um piso POR-THREAD (TLS, 0 = main) —
             // o prólogo usa o TLS quando há, senão o global.
-            sb.append("    movq %fs:kof_stack_limit_tls@tpoff, %rax\n");
+            // No perfil macOS o TLS ELF (`%fs:...@tpoff`) não existe: o piso
+            // por thread vem da costura (pthread key), que preserva todos os
+            // registradores exceto %rax — seguro no prólogo, antes dos args
+            // irem para os slots.
+            if (dev.kof.compiler.nat.NativeProfile.active.isMacos()) {
+                sb.append("    call kof_plat_stack_limit_get\n");
+            } else {
+                sb.append("    movq %fs:kof_stack_limit_tls@tpoff, %rax\n");
+            }
             sb.append("    testq %rax, %rax\n");
             sb.append("    jnz .Lstk_").append(mangled).append("\n");
             sb.append("    movq kof_stack_limit(%rip), %rax\n");
