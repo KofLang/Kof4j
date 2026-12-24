@@ -88,10 +88,10 @@ public final class JvmRuntimeReturnDescriptors {
                     "kof_http_retry_set", "kof_http_circuit_set", "kof_http_insecure_set",
                     "kof_mq_publish", "kof_mq_subscribe", "kof_mq_unsubscribe",
                     "kof_mq_push", "kof_time_sleep", "kof_time_cancel", "kof_scheduler_cancel" -> "V";
-            case "kof_time_now" -> "J";
+            case "kof_time_now", "kof_time_deadline_remaining" -> "J";
             case "kof_gc_collect_now" -> "V";
-            case "kof_time_isLeapYear", "kof_time_daysInMonth", "kof_time_dayOfWeek", "kof_time_daysBetween", "kof_time_age", "kof_time_isWeekend", "kof_time_diffDays" -> "I";
-            case "kof_time_interval", "kof_time_addDays", "kof_time_addMonths", "kof_time_addYears", "kof_time_startOf", "kof_time_endOf" -> "Ljava/lang/String;";
+            case "kof_time_isLeapYear", "kof_time_daysInMonth", "kof_time_dayOfWeek", "kof_time_daysBetween", "kof_time_age", "kof_time_isWeekend", "kof_time_diffDays", "kof_time_deadline_expired", "kof_time_cancel_deadline" -> "I";
+            case "kof_time_interval", "kof_time_addDays", "kof_time_addMonths", "kof_time_addYears", "kof_time_startOf", "kof_time_endOf", "kof_time_deadline" -> "Ljava/lang/String;";
             case "kof_config_int", "kof_config_bool", "kof_config_has" -> "I";
             case "kof_config_long" -> "J";
             case "kof_web_configure" -> "V";

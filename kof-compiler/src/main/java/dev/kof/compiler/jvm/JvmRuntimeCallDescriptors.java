@@ -236,6 +236,10 @@ public final class JvmRuntimeCallDescriptors {
             case "kof_mq_queue_size" -> "(Ljava/lang/String;)I";
             case "kof_time_sleep" -> "(I)V";
             case "kof_time_isLeapYear" -> "(I)Z";
+            case "kof_time_deadline" -> "(I)Ljava/lang/String;";
+            case "kof_time_deadline_expired" -> "(Ljava/lang/String;)Z";
+            case "kof_time_deadline_remaining" -> "(Ljava/lang/String;)J";
+            case "kof_time_cancel_deadline" -> "(Ljava/lang/String;)Z";
             case "kof_time_daysInMonth" -> "(II)I";
             case "kof_time_dayOfWeek" -> "(III)I";
             case "kof_time_isWeekend" -> "(III)Z";
