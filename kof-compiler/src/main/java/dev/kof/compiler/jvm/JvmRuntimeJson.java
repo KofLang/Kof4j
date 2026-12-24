@@ -261,6 +261,12 @@ public final class JvmRuntimeJson {
                 // crus → ClassCastException no acesso (GitHub #34 / bug 58).
                 private static Object kof_json_bind(Class<?> type, java.lang.reflect.Type generic, Object value) throws Exception {
                     if (value == null) return null;
+                    // #1217: um slot Object aceita qualquer valor JSON como veio
+                    // (o "sem tipo" de proposito). Sem este guard, Object.class
+                    // e' assignableFrom(ArrayList.class) e o valor caia no ramo
+                    // de List -> JSN006 "expected an array" para number/string/
+                    // object (regressao desde 0.8.0; o 0.7.0 lia como Object).
+                    if (type == Object.class) return value;
                     // #1176: um NÚMERO/BOOL num slot String era String.valueOf
                     // — "nome=123" como DADO. O slot tipado não é fronteira de
                     // parse: JSON string liga; o resto é JSN006 (a decisão do
