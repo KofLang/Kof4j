@@ -106,8 +106,12 @@ public final class KofTime {
         // familia JVM (JVM/SCRIPT, a MESMA de todayIso/formatDateIso); em JS e no
         // nativo o alvo nao a tem, entao o face e DIAGNOSTICADO (TIME005), nunca
         // um furo silencioso (R6).
+        // #1236 (TIME005 closed): formatInstantIso implemented on x86-64
+        // (RuntimeTimeIso, UTC civil-from-epoch-day — byte-identical to the
+        // JVM). JS and the cross riscv64/aarch64 keep the honest TIME005.
         if ("formatInstantIso".equals(method)
-                && target != Target.JVM && target != Target.SCRIPT) {
+                && target != Target.JVM && target != Target.SCRIPT
+                && target != Target.NATIVE) {
             return false;
         }
         // §426 (improved 25/09): `collect` (manual GC) now has a real face on
