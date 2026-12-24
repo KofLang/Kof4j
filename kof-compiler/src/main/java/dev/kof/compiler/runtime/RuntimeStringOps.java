@@ -28,6 +28,35 @@ public final class RuntimeStringOps {
                 leaq 24(%rdi), %r11       # chars base
                 testl %esi, %esi
                 jl .Lkof_strcharAt_bounds
+                # #1237: cache de ASCII no campo reservado 20(%rdi) (0=desconhecido,
+                # 1=ASCII, 2=não-ASCII). String ASCII → charAt O(1) direto no
+                # byte; sem isto a varredura completa era O(n²) (o walk decodifica
+                # do início até o índice). O campo nasce 0 (kof_alloc zera) e
+                # só muda 0→1/2 (idempotente, benigno em corrida de threads).
+                movl 20(%rdi), %eax
+                cmpl $1, %eax
+                je .Lkof_strcharAt_ascii
+                cmpl $2, %eax
+                je .Lkof_strcharAt_walk_start
+                xorl %ebx, %ebx
+            .Lkof_strcharAt_scan:
+                cmpl %r10d, %ebx
+                jge .Lkof_strcharAt_set_ascii
+                movzbl (%r11,%rbx), %eax
+                testb $0x80, %al
+                jnz .Lkof_strcharAt_set_nonascii
+                incl %ebx
+                jmp .Lkof_strcharAt_scan
+            .Lkof_strcharAt_set_ascii:
+                movl $1, 20(%rdi)
+            .Lkof_strcharAt_ascii:
+                cmpl %r10d, %esi
+                jge .Lkof_strcharAt_bounds
+                movzbl (%r11,%rsi), %eax
+                jmp .Lkof_strcharAt_ret
+            .Lkof_strcharAt_set_nonascii:
+                movl $2, 20(%rdi)
+            .Lkof_strcharAt_walk_start:
                 xorl %ebx, %ebx           # byteOff = 0
                 xorl %r12d, %r12d         # units consumidos
             .Lkof_strcharAt_walk:
