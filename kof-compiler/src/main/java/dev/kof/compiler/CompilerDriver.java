@@ -475,16 +475,30 @@ public dev.kof.compiler.nat.NativeProfile nativeProfile() {
      */
     java.util.List<String[]> classFieldsOrdered(String className) {
         java.util.List<String[]> out = new ArrayList<>();
+        // #1240: `className` pode vir QUALIFICADO pelo pacote (`other.Foo`, o
+        // que o lowering do json nativo passa). O nome da declaracao e' so' o
+        // simples (`Foo`) e o pacote mora em declarationPackages — casar os
+        // dois (ou o simples quando nao ha qualificacao). Sem isto um record
+        // importado de outro pacote dava flds=[] -> json.encode = "{}" no nativo.
+        String wantPkg = null;
+        String wantSimple = className;
+        int dot = className.lastIndexOf('.');
+        if (dot > 0) {
+            wantPkg = className.substring(0, dot);
+            wantSimple = className.substring(dot + 1);
+        }
         for (AstNode d : currentUnit.declarations()) {
-            if (d instanceof RecordDeclarationNode r && r.name().equals(className)) {
+            String declPkg = declarationPackages.get(d);
+            boolean pkgOk = wantPkg == null || wantPkg.equals(declPkg);
+            if (d instanceof RecordDeclarationNode r && pkgOk && r.name().equals(wantSimple)) {
                 for (RecordComponentNode f : r.components()) {
                     out.add(new String[]{f.name(), f.type()});
                 }
-            } else if (d instanceof EntityDeclarationNode e && e.name().equals(className)) {
+            } else if (d instanceof EntityDeclarationNode e && pkgOk && e.name().equals(wantSimple)) {
                 for (EntityFieldNode f : e.fields()) {
                     out.add(new String[]{f.name(), f.type()});
                 }
-            } else if (d instanceof ClassDeclarationNode c && c.name().equals(className)) {
+            } else if (d instanceof ClassDeclarationNode c && pkgOk && c.name().equals(wantSimple)) {
                 for (AstNode m : c.members()) {
                     if (m instanceof FieldDeclarationNode f) {
                         out.add(new String[]{f.name(), f.type()});
