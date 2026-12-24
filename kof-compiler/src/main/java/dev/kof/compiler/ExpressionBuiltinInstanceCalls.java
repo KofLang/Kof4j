@@ -33,6 +33,12 @@ final class ExpressionBuiltinInstanceCalls {
             // (mkdirat) já portado; ganha aarch64 pelo tradutor riscv->aarch64.
             "kof_io_file_create_new");
 
+    /** #1239 item 5: durable / NOFOLLOW kof.io faces exist only in the JVM
+     *  runtime — the native and JS targets refuse them with a NAMED code
+     *  (NAT006 / IOJS001), never a link break or a runtime miss. */
+    static final Set<String> JVM_ONLY_IO = Set.of(
+            "kof_io_write_text_durable", "kof_io_file_fsync", "kof_io_read_text_no_follow");
+
     /**
      * Faces de kof.io sem binding no runtime JS ({@code kof-runtime-io.mjs}
      * não exporta estes símbolos). Emitir a chamada compilava e quebrava no
@@ -41,6 +47,7 @@ final class ExpressionBuiltinInstanceCalls {
      * leitura parcial, o lowering recusa no compile time com IOJS001.
      */
     static final Set<String> JS_MISSING_IO = Set.of(
+            "kof_io_write_text_durable", "kof_io_file_fsync", "kof_io_read_text_no_follow",
             "kof_io_read_range", "kof_io_read_range_path",
             "kof_io_file_copy_to", "kof_io_file_move_to",
             "kof_io_file_modified_time",

@@ -229,6 +229,7 @@ public static boolean hasRuntimeFn(String methodName) {
                 + JvmRuntimeUiForms.source()
                 + JvmRuntimeCore.source()
                 + JvmLockRuntime.source()
-                + JvmRuntimeIo.source();
+                + JvmRuntimeIo.source()
+                + JvmRuntimeIoDurable.source();
     }
 }
