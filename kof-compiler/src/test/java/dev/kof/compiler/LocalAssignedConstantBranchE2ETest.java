@@ -110,7 +110,11 @@ class LocalAssignedConstantBranchE2ETest extends NullablePrimitiveContractSuppor
 
     @Test
     void constantValuedLocalInABoolFunction(@TempDir Path dir) throws Exception {
-        runAll3(dir, CONST_BOOL, "false/false");
+        // §1277 (corrected expectation): c() compares val v = "true" with
+        // "true" -> TRUE (the test's earlier "false/false" misread the
+        // program: the comparison IS true). d() compares the parameter "zz"
+        // with "true" -> false. Oracle: Boolean.equals semantics.
+        runAll3(dir, CONST_BOOL, "true/false");
     }
 
     @Test
@@ -123,6 +127,6 @@ class LocalAssignedConstantBranchE2ETest extends NullablePrimitiveContractSuppor
         var p = new ProcessBuilder(out.resolve("Default/Main").toString()).redirectErrorStream(true).start();
         var text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
         assertEquals(0, p.waitFor(), text);
-        assertEquals("false/false", text, "NATIVE output");
+        assertEquals("true/false", text, "NATIVE output");
     }
 }

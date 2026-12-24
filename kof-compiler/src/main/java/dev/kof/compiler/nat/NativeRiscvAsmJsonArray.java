@@ -12,7 +12,7 @@ public final class NativeRiscvAsmJsonArray {
 
     private NativeRiscvAsmJsonArray() {}
 
-    static final String RISCV_RUNTIME_ASM_JSON_ARRAY = """
+    static String RISCV_RUNTIME_ASM_JSON_ARRAY = """
             .globl kof_json_array_len
             kof_json_array_len:
                 addi sp, sp, -80

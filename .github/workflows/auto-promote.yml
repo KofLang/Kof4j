@@ -100,6 +100,24 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - name: Provision the faces the suite executes for real (same as release.yml — nunca waiver)
+        # The FFI cross (gcc-riscv64/aarch64 + qemu), Linalg (libopenblas),
+        # Pcap (libpcap) and MathD faces execute for real in the suite; the
+        # ubuntu-latest runner does not ship them (release.yml provisions the
+        # same set). Without this the suite measures 24 environmental reds.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-riscv64-linux-gnu gcc-aarch64-linux-gnu \
+            libpcap-dev libopenblas-dev
+          sudo apt-get install -y qemu-user-static \
+            || sudo apt-get install -y qemu-user qemu-user-binfmt
+          L=$(ls /usr/lib/x86_64-linux-gnu/libpcap.so.1.* 2>/dev/null | head -1)
+          if [ -n "$L" ] && [ ! -e /usr/lib/x86_64-linux-gnu/libpcap.so.1 ]; then
+            sudo ln -s "$L" /usr/lib/x86_64-linux-gnu/libpcap.so.1
+            sudo ldconfig
+          fi
+
       - name: full suite on the exact tip (the 14.3 measurement)
         timeout-minutes: 90
         env:

@@ -119,23 +119,33 @@ class CompilerDriverTest {
         assertTrue(Files.exists(tempDir.resolve("out/P.class")), "Class file should exist");
     }
 
-    // known-bugs #48 — json.decode<List<Record>> no Native: gap honesto JSN004
-    // (o runtime nativo não tem decoder real de lista de records). Nunca link
-    // fail nem stub silencioso.
+    // known-bugs #48 / §1278 — json.decode<List<Record>> on Native: the
+    // runtime now decodes a list of records for real (parity with the JVM
+    // oracle); the JSN004 refusal is obsolete.
     @Test
-    void jsonDecodeListOfRecordNativeGivesJsn004(@TempDir Path tempDir) throws IOException {
+    void jsonDecodeListOfRecordNativeWorksLikeJvm(@TempDir Path tempDir) throws IOException {
         Path source = tempDir.resolve("Main.kf");
         Files.writeString(source, """
             record P(Int x)
             main() {
                 var l = json.decode<List<P>>("[{\\"x\\":1},{\\"x\\":2}]")
                 println(l.size)
+                println(l[0].x + " " + l[1].x)
             }
             """);
         CompilationResult result = driver.compile(source, tempDir.resolve("out"), Target.NATIVE);
-        assertFalse(result.success(), "json.decode<List<Record>> no Native deve diagnosticar (não link fail)");
-        String diags = result.diagnostics().getDiagnostics().toString();
-        assertTrue(diags.contains("JSN004"), "Should be a clean JSN004 gap, was: " + diags);
+        assertTrue(result.success(), "json.decode<List<Record>> no Native deve compilar agora; diags: "
+                + result.diagnostics().getDiagnostics());
+        Process p = new ProcessBuilder(tempDir.resolve("out/Default/Main").toString())
+                .redirectErrorStream(true).start();
+        String out = new String(p.getInputStream().readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8).trim();
+        try {
+            assertEquals(0, p.waitFor(), "native run: " + out);
+        } catch (InterruptedException e) {
+            throw new IOException("interrupted", e);
+        }
+        assertEquals("2\n1 2", out, "native decode parity with the JVM oracle");
     }
 
     @Test
