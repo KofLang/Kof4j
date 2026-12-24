@@ -30,10 +30,12 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <p>A prova: o teste baixa 1000 bytes com 100 altos injetados e mede o
  * tamanho em BYTES da string com `codePointAt`-independente (a
  * `byteLength()` não existe; a prova usa `length()` e o CONTROLE pelo JVM
- * com os mesmos bytes). Red-first contra o comportamento atual; o fix é a
- * decisão do runtime para bytes inválidos (substituir por U+FFFD ao entrar
- * num String, como o JVM, sem alterar o comprimento em bytes) — não nesta
- * fatia.
+ * com os mesmos bytes).
+ *
+ * <p>FIX (24/12): o corpo do http agora entra na String pelo decode UTF-8
+ * LENIENTE (`kof_string_from_utf8`, RuntimeStringUtf8Lenient) — byte inválido
+ * vira U+FFFD como no CharsetDecoder do JVM; antes os bytes crus eram
+ * guardados e kof_string_length/charAt "comiam" os bytes >= 0x80 (1000 → 741).
  */
 class KofHttpNativeBodyLengthE2ETest {
 

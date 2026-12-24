@@ -197,6 +197,7 @@ public final class NativeRuntime {
         RuntimeGc.emitBoundsError(sb);
         RuntimeStringBase.emitMemcpy(sb);
         RuntimeStringBase.emitStringFromLiteral(sb);
+        dev.kof.compiler.runtime.RuntimeStringUtf8Lenient.emitStringFromUtf8(sb);
         RuntimeStringBase.emitStringLength(sb);
         RuntimeStringBase.emitStringConcat(sb);
         RuntimeStringBase.emitStringEquals(sb);
