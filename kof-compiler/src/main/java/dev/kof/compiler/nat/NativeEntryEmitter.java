@@ -67,6 +67,15 @@ final class NativeEntryEmitter {
             sb.append("    movq %rsp, kof_main_stack_bottom(%rip)\n");
             sb.append("    andq $-16, %rsp\n");
         }
+        if (!macos && !nb.freestanding) {
+            // #1220: o argv le (kof_array_alloc/kof_string_from_literal) ANTES
+            // do bottom — a primeira alocacao pode disparar a coleta com
+            // kof_main_stack_bottom==0, e o kof_gc_mark cai no scan rsp..rsp+4096
+            // que le past do mapa quando o topo esta <4KiB -> SIGSEGV antes do
+            // main. Registra o bottom (rsp cru da entrada) ANTES do argv. O
+            // freestanding troca a pilha depois, entao la o bottom fica pos-swap.
+            sb.append("    movq %rsp, kof_main_stack_bottom(%rip)\n");
+        }
         if (mainHasArgs) {
             // #1231: List<String> args (lista) vs String[] args (array) — a
             // forma declarada decide o layout da lista que o _start monta. O
@@ -87,7 +96,9 @@ final class NativeEntryEmitter {
         // o frame corrente (causa (1) do §260: String viva no frame de main
         // enquanto um helper aloca era INVISIVEL ao mark -> sweep liberava vivo)
         // (o fundo e' a pilha em que o main RODA — depois do swap freestanding)
-        if (!macos) {
+        if (!macos && nb.freestanding) {
+            // freestanding: a pilha e a do linker script (pos-swap) — o bottom
+            // e' a pilha em que o main roda.
             sb.append("    movq %rsp, kof_main_stack_bottom(%rip)\n");
         }
         // §1274: o PISO da pilha main — bottom - 4MB. A reserva tem que ficar
