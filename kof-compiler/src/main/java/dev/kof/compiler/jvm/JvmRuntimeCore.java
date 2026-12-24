@@ -26,6 +26,12 @@ public final class JvmRuntimeCore {
                     // BufferedReader compartilhado: criar um por chamada
                     // perdia o buffer entre leituras (OBS: readLine repetido
                     // retornava null após a primeira linha).
+                    // #1232: `print("prompt> ")` antes do readLine ficava no
+                    // buffer do PrintStream quando o stdin já tinha dados (pipe
+                    // ou digitação rápida) — o prompt sumia do stdout. Um flush
+                    // explícito antes da leitura garante que o que foi impresso
+                    // aparece antes do prompt bloquear.
+                    System.out.flush();
                     try {
                         return KOF_STDIN.readLine();
                     } catch (java.io.IOException e) {
