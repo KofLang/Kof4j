@@ -17,6 +17,9 @@
       "include": "#numbers"
     },
     {
+      "include": "#class-declaration"
+    },
+    {
       "include": "#keywords"
     },
     {
@@ -24,9 +27,6 @@
     },
     {
       "include": "#function-declaration"
-    },
-    {
-      "include": "#class-declaration"
     },
     {
       "include": "#operators"
@@ -91,11 +91,11 @@
       "patterns": [
         {
           "name": "keyword.control.kof",
-          "match": "\\b(if|else|for|while|do|switch|case|break|continue|return|throw|try|catch|finally|instanceof|as|new|this|super)\\b"
+          "match": "\\b(if|else|for|while|do|switch|case|break|continue|return|throw|try|catch|finally|instanceof|as|new|this|super|spawn|await|assert)\\b"
         },
         {
           "name": "keyword.declaration.kof",
-          "match": "\\b(class|interface|record|extends|implements|sealed|permits|package|import|public|private|protected|static|final|abstract|transient|volatile|synchronized|native|default|override|var|val|void|constructor)\\b"
+          "match": "\\b(class|interface|record|extends|implements|sealed|permits|package|import|public|private|protected|static|final|abstract|transient|volatile|synchronized|native|default|override|var|val|void|constructor|enum|entity|extern|fun|fn|func)\\b"
         },
         {
           "name": "constant.language.kof",
@@ -107,7 +107,7 @@
       "patterns": [
         {
           "name": "storage.type.kof",
-          "match": "\\b(bool|byte|short|int|long|float|double|char|string|String|Int|Long|Float|Double|Bool|Byte|Short|Char|List|ArrayList)\\b"
+          "match": "\\b(bool|byte|short|int|long|float|double|char|string|String|Int|Long|Float|Double|Bool|Byte|Short|Char|List|ArrayList|Map|Set|UInt|Float32|Float64)\\b"
         }
       ]
     },
@@ -115,8 +115,8 @@
       "patterns": [
         {
           "name": "meta.function.kof",
-          "begin": "(?<=^|\\{|;)\\s*([a-zA-Z_][a-zA-Z0-9_]*)\\s*\\(",
-          "end": "(?=\\{|\\n)",
+          "begin": "(?:^|\\n)[ \\t]*(?:(?:(?:public|private|protected|static|override|final|abstract|sealed|native)\\s+)*(?:void|bool|byte|short|int|long|float|double|char|string|String|Bool|Int|Long|Float|Double|Byte|Short|Char|List|Map|Set|Box|[A-Z][A-Za-z0-9_]*)\\s+|(?:(?:public|private|protected|static|override|final|abstract|sealed|native)\\s+)*)(?!(?:(?:if|else|for|while|do|switch|case|return|throw|try|catch|finally|new|this|super|spawn|await|assert|println|print|val|var|break|continue|enum|class|record|interface|package|import))\\b)([a-zA-Z_][A-Za-z0-9_]*)\\s*\\(",
+          "end": "(?=\\{|$)",
           "patterns": [
             {
               "name": "entity.name.function.kof",
