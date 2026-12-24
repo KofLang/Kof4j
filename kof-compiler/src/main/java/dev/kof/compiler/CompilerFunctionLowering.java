@@ -90,9 +90,13 @@ Type vt = vds.type() != null && !"var".equals(vds.type())
                             BuiltinTypes.LIST, KofCallKind.FUNCTION));
                     body.add(new KofStoreLocal(BuiltinTypes.LIST, 1));
                 } else {
-                    body.add(new KofCall(BuiltinTypes.LIST, "kof_list_new", List.of(),
-                            BuiltinTypes.LIST, KofCallKind.FUNCTION));
-                    body.add(new KofStoreLocal(BuiltinTypes.LIST, 1));
+                    // #1231: on Native the _start passes the args array (the
+                    // List layout built by NativeMainArgs) in the param slot
+                    // itself (the prologue stores %rdi into the declared
+                    // `args` slot). The old code emitted `kof_list_new` into
+                    // that slot, overwriting the real args with an empty list
+                    // (main(args) saw n=0). Nothing to emit: the param already
+                    // holds the incoming args array.
                 }
             }
             localIdx = 1;

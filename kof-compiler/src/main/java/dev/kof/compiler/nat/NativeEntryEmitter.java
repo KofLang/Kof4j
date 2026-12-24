@@ -1,5 +1,6 @@
 package dev.kof.compiler.nat;
 
+import dev.kof.compiler.BuiltinTypes;
 import dev.kof.compiler.IRClass;
 import dev.kof.compiler.IRMethod;
 
@@ -67,7 +68,15 @@ final class NativeEntryEmitter {
             sb.append("    andq $-16, %rsp\n");
         }
         if (mainHasArgs) {
-            NativeMainArgs.emit(sb, cAbiEntry);
+            // #1231: List<String> args (lista) vs String[] args (array) — a
+            // forma declarada decide o layout da lista que o _start monta. O
+            // IR forca parameterTypes a String[] nos dois casos, entao a
+            // declaracao real vive no IRLocalVariable do parametro `args`.
+            boolean listArgs = clazz.methods().stream()
+                    .filter(m -> "main".equals(m.name()) && !m.parameterTypes().isEmpty())
+                    .flatMap(m -> m.localVariables().stream())
+                    .anyMatch(lv -> BuiltinTypes.isList(lv.type()));
+            NativeMainArgs.emit(sb, cAbiEntry, listArgs);
         }
         if (nb.freestanding) {
             // B-1: pilha vinda do linker script, nao a que o carregador deu.
