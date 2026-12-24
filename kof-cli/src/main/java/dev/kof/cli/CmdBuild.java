@@ -24,7 +24,7 @@ final class CmdBuild {
     private CmdBuild() {
     }
 
-    private static final String USAGE = "usage: kof build <source-dir|file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|android] [--profile host|freestanding] [--backend <t>] [--frontend <t>] [--output <dir>] [--release] [--apk] [--aab] [--fat] [--print-sizes] [--classpath <jars>] [--keystore <ks> [--storepass <p>] [--keypass <p>] [--alias <a>]] [--min-sdk <n>] [--target-sdk <n>]";
+    private static final String USAGE = "usage: kof build <source-dir|file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|android] [--profile host|freestanding] [--module-root <dir>] [--backend <t>] [--frontend <t>] [--output <dir>] [--release] [--apk] [--aab] [--fat] [--print-sizes] [--classpath <jars>] [--keystore <ks> [--storepass <p>] [--keypass <p>] [--alias <a>]] [--min-sdk <n>] [--target-sdk <n>]";
 
     static void run(String[] args) {
         if (args.length >= 2
@@ -73,6 +73,9 @@ final class CmdBuild {
         String minSdkArg = null;
         String targetSdkArg = null;
         String profileArg = null;
+        // #1227: --module-root <dir> — raiz do MODULO (simetrico ao `kof test`
+        // e `kof check`), para entrypoint em subpacote (src/app/Main.kf).
+        Path moduleRootFlag = null;
         boolean useDeps = false;
         boolean printSizes = false;
         for (int i = argStart; i < args.length; i++) {
@@ -143,6 +146,10 @@ final class CmdBuild {
                 profileArg = arg.substring("--profile=".length());
             } else if (arg.equals("--profile") && i + 1 < args.length) {
                 profileArg = args[++i];
+            } else if (arg.startsWith("--module-root=")) {
+                moduleRootFlag = Path.of(arg.substring("--module-root=".length())).toAbsolutePath().normalize();
+            } else if (arg.equals("--module-root") && i + 1 < args.length) {
+                moduleRootFlag = Path.of(args[++i]).toAbsolutePath().normalize();
             } else if (arg.equals("--help") || arg.equals("-h")) {
                 System.out.println(USAGE);
                 return;
@@ -184,14 +191,22 @@ final class CmdBuild {
         // `kof build app.kf`, it previously exited 0 with "no .kf/.kof files
         // found" — a silent no-op (R6).
         if (Files.isRegularFile(src)) {
-            Path parent = src.toAbsolutePath().normalize().getParent();
-            if (parent == null) {
-                System.err.println("build: cannot resolve the module directory of " + src);
-                System.exit(1);
-                return;
+            if (moduleRootFlag != null) {
+                // #1227: --module-root explicito — a raiz do MODULO e o
+                // diretorio dado; coleta recursiva (subdiretorio = pacote),
+                // simetrico ao `kof test --module-root`/`kof check`.
+                src = moduleRootFlag;
+                declaredRoot = true;
+            } else {
+                Path parent = src.toAbsolutePath().normalize().getParent();
+                if (parent == null) {
+                    System.err.println("build: cannot resolve the module directory of " + src);
+                    System.exit(1);
+                    return;
+                }
+                src = parent;
+                declaredRoot = false;   // a source root declarada é sempre um diretório
             }
-            src = parent;
-            declaredRoot = false;   // a source root declarada é sempre um diretório
         }
         // F2-parte-4 (plataforma): --backend/--frontend sobrepõem o kof.toml.
         // --target (contrato legado, congelado) tem precedência; sem ele, o
@@ -355,7 +370,7 @@ final class CmdBuild {
         // convenção Go-like: TODOS os .kf do diretório formam UM módulo
         // (raiz = diretório do backend; imports de pacotes resolvem daí)
         CompilationResult module = driver.compileSources(files, backendOut, target,
-                backendDir.toAbsolutePath().normalize());
+                moduleRootFlag != null ? moduleRootFlag : backendDir.toAbsolutePath().normalize());
         for (Diagnostic d : module.diagnostics().getDiagnostics()) System.out.println(d.format());
         if (!module.success()) System.exit(1);
         if (printSizes) printSizes(target, backendOut);
