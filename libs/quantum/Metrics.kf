@@ -1,0 +1,425 @@
+package quantum
+
+// kof.quantum — Quantum state metrics and entanglement measures
+// (Quantum 2.0, Phase 4).
+//
+// Analysis tools over `DensityMatrix` (and the state-vector helpers where
+// they apply). Every metric is the textbook definition, computed from the
+// eigenvalues (hermitianEigen) or from the partial trace; tolerances are
+// explicit parameters. The limits of each definition are documented.
+//
+//   Fidelity        F(rho,sigma) = (Tr sqrt(sqrt(rho) sigma sqrt(rho)))^2
+//                   (the SQUARED convention: F in [0,1]; F=1 iff identical).
+//                   Valid for any two density matrices of the same dimension
+//                   (pure or mixed). NOT symmetric in general for mixed
+//                   states? — the (Tr sqrt(sqrt rho sigma sqrt rho))^2 form
+//                   is symmetric and equals |<psi|phi>|^2 for pure states.
+//   Trace distance  T = (1/2) ||rho - sigma||_1 = (1/2) sum |lambda_i|
+//                   of the Hermitian rho - sigma. In [0,1].
+//   Purity          Tr(rho^2). 1 for pure, 1/d for the maximally mixed.
+//   Von Neumann S   -sum lambda_i log2 lambda_i (0 log 0 = 0). In [0, log2 d].
+//   Linear entropy  1 - Tr(rho^2) (in [0, 1-1/d]).
+//   Relative S      S(rho || sigma) = Tr(rho (log rho - log sigma)) = sum
+//                   lambda_i(log lambda_i - <i|log sigma|i>), defined when
+//                   supp(rho) <= supp(sigma). Refuses QNT041 otherwise.
+//
+// ENTANGLEMENT
+//   Reduced density matrix  partialTraceKeep / partialTraceSystem.
+//   Entanglement entropy    S(rho_A) of a composite state's reduced matrix.
+//   Partial transpose       partialTranspose (CMatrix).
+//   Negativity              N = (sum |lambda_i| - 1)/2 over the partial
+//                           transpose eigenvalues (the Peres-Horodecki
+//                           criterion: N > 0 certifies entanglement for
+//                           2 x 2 and 2 x 3 systems; the PPT criterion is
+//                           NECESSARY and sufficient only there).
+//   Log negativity          E_N = log2(||rho^{T_A}||_1) = log2(2N + 1).
+//   Concurrence             defined ONLY for two qubits (the Wootters
+//                           formula): C = max(0, l1 - l2 - l3 - l4) with
+//                           l_i the descending square roots of the
+//                           eigenvalues of rho * (sigma_y x sigma_y) rho*
+//                           (sigma_y x sigma_y). Refuses QNT042 for a
+//                           non-2-qubit system (the definition does not
+//                           generalize; the docs say so).
+//
+// Matrix square root / log: via the Hermitian eigendecomposition
+// (`hermitianEigen`); `sqrtm` and `logm` below.
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.DensityMatrix
+import quantum.VectorMatrix
+import quantum.States
+
+// ── Hermitian functions of a matrix (via the eigendecomposition) ───────────
+
+// sqrtm — the Hermitian positive-semidefinite square root: if A = V diag(l)
+// V-dagger then sqrt(A) = V diag(sqrt(l)) V-dagger (negative l -> 0 is
+// NOT tolerated: refuses QNT043 on a matrix that is not PSD).
+CMatrix sqrtm(CMatrix a, Double eps) {
+    var e = hermitianEigen(a, 1e-12)
+    var vals = e.values()
+    var v = e.vectors()
+    var n = a.rows()
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < n * n) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    // sum over k: sqrt(l_k) * v_k v_k-dagger
+    var k = 0
+    while (k < n) {
+        var l = vals.get(k)
+        if (l < -eps) {
+            throw "QNT043: sqrtm of a matrix with a negative eigenvalue"
+        }
+        var sl = 0.0
+        if (l > 0.0) {
+            sl = math.sqrt(l)
+        }
+        var row = 0
+        while (row < n) {
+            var col = 0
+            while (col < n) {
+                // v_k(row) * conj(v_k(col)) * sl
+                var ar = v.reAt(row, k)
+                var ai = v.imAt(row, k)
+                var br = v.reAt(col, k)
+                var bi = -v.imAt(col, k)
+                var idx = row * n + col
+                rr.set(idx, rr.get(idx) + sl * (ar * br - ai * bi))
+                ii.set(idx, ii.get(idx) + sl * (ar * bi + ai * br))
+                col = col + 1
+            }
+            row = row + 1
+        }
+        k = k + 1
+    }
+    return CMatrix(n, n, rr, ii)
+}
+
+// fidelity — the (squared) Uhlmann fidelity
+//   F(rho, sigma) = (Tr sqrt(sqrt(rho) sigma sqrt(rho)))^2
+// in [0,1], symmetric, =1 iff rho == sigma. Works for any two density
+// matrices of the same dimension.
+Double fidelity(DensityMatrix rho, DensityMatrix sigma, Double eps) {
+    if (rho.dimension() != sigma.dimension()) {
+        throw "QNT031: fidelity needs density matrices of the same dimension"
+    }
+    var sq = sqrtm(rho.matrix(), eps)
+    var inner = cmMul(cmMul(sq, sigma.matrix()), sq)
+    // Tr sqrt(inner) is the fidelity amplitude; square it.
+    var e = hermitianEigen(inner, 1e-12)
+    var trace = 0.0
+    var k = 0
+    while (k < e.count()) {
+        var l = e.values().get(k)
+        if (l > 0.0) {
+            trace = trace + math.sqrt(l)
+        }
+        k = k + 1
+    }
+    return trace * trace
+}
+
+// fidelityPure — the shortcut for a PURE reference state: F(|psi>, sigma) =
+// <psi| sigma |psi>. Exact and cheap (no matrix square root).
+Double fidelityPure(StateVector psi, DensityMatrix sigma) {
+    if (psi.dimension() != sigma.dimension()) {
+        throw "QNT031: fidelity needs matching dimensions"
+    }
+    var n = psi.dimension()
+    var sr = 0.0
+    var si = 0.0
+    var i = 0
+    while (i < n) {
+        var a = psi.amplitude(i)
+        var rowR = 0.0
+        var rowI = 0.0
+        var j = 0
+        while (j < n) {
+            var m = sigma.at(i, j)
+            var b = psi.amplitude(j)
+            rowR = rowR + (m.re * b.re - m.im * b.im)
+            rowI = rowI + (m.re * b.im + m.im * b.re)
+            j = j + 1
+        }
+        // conj(a) * row
+        sr = sr + (a.re * rowR + a.im * rowI)
+        si = si + (a.re * rowI - a.im * rowR)
+        i = i + 1
+    }
+    return sr
+}
+
+// traceDistance — T(rho, sigma) = (1/2) ||rho - sigma||_1, in [0,1].
+Double traceDistance(DensityMatrix rho, DensityMatrix sigma, Double eps) {
+    if (rho.dimension() != sigma.dimension()) {
+        throw "QNT031: traceDistance needs matching dimensions"
+    }
+    var diff = cmSub(rho.matrix(), sigma.matrix())
+    var e = hermitianEigen(diff, 1e-12)
+    var sumAbs = 0.0
+    var k = 0
+    while (k < e.count()) {
+        sumAbs = sumAbs + math.abs(e.values().get(k))
+        k = k + 1
+    }
+    return 0.5 * sumAbs
+}
+
+// purity — Tr(rho^2) (same as dmPurity; named here for the metrics group).
+Double purity(DensityMatrix rho) {
+    return dmPurity(rho)
+}
+
+// linearEntropy — 1 - Tr(rho^2) (in [0, 1 - 1/d]).
+Double linearEntropy(DensityMatrix rho) {
+    return 1.0 - dmPurity(rho)
+}
+
+// vonNeumannEntropy — S(rho) = -sum lambda_i log2(lambda_i) (0 log 0 = 0),
+// in [0, log2 d]. Computed from the eigenvalues of the density matrix.
+Double vonNeumannEntropy(DensityMatrix rho) {
+    var e = hermitianEigen(rho.matrix(), 1e-12)
+    var s = 0.0
+    var k = 0
+    while (k < e.count()) {
+        var l = e.values().get(k)
+        if (l > 1e-15) {
+            s = s - l * (math.log(l) / math.log(2.0))
+        }
+        k = k + 1
+    }
+    return s
+}
+
+// logm — the matrix logarithm of a positive-definite Hermitian matrix:
+// V diag(ln l) V-dagger (refuses QNT044 on a non-positive eigenvalue).
+CMatrix logm(CMatrix a, Double eps) {
+    var e = hermitianEigen(a, 1e-12)
+    var vals = e.values()
+    var v = e.vectors()
+    var n = a.rows()
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < n * n) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    var k = 0
+    while (k < n) {
+        var l = vals.get(k)
+        if (l <= 1e-15) {
+            throw "QNT044: logm of a matrix with a non-positive eigenvalue"
+        }
+        var ll = math.log(l)
+        var row = 0
+        while (row < n) {
+            var col = 0
+            while (col < n) {
+                var ar = v.reAt(row, k)
+                var ai = v.imAt(row, k)
+                var br = v.reAt(col, k)
+                var bi = -v.imAt(col, k)
+                var idx = row * n + col
+                rr.set(idx, rr.get(idx) + ll * (ar * br - ai * bi))
+                ii.set(idx, ii.get(idx) + ll * (ar * bi + ai * br))
+                col = col + 1
+            }
+            row = row + 1
+        }
+        k = k + 1
+    }
+    return CMatrix(n, n, rr, ii)
+}
+
+// relativeEntropy — S(rho || sigma) = Tr(rho (log rho - log sigma)), defined
+// when supp(rho) is contained in supp(sigma) (refuses QNT041 otherwise).
+//
+// Computed WITHOUT forming log(rho) on its kernel: with rho = sum l_i |i><i|
+// and sigma = sum s_k |k><k| (the Hermitian eigendecompositions),
+//   Tr(rho log rho) = sum_i l_i log l_i          (0 log 0 = 0)
+//   Tr(rho log sigma) = sum_{i,k} l_i log s_k |<i|k>|^2
+// — the second sum is exact because log(sigma) is M|s> applied to the
+// eigenbasis of rho whose basis is complete. The support check uses the same
+// eigendecomposition.
+Double relativeEntropy(DensityMatrix rho, DensityMatrix sigma, Double eps) {
+    if (rho.dimension() != sigma.dimension()) {
+        throw "QNT031: relativeEntropy needs matching dimensions"
+    }
+    var n = rho.dimension()
+    var er = hermitianEigen(rho.matrix(), 1e-12)
+    var es = hermitianEigen(sigma.matrix(), 1e-12)
+    var vr = er.vectors()
+    var vs = es.vectors()
+    var lr = er.values()
+    var ls = es.values()
+    // support check + Tr(rho log sigma)
+    var trRhoLogSigma = 0.0
+    var trRhoLogRho = 0.0
+    var i = 0
+    while (i < n) {
+        var li = lr.get(i)
+        if (li <= 1e-15) {
+            i = i + 1
+        } else {
+            trRhoLogRho = trRhoLogRho + li * math.log(li)
+            // <i| log(sigma) |i> = sum_k log(s_k) |<i|k>|^2
+            var inner = 0.0
+            var k = 0
+            while (k < n) {
+                var sk = ls.get(k)
+                // overlap <v_rho_i | v_sigma_k>
+                var or = 0.0
+                var oi = 0.0
+                var row = 0
+                while (row < n) {
+                    var ar = vr.reAt(row, i)
+                    var ai = vr.imAt(row, i)
+                    var br = vs.reAt(row, k)
+                    var bi = vs.imAt(row, k)
+                    // conj(a)*b
+                    or = or + (ar * br + ai * bi)
+                    oi = oi + (ar * bi - ai * br)
+                    row = row + 1
+                }
+                var mag2 = or * or + oi * oi
+                if (sk <= 1e-15) {
+                    if (mag2 > eps) {
+                        throw "QNT041: relative entropy undefined: support(rho) is not inside support(sigma)"
+                    }
+                } else {
+                    inner = inner + (math.log(sk)) * mag2
+                }
+                k = k + 1
+            }
+            trRhoLogSigma = trRhoLogSigma + li * inner
+            i = i + 1
+        }
+    }
+    return trRhoLogRho - trRhoLogSigma
+}
+
+// ── entanglement ──────────────────────────────────────────────────────────
+
+// reducedDensity — the reduced density matrix of subsystem `keep` (a list
+// of system indices) of a `count`-system d-level state. Shorthand for
+// partialTraceKeep.
+DensityMatrix reducedDensity(DensityMatrix rho, Int count, Int d, List<Int> keep, Double eps) {
+    return partialTraceKeep(rho, count, d, keep, eps)
+}
+
+// entanglementEntropy — the von Neumann entropy of the reduced density
+// matrix of the first subsystem `keep` (default for a bipartite A|B: keep
+// = [0] of a 2-system qubit state). 0 for a product state, log2(2)=1 for the
+// Bell state.
+Double entanglementEntropy(DensityMatrix rho, Int count, Int d, List<Int> keep) {
+    return vonNeumannEntropy(partialTraceKeep(rho, count, d, keep, 1e-9))
+}
+
+// negativity — the negativity N = (sum_i |lambda_i| - 1)/2 of the partial
+// transpose over subsystem `pos` (the Peres-Horodecki criterion). N > 0
+// certifies entanglement (necessary + sufficient for 2x2 and 2x3 systems;
+// necessary only in higher dimensions — documented limit).
+Double negativity(DensityMatrix rho, Int count, Int d, Int pos) {
+    var pt = partialTranspose(rho, count, d, pos, 1e-9)
+    var e = hermitianEigen(pt, 1e-12)
+    var sumAbs = 0.0
+    var k = 0
+    while (k < e.count()) {
+        sumAbs = sumAbs + math.abs(e.values().get(k))
+        k = k + 1
+    }
+    return 0.5 * (sumAbs - 1.0)
+}
+
+// logNegativity — E_N = log2(||rho^{T_A}||_1) = log2(2N + 1).
+Double logNegativity(DensityMatrix rho, Int count, Int d, Int pos) {
+    var n = negativity(rho, count, d, pos)
+    return math.log(2.0 * n + 1.0) / math.log(2.0)
+}
+
+// partialTransposeEigenvalues — the eigenvalues of rho^{T_pos}, sorted
+// ascending (the negative ones are the entanglement witness).
+List<Double> partialTransposeEigenvalues(DensityMatrix rho, Int count, Int d, Int pos) {
+    var pt = partialTranspose(rho, count, d, pos, 1e-9)
+    return hermitianEigen(pt, 1e-12).values()
+}
+
+// concurrence — the Wootters concurrence for a TWO-QUBIT density matrix
+// (dimension 4, count=2, d=2). Definition: C = max(0, l1 - l2 - l3 - l4),
+// where l_i are the descending square roots of the eigenvalues of
+//   rho * (sigma_y (x) sigma_y) * rho* * (sigma_y (x) sigma_y).
+// C = 1 for the Bell state, 0 for any product state.
+// Refuses QNT042 when the state is not a two-qubit system (the definition is
+// qubit-specific and does not generalize to qutrits or more qubits).
+Double concurrence(DensityMatrix rho, Int count, Int d) {
+    if (count != 2 || d != 2 || rho.dimension() != 4) {
+        throw "QNT042: concurrence is defined only for a two-qubit state"
+    }
+    // sigma_y (x) sigma_y
+    var y = cmFromSquare(gateY())
+    var sy2 = cmTensor(y, y)
+    // rho* (elementwise conjugate)
+    var m = rho.matrix()
+    var n = 4
+    var rstar = cmZero(n, n)
+    var i = 0
+    while (i < n) {
+        var j = 0
+        while (j < n) {
+            var v = m.at(i, j)
+            rstar.setAt(i, j, Complex(v.re, -v.im))
+            j = j + 1
+        }
+        i = i + 1
+    }
+    var product = cmMul(cmMul(cmMul(m, sy2), rstar), sy2)
+    var e = hermitianEigen(product, 1e-12)
+    // the eigenvalues of this product are real but may be negative; the
+    // l_i are the square roots of the (positive) eigenvalues in descending
+    // order. In the Wootters formula the l_i are sqrt of the (non-negative)
+    // eigenvalues; take sqrt(max(lambda,0)) and sort descending.
+    var roots = listOf<Double>()
+    var k = 0
+    while (k < e.count()) {
+        var l = e.values().get(k)
+        if (l > 0.0) {
+            roots.add(math.sqrt(l))
+        } else {
+            roots.add(0.0)
+        }
+        k = k + 1
+    }
+    // sort descending
+    var a = 0
+    while (a < roots.size()) {
+        var b = a + 1
+        while (b < roots.size()) {
+            if (roots.get(b) > roots.get(a)) {
+                var tmp = roots.get(a)
+                roots.set(a, roots.get(b))
+                roots.set(b, tmp)
+            }
+            b = b + 1
+        }
+        a = a + 1
+    }
+    var c = roots.get(0) - roots.get(1) - roots.get(2) - roots.get(3)
+    if (c < 0.0) {
+        return 0.0
+    }
+    return c
+}
+
+// bellEntropy — the entanglement entropy of system 0 of a 2-qubit state
+// (the most common convenience: S(rho_0)). 1 for a Bell state, 0 for a
+// product state.
+Double bellEntropy(DensityMatrix rho) {
+    return entanglementEntropy(rho, 2, 2, listOf(0))
+}

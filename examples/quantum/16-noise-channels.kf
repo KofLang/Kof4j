@@ -1,0 +1,41 @@
+// Kof Quantum 2.0 — Example 16: quantum noise (Kraus channels).
+//
+// A quantum channel acts on a density matrix as E(rho) = sum_i K_i rho K_i†
+// with the completeness condition sum_i K_i† K_i = I. The depolarizing
+// channel E(rho) = (1-p) rho + p I/2 (Kraus sqrt(1-3p/4) I, sqrt(p/4) X,Y,Z)
+// sends p=1 to the maximally mixed I/2; amplitude damping decays |1> to |0>
+// with probability gamma; phase damping decays the coherence.
+//
+// Expected output:
+//
+//   depolarizing complete: true
+//   depolarizing p=1 purity: 0.5
+//   amplitude damping |1> gamma=1 -> p(0): 1.0
+//   amplitude damping |1> gamma=0.5 -> p(0): 0.5000000000000001
+//   qutrit depolarizing p=1 purity: 0.3333333333333333
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.DensityMatrix
+import quantum.VectorMatrix
+import quantum.States
+import quantum.Noise
+
+main() {
+    var rho0 = pureDensity(basisVector(2, 0))
+    println("depolarizing complete: " + isKrausComplete(depolarizingQubit(0.3), 1e-9))
+
+    var dep = applyNoise(rho0, depolarizingQubit(1.0), 1e-9)
+    println("depolarizing p=1 purity: " + dmPurity(dep))
+
+    var rho1 = pureDensity(basisVector(2, 1))
+    var ad1 = applyNoise(rho1, amplitudeDamping(1.0), 1e-9)
+    println("amplitude damping |1> gamma=1 -> p(0): " + ad1.at(0, 0).re)
+
+    var ad05 = applyNoise(rho1, amplitudeDamping(0.5), 1e-9)
+    println("amplitude damping |1> gamma=0.5 -> p(0): " + ad05.at(0, 0).re)
+
+    var q0 = pureDensity(basisVector(3, 0))
+    var qdep = applyNoise(q0, depolarizingQutrit(1.0), 1e-9)
+    println("qutrit depolarizing p=1 purity: " + dmPurity(qdep))
+}

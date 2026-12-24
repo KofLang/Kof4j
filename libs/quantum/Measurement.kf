@@ -332,7 +332,7 @@ Histogram sample(Circuit circuit, Int shots, Double eps, List<Double> draws) {
             } else if (o.kind() == "reset") {
                 resetWire(reg, o.targets().get(0), eps)
             } else {
-                applyOp(reg.state(), count, d, o)
+                applyCircuitIndex(circuit, k, reg.state(), count, d)
             }
             k = k + 1
         }

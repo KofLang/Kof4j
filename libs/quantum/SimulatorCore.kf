@@ -127,6 +127,20 @@ ComplexMatrix buildGateMatrix(CircuitOp o, Int d) {
         var level = o.angle() as Int
         return controlledTernary(ternaryGateByName(o.name()), level)
     }
+    if (kind == "multicontrol") {
+        // name encodes "<gate>|<polarities>": the controls are targets[0..k-1],
+        // the last target is the target wire; polarities are 0/1 per control.
+        var sep = o.name().indexOf("|")
+        var baseGate = o.name().substring(0, sep)
+        var polStr = o.name().substring(sep + 1)
+        var pol = listOf<Int>()
+        var i = 0
+        while (i < polStr.length()) {
+            pol.add((polStr.charAt(i) - '0') as Int)
+            i = i + 1
+        }
+        return cmToSquare(multiControlledMatrix(pol, gateMatrixFor(baseGate, o.angle())))
+    }
     throw "QNT019: no matrix for operation kind '" + kind + "'"
 }
 
@@ -271,3 +285,133 @@ void applyMultiWire(StateVector state, Int count, Int d, List<Int> targets, Comp
         fc = fc + 1
     }
 }
+
+// ── fused-op application (Optimizer 2.0) ──────────────────────────────────
+
+// applyCircuitIndex — apply the op at `index` of a circuit, honoring a
+// FUSED unitary (kind "unitary") when the circuit carries its matrix. All
+// other kinds fall through to `applyOp`.
+void applyCircuitIndex(Circuit circuit, Int index, StateVector state, Int count, Int d) {
+    var o = circuit.op(index)
+    if (o.kind() == "unitary") {
+        if (!circuit.hasFusedMatrix(index)) {
+            throw "QNT019: a unitary op has no fused matrix"
+        }
+        var m = cmToSquare(circuit.fusedMatrix(index))
+        applyMultiWire(state, count, d, o.targets(), m)
+        return
+    }
+    applyOp(state, count, d, o)
+}
+
+// applyCircuit — apply every op of the circuit (in order) to the state,
+// honoring fused unitaries.
+void applyCircuit(Circuit circuit, StateVector state, Int count, Int d) {
+    var k = 0
+    while (k < circuit.opCount()) {
+        applyCircuitIndex(circuit, k, state, count, d)
+        k = k + 1
+    }
+}
+
+// ── multi-controlled gate matrices (Quantum 2.0) ──────────────────────────
+// multiControlledMatrix — the full 2^(k+1) x 2^(k+1) unitary of a
+// multi-controlled one-qubit gate: `controls` (k wires) with polarities
+// (each 1 = require |1>, 0 = require |0>), then the target wire. `u` is the
+// 2 x 2 gate matrix applied to the target when all controls match.
+CMatrix multiControlledMatrix(List<Int> polarities, ComplexMatrix u) {
+    var k = polarities.size()
+    if (u.size() != 2) {
+        throw "QNT045: a multi-controlled gate needs a 2 x 2 target gate"
+    }
+    var localDim = 1
+    var i = 0
+    while (i <= k) {
+        localDim = localDim * 2
+        i = i + 1
+    }
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < localDim * localDim) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    // basis index: bits [c_0 ... c_{k-1} t] (c_0 most significant)
+    var col = 0
+    while (col < localDim) {
+        var t = col % 2
+        // controls are the high k bits: c_i at bit (k - i)
+        var matches = true
+        var ci = 0
+        while (ci < k) {
+            var bit = (col / (1 << (k - ci))) % 2
+            if (bit != polarities.get(ci)) {
+                matches = false
+            }
+            ci = ci + 1
+        }
+        if (!matches) {
+            // identity on this state
+            rr.set(col * localDim + col, 1.0)
+        } else {
+            // apply u on the target: (col with t) -> (col with t')
+            var base = col - t
+            var tp = 0
+            while (tp < 2) {
+                var row = base + tp
+                var idx = row * localDim + col
+                rr.set(idx, u.reAt(tp, t))
+                ii.set(idx, u.imAt(tp, t))
+                tp = tp + 1
+            }
+        }
+        col = col + 1
+    }
+    return CMatrix(localDim, localDim, rr, ii)
+}
+
+// multiControlledU — the full multi-controlled-U matrix (all-positive
+// controls). `controls` is the number of controls (polarities all 1).
+CMatrix multiControlledU(Int controls, String gateName, Double angle) {
+    var pol = listOf<Int>()
+    var i = 0
+    while (i < controls) {
+        pol.add(1)
+        i = i + 1
+    }
+    return multiControlledMatrix(pol, gateMatrixFor(gateName, angle))
+}
+
+// multiControlledZMatrix — the multi-controlled Z in dimension 2^(k+1) with
+// k controls + the target wire: diag with -1 on the all-|1 (controls and
+// target = 1) basis state.
+CMatrix multiControlledZMatrix(Int controls) {
+    var k = controls
+    var localDim = 1
+    var i = 0
+    while (i <= k) {
+        localDim = localDim * 2
+        i = i + 1
+    }
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < localDim * localDim) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    var col = 0
+    while (col < localDim) {
+        var diag = 1.0
+        if (col == localDim - 1) {
+            diag = -1.0
+        }
+        rr.set(col * localDim + col, diag)
+        col = col + 1
+    }
+    return CMatrix(localDim, localDim, rr, ii)
+}
+

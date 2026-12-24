@@ -2,8 +2,11 @@
 
 **Status:** implemented in pure Kof (`libs/quantum/`, experimental tier)
 **Version:** 0.8.1 line
-**Proof:** `QuantumE2ETest` (`kof-compiler`, JVM + Script; JS measured in the
-landing probes) + the 14 runnable examples in `examples/quantum/`.
+**Proof:** `QuantumE2ETest` + `Quantum2E2ETest` (`kof-compiler`, JVM + Script;
+JS measured in the landing probes) + the runnable examples in `examples/quantum/`.
+**Quantum 2.0** (density matrices, Kraus noise, quantum metrics, optimizer 2.0,
+general multi-controlled gates, tomography, backends, memory budgets,
+reproducible seeding, more algorithms): see `docs/stdlib/quantum2.md`.
 
 `kof.quantum` is Kof's native quantum computing infrastructure: complex
 arithmetic, state vectors, complex matrices, qubits, qutrits, quantum
@@ -301,12 +304,12 @@ java -Dkof.install.dir=/tmp/kof-libs -jar lib/kof.jar run program.kf
 
 ## 11. Limitations (honest)
 
-- **State-vector simulator only** — exponential memory. No tensor-network or
-  density-matrix backend yet; no noise model; no mixed states.
-- **Grover and Deutsch-Jozsa oracle construction** support n ≤ 2 / n ≤ 3
-  respectively in this slice (the multi-controlled X/Z beyond that needs a
-  general multi-controlled gate chain, recorded as a follow-up). The circuits
-  and the simulator are general; only the oracle builders are scoped.
+- **State-vector (V1) and density-matrix/noisy (V2) backends** — exponential
+  memory; no tensor-network backend. The V1 model is pure-state only; mixed
+  states and noise live in Quantum 2.0 (`docs/stdlib/quantum2.md`).
+- **Grover and Deutsch-Jozsa oracle construction** now use the general
+  multi-controlled gates (Quantum 2.0) — no small-n scope limit (DJ verified to
+  n=4, Grover to n=4).
 - **Measurement randomness** comes from the caller's `draws`; the sample loop
   uses `u` per shot for the final full measurement (and reuses the same draw
   for intermediate `measure` ops within a shot). A drawn `u` is not

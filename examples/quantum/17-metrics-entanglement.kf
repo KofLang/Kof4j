@@ -1,0 +1,37 @@
+// Kof Quantum 2.0 — Example 17: quantum metrics and entanglement.
+//
+// fidelity, trace distance, von Neumann entropy, negativity and concurrence
+// on the Bell state and product states. The Bell state has concurrence 1,
+// negativity 1/2 and entanglement entropy 1; a product state has 0.
+//
+// Expected output:
+//
+//   fidelity |0> vs |+: 0.4999999999999999
+//   trace distance |0> vs |+: 0.7071067811865475
+//   S(I/2): 1.0
+//   Bell negativity: 0.5
+//   Bell concurrence: 1.0
+//   Product concurrence: 0.0
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.DensityMatrix
+import quantum.States
+import quantum.Metrics
+
+main() {
+    var rho0 = pureDensity(basisVector(2, 0))
+    var plus = pureDensity(qubitPlus().state())
+    println("fidelity |0> vs |+: " + fidelity(rho0, plus, 1e-9))
+    println("trace distance |0> vs |+: " + traceDistance(rho0, plus, 1e-9))
+    println("S(I/2): " + vonNeumannEntropy(maximallyMixed(2)))
+
+    var bell = pureDensity(stateVector(
+        listOf(0.7071067811865476, 0.0, 0.0, 0.7071067811865476),
+        listOf(0.0, 0.0, 0.0, 0.0)))
+    println("Bell negativity: " + negativity(bell, 2, 2, 0))
+    println("Bell concurrence: " + concurrence(bell, 2, 2))
+
+    var prod = pureDensity(stateVector(listOf(0.0, 1.0, 0.0, 0.0), listOf(0.0, 0.0, 0.0, 0.0)))
+    println("Product concurrence: " + concurrence(prod, 2, 2))
+}

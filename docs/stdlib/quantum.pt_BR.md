@@ -2,8 +2,12 @@
 
 **Status:** implementado em Kof puro (`libs/quantum/`, tier experimental)
 **Versão:** linha 0.8.1
-**Prova:** `QuantumE2ETest` (`kof-compiler`, JVM + Script; JS medido nas probes
-de landing) + os 14 exemplos executáveis em `examples/quantum/`.
+**Prova:** `QuantumE2ETest` + `Quantum2E2ETest` (`kof-compiler`, JVM + Script;
+JS medido nas probes de landing) + os exemplos executáveis em `examples/quantum/`.
+**Quantum 2.0** (matrizes densidade, ruído de Kraus, métricas quânticas,
+otimizador 2.0, portas multi-controladas gerais, tomografia, backends,
+orçamentos de memória, sementes reprodutíveis, mais algoritmos): ver
+`docs/stdlib/quantum2.pt_BR.md`.
 
 `kof.quantum` é a infraestrutura nativa de computação quântica da Kof:
 aritmética complexa, vetores de estado, matrizes complexas, qubits, qutrits,

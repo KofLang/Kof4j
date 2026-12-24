@@ -1,8 +1,8 @@
 # Kof Quantum — examples
 
-Fourteen self-contained Kof programs exercising `kof.quantum` (see
-`docs/stdlib/quantum.md`). Each file states the mathematics and the exact
-expected output.
+Twenty self-contained Kof programs exercising `kof.quantum` (see
+`docs/stdlib/quantum.md` and the Quantum 2.0 docs `docs/stdlib/quantum2.md`).
+Each file states the mathematics and the exact expected output.
 
 ## Running
 
@@ -37,3 +37,9 @@ java -Dkof.install.dir=/tmp/kof-libs -jar lib/kof.jar run examples/quantum/03-be
 | 12 | `12-quantum-fourier-transform.kf` | QFT and its inverse |
 | 13 | `13-optimizer.kf` | exact circuit reductions |
 | 14 | `14-full-program.kf` | Bell + 100 seeded shots + Troolean verdict |
+| 15 | `15-density-matrix.kf` | pure/mixed density matrices, partial trace |
+| 16 | `16-noise-channels.kf` | Kraus noise: depolarizing, amplitude damping |
+| 17 | `17-metrics-entanglement.kf` | fidelity, trace distance, entropy, negativity, concurrence |
+| 18 | `18-optimizer2.kf` | Optimizer 2.0 gate fusion (exact) |
+| 19 | `19-teleportation.kf` | quantum teleportation |
+| 20 | `20-qpe-and-bv.kf` | quantum phase estimation, Bernstein-Vazirani |

@@ -15,7 +15,7 @@
 //   optimal iterations for n=2: 1
 //   p(marked=2) after 1 iteration: 0.9999999999999991
 //   optimal iterations for n=3: 2
-//   p(marked=5) after 2 iterations: 0.9453124999999959
+//   p(marked=5) after 2 iterations: 0.9453124999999976
 //   p(other) is small: true
 
 import quantum.Complex

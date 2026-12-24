@@ -1,0 +1,42 @@
+// Kof Quantum 2.0 — Example 18: circuit optimizer 2.0 (gate fusion).
+//
+// Adjacent gates on the same wire fuse into one `unitary` op carrying the
+// product matrix — exact semantics (verified by applying both circuits to
+// every basis state). Here X, Y, H on one wire fuse into one op.
+//
+// Expected output:
+//
+//   before: 3 ops
+//   after fusion: 1 ops (kind unitary)
+//   equivalent on |0> and |1>: true
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.VectorMatrix
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Optimizer2
+
+main() {
+    var c = Circuit.qubitCircuit(1)
+    c.x(0)
+    c.y(0)
+    c.h(0)
+    println("before: " + c.opCount() + " ops")
+
+    var f = fuseAdjacent(c)
+    println("after fusion: " + f.opCount() + " ops (kind " + f.op(0).kind() + ")")
+
+    var ok = true
+    var b = 0
+    while (b < 2) {
+        var s1 = basisVector(2, b)
+        applyCircuit(c, s1, 1, 2)
+        var s2 = basisVector(2, b)
+        applyCircuit(f, s2, 1, 2)
+        if (!cApproxEq(s1.amplitude(0), s2.amplitude(0), 1e-9)) { ok = false }
+        if (!cApproxEq(s1.amplitude(1), s2.amplitude(1), 1e-9)) { ok = false }
+        b = b + 1
+    }
+    println("equivalent on |0> and |1>: " + ok)
+}

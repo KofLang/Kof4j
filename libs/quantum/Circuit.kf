@@ -27,6 +27,7 @@ package quantum
 // for the optimizer and the backend without copying.
 
 import quantum.Complex
+import quantum.CMatrix
 import quantum.Gates
 import quantum.MultiGates
 import quantum.TernaryGates
@@ -44,6 +45,8 @@ class Circuit {
     private Int wireCount
     private Int wireLevels
     private List<CircuitOp> ops
+    private List<CMatrix> fusedData
+    private List<Bool> fusedFlag
 
     // constructor — a circuit on `wires` systems of level family `d`
     // (2 = qubit, 3 = qutrit). Refuses QNT018 on a bad wire count/level.
@@ -58,6 +61,8 @@ class Circuit {
         this.wireCount = wires
         this.wireLevels = d
         this.ops = listOf<CircuitOp>()
+        this.fusedData = listOf<CMatrix>()
+        this.fusedFlag = listOf<Bool>()
     }
 
     // qubitCircuit — a circuit of `wires` qubits.
@@ -105,6 +110,32 @@ class Circuit {
             k = k + 1
         }
         this.ops.add(o)
+        // keep the parallel fused-matrix list aligned (no matrix for a
+        // normal IR op; the bool flag says whether fusedData is meaningful).
+        this.fusedData.add(cmZero(1, 1))
+        this.fusedFlag.add(false)
+    }
+
+    // unitary — append a FUSED k-wire unitary op (kind "unitary") with its
+    // precomputed d^k x d^k matrix. `targets` lists the wires in the gate's
+    // own order (targets[0] most significant in the local index). The
+    // optimizer's gate-fusion pass emits these; the simulator applies them
+    // through `applyCircuitIndex`.
+    public unitary(List<Int> targets, CMatrix matrix) {
+        var o = CircuitOp("unitary", "unitary", targets, 0.0)
+        this.append(o)
+        this.fusedData.set(this.fusedData.size() - 1, matrix)
+        this.fusedFlag.set(this.fusedFlag.size() - 1, true)
+    }
+
+    // hasFusedMatrix(index) — true when the op at `index` is a fused unitary
+    // carrying a matrix (`fusedMatrix` is then meaningful).
+    public hasFusedMatrix(Int index): Bool {
+        return this.fusedFlag.get(index)
+    }
+
+    public fusedMatrix(Int index): CMatrix {
+        return this.fusedData.get(index)
     }
 
     // removeLast — drop the most recent instruction (used by the optimizer
@@ -112,6 +143,8 @@ class Circuit {
     public removeLast() {
         if (this.ops.size() > 0) {
             this.ops.remove(this.ops.size() - 1)
+            this.fusedData.remove(this.fusedData.size() - 1)
+            this.fusedFlag.remove(this.fusedFlag.size() - 1)
         }
     }
 
@@ -257,7 +290,11 @@ class Circuit {
     public compose(Circuit other) {
         var k = 0
         while (k < other.opCount()) {
-            this.append(other.op(k))
+            if (other.hasFusedMatrix(k)) {
+                this.unitary(other.op(k).targets(), other.fusedMatrix(k))
+            } else {
+                this.append(other.op(k))
+            }
             k = k + 1
         }
     }
@@ -271,7 +308,11 @@ class Circuit {
         while (k < this.opCount()) {
             var o = this.op(k)
             if (opInside(o, wires)) {
-                c.append(o)
+                if (this.hasFusedMatrix(k)) {
+                    c.unitary(o.targets(), this.fusedMatrix(k))
+                } else {
+                    c.append(o)
+                }
             }
             k = k + 1
         }
@@ -444,6 +485,36 @@ Bool validateOp(CircuitOp o, Int wires, Int d) {
         return true
     }
     if (kind == "barrier") {
+        return true
+    }
+    if (kind == "multicontrol") {
+        if (argc < 2) {
+            throw "QNT019: a multi-controlled gate needs at least a control and a target"
+        }
+        var seen = listOf<Int>()
+        var m = 0
+        while (m < argc) {
+            if (seen.contains(o.targets().get(m))) {
+                throw "QNT019: a multi-controlled gate has duplicate wires"
+            }
+            seen.add(o.targets().get(m))
+            m = m + 1
+        }
+        return true
+    }
+    if (kind == "unitary") {
+        // a fused k-wire unitary: `targets` must be distinct wires, and the
+        // matrix must be a valid d^k x d^k operator (the optimizer supplies
+        // it; this only checks the wire shape).
+        var seen = listOf<Int>()
+        var u = 0
+        while (u < argc) {
+            if (seen.contains(o.targets().get(u))) {
+                throw "QNT019: a fused unitary has duplicate target wires"
+            }
+            seen.add(o.targets().get(u))
+            u = u + 1
+        }
         return true
     }
     throw "QNT019: unknown circuit operation '" + kind + "'"
