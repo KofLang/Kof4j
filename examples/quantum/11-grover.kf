@@ -1,0 +1,52 @@
+// Kof Quantum — Example 11: Grover's search algorithm.
+//
+// In an unstructured space of N = 2^n elements, one marked element can be
+// found in about (pi/4)*sqrt(N) oracle queries by AMPLITUDE AMPLIFICATION:
+// each Grover iteration rotates the state toward the marked element.
+//
+// The circuit: H^n to make the uniform superposition, then `iterations`
+// copies of (oracle -> diffusion).  For n = 2 (N = 4) one iteration is
+// optimal and the marked element is found with probability 1; for n = 3
+// (N = 8) two iterations give probability ~0.945 (the theoretical
+// sin^2(5*arcsin(1/sqrt(8)))).
+//
+// Expected output:
+//
+//   optimal iterations for n=2: 1
+//   p(marked=2) after 1 iteration: 0.9999999999999991
+//   optimal iterations for n=3: 2
+//   p(marked=5) after 2 iterations: 0.9453124999999959
+//   p(other) is small: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.MultiGates
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Algorithms
+
+main() {
+    println("optimal iterations for n=2: " + groverIterations(2))
+    var c2 = groverCircuit(2, 2, 1)
+    var st2 = basisVector(4, 0)
+    var k = 0
+    while (k < c2.opCount()) {
+        applyOp(st2, 2, 2, c2.op(k))
+        k = k + 1
+    }
+    println("p(marked=2) after 1 iteration: " + cNormSq(st2.amplitude(2)))
+
+    println("optimal iterations for n=3: " + groverIterations(3))
+    var c3 = groverCircuit(3, 5, groverIterations(3))
+    var st3 = basisVector(8, 0)
+    k = 0
+    while (k < c3.opCount()) {
+        applyOp(st3, 3, 2, c3.op(k))
+        k = k + 1
+    }
+    println("p(marked=5) after 2 iterations: " + cNormSq(st3.amplitude(5)))
+
+    var others = cNormSq(st3.amplitude(0)) + cNormSq(st3.amplitude(1)) + cNormSq(st3.amplitude(2))
+    println("p(other) is small: " + (others < 0.1))
+}

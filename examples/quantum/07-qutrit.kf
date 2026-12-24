@@ -1,0 +1,42 @@
+// Kof Quantum — Example 7: the qutrit (a three-level quantum system).
+//
+// A qutrit is a unit vector in C^3:  |psi> = alpha|0> + beta|1> + gamma|2>.
+// It is a physically distinct system from two qubits (2 x 2 ≠ 3) and its
+// unitary group is U(3).  The canonical ternary gates are the Z_3 algebra:
+//
+//   TShift  (X_3) : |0> -> |1> -> |2> -> |0>       (cyclic increment mod 3)
+//   TClock  (Z_3) : diag(1, omega, omega^2), omega = e^{2*pi*i/3}
+//   TFourier (F_3): F[j][k] = omega^(j*k) / sqrt(3)
+//
+// NOTE: a qutrit's digit 0/1/2 is a PHYSICAL LEVEL, not a truth value.  A
+// superposition of a qutrit is not the Troolean `UNKNOWN`.
+//
+// Expected output:
+//
+//   qutrit uniform: p0=0.3333333333333334 p1=0.3333333333333334 p2=0.3333333333333334
+//   TShift |0> = 1.0|1>
+//   TClock unitary: true
+//   TFourier unitary: true
+//   F_3^4 = I: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.States
+import quantum.Gates
+import quantum.TernaryGates
+
+main() {
+    var u = qutritUniform()
+    println("qutrit uniform: p0=" + u.probability(0) + " p1=" + u.probability(1) + " p2=" + u.probability(2))
+
+    var shifted = tApply(gateTShift(), qutritZero())
+    println("TShift |0> = " + shifted.amplitude(1).re + "|1>")
+
+    println("TClock unitary: " + mIsUnitary(gateTClock(), 1e-9))
+    println("TFourier unitary: " + mIsUnitary(gateTFourier(), 1e-9))
+
+    // F_3^4 = I (F_3^2 is the reversal permutation)
+    var f2 = mMul(gateTFourier(), gateTFourier())
+    var f4 = mMul(f2, f2)
+    println("F_3^4 = I: " + gIsIdentity(f4, 1e-9))
+}

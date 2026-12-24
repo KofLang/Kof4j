@@ -1,0 +1,462 @@
+package quantum
+
+// kof.quantum — Quantum circuit IR (Phase 5).
+//
+// The circuit is a SEQUENCE of instructions on named quantum wires. The IR
+// is pure data (`CircuitOp`) — it names no simulator, no matrix, no backend
+// — so a compiler pass can optimize it and any backend can execute it.
+//
+// A CircuitOp is one of:
+//   - a named one-qubit gate      (GateName: X, Y, Z, H, S, T, ...)
+//   - a parameterized rotation   (rx/ry/rz/phase, with `angle`)
+//   - a multi-qubit gate         (CNOT, CZ, CY, SWAP, Toffoli, Fredkin)
+//   - a controlled-U             (cnot/cz vocabulary is the named case;
+//                                 `controlledU` carries a gate + angle)
+//   - a measurement              (measure the target into a classical bit)
+//   - a reset                    (reset the target to |0>)
+//   - a barrier                  (a structural marker — no physics)
+//
+// Wire ordering: wire 0 is the MOST significant basis digit (the same
+// big-endian convention as Register and vTensor). `CircuitOp` carries the
+// `targets` list in the order the gate defines its qubits: for a 2-qubit
+// gate targets[0] is the control / swap partner and targets[1] is the
+// target; for Toffoli/Fredkin targets[0], targets[1] are the controls and
+// targets[2] the target; for a 1-qubit gate targets[0] is the wire.
+//
+// `Circuit` is MUTABLE (a builder); `opCount()` and `op(i)` expose the IR
+// for the optimizer and the backend without copying.
+
+import quantum.Complex
+import quantum.Gates
+import quantum.MultiGates
+import quantum.TernaryGates
+
+// CircuitOp — one instruction of the circuit IR.
+record CircuitOp(
+    String kind,        // "gate" | "rotation" | "multi" | "controlledU" | "ternary" | "measure" | "reset" | "barrier"
+    String name,        // the gate / operation name (lowercase)
+    List<Int> targets,  // the wires, in the gate's own order
+    Double angle        // the rotation/phase angle (0 when unused)
+)
+
+// Circuit — a mutable list of CircuitOps on a fixed number of wires.
+class Circuit {
+    private Int wireCount
+    private Int wireLevels
+    private List<CircuitOp> ops
+
+    // constructor — a circuit on `wires` systems of level family `d`
+    // (2 = qubit, 3 = qutrit). Refuses QNT018 on a bad wire count/level.
+    constructor(Int wires, Int d) {
+        if (wires <= 0) {
+            throw "QNT018: a circuit has at least one wire"
+        }
+        if (d != 2 && d != 3) {
+            throw "QNT018: circuit wire levels must be 2 or 3"
+        }
+        registerDimension(wires, d)
+        this.wireCount = wires
+        this.wireLevels = d
+        this.ops = listOf<CircuitOp>()
+    }
+
+    // qubitCircuit — a circuit of `wires` qubits.
+    public static qubitCircuit(Int wires): Circuit {
+        return Circuit(wires, 2)
+    }
+
+    // qutritCircuit — a circuit of `wires` qutrits.
+    public static qutritCircuit(Int wires): Circuit {
+        return Circuit(wires, 3)
+    }
+
+    // wires — the number of wires.
+    public wires(): Int {
+        return this.wireCount
+    }
+
+    // wireFamily — 2 for qubits, 3 for qutrits.
+    public wireFamily(): Int {
+        return this.wireLevels
+    }
+
+    // opCount / op — the IR accessors (the optimizer and backends use these).
+    public opCount(): Int {
+        return this.ops.size()
+    }
+
+    public op(Int index): CircuitOp {
+        return this.ops.get(index)
+    }
+
+    // ops — the full instruction list (read-only intent).
+    public ops(): List<CircuitOp> {
+        return this.ops
+    }
+
+    // append — raw IR append (validates the wires against the circuit).
+    public append(CircuitOp o) {
+        var k = 0
+        while (k < o.targets().size()) {
+            var w = o.targets().get(k)
+            if (w < 0 || w >= this.wireCount) {
+                throw "QNT019: target wire " + w + " is outside the circuit"
+            }
+            k = k + 1
+        }
+        this.ops.add(o)
+    }
+
+    // removeLast — drop the most recent instruction (used by the optimizer
+    // to replace a merged pair with its fused form).
+    public removeLast() {
+        if (this.ops.size() > 0) {
+            this.ops.remove(this.ops.size() - 1)
+        }
+    }
+
+    // ── one-qubit gate builders ───────────────────────────────────────────
+
+    // gate — a named one-qubit gate (X, Y, Z, H, S, Sdg, T, Tdg).
+    public gate(GateName g, Int wire) {
+        this.append(CircuitOp("gate", gateEnumName(g), listOf<Int>(wire), 0.0))
+    }
+
+    // x / y / z / h / s / t — the shorthand builders.
+    public x(Int wire) { this.gate(GateName.X, wire) }
+    public y(Int wire) { this.gate(GateName.Y, wire) }
+    public z(Int wire) { this.gate(GateName.Z, wire) }
+    public h(Int wire) { this.gate(GateName.H, wire) }
+    public s(Int wire) { this.gate(GateName.S, wire) }
+    public t(Int wire) { this.gate(GateName.T, wire) }
+
+    // rotX / rotY / rotZ — the rotation gates (radians).
+    public rotX(Int wire, Double angle) {
+        this.append(CircuitOp("rotation", "rx", listOf<Int>(wire), angle))
+    }
+
+    public rotY(Int wire, Double angle) {
+        this.append(CircuitOp("rotation", "ry", listOf<Int>(wire), angle))
+    }
+
+    public rotZ(Int wire, Double angle) {
+        this.append(CircuitOp("rotation", "rz", listOf<Int>(wire), angle))
+    }
+
+    // phase — the P(angle) gate on one wire.
+    public phase(Int wire, Double angle) {
+        this.append(CircuitOp("rotation", "phase", listOf<Int>(wire), angle))
+    }
+
+    // ── multi-qubit gate builders ─────────────────────────────────────────
+
+    // cnot — controlled-NOT: control = `control`, target = `target`.
+    public cnot(Int control, Int target) {
+        if (control == target) {
+            throw "QNT019: a control cannot be its own target"
+        }
+        this.append(CircuitOp("multi", "cnot", listOf<Int>(control, target), 0.0))
+    }
+
+    // cz — controlled-Z (symmetric: control and target).
+    public cz(Int control, Int target) {
+        if (control == target) {
+            throw "QNT019: a control cannot be its own target"
+        }
+        this.append(CircuitOp("multi", "cz", listOf<Int>(control, target), 0.0))
+    }
+
+    // cy — controlled-Y.
+    public cy(Int control, Int target) {
+        if (control == target) {
+            throw "QNT019: a control cannot be its own target"
+        }
+        this.append(CircuitOp("multi", "cy", listOf<Int>(control, target), 0.0))
+    }
+
+    // swap — exchange the two wires.
+    public swap(Int a, Int b) {
+        if (a == b) {
+            throw "QNT019: swap needs two distinct wires"
+        }
+        this.append(CircuitOp("multi", "swap", listOf<Int>(a, b), 0.0))
+    }
+
+    // toffoli — the 3-wire CCNOT: controls c1, c2; target t.
+    public toffoli(Int c1, Int c2, Int t) {
+        this.append(CircuitOp("multi", "toffoli", listOf<Int>(c1, c2, t), 0.0))
+    }
+
+    // fredkin — the 3-wire CSWAP: control c; targets a, b.
+    public fredkin(Int control, Int a, Int b) {
+        this.append(CircuitOp("multi", "fredkin", listOf<Int>(control, a, b), 0.0))
+    }
+
+    // controlledU — the controlled-U family: apply `gateName` to `target`
+    // when `control` is |1> (the named face; cnot/cz are the built-ins).
+    public controlledU(Int control, Int target, String gateName, Double angle) {
+        if (control == target) {
+            throw "QNT019: a control cannot be its own target"
+        }
+        this.append(CircuitOp("controlledU", gateName, listOf<Int>(control, target), angle))
+    }
+
+    // ── ternary (qutrit) builders ─────────────────────────────────────────
+
+    // ternary — a named ternary gate on one wire ("shift", "shiftDag",
+    // "clock", "clockDag", "fourier", "fourierDag").
+    public ternary(String gateName, Int wire) {
+        this.append(CircuitOp("ternary", gateName, listOf<Int>(wire), 0.0))
+    }
+
+    // controlledTernary — the controlled ternary gate (a 3-level control):
+    // `gateName` acts on the target when the control is at `controlLevel`.
+    public controlledTernary(Int control, Int target, String gateName, Int controlLevel) {
+        if (control == target) {
+            throw "QNT019: a control cannot be its own target"
+        }
+        if (controlLevel < 0 || controlLevel > 2) {
+            throw "QNT014: ternary control level must be in {0,1,2}"
+        }
+        // The control level is stored in `angle` (as a Double) — `targets`
+        // holds only WIRES, so `append`/`validateOp` check exactly two.
+        this.append(CircuitOp("controlledTernary", gateName,
+                listOf<Int>(control, target), controlLevel.toDouble()))
+    }
+
+    // ── measurement / reset / barrier ─────────────────────────────────────
+
+    // measure — measure one wire (into the classical bit at the same index).
+    public measure(Int wire) {
+        this.append(CircuitOp("measure", "measure", listOf<Int>(wire), 0.0))
+    }
+
+    // measureAll — measure every wire, in order.
+    public measureAll() {
+        var k = 0
+        while (k < this.wireCount) {
+            this.measure(k)
+            k = k + 1
+        }
+    }
+
+    // reset — reset one wire to |0>.
+    public reset(Int wire) {
+        this.append(CircuitOp("reset", "reset", listOf<Int>(wire), 0.0))
+    }
+
+    // barrier — a structural marker (prevents reordering across it).
+    public barrier() {
+        this.append(CircuitOp("barrier", "barrier", listOf<Int>(), 0.0))
+    }
+
+    // ── composition ───────────────────────────────────────────────────────
+
+    // compose — append another circuit's instructions after this one (wire
+    // numbers of the sub-circuit are kept verbatim — the caller maps them).
+    public compose(Circuit other) {
+        var k = 0
+        while (k < other.opCount()) {
+            this.append(other.op(k))
+            k = k + 1
+        }
+    }
+
+    // sub — a sub-circuit restricted to the wires `wires` (the op subset
+    // whose targets all lie in the list). The wire numbers are kept — the
+    // returned circuit shares the wire numbering of the parent.
+    public sub(List<Int> wires): Circuit {
+        var c = Circuit(this.wireCount, this.wireLevels)
+        var k = 0
+        while (k < this.opCount()) {
+            var o = this.op(k)
+            if (opInside(o, wires)) {
+                c.append(o)
+            }
+            k = k + 1
+        }
+        return c
+    }
+
+    // ── structural validation ─────────────────────────────────────────────
+
+    // validate — every op's wires are in range and its arity matches the
+    // circuit family. Returns true or throws QNT019 with the first problem.
+    public validate(): Bool {
+        var k = 0
+        while (k < this.ops.size()) {
+            var o = this.ops.get(k)
+            validateOp(o, this.wireCount, this.wireLevels)
+            k = k + 1
+        }
+        return true
+    }
+
+    // depth — the number of sequential layers: each op is placed in the
+    // earliest layer after all its targets' previous layer. The scheduler
+    // is exact for the gate set (disjoint-wire gates commute).
+    public depth(): Int {
+        var levels = listOf<Int>()
+        var i = 0
+        while (i < this.wireCount) {
+            levels.add(0)
+            i = i + 1
+        }
+        var maxDepth = 0
+        var k = 0
+        while (k < this.ops.size()) {
+            var o = this.ops.get(k)
+            if (o.kind() == "barrier") {
+                var m = 0
+                var j = 0
+                while (j < this.wireCount) {
+                    if (levels.get(j) > m) { m = levels.get(j) }
+                    j = j + 1
+                }
+                var b = 0
+                while (b < this.wireCount) {
+                    levels.set(b, m + 1)
+                    b = b + 1
+                }
+                maxDepth = m + 1
+            } else {
+                var layer = 0
+                var w = 0
+                while (w < o.targets().size()) {
+                    var wire = o.targets().get(w)
+                    if (levels.get(wire) > layer) { layer = levels.get(wire) }
+                    w = w + 1
+                }
+                layer = layer + 1
+                var t = 0
+                while (t < o.targets().size()) {
+                    levels.set(o.targets().get(t), layer)
+                    t = t + 1
+                }
+                if (layer > maxDepth) { maxDepth = layer }
+            }
+            k = k + 1
+        }
+        return maxDepth
+    }
+
+    // toString — a compact textual form (diagnostics).
+    public toString(): String {
+        var s = "Circuit(" + this.wireCount + " wires, " + this.ops.size() + " ops)"
+        var k = 0
+        while (k < this.ops.size()) {
+            var o = this.ops.get(k)
+            s = s + "\n  " + o.kind() + " " + o.name()
+            if (o.targets().size() > 0) {
+                s = s + " " + o.targets()
+            }
+            if (o.angle() != 0.0) {
+                s = s + " @" + o.angle()
+            }
+            k = k + 1
+        }
+        return s
+    }
+}
+
+// gateEnumName — the lowercase string name of a GateName enum value.
+String gateEnumName(GateName g) {
+    return switch (g) {
+        case Identity -> "identity"
+        case X -> "x"
+        case Y -> "y"
+        case Z -> "z"
+        case H -> "h"
+        case S -> "s"
+        case Sdg -> "sdg"
+        case T -> "t"
+        case Tdg -> "tdg"
+    }
+}
+
+// opInside — true when every target of `o` is in `wires`.
+Bool opInside(CircuitOp o, List<Int> wires) {
+    var k = 0
+    while (k < o.targets().size()) {
+        if (!wires.contains(o.targets().get(k))) {
+            return false
+        }
+        k = k + 1
+    }
+    return true
+}
+
+// validateOp — structural check of one instruction against a circuit shape.
+Bool validateOp(CircuitOp o, Int wires, Int d) {
+    var kind = o.kind()
+    var argc = o.targets().size()
+    var k = 0
+    while (k < argc) {
+        var w = o.targets().get(k)
+        if (w < 0 || w >= wires) {
+            throw "QNT019: target wire " + w + " is outside the circuit"
+        }
+        k = k + 1
+    }
+    if (kind == "gate" || kind == "rotation") {
+        if (argc != 1) {
+            throw "QNT019: a one-wire gate needs exactly one target"
+        }
+        gateMatrixFor(o.name(), o.angle())
+        return true
+    }
+    if (kind == "multi") {
+        if (o.name() == "toffoli" || o.name() == "fredkin") {
+            if (argc != 3) {
+                throw "QNT019: " + o.name() + " needs exactly three wires"
+            }
+        } else if (argc != 2) {
+            throw "QNT019: " + o.name() + " needs exactly two wires"
+        }
+        gateMultiMatrix(o.name())
+        return true
+    }
+    if (kind == "controlledU") {
+        if (argc != 2) {
+            throw "QNT019: controlledU needs a control and a target"
+        }
+        gateMatrixFor(o.name(), o.angle())
+        return true
+    }
+    if (kind == "ternary") {
+        if (argc != 1) {
+            throw "QNT019: a ternary gate needs exactly one target"
+        }
+        ternaryGateByName(o.name())
+        return true
+    }
+    if (kind == "controlledTernary") {
+        if (argc != 2) {
+            throw "QNT019: controlledTernary needs a control and a target"
+        }
+        ternaryGateByName(o.name())
+        return true
+    }
+    if (kind == "measure" || kind == "reset") {
+        if (argc != 1) {
+            throw "QNT019: " + kind + " needs exactly one target"
+        }
+        return true
+    }
+    if (kind == "barrier") {
+        return true
+    }
+    throw "QNT019: unknown circuit operation '" + kind + "'"
+}
+
+// gateMultiMatrix — the matrix of a named multi-qubit gate (the engine's
+// lookup; validates the name).
+ComplexMatrix gateMultiMatrix(String name) {
+    if (name == "cnot") { return gateCNOT() }
+    if (name == "cz") { return gateCZ() }
+    if (name == "cy") { return gateCY() }
+    if (name == "swap") { return gateSWAP() }
+    if (name == "toffoli") { return gateToffoli() }
+    if (name == "fredkin") { return gateFredkin() }
+    throw "QNT011: unknown multi-qubit gate '" + name + "'"
+}

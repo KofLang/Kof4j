@@ -1,0 +1,171 @@
+package quantum
+
+// kof.quantum — Troolean bridge (Phase 7): the EXPLICIT, semantically defined
+// interface between quantum measurement and Kof's three-state classical logic.
+//
+// THE DISTINCTION (the module's central law):
+//
+//   Troolean.UNKNOWN  is EPISTEMIC. A classical predicate has no determined
+//                     truth value — we do not know whether it is true or
+//                     false. It is a statement about KNOWLEDGE.
+//
+//   Superposition     is PHYSICAL. A qubit is alpha|0> + beta|1>: both
+//                     outcomes are simultaneously present with amplitudes
+//                     that INTERFERE. It is a statement about the STATE.
+//
+// The two are NOT the same thing and are NEVER converted implicitly:
+//
+//   - `probabilityTroolean` reads the BORN PROBABILITY of a basis state and
+//     answers a CLASSICAL QUESTION about it: is the predicate certainly true
+//     (p == 1), certainly false (p == 0), or is the outcome genuinely
+//     undetermined (0 < p < 1)? That is a statement about what we KNOW will
+//     happen, not about superposition itself.
+//   - `trooleanGate` turns a Troolean into a CONTROL DECISION: TRUE applies
+//     the operation, FALSE skips it, UNKNOWN refuses (QNT024) — an unknown
+//     condition cannot be silently coerced to false in a circuit gate.
+//
+// There is NO function that takes a `Troolean` and yields a qubit, and none
+// that takes a superposition and yields `UNKNOWN` — that would be the exact
+// category error this module forbids. A measurement's outcome is a classical
+// digit; `Troolean` may DESCRIBE it, never BE it.
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Register
+import quantum.Circuit
+import quantum.Measurement
+
+// probabilityTroolean — a classical, epistemic reading of the Born
+// probability `p` that a basis state will be measured:
+//   p == 1  -> TRUE   (certain to be measured)
+//   p == 0  -> FALSE  (certain not to be measured)
+//   0 < p < 1 -> UNKNOWN (the outcome is genuinely undetermined before the
+//                        measurement)
+// The tolerance separates exact certainty from numerically-near certainty:
+// p within eps of 1/0 is decided, anything else is UNKNOWN. This is a
+// statement about what we know of the OUTCOME, not about the state itself.
+Troolean probabilityTroolean(Double p, Double eps) {
+    if (p < 0.0 || p > 1.0) {
+        throw "QNT025: probability must be in [0, 1]"
+    }
+    if (p >= 1.0 - eps) {
+        return true
+    }
+    if (p <= eps) {
+        return false
+    }
+    return null
+}
+
+// certaintyTroolean — the certainty that a specific basis state `index` of
+// the register will be the outcome of a full measurement, read from the
+// Born probability. See `probabilityTroolean`.
+Troolean certaintyTroolean(Register register, Int index, Double eps) {
+    return probabilityTroolean(register.probability(index), eps)
+}
+
+// wireTroolean — the Troolean reading of a SINGLE wire of a register:
+// TRUE when that wire is measured to `level` with probability 1, FALSE when
+// probability 0, UNKNOWN when the wire is in genuine superposition over
+// that level. `level` is 1 for a qubit's |1>; 0 for |0>.
+Troolean wireTroolean(Register register, Int pos, Int level, Double eps) {
+    var p = partialProbability(register.state(), register.size(), register.levels(), pos, level)
+    return probabilityTroolean(p, eps)
+}
+
+// measuredTroolean — the Troolean reading of a digit that WILL be measured:
+// the caller supplies the actual outcome (a classical fact). TRUE if the
+// measured digit is 1, FALSE if 0. For a ternary (qutrit) digit, TRUE means
+// "the digit is non-zero". This is the only place a real outcome becomes a
+// Troolean — after the measurement, when the outcome IS classical.
+Troolean measuredTroolean(Int digit) {
+    if (digit == 1) {
+        return true
+    }
+    if (digit == 0) {
+        return false
+    }
+    // a qutrit's digit 2 is a classical "true" (non-zero) in the binary
+    // reading, or the caller can use measuredQutritTroolean for the trit.
+    return true
+}
+
+// measuredQutritTroolean — the ternary reading of a measured qutrit digit:
+// 0 -> FALSE, 1 -> TRUE, 2 -> UNKNOWN. This is a CLASSICAL coding of the
+// three classical outcomes onto the three Troolean states (a deliberate
+// convention of this function, NOT an identity); the caller who wants a
+// plain binary reading uses `measuredTroolean`.
+Troolean measuredQutritTroolean(Int digit) {
+    if (digit == 1) {
+        return true
+    }
+    if (digit == 0) {
+        return false
+    }
+    if (digit == 2) {
+        return null
+    }
+    throw "QNT026: qutrit digit must be in {0,1,2}"
+}
+
+// trooleanHolds — true when a Troolean is definitely TRUE, false otherwise
+// (FALSE and UNKNOWN both fail). This is the guard a circuit uses to decide
+// whether a condition is satisfied — never a coercion.
+Bool trooleanHolds(Troolean t) {
+    return t == true
+}
+
+// trooleanGate — the explicit gated-operation decision:
+//   TRUE    -> returns true  (apply the operation)
+//   FALSE   -> returns false (skip it)
+//   UNKNOWN -> refuses QNT024 (an unknown condition cannot become a silent
+//              "skip"; the circuit must know whether to apply the gate)
+Bool trooleanGate(Troolean t) {
+    if (t == true) {
+        return true
+    }
+    if (t == false) {
+        return false
+    }
+    throw "QNT024: UNKNOWN is not a circuit decision — resolve the condition first"
+}
+
+// applyConditionally — run the Troolean-guarded operation: when the
+// condition is TRUE, execute the circuit (the caller passes a circuit whose
+// ops will be appended); FALSE does nothing; UNKNOWN refuses QNT024. This is
+// the safe composition of a classical condition with a quantum program.
+void applyConditionally(Troolean condition, Circuit target, Circuit guarded) {
+    if (trooleanGate(condition)) {
+        target.compose(guarded)
+    }
+}
+
+// isIndeterminate — true when the state is a genuine superposition of
+// basis states (more than one non-zero amplitude). NOTE the name: this is a
+// property of the STATE (physical), not a Troolean value.
+Bool isIndeterminate(StateVector state) {
+    var nonZero = 0
+    var k = 0
+    while (k < state.dimension()) {
+        if (!cIsZero(state.amplitude(k))) {
+            nonZero = nonZero + 1
+        }
+        k = k + 1
+    }
+    return nonZero > 1
+}
+
+// deterministicTroolean — the EPISTEMIC reading of "does this state have a
+// single certain outcome?" — TRUE when exactly one basis state has non-zero
+// amplitude (a measurement is certain), FALSE when the state is a genuine
+// superposition (the outcome is NOT determined). This answers a question
+// about the measurement OUTCOME, not about what the superposition "is":
+// UNKNOWN is not used here, because a completed circuit's outcome is either
+// determined (TRUE) or not (FALSE). Requirement on the caller: the state
+// AND the measurement basis are fixed.
+Troolean deterministicTroolean(StateVector state) {
+    if (isIndeterminate(state)) {
+        return false
+    }
+    return true
+}
