@@ -25,6 +25,13 @@ public final class RuntimeConcurrency {
             .type kof_spawn_trampoline, @function
             kof_spawn_trampoline:
                 # rdi = bloco {task, handle}
+                # #1219: piso de pilha POR-THREAD = topo da stack do worker -
+                # 4MB (TLS). A pilha do worker (pthread) fica abaixo da main,
+                # então o piso global disparava em todo worker (STACK001 e
+                # await 0). O prólogo usa este TLS quando != 0.
+                movq %rsp, %rax
+                subq $4194304, %rax
+                movq %rax, %fs:kof_stack_limit_tls@tpoff
                 # 2 pushes + subq 48 -> site do call rsp ≡ 0 (mesmo padrão do
                 # pthread_create em kof_spawn_handle_new). Frame de handler de
                 # 48B: [0]=handler, [8]=rsp, [16]=rbp, [24]=chain anterior,
