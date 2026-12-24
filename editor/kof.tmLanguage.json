@@ -17,7 +17,7 @@
       "include": "#numbers"
     },
     {
-      "include": "#class-declaration"
+      "include": "#type-declaration"
     },
     {
       "include": "#keywords"
@@ -26,7 +26,7 @@
       "include": "#types"
     },
     {
-      "include": "#function-declaration"
+      "include": "#function-call"
     },
     {
       "include": "#operators"
@@ -95,7 +95,11 @@
         },
         {
           "name": "keyword.declaration.kof",
-          "match": "\\b(class|interface|record|extends|implements|sealed|permits|package|import|public|private|protected|static|final|abstract|transient|volatile|synchronized|native|default|override|var|val|void|constructor|enum|entity|extern|fun|fn|func)\\b"
+          "match": "\\b(class|interface|record|enum|entity|extern|extends|implements|sealed|permits|package|import|public|private|protected|static|final|abstract|transient|volatile|synchronized|native|default|override|var|val|void|constructor)\\b"
+        },
+        {
+          "name": "invalid.illegal.reserved.kof",
+          "match": "\\b(fun|fn|func)\\b"
         },
         {
           "name": "constant.language.kof",
@@ -107,49 +111,34 @@
       "patterns": [
         {
           "name": "storage.type.kof",
-          "match": "\\b(bool|byte|short|int|long|float|double|char|string|String|Int|Long|Float|Double|Bool|Byte|Short|Char|List|ArrayList|Map|Set|UInt|Float32|Float64)\\b"
+          "match": "\\b(bool|byte|short|int|long|float|double|char|string|String|Int|Long|Float|Double|Bool|Byte|Short|Char|List|ArrayList)\\b"
         }
       ]
     },
-    "function-declaration": {
+    "function-call": {
       "patterns": [
         {
-          "name": "meta.function.kof",
-          "begin": "(?:^|\\n)[ \\t]*(?:(?:(?:public|private|protected|static|override|final|abstract|sealed|native)\\s+)*(?:void|bool|byte|short|int|long|float|double|char|string|String|Bool|Int|Long|Float|Double|Byte|Short|Char|List|Map|Set|Box|[A-Z][A-Za-z0-9_]*)\\s+|(?:(?:public|private|protected|static|override|final|abstract|sealed|native)\\s+)*)(?!(?:(?:if|else|for|while|do|switch|case|return|throw|try|catch|finally|new|this|super|spawn|await|assert|println|print|val|var|break|continue|enum|class|record|interface|package|import))\\b)([a-zA-Z_][A-Za-z0-9_]*)\\s*\\(",
-          "end": "(?=\\{|$)",
-          "patterns": [
-            {
-              "name": "entity.name.function.kof",
-              "match": "[a-zA-Z_][a-zA-Z0-9_]*"
-            },
-            {
-              "include": "#types"
-            },
-            {
-              "include": "#comments"
+          "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.kof"
             }
-          ]
+          }
         }
       ]
     },
-    "class-declaration": {
+    "type-declaration": {
       "patterns": [
         {
-          "name": "meta.class.kof",
-          "begin": "\\b(class|interface|record)\\b",
-          "end": "(?=\\{|\\n)",
-          "patterns": [
-            {
-              "name": "entity.name.type.kof",
-              "match": "[a-zA-Z_][a-zA-Z0-9_]*"
+          "match": "\\b(class|interface|record|enum|entity)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.kof"
             },
-            {
-              "include": "#types"
-            },
-            {
-              "include": "#comments"
+            "2": {
+              "name": "entity.name.type.kof"
             }
-          ]
+          }
         }
       ]
     },
