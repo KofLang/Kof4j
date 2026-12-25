@@ -166,7 +166,13 @@ jobs:
           echo "validating $ARCHIVE"
           rm -rf /tmp/kof-validate && mkdir -p /tmp/kof-validate
           if [[ "$ARCHIVE" == *.zip ]]; then
-            cd /tmp/kof-validate && unzip -q "$GITHUB_WORKSPACE/$ARCHIVE"
+            # Windows runners do not ship `unzip` (measured 25/12: validate
+            # step exit 127 on windows-x86_64); fall back to PowerShell.
+            if command -v unzip >/dev/null 2>&1; then
+              cd /tmp/kof-validate && unzip -q "$GITHUB_WORKSPACE/$ARCHIVE"
+            else
+              powershell -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "$GITHUB_WORKSPACE/$ARCHIVE")' -DestinationPath '$(cygpath -w /tmp/kof-validate)' -Force"
+            fi
           else
             cd /tmp/kof-validate && tar -xzf "$GITHUB_WORKSPACE/$ARCHIVE"
           fi

@@ -1,0 +1,347 @@
+package quantum
+
+// kof.quantum — Quantum noise channels via Kraus operators (Quantum 2.0, Phase 3).
+//
+// A quantum channel (completely positive trace-preserving map) acts on a
+// density matrix as
+//
+//     E(rho) = sum_i K_i rho K_i-dagger,   with   sum_i K_i-dagger K_i = I
+//
+// The completeness condition `sum K†K = I` is the channel's mathematical
+// contract and is checked by `isKrausComplete`; every channel constructor
+// here builds its operators from the textbook definition and the tests
+// verify completeness + the effect on known states.
+//
+// Channels implemented (each with its Kraus set):
+//
+//   Depolarizing (qubit)  : rho -> (1-p) rho + p I/2
+//                           K_0 = sqrt(1-p) I ; K_x = sqrt(p/3) X ; K_y = sqrt(p/3) Y ; K_z = sqrt(p/3) Z
+//   Depolarizing (qutrit) : rho -> (1-p) rho + p I/3  (generalized: the
+//                           noise moves a fraction p onto the maximally mixed state)
+//   Phase damping         : K_0 = sqrt(1-gamma) I ; K_1 = sqrt(gamma) Z
+//   Amplitude damping     : K_0 = diag(1, sqrt(1-gamma)) ; K_1 = [[0, sqrt(gamma)],[0,0]]
+//   Generalized amplitude damping (thermal, T != 0):
+//                           K_0 = sqrt(1-p) [[1, 0],[0, sqrt(1-gamma)]]
+//                           K_1 = sqrt(1-p) [[0, sqrt(gamma)],[0,0]]
+//                           K_2 = sqrt(p) [[sqrt(1-gamma), 0],[0, 1]]
+//                           K_3 = sqrt(p) [[0, 0],[sqrt(gamma), 0]]
+//                           (0 <= p <= 1, 0 <= gamma <= 1)
+//   Bit flip              : K_0 = sqrt(1-p) I ; K_1 = sqrt(p) X
+//   Phase flip            : K_0 = sqrt(1-p) I ; K_1 = sqrt(p) Z
+//   Bit-phase flip        : K_0 = sqrt(1-p) I ; K_1 = sqrt(p) Y
+//
+// `applyNoise(rho, channel)` applies the channel; `composeChannels` builds
+// the composition (E2 o E1); `applyNoiseToRegister` applies a channel to one
+// wire of a register (lifting the single-wire Kraus set to the full register).
+//
+// The channel is a `NoiseChannel` — a named, parameterized Kraus list — so it
+// can be inspected (the operators, completion check) and composed without a
+// new language primitive.
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.DensityMatrix
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.TernaryGates
+import quantum.Register
+import quantum.SimulatorCore
+
+// NoiseChannel — a quantum channel: a name plus its Kraus operators.
+class NoiseChannel {
+    private String channelName
+    private List<CMatrix> krausOps
+
+    constructor(name: String, operators: List<CMatrix>) {
+        if (operators.size() == 0) {
+            throw "QNT039: a noise channel needs at least one Kraus operator"
+        }
+        var d = operators.get(0).rows()
+        var k = 0
+        while (k < operators.size()) {
+            var op = operators.get(k)
+            if (op.rows() != d || op.cols() != d) {
+                throw "QNT039: Kraus operators of a channel must have the same square dimension"
+            }
+            k = k + 1
+        }
+        this.channelName = name
+        this.krausOps = operators
+    }
+
+    public name(): String { return this.channelName }
+
+    public operators(): List<CMatrix> { return this.krausOps }
+
+    public dimension(): Int { return this.krausOps.get(0).rows() }
+
+    public toString(): String {
+        return "NoiseChannel(" + this.channelName + ", " + this.krausOps.size() + " Kraus, d=" + this.dimension() + ")"
+    }
+}
+
+// ── completeness check (the channel contract) ─────────────────────────────
+
+// krausSum — sum_i K_i-dagger K_i (must equal I for a trace-preserving channel).
+CMatrix krausSum(NoiseChannel channel) {
+    var ops = channel.operators()
+    var d = channel.dimension()
+    var acc = cmZero(d, d)
+    var i = 0
+    while (i < ops.size()) {
+        var k = ops.get(i)
+        acc = cmAdd(acc, cmMul(cmConjugateTranspose(k), k))
+        i = i + 1
+    }
+    return acc
+}
+
+// isKrausComplete — true when ||sum_i K_i-dagger K_i - I||_max <= eps. Every
+// channel built here satisfies it; the test suite re-checks each one.
+Bool isKrausComplete(NoiseChannel channel, Double eps) {
+    return cmIsIdentity(krausSum(channel), eps)
+}
+
+// ── depolarizing ──────────────────────────────────────────────────────────
+
+// depolarizingQubit — the qubit depolarizing channel with error probability
+// p: E(rho) = (1-p) rho + p I/2. The textbook Kraus decomposition is
+//   K_0 = sqrt(1 - 3p/4) I,  K_x = K_y = K_z = sqrt(p/4) X, Y, Z
+// (completeness: (1-3p/4) I + 3(p/4) I = I). p = 0 is the identity; p = 1
+// sends every state to the maximally mixed I/2. Valid for 0 <= p <= 1
+// (refuses QNT040 outside).
+NoiseChannel depolarizingQubit(Double p) {
+    if (p < 0.0 || p > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    var s = math.sqrt(1.0 - 3.0 * p / 4.0)
+    var t = math.sqrt(p / 4.0)
+    var ops = listOf<CMatrix>(
+        cmScaleReal(cmIdentity(2), s),
+        cmScaleReal(cmFromSquare(gateX()), t),
+        cmScaleReal(cmFromSquare(gateY()), t),
+        cmScaleReal(cmFromSquare(gateZ()), t))
+    return NoiseChannel("depolarizing-qubit", ops)
+}
+
+// depolarizingQutrit — the qutrit depolarizing channel with probability p:
+// rho -> (1-p) rho + p I/3. Built from the exact WEYL-BASIS Kraus set: the
+// 9 unitaries U_{ab} = X3^a Z3^b (a,b in {0,1,2}) satisfy
+// (1/9) sum_{a,b} U_{ab} rho U_{ab}-dagger = (Tr rho) I/3, so
+//   E(rho) = (1-p) rho + p I/3
+//          = (1-p+p/9) rho + (p/9) sum_{(a,b)!=(0,0)} U_{ab} rho U_{ab}-dagger
+// giving 9 Kraus operators: K_0 = sqrt(1 - 8p/9) I and the 8 non-identity
+// Weyl unitaries scaled by sqrt(p/9). Exact, complete, closed-form.
+NoiseChannel depolarizingQutrit(Double p) {
+    if (p < 0.0 || p > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    var k0 = math.sqrt(1.0 - p + p / 9.0)
+    var kw = math.sqrt(p / 9.0)
+    var ops = listOf<CMatrix>()
+    ops.add(cmScaleReal(cmIdentity(3), k0))
+    var a = 0
+    while (a < 3) {
+        var b = 0
+        while (b < 3) {
+            if (!(a == 0 && b == 0)) {
+                var u = cmFromSquare(gateTPauli(a, b))
+                ops.add(cmScaleReal(u, kw))
+            }
+            b = b + 1
+        }
+        a = a + 1
+    }
+    return NoiseChannel("depolarizing-qutrit", ops)
+}
+
+// ── dephasing / damping ───────────────────────────────────────────────────
+
+// phaseDamping — phase damping (pure dephasing) with parameter gamma in
+// [0,1] (the Nielsen-Chuang convention): K_0 = sqrt(1-gamma) I ;
+// K_1 = sqrt(gamma) Z. Populations are untouched and the off-diagonal
+// entries decay to (1 - 2*gamma) of their value (gamma = 0 is the identity,
+// gamma = 1/2 fully kills the coherence, gamma = 1 flips the coherence's
+// sign — the channel is still trace-preserving and CP).
+NoiseChannel phaseDamping(Double gamma) {
+    if (gamma < 0.0 || gamma > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    var ops = listOf<CMatrix>(
+        cmScaleReal(cmIdentity(2), math.sqrt(1.0 - gamma)),
+        cmScaleReal(cmFromSquare(gateZ()), math.sqrt(gamma)))
+    return NoiseChannel("phase-damping", ops)
+}
+
+// amplitudeDamping — amplitude damping with gamma in [0,1]:
+// K_0 = diag(1, sqrt(1-gamma)) ; K_1 = [[0, sqrt(gamma)],[0,0]].
+// Models spontaneous decay |1> -> |0> with probability gamma.
+NoiseChannel amplitudeDamping(Double gamma) {
+    if (gamma < 0.0 || gamma > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    var k0 = cmZero(2, 2)
+    k0.setAt(0, 0, Complex(1.0, 0.0))
+    k0.setAt(1, 1, Complex(math.sqrt(1.0 - gamma), 0.0))
+    var k1 = cmZero(2, 2)
+    k1.setAt(0, 1, Complex(math.sqrt(gamma), 0.0))
+    return NoiseChannel("amplitude-damping", listOf<CMatrix>(k0, k1))
+}
+
+// generalizedAmplitudeDamping — thermal (generalized) amplitude damping with
+// T != 0: parameters p (bath excited-state population, in [0,1]) and gamma
+// (decay probability, in [0,1]). Kraus:
+//   K_0 = sqrt(1-p) diag(1, sqrt(1-gamma))
+//   K_1 = sqrt(1-p) [[0, sqrt(gamma)],[0, 0]]
+//   K_2 = sqrt(p)   diag(sqrt(1-gamma), 1)
+//   K_3 = sqrt(p)   [[0, 0],[sqrt(gamma), 0]]
+NoiseChannel generalizedAmplitudeDamping(Double p, Double gamma) {
+    if (p < 0.0 || p > 1.0 || gamma < 0.0 || gamma > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    var sg = math.sqrt(gamma)
+    var s1g = math.sqrt(1.0 - gamma)
+    var sp = math.sqrt(p)
+    var s1p = math.sqrt(1.0 - p)
+    var k0 = cmZero(2, 2)
+    k0.setAt(0, 0, Complex(s1p * 1.0, 0.0))
+    k0.setAt(1, 1, Complex(s1p * s1g, 0.0))
+    var k1 = cmZero(2, 2)
+    k1.setAt(0, 1, Complex(s1p * sg, 0.0))
+    var k2 = cmZero(2, 2)
+    k2.setAt(0, 0, Complex(sp * s1g, 0.0))
+    k2.setAt(1, 1, Complex(sp * 1.0, 0.0))
+    var k3 = cmZero(2, 2)
+    k3.setAt(1, 0, Complex(sp * sg, 0.0))
+    return NoiseChannel("generalized-amplitude-damping", listOf<CMatrix>(k0, k1, k2, k3))
+}
+
+// ── bit/phase flip ────────────────────────────────────────────────────────
+
+// bitFlip — bit flip with probability p: K_0 = sqrt(1-p) I ; K_1 = sqrt(p) X.
+NoiseChannel bitFlip(Double p) {
+    if (p < 0.0 || p > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    return NoiseChannel("bit-flip", listOf<CMatrix>(
+        cmScaleReal(cmIdentity(2), math.sqrt(1.0 - p)),
+        cmScaleReal(cmFromSquare(gateX()), math.sqrt(p))))
+}
+
+// phaseFlip — phase flip with probability p: K_0 = sqrt(1-p) I ; K_1 = sqrt(p) Z.
+NoiseChannel phaseFlip(Double p) {
+    if (p < 0.0 || p > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    return NoiseChannel("phase-flip", listOf<CMatrix>(
+        cmScaleReal(cmIdentity(2), math.sqrt(1.0 - p)),
+        cmScaleReal(cmFromSquare(gateZ()), math.sqrt(p))))
+}
+
+// bitPhaseFlip — bit-phase flip with probability p: K_0 = sqrt(1-p) I ;
+// K_1 = sqrt(p) Y.
+NoiseChannel bitPhaseFlip(Double p) {
+    if (p < 0.0 || p > 1.0) {
+        throw "QNT040: noise probability must be in [0, 1]"
+    }
+    return NoiseChannel("bit-phase-flip", listOf<CMatrix>(
+        cmScaleReal(cmIdentity(2), math.sqrt(1.0 - p)),
+        cmScaleReal(cmFromSquare(gateY()), math.sqrt(p))))
+}
+
+// probabilistic — a generic probabilistic Pauli channel: with probability
+// pKeep apply I, and otherwise the three Pauli errors with the given
+// (px, py, pz) probabilities (pKeep + px + py + pz = 1).
+NoiseChannel probabilistic(Double pKeep, Double px, Double py, Double pz) {
+    var total = pKeep + px + py + pz
+    if (pKeep < 0.0 || px < 0.0 || py < 0.0 || pz < 0.0
+            || math.abs(total - 1.0) > 1e-9) {
+        throw "QNT040: probabilistic channel probabilities must be non-negative and sum to 1"
+    }
+    return NoiseChannel("probabilistic", listOf<CMatrix>(
+        cmScaleReal(cmIdentity(2), math.sqrt(pKeep)),
+        cmScaleReal(cmFromSquare(gateX()), math.sqrt(px)),
+        cmScaleReal(cmFromSquare(gateY()), math.sqrt(py)),
+        cmScaleReal(cmFromSquare(gateZ()), math.sqrt(pz))))
+}
+
+// ── application and composition ───────────────────────────────────────────
+
+// applyNoise — E(rho) = sum_i K_i rho K_i-dagger for a channel whose
+// dimension matches rho.
+DensityMatrix applyNoise(DensityMatrix rho, NoiseChannel channel, Double eps) {
+    if (channel.dimension() != rho.dimension()) {
+        throw "QNT038: the channel dimension does not match the density matrix"
+    }
+    return dmApplyKraus(rho, channel.operators(), eps)
+}
+
+// composeChannels — the composition E2 o E1 (apply E1 first, then E2): the
+// Kraus set is { K2_b K1_a } over all pairs. Both must have the same
+// dimension.
+NoiseChannel composeChannels(NoiseChannel first, NoiseChannel second) {
+    if (first.dimension() != second.dimension()) {
+        throw "QNT039: composed channels must have the same dimension"
+    }
+    var ops = listOf<CMatrix>()
+    var a = 0
+    while (a < second.operators().size()) {
+        var b = 0
+        while (b < first.operators().size()) {
+            ops.add(cmMul(second.operators().get(a), first.operators().get(b)))
+            b = b + 1
+        }
+        a = a + 1
+    }
+    return NoiseChannel(second.name() + " o " + first.name(), ops)
+}
+
+// liftChannelToWire — lift a single-wire d x d Kraus channel to a
+// `count`-system register, acting on wire `pos` (identity elsewhere): the
+// lifted K_i is the full d^count x d^count operator with K_i at the wire-pos
+// digits and the identity on the free digits.
+List<CMatrix> liftChannelToWire(NoiseChannel single, Int count, Int d, Int pos) {
+    if (single.dimension() != d) {
+        throw "QNT038: the channel dimension does not match the register level"
+    }
+    var fullDim = registerDimension(count, d)
+    var lifted = listOf<CMatrix>()
+    var i = 0
+    while (i < single.operators().size()) {
+        var k = single.operators().get(i)
+        var rr = listOf<Double>()
+        var ii = listOf<Double>()
+        var z = 0
+        while (z < fullDim * fullDim) {
+            rr.add(0.0)
+            ii.add(0.0)
+            z = z + 1
+        }
+        var stride = wireStride(count, d, pos)
+        var row = 0
+        while (row < fullDim) {
+            var rowD = (row / stride) % d
+            var col = 0
+            while (col < fullDim) {
+                var colD = (col / stride) % d
+                if (row - rowD * stride == col - colD * stride) {
+                    var v = k.at(rowD, colD)
+                    rr.set(row * fullDim + col, v.re)
+                    ii.set(row * fullDim + col, v.im)
+                }
+                col = col + 1
+            }
+            row = row + 1
+        }
+        lifted.add(CMatrix(fullDim, fullDim, rr, ii))
+        i = i + 1
+    }
+    return lifted
+}
+
+// applyNoiseToWire — apply a single-wire channel to wire `pos` of a
+// `count`-system density matrix (lifted through `liftChannelToWire`).
+DensityMatrix applyNoiseToWire(DensityMatrix rho, NoiseChannel single, Int count, Int d, Int pos, Double eps) {
+    var lifted = liftChannelToWire(single, count, d, pos)
+    return dmApplyKraus(rho, lifted, eps)
+}

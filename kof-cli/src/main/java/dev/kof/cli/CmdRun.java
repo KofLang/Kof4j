@@ -24,9 +24,9 @@ final class CmdRun {
     }
 
     static void run(String[] args) {
-        if (args.length < 2) { System.err.println("usage: kof run <file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|android] [--profile host|freestanding] [--backend <t>] [--frontend <t>] [--release] [--deps] [--jvm-option <opt>] [args...]"); return; }
+        if (args.length < 2) { System.err.println("usage: kof run <file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|android] [--profile host|freestanding] [--module-root <dir>] [--backend <t>] [--frontend <t>] [--release] [--deps] [--jvm-option <opt>] [args...]"); return; }
         if ("--help".equals(args[1]) || "-h".equals(args[1]) || "--version".equals(args[1])) {
-            System.out.println("usage: kof run <file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|android] [--profile host|freestanding] [--backend <t>] [--frontend <t>] [--release] [--deps] [--jvm-option <opt>] [args...]");
+            System.out.println("usage: kof run <file.kf> [--target jvm|native|native.mac|js|native.risc|native.arm|android] [--profile host|freestanding] [--module-root <dir>] [--backend <t>] [--frontend <t>] [--release] [--deps] [--jvm-option <opt>] [args...]");
             return;
         }
         // O arquivo é o primeiro arg não-flag; --target/--deps/--release podem
@@ -34,11 +34,13 @@ final class CmdRun {
         int fileIdx = 1;
         while (fileIdx < args.length && args[fileIdx].startsWith("-")) {
             if ((args[fileIdx].equals("--target") || args[fileIdx].equals("--backend")
-                    || args[fileIdx].equals("--frontend") || args[fileIdx].equals("--profile"))
+                    || args[fileIdx].equals("--frontend") || args[fileIdx].equals("--profile")
+                    || args[fileIdx].equals("--module-root"))
                     && fileIdx + 1 < args.length) fileIdx += 2;
             else if (args[fileIdx].startsWith("--target=") || args[fileIdx].startsWith("--backend=")
                     || args[fileIdx].startsWith("--frontend=")
-                    || args[fileIdx].startsWith("--profile=")) fileIdx += 1;
+                    || args[fileIdx].startsWith("--profile=")
+                    || args[fileIdx].startsWith("--module-root=")) fileIdx += 1;
             else fileIdx += 1;
         }
         if (fileIdx >= args.length) { System.err.println("usage: kof run <file.kf> [--target ...]"); return; }
@@ -57,6 +59,10 @@ final class CmdRun {
         String backendFlag = null;
         String frontendFlag = null;
         String profileArg = null;
+        // #1227: --module-root <dir> — a raiz do MODULO (simetrico ao `kof test`
+        // e `kof check --module-root`), para um entrypoint em subpacote
+        // (src/app/Main.kf com `package app`) resolver imports entre pacotes.
+        Path moduleRootFlag = null;
         int argStart = fileIdx + 1;
         for (int i = 1; i < args.length; i++) {
             if (i == fileIdx) continue;
@@ -88,6 +94,13 @@ final class CmdRun {
                 argStart = i + 1;
             } else if (args[i].equals("--profile") && i + 1 < args.length) {
                 profileArg = args[i + 1];
+                argStart = i + 2;
+                i++;
+            } else if (args[i].startsWith("--module-root=")) {
+                moduleRootFlag = Path.of(args[i].substring("--module-root=".length())).toAbsolutePath().normalize();
+                argStart = i + 1;
+            } else if (args[i].equals("--module-root") && i + 1 < args.length) {
+                moduleRootFlag = Path.of(args[i + 1]).toAbsolutePath().normalize();
                 argStart = i + 2;
                 i++;
             } else if (args[i].equals("--release")) {
@@ -139,6 +152,7 @@ final class CmdRun {
         // a raiz do projeto manda (imports cross-directory resolvem).
         Path discovered = driver.resolveModuleRoot(sources);
         if (discovered != null) runRoot = discovered;
+        if (moduleRootFlag != null) runRoot = moduleRootFlag;   // #1227: a flag explicita vence
         // F2-parte-4 (plataforma): --backend/--frontend sobrepõem o kof.toml.
         // --target (contrato legado, congelado) tem precedência; sem ele, o
         // backend da flag/kof.toml dirige a execução. Combinação validada pela
@@ -250,7 +264,19 @@ final class CmdRun {
         if (target == Target.JVM && siblingDir != null) {
             KofCliSupport.Layout layout = KofCliSupport.detectLayout(siblingDir);
             if (layout.fullStack()) {
-                Target feTarget = frontendTarget != null ? frontendTarget : Target.JS;
+                // 15.4 (D-WASI-FLIP-SCOPE, 25/12): the web frontend default is
+                // WASI; the JVM-served dev loop still needs the JS bundle — a
+                // WASI frontend cannot be served without the browser host glue
+                // (phase 5), so it is a named refusal, never a silent fallback.
+                Target feTarget = frontendTarget != null ? frontendTarget : Target.WASI;
+                if (feTarget == Target.WASI) {
+                    System.err.println("run: frontend 'wasi' does not run under 'kof run' yet —"
+                            + " the browser WASM host glue is phase 5 (wasm-wasi-plan §32);"
+                            + " build it with 'kof build' or pass '--frontend=kofjs' to run the JS bundle");
+                    KofCliSupport.cleanup(tempDir);
+                    System.exit(1);
+                    return;
+                }
                 if (feTarget != Target.JS) {
                     System.err.println("run: frontend '" + TargetMatrix.name(feTarget)
                             + "' does not run under 'kof run' yet (kofjs only; script-SSR = Phase 8)");

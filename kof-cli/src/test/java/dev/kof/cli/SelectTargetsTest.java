@@ -72,10 +72,11 @@ class SelectTargetsTest {
 
     @Test
     void wasmFrontendIsHonestGap() {
-        // WASM ainda não existe (Fase 6) → rejeitado com mensagem, nunca silencioso
+        // WASM puro emite um reactactor (sem _start) → recusa nomeada (#776).
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> KofCliSupport.selectTargets("jvm", "wasm", null));
-        assertTrue(e.getMessage().contains("WASM001"), e.getMessage());
+        assertTrue(e.getMessage().contains("#776"), e.getMessage());
+        assertTrue(e.getMessage().contains("wasi"), e.getMessage());
     }
 
     @Test
@@ -118,9 +119,8 @@ class SelectTargetsTest {
         assertTrue(msgs.get(0).contains("WASM001"), msgs.get(0));
         assertTrue(msgs.get(0).contains("#776"), msgs.get(0));
         assertTrue(msgs.get(0).contains("docs/wasm-wasi-plan.md"), msgs.get(0));
-        // the canonical FRONTEND path refuses the real target with the same named gap
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> KofCliSupport.selectTargets("jvm", "wasi", null));
-        assertTrue(e.getMessage().contains("WASM001"), e.getMessage());
+        // 15.4 (D-WASI-FLIP-SCOPE, 25/12): wasi IS a frontend now.
+        var t = KofCliSupport.selectTargets("jvm", "wasi", null);
+        assertEquals(Target.WASI, t.frontend(), "flip 15.4: wasi e frontend");
     }
 }

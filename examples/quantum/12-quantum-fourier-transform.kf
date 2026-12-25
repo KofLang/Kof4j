@@ -1,0 +1,58 @@
+// Kof Quantum — Example 12: the Quantum Fourier Transform.
+//
+// The n-qubit QFT maps the basis state |x> to
+//
+//   QFT|x> = (1/sqrt(2^n)) * sum_k  e^{2*pi*i*x*k / 2^n} |k>
+//
+// so every basis state becomes a uniform superposition with phases encoding
+// the integer x.  On |000> the amplitudes are all 1/sqrt(2^n) (uniform,
+// no phase); the inverse QFT undoes it: QFT^-1 * QFT = I.
+//
+// This example applies QFT to |000> (3 qubits) and checks the uniform
+// magnitude, then applies QFT^-1 to the result and confirms the state
+// returns to |000>.
+//
+// Expected output:
+//
+//   QFT|000> magnitudes all 1/sqrt(8): true
+//   QFT^-1 * QFT|000> = |000>: true
+//   optimal depth of QFT on 3 qubits: 6
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.MultiGates
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Algorithms
+
+main() {
+    var n = 3
+    var q = qftCircuit(n)
+    var inv = qftInverseCircuit(n)
+
+    var st = basisVector(8, 0)
+    var k = 0
+    while (k < q.opCount()) {
+        applyOp(st, n, 2, q.op(k))
+        k = k + 1
+    }
+    var expect = 1.0 / math.sqrt(8.0)
+    var uniform = true
+    var i = 0
+    while (i < 8) {
+        if (cAbs(cSub(st.amplitude(i), Complex(expect, 0.0))) > 1e-9) {
+            uniform = false
+        }
+        i = i + 1
+    }
+    println("QFT|000> magnitudes all 1/sqrt(8): " + uniform)
+
+    k = 0
+    while (k < inv.opCount()) {
+        applyOp(st, n, 2, inv.op(k))
+        k = k + 1
+    }
+    println("QFT^-1 * QFT|000> = |000>: " + (cAbs(cSub(st.amplitude(0), Complex(1.0, 0.0))) < 1e-9))
+    println("optimal depth of QFT on 3 qubits: " + q.depth())
+}

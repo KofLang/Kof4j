@@ -386,6 +386,7 @@ public final class RuntimeGc {
             .section .tbss,"awT",@nobits
             .balign 8
             kof_exc_chain: .quad 0
+            kof_stack_limit_tls: .quad 0
             .section .text
             .globl kof_panic
             .type kof_panic, @function

@@ -1,0 +1,55 @@
+// Kof Quantum — Example 9: Troolean integration (the epistemic/physical split).
+//
+// THE LAW:  Troolean.UNKNOWN and a quantum superposition are DIFFERENT THINGS.
+//
+//   Troolean.UNKNOWN is EPISTEMIC — a classical predicate has no determined
+//   truth value (we do not know).
+//   A superposition is PHYSICAL — the state has exact amplitudes that
+//   interfere.
+//
+// The bridge is explicit and one-directional:
+//   * `probabilityTroolean(p, eps)` reads the BORN PROBABILITY of an outcome
+//     and answers a CLASSICAL question: is the outcome certain (p==1 -> TRUE),
+//     impossible (p==0 -> FALSE), or genuinely undetermined (0<p<1 -> UNKNOWN)?
+//   * `trooleanGate(t)` is a CONTROL DECISION: TRUE applies, FALSE skips,
+//     UNKNOWN REFUSES (QNT024) — an unknown condition cannot become a silent
+//     skip.
+//
+// Expected output:
+//
+//   |0> certainty for outcome 0: true
+//   |0> certainty for outcome 1: false
+//   |+> certainty for outcome 0: unknown
+//   trooleanGate(true) -> true
+//   trooleanGate(false) -> false
+//   trooleanGate(unknown) refused: true
+
+import quantum.Complex
+import quantum.States
+import quantum.Register
+import quantum.TrooleanBridge
+
+main() {
+    var zero = Register(1, 2)
+    println("|0> certainty for outcome 0: " + showT(certaintyTroolean(zero, 0, 1e-9)))
+    println("|0> certainty for outcome 1: " + showT(certaintyTroolean(zero, 1, 1e-9)))
+
+    var plus = Register.fromState(1, 2, qubitPlus().state())
+    println("|+> certainty for outcome 0: " + showT(certaintyTroolean(plus, 0, 1e-9)))
+
+    println("trooleanGate(true) -> " + trooleanGate(true))
+    println("trooleanGate(false) -> " + trooleanGate(false))
+    var refused = false
+    try {
+        trooleanGate(null)
+    } catch (String e) {
+        refused = e.startsWith("QNT024")
+    }
+    println("trooleanGate(unknown) refused: " + refused)
+}
+
+String showT(Troolean t) {
+    if (t == null) { return "unknown" }
+    if (t) { return "true" }
+    return "false"
+}

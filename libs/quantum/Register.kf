@@ -1,0 +1,259 @@
+package quantum
+
+// kof.quantum — Quantum registers (Phase 3, part 2).
+//
+// A REGISTER is an ordered collection of d-level systems (qubits, d=2, or
+// qutrits, d=3) with ONE composite state vector of dimension d^n. The
+// dimension grows EXPONENTIALLY: 10 qubits = 1024 amplitudes, 20 qubits = 1M,
+// 30 qubits = 1G — the simulator refuses beyond `MAX_AMPLITUDES` (QNT016)
+// instead of allocating until the machine dies. The limit is a hard,
+// documented number (`Register.MAX_AMPLITUDES = 16,777,216` amplitudes ≈ 256 MB
+// of two Double lists) — the honest bound of a state-vector simulator.
+//
+// A register is homogeneous: it is either all qubits (d=2) or all qutrits
+// (d=3). Mixing would make the basis index weights non-uniform; the
+// constructor refuses it (QNT016).
+//
+// Indexing convention (big-endian, the same as vTensor and the gates):
+// qubit 0 is the MOST significant digit of the basis index. So for 2 qubits,
+// |q0 q1>: |00>=0, |01>=1, |10>=2, |11>=3. A single-qubit gate on qubit k
+// acts on bit (n-1-k) of the index.
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.States
+import quantum.Gates
+
+// Register — a homogeneous quantum register with one state vector.
+class Register {
+    // MAX_AMPLITUDES — the state-vector simulator's documented bound:
+    // 2^24 amplitudes = 16.7M (two Double lists of that length).
+    public static final Int MAX_AMPLITUDES = 16777216
+
+    private Int levels
+    private Int qubitCount
+    private StateVector state
+
+    // constructor — a register of `count` d-level systems (d in {2,3}) in the
+    // all-zero basis state |00..0>. Refuses QNT016 beyond the bound.
+    constructor(Int count, Int d) {
+        if (d != 2 && d != 3) {
+            throw "QNT016: register levels must be 2 (qubit) or 3 (qutrit)"
+        }
+        if (count <= 0) {
+            throw "QNT016: a register has at least one system"
+        }
+        var dimension = registerDimension(count, d)
+        if (dimension > MAX_AMPLITUDES) {
+            throw "QNT016: register dimension " + dimension + " exceeds MAX_AMPLITUDES"
+        }
+        this.levels = d
+        this.qubitCount = count
+        this.state = basisVector(dimension, 0)
+    }
+
+    // fromState — a register built from an arbitrary normalized state vector
+    // (count d-level systems; refuses QNT016/QNT017 on a bad shape).
+    public static fromState(Int count, Int d, StateVector state): Register {
+        var dimension = registerDimension(count, d)
+        if (state.dimension() != dimension) {
+            throw "QNT017: state dimension does not match the register size"
+        }
+        if (!vIsNormalized(state, 1e-9)) {
+            throw "QNT009: register state is not normalized"
+        }
+        var r = Register(count, d)
+        r.replaceState(state)
+        return r
+    }
+
+    // replaceState — internal setter (dimension checked by `fromState`).
+    public replaceState(StateVector s) {
+        this.state = s
+    }
+
+    // levels — 2 for a qubit register, 3 for a qutrit register.
+    public levels(): Int {
+        return this.levels
+    }
+
+    // size — the number of systems (qubits or qutrits).
+    public size(): Int {
+        return this.qubitCount
+    }
+
+    // dimension — d^n, the number of amplitudes.
+    public dimension(): Int {
+        return this.state.dimension()
+    }
+
+    // state — the composite amplitude vector.
+    public state(): StateVector {
+        return this.state
+    }
+
+    // amplitude — the amplitude of the basis state `index`.
+    public amplitude(Int index): Complex {
+        return this.state.amplitude(index)
+    }
+
+    // probability — |a_index|^2, the probability of the basis state `index`.
+    public probability(Int index): Double {
+        return cNormSq(this.state.amplitude(index))
+    }
+
+    // normalized — true when sum |a_i|^2 == 1 within eps.
+    public normalized(Double eps): Bool {
+        return vIsNormalized(this.state, eps)
+    }
+
+    // toString — diagnostics.
+    public toString(): String {
+        if (this.levels == 2) {
+            return "Register(" + this.qubitCount + " qubits, dim " + this.dimension() + ")"
+        }
+        return "Register(" + this.qubitCount + " qutrits, dim " + this.dimension() + ")"
+    }
+}
+
+// registerDimension — d^n with the MAX_AMPLITUDES bound checked (QNT016).
+Int registerDimension(Int count, Int d) {
+    if (count <= 0) {
+        throw "QNT016: a register has at least one system"
+    }
+    if (d != 2 && d != 3) {
+        throw "QNT016: register levels must be 2 (qubit) or 3 (qutrit)"
+    }
+    var dimension = 1
+    var k = 0
+    while (k < count) {
+        dimension = dimension * d
+        if (dimension > Register.MAX_AMPLITUDES) {
+            throw "QNT016: register dimension exceeds MAX_AMPLITUDES"
+        }
+        k = k + 1
+    }
+    return dimension
+}
+
+// register — a qubit register initialized to |00..0>.
+Register register(Int qubits) {
+    return Register(qubits, 2)
+}
+
+// registerTernary — a qutrit register initialized to |00..0>.
+Register registerTernary(Int qutrits) {
+    return Register(qutrits, 3)
+}
+
+// ── register composition ──────────────────────────────────────────────────
+
+// registerCombine — the tensor product of two registers of the SAME level
+// family: the state is `vTensor(a.state, b.state)`. Refuses QNT016 on a
+// level mismatch (a qubit register cannot be composed with a qutrit one).
+Register registerCombine(Register a, Register b) {
+    if (a.levels() != b.levels()) {
+        throw "QNT016: cannot combine registers of different level families"
+    }
+    var count = a.size() + b.size()
+    registerDimension(count, a.levels())
+    var state = vTensor(a.state(), b.state())
+    return Register.fromState(count, a.levels(), state)
+}
+
+// registerSeparate — split a composite register into the two registers a
+// tensor product would have produced (a.size = countA, b = the rest). This
+// is a CONVENIENCE for tests/diagnostics: it reads the amplitudes back out
+// of the combined vector. The qubits of `full` keep their relative order.
+List<Register> registerSeparate(Register full, Int countA) {
+    if (countA <= 0 || countA >= full.size()) {
+        throw "QNT017: invalid split point for register separation"
+    }
+    var d = full.levels()
+    var countB = full.size() - countA
+    var dimA = registerDimension(countA, d)
+    var dimB = registerDimension(countB, d)
+    var aRe = listOf<Double>()
+    var aIm = listOf<Double>()
+    var bRe = listOf<Double>()
+    var bIm = listOf<Double>()
+    var i = 0
+    while (i < dimA) {
+        aRe.add(full.amplitude(i * dimB).re)
+        aIm.add(full.amplitude(i * dimB).im)
+        i = i + 1
+    }
+    var j = 0
+    while (j < dimB) {
+        bRe.add(full.amplitude(j).re)
+        bIm.add(full.amplitude(j).im)
+        j = j + 1
+    }
+    return listOf<Register>(
+        Register.fromState(countA, d, stateVector(aRe, aIm)),
+        Register.fromState(countB, d, stateVector(bRe, bIm)))
+}
+
+// ── basis index helpers (big-endian) ──────────────────────────────────────
+
+// basisIndex — the basis index of a qubit assignment given as a list of
+// 0/1 digits (the first element is the most significant qubit). Refuses on
+// a digit outside the register's level family.
+Int basisIndex(List<Int> digits, Int d) {
+    var idx = 0
+    var k = 0
+    while (k < digits.size()) {
+        var v = digits.get(k)
+        if (v < 0 || v >= d) {
+            throw "QNT017: digit " + v + " is outside the level family"
+        }
+        idx = idx * d + v
+        k = k + 1
+    }
+    return idx
+}
+
+// qubitsToIndex — the basis index of a qubit pattern (first qubit MSB).
+Int qubitsToIndex(List<Int> bits) {
+    return basisIndex(bits, 2)
+}
+
+// qutritsToIndex — the basis index of a qutrit pattern (first qutrit MSB).
+Int qutritsToIndex(List<Int> trits) {
+    return basisIndex(trits, 3)
+}
+
+// indexDigit — the digit of `index` at position `pos` (0 = the most
+// significant system) in a d-level register of `count` systems.
+Int indexDigit(Int index, Int count, Int d, Int pos) {
+    var dims = registerDimension(count, d)
+    var place = dims
+    var k = 0
+    while (k <= pos) {
+        place = place / d
+        k = k + 1
+    }
+    return (index / place) % d
+}
+
+// indexDigits — the full digit list of a basis index (most significant first).
+List<Int> indexDigits(Int index, Int count, Int d) {
+    var out = listOf<Int>()
+    var pos = 0
+    while (pos < count) {
+        out.add(indexDigit(index, count, d, pos))
+        pos = pos + 1
+    }
+    return out
+}
+
+// digitsToString — a compact "0101" label of a basis index (big-endian).
+String digitsToString(Int index, Int count, Int d) {
+    var s = ""
+    var pos = 0
+    while (pos < count) {
+        s = s + indexDigit(index, count, d, pos)
+        pos = pos + 1
+    }
+    return s
+}

@@ -35,6 +35,7 @@ public final class RuntimePlatMacosTls {
         sb.append("""
             .section .data
             kof_tls_key: .long -1        # -1 = a chave ainda nao foi criada
+            kof_tls_limit_key: .long -1  # #1219: o piso de pilha por thread (workers do spawn)
 
             .section .text
             .globl kof_plat_tls_init
@@ -47,9 +48,79 @@ public final class RuntimePlatMacosTls {
                 leaq kof_tls_key(%rip), %rdi
                 xorq %rsi, %rsi
                 call pthread_key_create
+                leaq kof_tls_limit_key(%rip), %rdi
+                xorq %rsi, %rsi
+                call pthread_key_create
                 subq %rsp, %r15
                 addq %r15, %rsp
                 popq %r15
+                ret
+
+            .globl kof_plat_stack_limit_get
+            .type kof_plat_stack_limit_get, @function
+            kof_plat_stack_limit_get:
+                # #1219 (macOS): o piso de pilha por thread pela pthread key —
+                # contrato do kof_plat_tls_get: so o %rax muda (o valor).
+                pushq %rcx
+                pushq %rdx
+                pushq %rsi
+                pushq %rdi
+                pushq %r8
+                pushq %r9
+                pushq %r10
+                pushq %r11
+                pushq %r15
+                movq %rsp, %r15
+                andq $-16, %rsp
+                movl kof_tls_limit_key(%rip), %edi
+                call pthread_getspecific
+                subq %rsp, %r15
+                addq %r15, %rsp
+                popq %r15
+                popq %r11
+                popq %r10
+                popq %r9
+                popq %r8
+                popq %rdi
+                popq %rsi
+                popq %rdx
+                popq %rcx
+                ret
+
+            .globl kof_plat_stack_limit_set
+            .type kof_plat_stack_limit_set, @function
+            kof_plat_stack_limit_set:
+                # #1219 (macOS): %rdi = o valor; preserva TUDO (inclusive %rax)
+                pushq %rax
+                pushq %rbx
+                movq %rdi, %rbx
+                pushq %rcx
+                pushq %rdx
+                pushq %rsi
+                pushq %rdi
+                pushq %r8
+                pushq %r9
+                pushq %r10
+                pushq %r11
+                pushq %r15
+                movq %rsp, %r15
+                andq $-16, %rsp
+                movl kof_tls_limit_key(%rip), %edi
+                movq %rbx, %rsi
+                call pthread_setspecific
+                subq %rsp, %r15
+                addq %r15, %rsp
+                popq %r15
+                popq %r11
+                popq %r10
+                popq %r9
+                popq %r8
+                popq %rdi
+                popq %rsi
+                popq %rdx
+                popq %rcx
+                popq %rbx
+                popq %rax
                 ret
 
             .globl kof_plat_tls_get

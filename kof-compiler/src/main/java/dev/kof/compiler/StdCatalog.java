@@ -117,7 +117,11 @@ public final class StdCatalog {
                     Map.entry("formatInstantIso", List.of("formatInstantIso(Long millis) -> String")),
                     Map.entry("parseDateIso", List.of("parseDateIso(String iso) -> Int")),
                     Map.entry("tzOffsetSeconds", List.of("tzOffsetSeconds() -> Int")),
-                    Map.entry("hoursBetween", List.of("hoursBetween(Int y1, Int m1, Int d1, Int h1, Int y2, Int m2, Int d2, Int h2) -> Int")))),
+                    Map.entry("hoursBetween", List.of("hoursBetween(Int y1, Int m1, Int d1, Int h1, Int y2, Int m2, Int d2, Int h2) -> Int")),
+                    Map.entry("deadline", List.of("deadline(Int ms) -> String")),
+                    Map.entry("deadlineExpired", List.of("deadlineExpired(String token) -> Bool")),
+                    Map.entry("deadlineRemaining", List.of("deadlineRemaining(String token) -> Long")),
+                    Map.entry("cancelDeadline", List.of("cancelDeadline(String token) -> Bool")))),
             Map.entry("cache", java.util.Map.ofEntries(
                     Map.entry("get", List.of("get(String key) -> String")),
                     Map.entry("set", List.of("set(String key, String value) -> void", "set(String key, String value, Int ttlSeconds) -> void")),

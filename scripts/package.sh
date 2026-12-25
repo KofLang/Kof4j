@@ -122,7 +122,18 @@ if [ "$WITH_JDK" = true ]; then
     if [ -n "${JDK_OS:-}" ]; then
         URL="https://api.adoptium.net/v3/binary/latest/25/ga/$JDK_OS/$JDK_ARCH/jdk/hotspot/normal/eclipse"
         TMP_JDK="$OUT/.jdk-download.$JDK_EXT"
-        curl -fL --retry 3 -o "$TMP_JDK" "$URL"
+        # The Adoptium API is the primary source; when it is down (measured
+        # 25/12: api.adoptium.net "temporarily offline" 403) fall back to the
+        # SAME binary on the adoptium/temurin25-binaries GitHub release (the
+        # asset name pattern is OpenJDK25U-jdk_<arch>_<os>_hotspot_<ver>.<ext>).
+        if ! curl -fL --retry 3 -o "$TMP_JDK" "$URL"; then
+            echo "package: Adoptium API failed — falling back to the GitHub release"
+            API="https://api.github.com/repos/adoptium/temurin25-binaries/releases/latest"
+            ASSET="$(curl -fsSL "$API" | grep -oE 'https://[^"]*jdk_'"$JDK_ARCH"'_'"$JDK_OS"'_hotspot[^"]*\.'"$JDK_EXT"'"' | head -1)"
+            [ -n "$ASSET" ] || { echo "package: no Temurin asset for $JDK_OS/$JDK_ARCH in the GitHub release" >&2; exit 1; }
+            echo "package: $ASSET"
+            curl -fL --retry 3 -o "$TMP_JDK" "$ASSET"
+        fi
         mkdir -p "$DIST_DIR/jdk"
         case "$JDK_EXT" in
             tar.gz) tar -xzf "$TMP_JDK" -C "$DIST_DIR/jdk" --strip-components=1 ;;

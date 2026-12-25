@@ -40,7 +40,7 @@ final class NativeX86LeaFold {
                 String mv = lines.get(i).trim();
                 if (!mv.startsWith("movq ") || !mv.endsWith(", %rax")) continue;
                 String x = mv.substring("movq ".length(), mv.length() - ", %rax".length()).trim();
-                if (!x.startsWith("%") || x.equals("%rax")) continue;
+                if (!NativeX86Peephole.REG32.containsKey(x) || x.equals("%rax")) continue;
                 int j = i + 1;
                 while (j < lines.size() && lines.get(j).trim().startsWith(".loc ")) j++;
                 if (j >= lines.size()) continue;
@@ -216,7 +216,7 @@ final class NativeX86LeaFold {
                 String mv = lines.get(i).trim();
                 if (!mv.startsWith("movq ") || !mv.endsWith(", %rax")) continue;
                 String x = mv.substring("movq ".length(), mv.length() - ", %rax".length()).trim();
-                if (!x.startsWith("%") || x.equals("%rax")) continue;
+                if (!NativeX86Peephole.REG32.containsKey(x) || x.equals("%rax")) continue;
                 int j = i + 1;
                 while (j < lines.size() && lines.get(j).trim().startsWith(".loc ")) j++;
                 if (j >= lines.size()) continue;

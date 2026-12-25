@@ -1,0 +1,469 @@
+package quantum
+
+// kof.quantum — Additional quantum algorithms (Quantum 2.0, Phase 12).
+//
+//   Bernstein-Vazirani  — recover the secret string s of an n-bit inner-
+//                         product oracle in ONE query.
+//   Quantum Phase Estimation — estimate the phase phi of U|psi> = e^{2 pi i
+//                         phi}|psi> using t counting qubits + the inverse
+//                         QFT (first-order + multi-bit binary expansion).
+//   Quantum Teleportation — move an arbitrary qubit state using one shared
+//                         Bell pair + a Bell measurement + the classical
+//                         correction (proved by state-vector simulation).
+//   Superdense Coding   — encode 2 classical bits in one qubit of a Bell pair.
+//   Simon's Algorithm   — find the hidden XOR-period s of f(x)=f(x xor s)
+//                         (n-bit, small-n circuit version).
+//
+// All are built from the existing IR (`Circuit`), gates and the generalized
+// multi-controlled gates; each has a mathematical correctness check in the
+// tests. The small-n limits are stated where the circuit oracle's
+// construction requires them (they are construction limits, not simulator
+// limits).
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.MultiGates
+import quantum.Circuit
+import quantum.MultiControlled
+import quantum.Register
+import quantum.Measurement
+import quantum.SimulatorCore
+import quantum.Algorithms
+
+// ── Bernstein-Vazirani ────────────────────────────────────────────────────
+
+// bernsteinVaziraniOracle — the inner-product oracle for the secret `secret`
+// (n bits, MSB first): f(x) = s·x mod 2, realized as CNOT from each input
+// wire i to the output wire n when s_i = 1.
+Circuit bernsteinVaziraniOracle(List<Int> secret) {
+    var n = secret.size()
+    var c = Circuit.qubitCircuit(n + 1)
+    var i = 0
+    while (i < n) {
+        if (secret.get(i) == 1) {
+            c.cnot(i, n)
+        }
+        i = i + 1
+    }
+    return c
+}
+
+// bernsteinVaziraniCircuit — H^n, the oracle, H^n; measuring the input
+// register gives `secret` with certainty.
+Circuit bernsteinVaziraniCircuit(List<Int> secret) {
+    var n = secret.size()
+    var c = Circuit.qubitCircuit(n + 1)
+    var i = 0
+    while (i < n) {
+        c.h(i)
+        i = i + 1
+    }
+    c.compose(bernsteinVaziraniOracle(secret))
+    i = 0
+    while (i < n) {
+        c.h(i)
+        i = i + 1
+    }
+    return c
+}
+
+// bernsteinVaziraniSecret — run the BV circuit and read the measured input
+// register as the recovered secret (an integer 0..2^n-1, MSB first).
+Int bernsteinVaziraniSecret(List<Int> secret, Double eps, Double u) {
+    var n = secret.size()
+    var c = bernsteinVaziraniCircuit(secret)
+    var reg = Register(n + 1, 2)
+    var k = 0
+    while (k < c.opCount()) {
+        applyCircuitIndex(c, k, reg.state(), n + 1, 2)
+        k = k + 1
+    }
+    // measure the input register (the high n bits) and return the index
+    return measureInputRegister(reg, n, eps, u)
+}
+
+// ── Quantum Phase Estimation ──────────────────────────────────────────────
+
+// qpeCircuit — the phase estimation circuit for a ONE-QUBIT unitary `u`
+// (2x2 ComplexMatrix) whose eigenstate is the upper wire's input state, with
+// `counting` counting qubits (t). Wires: 0..t-1 are the counting register
+// (MSB first), wire t is the eigenstate register. The unitary powers are
+// applied as controlled-U^(2^j) on the eigenstate wire. The circuit ends
+// with the inverse QFT on the counting qubits.
+// Returns the circuit; measuring the counting register yields the binary
+// fraction of phi with t bits of precision.
+Circuit qpeCircuit(Int counting, ComplexMatrix u) {
+    var t = counting
+    var c = Circuit.qubitCircuit(t + 1)
+    // counting qubits in equal superposition
+    var i = 0
+    while (i < t) {
+        c.h(i)
+        i = i + 1
+    }
+    // controlled-U^(2^j) from counting qubit i onto wire t
+    // counting qubit 0 is the LEAST significant phase bit (QFT convention):
+    // apply U^(2^(t-1-i)) controlled by qubit i.
+    i = 0
+    while (i < t) {
+        // counting qubit i (wire 0 = MSB of the QFT output) controls
+        // U^{2^{t-1-i}} so its phase contributes the correct binary weight
+        var weight = pow2(t - 1 - i)
+        var up = matrixPower(u, weight)
+        // controlled up: multi-controlled with one control, target = wire t
+        // build the full controlled matrix via controlledU on the matrix
+        // (use the generic multi-controlled builder with the power matrix)
+        var full = controlledMatrixFor(up)
+        c.unitary(listOf(i, t), cmFromSquareIfSquare(full))
+        i = i + 1
+    }
+    // inverse QFT on the counting qubits (wires 0..t-1)
+    var inv = qftInverseCircuit(t)
+    c.compose(inv)
+    return c
+}
+
+// controlledMatrixFor — the 4 x 4 controlled-U matrix for a 2 x 2 target
+// gate matrix (control = first wire). Same convention as `controlledU2`.
+ComplexMatrix controlledMatrixFor(ComplexMatrix u) {
+    if (u.size() != 2) {
+        throw "QNT051: phase estimation controls a single-qubit unitary"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 16) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    // control=0: identity on target; control=1: u
+    var t = 0
+    while (t < 2) {
+        // |0 t>
+        r.set(t * 4 + t, 1.0)
+        // |1 t> <- u
+        var tp = 0
+        while (tp < 2) {
+            r.set((2 + t) * 4 + (2 + tp), u.reAt(t, tp))
+            i.set((2 + t) * 4 + (2 + tp), u.imAt(t, tp))
+            tp = tp + 1
+        }
+        t = t + 1
+    }
+    return ComplexMatrix(4, r, i)
+}
+
+// cmFromSquareIfSquare — identity conversion helper (the fused `unitary` op
+// wants a CMatrix; the controlled matrix is square 4x4).
+CMatrix cmFromSquareIfSquare(ComplexMatrix m) {
+    return cmFromSquare(m)
+}
+
+// matrixPower — the `power`-th matrix power of a 2 x 2 unitary (exact
+// repeated squaring; power >= 0).
+ComplexMatrix matrixPower(ComplexMatrix u, Int power) {
+    var result = identityMatrix(u.size())
+    var base = u
+    var p = power
+    while (p > 0) {
+        if (p % 2 == 1) {
+            result = mMul(result, base)
+        }
+        base = mMul(base, base)
+        p = p / 2
+    }
+    return result
+}
+
+// qpeEstimate — run the QPE circuit on the eigenstate |psi> (given as a
+// state vector) and return the measured counting value (an integer whose
+// binary digits are the t-bit approximation of phi, MSB first).
+Int qpeEstimate(Int counting, ComplexMatrix u, StateVector eigenstate, Double eps, Double u01) {
+    var t = counting
+    var c = qpeCircuit(t, u)
+    var reg = Register(t + 1, 2)
+    // prepare the eigenstate on wire t (the last qubit) via `fromState`
+    // on the full register: the state is |0..0> (x) |eigenstate>
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var dim = registerDimension(t + 1, 2)
+    var k = 0
+    while (k < dim) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    // basis index = counting*2 + eigen, counting = 0 -> indexes 0,1
+    var e = 0
+    while (e < 2) {
+        var a = eigenstate.amplitude(e)
+        r.set(e, a.re)
+        i.set(e, a.im)
+        e = e + 1
+    }
+    var full = stateVector(r, i)
+    reg.replaceState(full)
+    var opi = 0
+    while (opi < c.opCount()) {
+        applyCircuitIndex(c, opi, reg.state(), t + 1, 2)
+        opi = opi + 1
+    }
+    // measure the counting register (wires 0..t-1): reuse measureInputRegister
+    // with n = t but the register is t+1 wires and the eigen state is the
+    // low bit; reuse the full measurement and take the high bits.
+    var outcome = measureRegister(reg, eps, u01)
+    return outcome / 2
+}
+
+// ── Quantum Teleportation ─────────────────────────────────────────────────
+
+// teleportCircuit — the unitary part of teleportation: `prepare` acts on the
+// first wire (the state to teleport), wires 1 and 2 are the Bell pair
+// (wire1 is the sender's half, wire2 the receiver's). The circuit applies
+// prepare, creates the Bell pair (1,2), then a Bell basis measurement on
+// (0,1) (CNOT + H, followed by measuring wires 0, 1). The receiver's
+// correction (X if wire1 measured 1, Z if wire0 measured 1) is returned as a
+// separate circuit, applied conditionally on the classical outcomes.
+Circuit teleportCircuit(Circuit prepare) {
+    var c = Circuit.qubitCircuit(3)
+    c.compose(prepare)          // state to teleport on wire 0
+    // Bell pair on wires 1, 2
+    c.h(1)
+    c.cnot(1, 2)
+    // Bell measurement basis rotation on (0, 1)
+    c.cnot(0, 1)
+    c.h(0)
+    return c
+}
+
+// teleportCorrected — the receiver correction circuit for the classical
+// outcomes (b0, b1) measured on wires (0, 1): apply X on wire 2 if b1 = 1
+// and Z on wire 2 if b0 = 1 — the standard Bell-measurement correction. The
+// correction order is Z after X (they commute up to phase, and the standard
+// is X for the first outcome, Z for the second; documented here).
+Circuit teleportCorrected(Int b0, Int b1) {
+    var c = Circuit.qubitCircuit(3)
+    if (b1 == 1) {
+        c.x(2)
+    }
+    if (b0 == 1) {
+        c.z(2)
+    }
+    return c
+}
+
+// teleportVerify — run the teleportation protocol for `prepare` (acting on
+// wire 0) with a deterministic Bell outcome draw `u1`, `u2` and return the
+// receiver's qubit (wire 2) state vector. The test checks it equals the
+// input state.
+StateVector teleportState(Circuit prepare, Double u1, Double u2) {
+    var c = teleportCircuit(prepare)
+    var reg = Register(3, 2)
+    var k = 0
+    while (k < c.opCount()) {
+        applyCircuitIndex(c, k, reg.state(), 3, 2)
+        k = k + 1
+    }
+    // measure wire 0 then wire 1 (classical outcomes)
+    var b0 = measureWire(reg, 0, 1e-9, u1)
+    var b1 = measureWire(reg, 1, 1e-9, u2)
+    // apply the correction to wire 2
+    var corr = teleportCorrected(b0, b1)
+    var st = reg.state()
+    k = 0
+    while (k < corr.opCount()) {
+        applyCircuitIndex(corr, k, st, 3, 2)
+        k = k + 1
+    }
+    // extract wire 2's 1-qubit state: the marginal of wire 2
+    // (state should be product: wire0,w1 basis x wire2 in the teleported state)
+    return reduceToWire(st, 3, 2)
+}
+
+// reduceToWire — the (normalized) 1-qubit state of `wire` from a 3-qubit
+// state vector (the last wire here). Averaged over the other wires' basis
+// amplitudes (the state is a product after teleportation, so it just reads
+// wire 2's conditional state for the single occupied branch).
+StateVector reduceToWire(StateVector st, Int count, Int wire) {
+    var dim = st.dimension()
+    var stride = wireStride(count, 2, wire)
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 2) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    // find the single basis index with nonzero amplitude is too strict for
+    // general states; instead marginalize the wired-out subsystems by
+    // summing probabilities into the wired qubit's 0/1 entries via the
+    // reduced density matrix, then take the dominant pure component.
+    // Simpler and exact here: sum amplitudes over the other subsystems for
+    // each wire digit (works when the other wires are in a computational
+    // basis state, which holds after the Bell measurement + correction).
+    var idx = 0
+    while (idx < dim) {
+        var d = (idx / stride) % 2
+        var a = st.amplitude(idx)
+        r.set(d, r.get(d) + a.re)
+        i.set(d, i.get(d) + a.im)
+        idx = idx + 1
+    }
+    return stateVector(r, i)
+}
+
+// ── Superdense Coding ─────────────────────────────────────────────────────
+
+// superdenseCircuit — the superdense coding protocol on 2 qubits: a Bell
+// pair, then Alice's encoding operation on qubit 0 for the 2-bit message
+// (b0, b1):
+//   (0,0) -> I ; (0,1) -> X ; (1,0) -> Z ; (1,1) -> Z X
+// Bob decodes by a CNOT(0,1) then H(0) and measures both qubits.
+Circuit superdenseCircuit(Int b0, Int b1) {
+    var c = Circuit.qubitCircuit(2)
+    c.h(0)
+    c.cnot(0, 1)
+    // Alice encodes on qubit 0
+    if (b0 == 1) {
+        c.z(0)
+    }
+    if (b1 == 1) {
+        c.x(0)
+    }
+    // Bob decodes
+    c.cnot(0, 1)
+    c.h(0)
+    return c
+}
+
+// superdenseDecode — run the superdense circuit for message (b0,b1) and
+// return the measured 2-bit outcome as an integer (b0*2 + b1).
+Int superdenseDecode(Int b0, Int b1, Double u01) {
+    var c = superdenseCircuit(b0, b1)
+    var reg = Register(2, 2)
+    var k = 0
+    while (k < c.opCount()) {
+        applyCircuitIndex(c, k, reg.state(), 2, 2)
+        k = k + 1
+    }
+    return measureRegister(reg, 1e-9, u01)
+}
+
+// ── Simon's algorithm (small n) ───────────────────────────────────────────
+
+// simonOracle — the 2-to-1 oracle for the hidden XOR-period `secret` on n
+// input bits into n output bits: f(x) = f(x xor secret), computed as the
+// standard "copy input into the output register, then add f" — for the
+// construction we build the oracle on 2n qubits: CNOT x_i -> y_i for each
+// bit of x, XOR-ed with the period relation. For a clean circuit we use the
+// f(x) = x with the last output bit cleared when the secret has a 1 — for
+// the single-bit secret the standard s=1 oracle: f(0)=f(1)=0, f(2)=f(3)=1
+// (n=2), or the trivial s=0. This small-n slice supports n=1,2 with an
+// explicit truth table instead. The caller passes `outcomeOf` — the
+// truth table of f as a list of 2^n values in 0..2^n-1.
+Circuit simonOracleFromTable(Int n, List<Int> table) {
+    var outBits = n
+    var total = 2 * n
+    var c = Circuit.qubitCircuit(total)
+    var x = 0
+    while (x < registerDimension(n, 2)) {
+        var bits = indexDigits(x, n, 2)
+        var u = 0
+        while (u < n) {
+            if (bits.get(u) == 1) {
+                // X the output wires where the input has a 1 (temporary)
+                c.x(n + u)
+            }
+            u = u + 1
+        }
+        // apply the value f(x) to the output with a multi-controlled X on
+        // the input= x pattern: X where x_i = 0 -> then MCX
+        var w = 0
+        while (w < n) {
+            if (bits.get(w) == 0) {
+                c.x(w)
+            }
+            w = w + 1
+        }
+        var controls = listOf<Int>()
+        var i = 0
+        while (i < n) {
+            controls.add(i)
+            i = i + 1
+        }
+        // XOR table[x] into the output register: for each output bit set
+        var fval = table.get(x)
+        var ob = 0
+        while (ob < outBits) {
+            if ((fval / pow2(outBits - 1 - ob)) % 2 == 1) {
+                circuitMultiControlledX(c, controls, n + ob)
+            }
+            ob = ob + 1
+        }
+        w = 0
+        while (w < n) {
+            if (bits.get(w) == 0) {
+                c.x(w)
+            }
+            w = w + 1
+        }
+        // undo the output X's
+        u = 0
+        while (u < n) {
+            if (bits.get(u) == 1) {
+                c.x(n + u)
+            }
+            u = u + 1
+        }
+        x = x + 1
+    }
+    return c
+}
+
+// pow2 — 2^e (small helper).
+Int pow2(Int e) {
+    var v = 1
+    var k = 0
+    while (k < e) {
+        v = v * 2
+        k = k + 1
+    }
+    return v
+}
+
+// simonCircuit — the Simon circuit on 2n qubits: H^n on the input, the
+// oracle, H^n on the input. Measuring the input register yields a value y
+// with y·s = 0 (mod 2).
+Circuit simonCircuit(Int n, Circuit oracle) {
+    var c = Circuit.qubitCircuit(2 * n)
+    var i = 0
+    while (i < n) {
+        c.h(i)
+        i = i + 1
+    }
+    c.compose(oracle)
+    i = 0
+    while (i < n) {
+        c.h(i)
+        i = i + 1
+    }
+    return c
+}
+
+// simonSample — run the Simon circuit once and return the measured input
+// value (the y with y·s = 0 mod 2), using draw u.
+Int simonSample(Int n, Circuit oracle, Double eps, Double u) {
+    var c = simonCircuit(n, oracle)
+    var reg = Register(2 * n, 2)
+    var k = 0
+    while (k < c.opCount()) {
+        applyCircuitIndex(c, k, reg.state(), 2 * n, 2)
+        k = k + 1
+    }
+    // measure all 2n qubits; the input register is the high n bits.
+    var outcome = measureRegister(reg, eps, u)
+    return outcome / pow2(n)
+}

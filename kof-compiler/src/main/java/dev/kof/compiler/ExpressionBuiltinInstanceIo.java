@@ -25,6 +25,23 @@ final class ExpressionBuiltinInstanceIo {
             // (NAT006), never a link break (R6). D-FULL-PARITY-050 row 13:
             // exists()/isFile()/isDirectory() ARE ported (NativeRiscvAsmIoStat)
             // — those emit; every other face keeps the honest NAT006.
+            if (ExpressionBuiltinInstanceCalls.JVM_ONLY_IO.contains(ioCall.function())
+                    && (driver.target == Target.NATIVE || driver.target == Target.NATIVE_MACOS
+                        || driver.target == Target.NATIVE_RISCV64
+                        || driver.target == Target.NATIVE_AARCH64)) {
+                if (driver.currentDiagnostics != null) {
+                    SourcePosition ioPos = mc.position();
+                    driver.currentDiagnostics.error(
+                            ioPos != null ? ioPos.file() : "",
+                            ioPos != null ? ioPos.line() : 0,
+                            ioPos != null ? ioPos.column() : 0, 0,
+                            "kof.io: '" + mc.methodName() + "' is not available on the " + driver.target
+                                    + " target yet (NAT006) — the durable/NOFOLLOW io faces are JVM-only;"
+                                    + " use --target jvm",
+                            "NAT006");
+                }
+                return localIdx;
+            }
             boolean crossIo = driver.target == Target.NATIVE_RISCV64
                     || driver.target == Target.NATIVE_AARCH64;
             if (crossIo && !ExpressionBuiltinInstanceCalls.CROSS_IO_READY.contains(ioCall.function())) {

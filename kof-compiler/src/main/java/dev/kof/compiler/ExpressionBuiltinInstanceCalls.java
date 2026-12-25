@@ -33,6 +33,12 @@ final class ExpressionBuiltinInstanceCalls {
             // (mkdirat) já portado; ganha aarch64 pelo tradutor riscv->aarch64.
             "kof_io_file_create_new");
 
+    /** #1239 item 5: durable / NOFOLLOW kof.io faces exist only in the JVM
+     *  runtime — the native and JS targets refuse them with a NAMED code
+     *  (NAT006 / IOJS001), never a link break or a runtime miss. */
+    static final Set<String> JVM_ONLY_IO = Set.of(
+            "kof_io_write_text_durable", "kof_io_file_fsync", "kof_io_read_text_no_follow");
+
     /**
      * Faces de kof.io sem binding no runtime JS ({@code kof-runtime-io.mjs}
      * não exporta estes símbolos). Emitir a chamada compilava e quebrava no
@@ -41,6 +47,7 @@ final class ExpressionBuiltinInstanceCalls {
      * leitura parcial, o lowering recusa no compile time com IOJS001.
      */
     static final Set<String> JS_MISSING_IO = Set.of(
+            "kof_io_write_text_durable", "kof_io_file_fsync", "kof_io_read_text_no_follow",
             "kof_io_read_range", "kof_io_read_range_path",
             "kof_io_file_copy_to", "kof_io_file_move_to",
             "kof_io_file_modified_time",
@@ -172,8 +179,10 @@ final class ExpressionBuiltinInstanceCalls {
             // the list is a LITERAL of web.secureHost(host, cert, key) calls
             // (the only shape the typer accepts). Flatten it into three
             // parallel String arrays so the runtime never sees a Kof type.
-            if ("kof_web_listen_secure_sni".equals(webCall.function())) {
-                return emitSniListen(driver, mc, ops, owner, localIdx, locals);
+            if ("kof_web_listen_secure_sni".equals(webCall.function())
+                    || "kof_web_listen_secure_sni_host".equals(webCall.function())) {
+                return emitSniListen(driver, mc, ops, owner, localIdx, locals,
+                        "kof_web_listen_secure_sni_host".equals(webCall.function()));
             }
             if ("kof_web_reload_tls_sni".equals(webCall.function())) {
                 return emitSniReload(driver, mc, ops, owner, localIdx, locals);
@@ -202,8 +211,23 @@ final class ExpressionBuiltinInstanceCalls {
      * never a silent default).
      */
     private static int emitSniListen(CompilerDriver driver, MethodCallExpr mc, List<KofOperation> ops,
-                                     String owner, int localIdx, List<IRLocalVariable> locals) {
-        ExpressionNode listArg = mc.arguments().get(1);
+                                     String owner, int localIdx, List<IRLocalVariable> locals,
+                                     boolean hostBound) {
+        if (mc.arguments().size() != (hostBound ? 3 : 2)) {
+            if (driver.currentDiagnostics != null) {
+                var pos = mc.position();
+                driver.currentDiagnostics.error(pos != null ? pos.file() : "",
+                        pos != null ? pos.line() : 0, pos != null ? pos.column() : 0, 0,
+                        "listenSecure: SNI overload expects "
+                                + (hostBound ? "listenSecure(host, port, hosts)" : "listenSecure(port, hosts)")
+                                + " (WEB007)", "WEB007");
+            }
+            return localIdx;
+        }
+        int listIdx = hostBound ? 2 : 1;
+        int portIdx = hostBound ? 1 : 0;
+        String shape = hostBound ? "listenSecure(host, port, hosts)" : "listenSecure(port, hosts)";
+        ExpressionNode listArg = mc.arguments().get(listIdx);
         List<ExpressionNode> entries = new ArrayList<>();
         if (listArg instanceof MethodCallExpr lc && "listOf".equals(lc.methodName())
                 && lc.receiver() == null) {
@@ -213,7 +237,7 @@ final class ExpressionBuiltinInstanceCalls {
                 var pos = mc.position();
                 driver.currentDiagnostics.error(pos != null ? pos.file() : "",
                         pos != null ? pos.line() : 0, pos != null ? pos.column() : 0, 0,
-                        "listenSecure(port, hosts): the host list must be a literal "
+                        shape + ": the host list must be a literal "
                                 + "listOf(secureHost(host, certPem, keyPem), ...) at the call site "
                                 + "— the certificate set is explicit, never resolved at runtime (WEB007)",
                         "WEB007");
@@ -228,7 +252,7 @@ final class ExpressionBuiltinInstanceCalls {
                     var pos = mc.position();
                     driver.currentDiagnostics.error(pos != null ? pos.file() : "",
                             pos != null ? pos.line() : 0, pos != null ? pos.column() : 0, 0,
-                            "listenSecure(port, hosts): every entry must be "
+                            shape + ": every entry must be "
                                     + "web.secureHost(host, certPem, keyPem) (WEB007)", "WEB007");
                 }
                 return localIdx;
@@ -236,8 +260,12 @@ final class ExpressionBuiltinInstanceCalls {
             triples.add(new String[3]);
         }
         // The receiver (appId) is ALREADY on the stack — lowerWeb is an
-        // instance call. Push the port, then the three arrays in call order.
-        localIdx = ExpressionLowerer.emitExpression(driver, mc.arguments().get(0), ops, owner, localIdx, locals);
+        // instance call. Host-bound form pushes host first; then port, then
+        // the three arrays in call order.
+        if (hostBound) {
+            localIdx = ExpressionLowerer.emitExpression(driver, mc.arguments().get(0), ops, owner, localIdx, locals);
+        }
+        localIdx = ExpressionLowerer.emitExpression(driver, mc.arguments().get(portIdx), ops, owner, localIdx, locals);
         for (int field = 0; field < 3; field++) {
             int n = triples.size();
             ops.add(KofLoadLiteral.ofInt(n));
@@ -252,10 +280,13 @@ final class ExpressionBuiltinInstanceCalls {
             }
         }
         Type strArray = new Type.ArrayType(BuiltinTypes.STRING);
-        ops.add(new KofCall(KofWeb.APP, "kof_web_listen_secure_sni",
-                List.of(BuiltinTypes.STRING, Type.PrimitiveType.INT,
-                        strArray, strArray, strArray),
-                Type.PrimitiveType.VOID, KofCallKind.FUNCTION));
+        String fn = hostBound ? "kof_web_listen_secure_sni_host" : "kof_web_listen_secure_sni";
+        List<Type> params = hostBound
+                ? List.of(BuiltinTypes.STRING, BuiltinTypes.STRING, Type.PrimitiveType.INT,
+                        strArray, strArray, strArray)
+                : List.of(BuiltinTypes.STRING, Type.PrimitiveType.INT,
+                        strArray, strArray, strArray);
+        ops.add(new KofCall(KofWeb.APP, fn, params, Type.PrimitiveType.VOID, KofCallKind.FUNCTION));
         return localIdx;
     }
 

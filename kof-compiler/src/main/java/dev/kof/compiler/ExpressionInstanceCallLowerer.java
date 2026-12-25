@@ -163,6 +163,8 @@ public final class ExpressionInstanceCallLowerer {
     int beforeRecvOps = ops.size();
     localIdx = ExpressionLowerer.emitExpression(driver, mc.receiver(), ops, owner, localIdx, locals);
     Type recvType = ExpressionTyper.inferExprType(driver, mc.receiver(), locals);
+    // #1218 (helper): o receiver pode ser um slot BOXED (Nullable(primitivo)).
+    final Type rawRecvType = recvType;
     // narrowing de null-safety (`if (x != null) { x.substring(...) }`):
     // dispatch pelo inner — antes emitia `"".substring` (owner "" inválido)
     if (recvType instanceof Type.NullableType nt) recvType = nt.inner();
@@ -361,7 +363,7 @@ public final class ExpressionInstanceCallLowerer {
                     List.of(recvType), BuiltinTypes.STRING, KofCallKind.STATIC));
             return localIdx;
         }
-        TypeEmitter.boxPrimitive(ops, recvType);
+        if (!NullableReceiverBoxing.skipBox(rawRecvType, recvType)) TypeEmitter.boxPrimitive(ops, recvType);
         ops.add(new KofCall(BuiltinTypes.STRING, "valueOf",
                 List.of(Type.UnknownType.UNKNOWN), BuiltinTypes.STRING, KofCallKind.STATIC));
         return localIdx;
