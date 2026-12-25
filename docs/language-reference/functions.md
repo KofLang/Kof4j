@@ -104,6 +104,13 @@ main(args: String[]) { }         // args as array
   resolution scans the unit's declarations).
 - **There is no guaranteed TCO** (tail-call optimization) — deep recursion can
   blow the target's stack. **Implementation-defined / Target-specific.**
+- **Measured 08/12 (known-bugs §1274): on the native x86-64 target a runaway
+  recursion is NOT catchable** — `Int r(Int n) { return r(n + 1) }` called
+  inside `try { … } catch (String e)` SEGFAULTS the process (rc 139) instead of
+  reaching the catch, while the JVM fulfils it with a `StackOverflowError`;
+  there is no stack guard on the native side. Infinite recursion without a
+  check is a programming error on every target — do not rely on `catch` to
+  recover from it on native.
 - Recursion in **methods** works (normal virtual dispatch).
 
 ---

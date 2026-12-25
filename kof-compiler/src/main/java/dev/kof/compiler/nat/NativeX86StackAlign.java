@@ -55,7 +55,14 @@ final class NativeX86StackAlign {
         List<int[]> sites = new ArrayList<>();   // {subqIndex, callIndex}
         for (int i = from; i < lines.size(); i++) {
             String t = lines.get(i).trim();
-            if (!t.startsWith("call ") || deltaAt[i] % 16 == 0 || !restoreIsAdjacent(lines, i)) {
+            if (!t.startsWith("call ") || deltaAt[i] % 16 == 0 || !restoreIsAdjacent(lines, i)
+                    || !regionIsStackMachine(lines, i)) {
+                continue;
+            }
+            if (t.startsWith("call *") && popsPendingOperand(lines, i)) {
+                continue;
+            }
+            if (t.startsWith("call *") && !restoreBeforePop(lines, i)) {
                 continue;
             }
             sites.add(new int[]{stackArgInsertionPoint(lines, i), i});
@@ -135,6 +142,88 @@ final class NativeX86StackAlign {
         return t.equals("movq 8(%rax), %r11")
                 || t.equals("movq (%r11), %r11")
                 || (t.startsWith("addq $") && t.endsWith(", %r11"));
+    }
+
+    /**
+     * True when every line the padding would sit under — from the insertion
+     * point up to the call — is the stack machine's own (operand pushes/pops,
+     * register moves, {@code .loc}), so inserting {@code subq $8} there cannot
+     * change what any instruction READS.
+     *
+     * <p>§1212: in {@code Skeleton.shade} the second argument of the mix is
+     * itself a receiver call ({@code Tokens.Surface2().r()}) whose receiver call
+     * follows an already-pushed argument. The inner site is 8-aligned (right
+     * after that push) and was padded, but the inner callee restores its frame
+     * with {@code leave} + {@code ret}, so the {@code addq $8} never ran: the
+     * two {@code popq} that move the arguments into registers read the padding
+     * and the pushed operand twice (every channel came out doubled, the pulse
+     * ends white) and each evaluation leaked 8 bytes of stack.
+     *
+     * <p>The ONE shape the padding is for is inferred: a second {@code call} in
+     * the region (two calls in one region: the padding's restore can be skipped
+     * by a nested {@code leave}, §1212 — {@code Skeleton.shade}, where a receiver
+     * call of an argument pushes the padding between it and the {@code popq} that
+     * re-reads the pushed operands). A helper's argument-register setup
+     * ({@code movl $2, %esi}) is fine — the padding sits BELOW it, under the
+     * pushes, and moves nothing that instruction reads.
+     */
+    private static boolean regionIsStackMachine(List<String> lines, int callIndex) {
+        boolean callSeen = false;
+        for (int j = callIndex - 1; j >= 0; j--) {
+            String t = lines.get(j).trim();
+            if (isLabel(t) || t.contains("%rsp")) {
+                return true;   // start of the function / an explicit frame change
+            }
+            if (t.startsWith("call ")) {
+                if (callSeen) {
+                    return false;
+                }
+                callSeen = true;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * §1226: a {@code popq %<reg>} just before the call moves a stacked operand
+     * into an argument register — the call consumes what an earlier push left.
+     * Padding here puts the pad BETWEEN that push and its pop, and the pop reads
+     * the pad instead (measured: {@code popq %rdi} read 0 where {@code pushq $1}
+     * had left 1, so {@code BlogPostCard.heightFor(1, 3)} computed 237). The
+     * padding is only safe when nothing under it is pending for a later pop.
+     */
+    private static boolean popsPendingOperand(List<String> lines, int callIndex) {
+        // umbrella: o push da base dos argumentos de pilha (kof_frame_) só pode ser
+        // contornado se entre ele e a chamada houver um `pop` que o consume.
+        for (int j = callIndex - 1; j >= 0; j--) {
+            String t = lines.get(j).trim();
+            if (isLabel(t) || t.contains("%rsp")) { return false; }
+            if (t.startsWith("push")) {
+                int q = -1;
+                int depth = 0;
+                for (int k = callIndex - 1; k > j; k--) {
+                    String w = lines.get(k).trim();
+                    if (w.startsWith("push")) { depth++; }
+                    else if (w.startsWith("pop")) {
+                        if (depth == 0) { q = k; break; }
+                        depth--;
+                    }
+                }
+                return q >= 0;
+            }
+        }
+        return false;
+    }
+
+    /** Após a chamada, o `addq $8` desempilha o umbrella antes de qualquer `pop`? */
+    private static boolean restoreBeforePop(List<String> lines, int callIndex) {
+        for (int j = callIndex + 1; j < lines.size(); j++) {
+            String t = lines.get(j).trim();
+            if (t.equals("addq $8, %rsp")) { return true; }
+            if (t.startsWith("pop")) { return false; }
+            if (isLabel(t)) { return true; }
+        }
+        return true;
     }
 
     /** The emitter's stack-argument push is exactly {@code pushq -N(%rbp)}. */

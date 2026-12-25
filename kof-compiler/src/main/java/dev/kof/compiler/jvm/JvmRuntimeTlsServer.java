@@ -24,7 +24,8 @@ public final class JvmRuntimeTlsServer {
                  * new handshakes read the new state.
                  */
                 record TlsState(java.util.Map<String, javax.net.ssl.SSLContext> contexts,
-                                String defaultHost) {
+                                String defaultHost, boolean needClientAuth) {
+                    TlsState(java.util.Map<String, javax.net.ssl.SSLContext> c, String d) { this(c, d, false); }
                 }
 
                 private static final java.util.Map<String,
@@ -229,11 +230,9 @@ public final class JvmRuntimeTlsServer {
                             contexts.put(host, kof_web_ssl_context_pem(certs[i], keys[i]));
                         }
                     } catch (Exception e) {
-                        throw new RuntimeException("WEB007: TLS reload failed — the old map keeps serving: "
-                                + e.getMessage(), e);
+                        throw new RuntimeException("WEB007: TLS reload failed — the old map keeps serving: " + e.getMessage(), e);
                     }
-                    ref.set(new TlsState(java.util.Collections.unmodifiableMap(contexts),
-                            contexts.keySet().iterator().next()));
+                    ref.set(new TlsState(java.util.Collections.unmodifiableMap(contexts), contexts.keySet().iterator().next()));
                 }
 
                 /**
@@ -283,7 +282,7 @@ public final class JvmRuntimeTlsServer {
                         // Socket's streams, so the replayed ClientHello would be
                         // lost. The handshake runs on an SSLEngine over the raw
                         // socket instead and the result is exposed as a Socket.
-                        return new KofTlsSocket(raw, head, st.contexts.get(pick));
+                        return new KofTlsSocket(raw, head, st.contexts.get(pick), st.needClientAuth);
                     } catch (Throwable e) {
                         // Throwable (not Exception): an Error in the engine path
                         // must also be visible — an uncaught death leaves the
@@ -362,8 +361,8 @@ public final class JvmRuntimeTlsServer {
                     private final java.io.InputStream plainIn;
                     private final java.io.OutputStream plainOut;
 
-                    KofTlsSocket(java.net.Socket raw, byte[] replayed, javax.net.ssl.SSLContext ctx)
-                            throws Exception {
+                    KofTlsSocket(java.net.Socket raw, byte[] replayed, javax.net.ssl.SSLContext ctx,
+                            boolean needClientAuth) throws Exception {
                         this.raw = raw;
                         // The replayed first record first, then the raw stream —
                         // a ByteArrayInputStream never blocks, so the first
@@ -373,11 +372,13 @@ public final class JvmRuntimeTlsServer {
                                 new java.io.ByteArrayInputStream(replayed), raw.getInputStream());
                         this.engine = ctx.createSSLEngine();
                         this.engine.setUseClientMode(false);
+                        this.engine.setNeedClientAuth(needClientAuth);
                         this.net = java.nio.ByteBuffer.allocate(engine.getSession().getPacketBufferSize() * 2);
                         this.app = java.nio.ByteBuffer.allocate(engine.getSession().getApplicationBufferSize());
                         this.net.limit(0); // READ mode: no bytes yet
                         this.engine.beginHandshake();
                         handshake();
+                        if (needClientAuth) this.engine.getSession().getPeerCertificates();
                         this.plainIn = new KofTlsInput();
                         this.plainOut = new KofTlsOutput();
                     }

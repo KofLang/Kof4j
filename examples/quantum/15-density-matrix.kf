@@ -1,0 +1,37 @@
+// Kof Quantum 2.0 — Example 15: density matrices (pure, mixed, partial trace).
+//
+// A density matrix rho represents BOTH a pure state (rho = |psi><psi|) and a
+// mixed statistical state (rho = sum p_i |psi_i><psi_i|). It is Hermitian,
+// unit trace and positive semidefinite. Purity Tr(rho^2) is 1 for a pure
+// state and 1/d for the maximally mixed I/d.
+//
+// The Bell state is pure, yet its reduced single-qubit state (partial trace
+// over qubit 1) is the maximally mixed I/2 — that IS entanglement.
+//
+// Expected output:
+//
+//   |0> pure purity = 1.0
+//   I/2 mixed purity = 0.5
+//   Bell pure purity = 1.0000000000000004
+//   Bell reduced purity = 0.5000000000000002   (I/2 — entangled)
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.DensityMatrix
+import quantum.States
+
+main() {
+    var rho0 = pureDensity(basisVector(2, 0))
+    println("|0> pure purity = " + dmPurity(rho0))
+
+    var mm = maximallyMixed(2)
+    println("I/2 mixed purity = " + dmPurity(mm))
+
+    var bell = pureDensity(stateVector(
+        listOf(0.7071067811865476, 0.0, 0.0, 0.7071067811865476),
+        listOf(0.0, 0.0, 0.0, 0.0)))
+    println("Bell pure purity = " + dmPurity(bell))
+
+    var rhoA = partialTraceKeep(bell, 2, 2, listOf(0), 1e-9)
+    println("Bell reduced purity = " + dmPurity(rhoA))
+}

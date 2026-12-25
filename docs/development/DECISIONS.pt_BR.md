@@ -5305,3 +5305,56 @@ do total-pushdown; registrado aqui antes do flip).
 - **Relações:** `Relaciona: §715 (a divergência que isto fecha), classes.md
   (a dualidade documentada `p.x()` acessor / `p.x` leitura direta),
   D-SPLIT-LITERAL (o mesmo método delegado de mudança mínima)`.
+
+## D-FULLSTACK-SOURCES-GO — o `[sources] app` do kof.toml governa TAMBÉM o modo POSICIONAL de build: `kof build <dir>` num projeto full-stack multi-pacote resolve a unidade de backend pela raiz declarada, nunca só pelo diretório posicional (decisão da mantenedora 10/12/2026, chat: "sources app no modo posicional (Recomendado)" — respondendo a issue #1211)
+
+**Data:** 2026-12-10 · **Estado:** `DECIDIDO` (fecha a #1211).
+
+- **A decisão:** quando existe um `kof.toml` com `[sources] app`, o modo
+  posicional `kof build <dir>` usa a raiz DECLARADA para decidir o que
+  compõe a unidade de backend (a mesma coleta recursiva e layout que o modo
+  declarado já implementa) — o `src/web/` (ou qualquer raiz de frontend
+  declarada) fica FORA da unidade de backend, e o abort SEM047 de
+  main-duplicado nunca dispara.
+- **Por quê:** o kof.toml JÁ declara a raiz; o modo posicional ignorá-la
+  criava dois backends diferentes para o mesmo projeto dependendo da
+  grafia do comando — uma divisão de contrato sem propósito. O caminho
+  declarado já está implementado (`declaredRoot = true` → `collectRecursive`
+  no diretório certo); a decisão simplesmente roteia a grafia posicional
+  por ele.
+- **A forma do conserto (duas faces, o MESMO contrato):** (1) o
+  `buildFrontend`, num full-stack SEM `[sources] app`, usa o `backendDir`
+  do layout detectado como moduleRoot do frontend quando a raiz resolvida
+  é o PAI dele — o MESMO resultado que o `[sources] app` declarado dá (o
+  import de diretório não puxa o `Main.kf` do backend para a unidade do
+  frontend, o sintoma SEM047); (2) a unidade do backend EXCLUI o frontend
+  DETECTADO pelo layout (`layout.frontendDir`) — a coleta recursiva da raiz
+  declarada não o puxa (o main do frontend na unidade do backend abortava
+  PKG002 no modo de flags com a linha declarada). RED-first: o repro do
+  #1211 (`kof build src` sobre o fixture full-stack) rc=1 SEM047 antes,
+  rc=0 com os dois componentes depois (nas DUAS grafias, com e sem a linha).
+- **Relações:** `Relaciona: #1211, KofCliSupport.detectLayout/buildFrontend,
+  CmdBuild, FullStackE2ETest.buildFullStack_frontendResolvesCrossDirectoryImport`.
+
+## D-B64-MITIGATION-PERMANENT — a mitigação do intrínseco AVX-512 do Base64 é DEFAULT PERMANENTE: o `-XX:-UseBASE64Intrinsics` fica na superfície de lançamento da JVM (`kof run`/as flags geradas), o `KOF_B64_INTRINSICS=1` é o opt-out documentado, e a issue fecha como MITIGADA (decisão da mantenedora 10/12/2026, chat: "Manter a flag e fechar como mitigado (Recomendado)" — fechando a #1173)
+
+**Data:** 2026-12-10 · **Estado:** `DECIDIDO` (fecha a #1173).
+
+- **A decisão:** a mitigação (`-XX:-UseBASE64Intrinsics` por padrão em
+  `KofStdio.java`, herdada pelo launcher do `kof run` e pelas flags
+  geradas da JVM) é a postura PERMANENTE — a flag nunca é aposentada, o
+  opt-out (`KOF_B64_INTRINSICS=1`) fica documentado, e a issue fecha como
+  MITIGADA (não fixada-por-piso-de-JDK).
+- **Por quê:** o vetor da CVE-2026-114938 é um RCE-não-autenticado através
+  do intrínseco de decodificação Base64 AVX-512 do HotSpot em hosts que
+  rodam payloads Kof não confiáveis; o desligamento custa um throughput
+  pequeno e mensurável no caminho de encode e remove o vetor INTEIRO em
+  TODO JDK — depender de um piso de JDK para uma fronteira de segurança
+  deixaria os hosts velhos expostos.
+- **Residual de verificação (nomeado, não bloqueia):** medir a mitigação
+  ponta a ponta exige um host AVX-512; o host de verificação segue Zen 2
+  (o registro de 23/11). O critério (um programa que decodifica dados de
+  atacante num host AVX-512 NÃO alcança o intrínseco com as flags padrão)
+  segue o motivo de re-abertura se um defeito for algum dia medido.
+- **Relações:** `Relaciona: #1173, KofStdio.java (a flag), kof run (o
+  launcher), D-SEC`.

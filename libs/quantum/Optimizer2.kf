@@ -1,0 +1,458 @@
+package quantum
+
+// kof.quantum — Circuit Optimizer 2.0 (Quantum 2.0, Phase 5).
+//
+// Extends the phase-8 optimizer (Optimizer.kf: pair cancellation and
+// same-axis rotation fusion) with:
+//
+//   1. GATE FUSION — consecutive gates on the SAME wire are merged into one
+//      `unitary` op carrying the product matrix (B·A for A then B). This
+//      reduces the op count AND the depth and is exact: the fused matrix is
+//      the product of the gate matrices. Multi-wire gates are NOT fused
+//      across other wires.
+//   2. COMMUTING REORDERING — adjacent ops on DISJOINT wires commute
+//      mathematically (they act on different tensor factors), so the
+//      optimizer may swap them to group work and reduce depth.
+//   3. DEPENDENCY ANALYSIS — `circuitDependencies` reports, for each op,
+//      the previous op index it depends on (shares a wire with).
+//   4. DEPTH MINIMIZATION — `scheduleLayers` assigns each op a layer (the
+//      earliest layer after all its wire predecessors) — the greedy
+//      list-scheduler; `rescheduleCircuit` rewrites the op order into the
+//      layer order (the depth is the same or lower).
+//   5. SUB-CIRCUIT OPTIMIZATION — `optimizeSubcircuit(circuit, wires)`
+//      optimizes the gates inside the wire subset.
+//
+// The preserved guarantees:
+//   - every pass is an EXACT semantic identity (proved by tests: apply the
+//     original and the optimized circuit to every basis state and compare);
+//   - the op order within the dependency constraints is respected;
+//   - a `measure`/`reset`/`barrier` op is a fusion/commutation barrier;
+//   - `optimizeAdvanced` composes the passes to a fixed point.
+//
+// The existing `optimizeCircuit`/`optimizeCircuitN` are untouched and keep
+// their semantics; `optimizeAdvanced` starts from their output.
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.Circuit
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.Optimizer
+
+// singleWireMatrix — the 2x2 (or 3x3) matrix of a single-wire gate/rotation
+// op (null-like: the caller checks `isSingleWireGateOp` first).
+Int singleWireArity(CircuitOp o) {
+    if (o.kind() == "gate" || o.kind() == "rotation" || o.kind() == "ternary") {
+        return 1
+    }
+    return 0
+}
+
+// isSingleWireGateOp — an op that is a plain one-wire gate/rotation (not a
+// measure/reset/barrier/controlled).
+Bool isSingleWireGateOp(CircuitOp o) {
+    return (o.kind() == "gate" || o.kind() == "rotation") && o.targets().size() == 1
+}
+
+// singleWireMatrix — the matrix of a one-wire gate op as CMatrix.
+CMatrix singleWireMatrix(CircuitOp o) {
+    if (o.kind() == "gate" || o.kind() == "rotation") {
+        return cmFromSquare(gateMatrixFor(o.name(), o.angle()))
+    }
+    throw "QNT011: not a one-wire gate op"
+}
+
+// isFusableOneWire — true when an op is a one-wire gate that can take part
+// in fusion: a gate/rotation OR an already-fused 1-target `unitary`.
+Bool isFusableOneWire(CircuitOp o, Circuit src, Int index) {
+    if (isSingleWireGateOp(o)) {
+        return true
+    }
+    return o.kind() == "unitary" && o.targets().size() == 1 && src.hasFusedMatrix(index)
+}
+
+// oneWireMatrixOf — the matrix of a fusable one-wire op (from the circuit
+// when it is a fused unitary, otherwise from the gate definition).
+CMatrix oneWireMatrixOf(Circuit src, Int index) {
+    var o = src.op(index)
+    if (o.kind() == "unitary") {
+        return src.fusedMatrix(index)
+    }
+    return singleWireMatrix(o)
+}
+
+// opIsBarrierLike — true for ops that must not be reordered or fused across
+// (measure, reset, barrier, or any op whose semantics depend on ordering).
+Bool opIsBarrierLike(CircuitOp o) {
+    var k = o.kind()
+    return k == "measure" || k == "reset" || k == "barrier"
+}
+
+// opWires — the set of distinct wires an op touches.
+List<Int> opWires(CircuitOp o) {
+    var out = listOf<Int>()
+    var k = 0
+    while (k < o.targets().size()) {
+        var w = o.targets().get(k)
+        if (!out.contains(w)) {
+            out.add(w)
+        }
+        k = k + 1
+    }
+    return out
+}
+
+// wiresSubsetOf — true when every wire in `op` is listed in `wires`.
+Bool wiresSubsetOf(CircuitOp op, List<Int> wires) {
+    var ws = opWires(op)
+    var k = 0
+    while (k < ws.size()) {
+        if (!wires.contains(ws.get(k))) {
+            return false
+        }
+        k = k + 1
+    }
+    return true
+}
+
+// wiresDisjoint — true when the two ops share no wire.
+Bool wiresDisjoint(CircuitOp a, CircuitOp b) {
+    var wa = opWires(a)
+    var wb = opWires(b)
+    var i = 0
+    while (i < wa.size()) {
+        if (wb.contains(wa.get(i))) {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+// ── gate fusion ───────────────────────────────────────────────────────────
+
+// fuseAdjacent — one pass: scan the circuit; two adjacent FUSABLE one-wire
+// ops on the SAME wire are merged into a single `unitary` op with matrix
+// B·A (B is the later op). This includes chaining an already-fused unitary
+// with a following gate. The operation is exact.
+Circuit fuseAdjacent(Circuit c) {
+    var out = Circuit(c.wires(), c.wireFamily())
+    // the source index of the last emitted op (for fused matrix lookup)
+    var lastSrc = -1
+    var lastIsFused = false
+    var k = 0
+    while (k < c.opCount()) {
+        var o = c.op(k)
+        if (opIsBarrierLike(o)) {
+            out.append(o)
+            lastSrc = -1
+            lastIsFused = false
+            k = k + 1
+        } else if (out.opCount() == 0 || !(lastIsFused || lastSrc >= 0)) {
+            appendWithFusedData(out, c, k)
+            lastSrc = k
+            lastIsFused = c.hasFusedMatrix(k)
+            k = k + 1
+        } else {
+            var lastOp = out.op(out.opCount() - 1)
+            var lastOk = isFusableOneWire(lastOp, out, out.opCount() - 1)
+            var curOk = isFusableOneWire(o, c, k)
+            if (lastOk && curOk && lastOp.targets().get(0) == o.targets().get(0)) {
+                // fuse: A (last) then B (cur) => matrix B * A
+                var a = oneWireMatrixOf(out, out.opCount() - 1)
+                var b = oneWireMatrixOf(c, k)
+                var fused = cmMul(b, a)
+                out.removeLast()
+                out.unitary(listOf<Int>(o.targets().get(0)), fused)
+                lastSrc = k
+                lastIsFused = true
+                k = k + 1
+            } else {
+                appendWithFusedData(out, c, k)
+                lastSrc = k
+                lastIsFused = c.hasFusedMatrix(k)
+                k = k + 1
+            }
+        }
+    }
+    return out
+}
+
+// appendWithFusedData — append op k of `src` to `dst`, preserving a fused
+// unitary's matrix if it has one.
+void appendWithFusedData(Circuit dst, Circuit src, Int k) {
+    var o = src.op(k)
+    if (o.kind() == "unitary" && src.hasFusedMatrix(k)) {
+        dst.unitary(o.targets(), src.fusedMatrix(k))
+    } else {
+        dst.append(o)
+    }
+}
+
+// ── dependency analysis ───────────────────────────────────────────────────
+
+// circuitDependencies — for each op index, the index of the most recent
+// earlier op that shares a wire with it (-1 when none). This is the exact
+// dependency restriction the scheduler and the commutation pass honor.
+List<Int> circuitDependencies(Circuit c) {
+    var dep = listOf<Int>()
+    var k = 0
+    while (k < c.opCount()) {
+        dep.add(-1)
+        k = k + 1
+    }
+    k = 0
+    while (k < c.opCount()) {
+        var cur = c.op(k)
+        var wires = opWires(cur)
+        // look back for the nearest op touching any of these wires
+        var j = k - 1
+        var found = false
+        while (j >= 0 && !found) {
+            var prev = c.op(j)
+            if (!wiresDisjoint(cur, prev) || opIsBarrierLike(prev)) {
+                dep.set(k, j)
+                found = true
+            } else if (opIsBarrierLike(cur)) {
+                // a barrier depends on everything before it
+                dep.set(k, j)
+                found = true
+            }
+            j = j - 1
+        }
+        k = k + 1
+    }
+    return dep
+}
+
+// ── greedy layer scheduling (depth reduction) ─────────────────────────────
+
+// scheduleLayers — the greedy list-scheduler: each op gets the earliest
+// layer after all of its wire predecessors' layers. Returns the layer of
+// each op; the maximum + 1 is the achievable depth.
+List<Int> scheduleLayers(Circuit c) {
+    var layers = listOf<Int>()
+    var lastOnWire = listOf<Int>()
+    var w = 0
+    while (w < c.wires()) {
+        lastOnWire.add(-1)
+        w = w + 1
+    }
+    var k = 0
+    while (k < c.opCount()) {
+        var o = c.op(k)
+        var layer = 0
+        if (opIsBarrierLike(o)) {
+            // barrier: wait for EVERY wire's last layer, then block all wires
+            var maxLayer = -1
+            var q = 0
+            while (q < c.wires()) {
+                if (lastOnWire.get(q) > maxLayer) {
+                    maxLayer = lastOnWire.get(q)
+                }
+                q = q + 1
+            }
+            layer = maxLayer + 1
+            var r = 0
+            while (r < c.wires()) {
+                lastOnWire.set(r, layer)
+                r = r + 1
+            }
+        } else {
+            var wires = opWires(o)
+            var i = 0
+            while (i < wires.size()) {
+                if (lastOnWire.get(wires.get(i)) >= layer) {
+                    layer = lastOnWire.get(wires.get(i)) + 1
+                }
+                i = i + 1
+            }
+            i = 0
+            while (i < wires.size()) {
+                lastOnWire.set(wires.get(i), layer)
+                i = i + 1
+            }
+        }
+        layers.add(layer)
+        k = k + 1
+    }
+    return layers
+}
+
+// rescheduleCircuit — rewrite a circuit in layer order (all ops of layer 0,
+// then layer 1, ...), preserving the relative order inside a layer. The
+// dependency constraints are preserved by construction, so the semantics are
+// identical and the depth equals `scheduleLayers`'s max + 1.
+Circuit rescheduleCircuit(Circuit c) {
+    var layers = scheduleLayers(c)
+    var out = Circuit(c.wires(), c.wireFamily())
+    var maxLayer = 0
+    var k = 0
+    while (k < layers.size()) {
+        if (layers.get(k) > maxLayer) {
+            maxLayer = layers.get(k)
+        }
+        k = k + 1
+    }
+    var layer = 0
+    while (layer <= maxLayer) {
+        k = 0
+        while (k < c.opCount()) {
+            if (layers.get(k) == layer) {
+                appendWithFusedData(out, c, k)
+            }
+            k = k + 1
+        }
+        layer = layer + 1
+    }
+    return out
+}
+
+// ── commutation pass (reorder disjoint adjacent ops) ──────────────────────
+
+// commuteDisjoint — a bubble pass: whenever two adjacent ops are on
+// DISJOINT wires and neither is barrier-like, swap them to group work on the
+// same wire earlier (which enables more fusion and lowers the depth). The
+// swap is an exact identity because the ops act on different tensor factors.
+Circuit commuteDisjoint(Circuit c) {
+    var ops = listOf<CircuitOp>()
+    var fused = listOf<CMatrix>()
+    var flag = listOf<Bool>()
+    var k = 0
+    while (k < c.opCount()) {
+        ops.add(c.op(k))
+        if (c.hasFusedMatrix(k)) {
+            fused.add(c.fusedMatrix(k))
+            flag.add(true)
+        } else {
+            fused.add(cmZero(1, 1))
+            flag.add(false)
+        }
+        k = k + 1
+    }
+    var changed = true
+    var guard = 0
+    while (changed && guard < 1000) {
+        changed = false
+        var i = 0
+        while (i + 1 < ops.size()) {
+            var a = ops.get(i)
+            var b = ops.get(i + 1)
+            if (!opIsBarrierLike(a) && !opIsBarrierLike(b) && wiresDisjoint(a, b)) {
+                // swap only if it groups same-wire work: the op after b is on
+                // a's wire, OR b's wire matches something before a. A simple
+                // and safe heuristic: swap when a's wire matches the op at
+                // i+2 (so a slides next to its partner).
+                var wantSwap = false
+                if (i + 2 < ops.size()) {
+                    var next = ops.get(i + 2)
+                    // swap only when it moves `a` toward its next partner:
+                    // next shares a wire with a, and next is disjoint from b
+                    // (so the swap does not separate b from its own partner).
+                    if (!wiresDisjoint(a, next) && wiresDisjoint(b, next)) {
+                        wantSwap = true
+                    }
+                }
+                if (wantSwap) {
+                    ops.set(i, b)
+                    ops.set(i + 1, a)
+                    var fa = fused.get(i)
+                    var fb = fused.get(i + 1)
+                    fused.set(i, fb)
+                    fused.set(i + 1, fa)
+                    var ga = flag.get(i)
+                    var gb = flag.get(i + 1)
+                    flag.set(i, gb)
+                    flag.set(i + 1, ga)
+                    changed = true
+                }
+            }
+            i = i + 1
+        }
+        guard = guard + 1
+    }
+    var out = Circuit(c.wires(), c.wireFamily())
+    var i = 0
+    while (i < ops.size()) {
+        if (flag.get(i)) {
+            out.unitary(ops.get(i).targets(), fused.get(i))
+        } else {
+            out.append(ops.get(i))
+        }
+        i = i + 1
+    }
+    return out
+}
+
+// ── sub-circuit optimization ──────────────────────────────────────────────
+
+// optimizeSubcircuit — optimize the gates inside the wire subset `wires`,
+// keeping the rest untouched: each maximal run of ops that all lie inside
+// `wires` (and are not barrier-like) is optimized as a sub-circuit and
+// spliced back in place.
+Circuit optimizeSubcircuit(Circuit c, List<Int> wires) {
+    var out = Circuit(c.wires(), c.wireFamily())
+    var k = 0
+    while (k < c.opCount()) {
+        var o = c.op(k)
+        if (opIsBarrierLike(o) || !wiresSubsetOf(o, wires)) {
+            appendWithFusedData(out, c, k)
+            k = k + 1
+        } else {
+            // collect the maximal run of ops inside `wires`
+            var run = Circuit(c.wires(), c.wireFamily())
+            var inRun = true
+            while (k < c.opCount() && inRun) {
+                var oo = c.op(k)
+                if (!opIsBarrierLike(oo) && wiresSubsetOf(oo, wires)) {
+                    appendWithFusedData(run, c, k)
+                    k = k + 1
+                } else {
+                    inRun = false
+                }
+            }
+            var opt = optimizeAdvanced(run)
+            var j = 0
+            while (j < opt.opCount()) {
+                appendWithFusedData(out, opt, j)
+                j = j + 1
+            }
+        }
+    }
+    return out
+}
+
+// ── composed optimizer ────────────────────────────────────────────────────
+
+// optimizeAdvanced — one full pass of the 2.0 optimizer:
+//   1. the phase-8 exact reductions (Optimizer.optimizeCircuitN);
+//   2. fuse adjacent same-wire gates;
+//   3. commute disjoint ops to group same-wire work;
+//   4. reschedule into layers (minimum depth).
+// The result is semantically identical to the input (the tests apply both
+// to every basis state). Iterate to a fixed point with
+// `optimizeAdvancedN`.
+Circuit optimizeAdvanced(Circuit c) {
+    var pass1 = optimizeCircuitN(c, 8)
+    var pass2 = fuseAdjacent(pass1)
+    var pass3 = commuteDisjoint(pass2)
+    var pass4 = fuseAdjacent(pass3)
+    var pass5 = rescheduleCircuit(pass4)
+    return pass5
+}
+
+// optimizeAdvancedN — iterate `optimizeAdvanced` until the op count stops
+// shrinking (at most `maxPasses`).
+Circuit optimizeAdvancedN(Circuit c, Int maxPasses) {
+    var current = c
+    var pass = 0
+    while (pass < maxPasses) {
+        var next = optimizeAdvanced(current)
+        if (next.opCount() == current.opCount() && next.depth() == current.depth()) {
+            return next
+        }
+        current = next
+        pass = pass + 1
+    }
+    return current
+}

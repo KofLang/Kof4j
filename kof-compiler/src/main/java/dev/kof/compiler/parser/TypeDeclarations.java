@@ -219,7 +219,7 @@ final class TypeDeclarations {
             // de panico classica: reporta uma vez e consome o token ofensor
             // — a gramatica nao muda (decisao do maintainer 20/09).
             if (!ctx.check(TokenType.IDENTIFIER)) {
-                ctx.expectId("Expected field name in entity", "PARSE024");
+                ctx.expect(TokenType.IDENTIFIER, "Expected field name in entity", "PARSE024");
                 ctx.advance();
                 continue;
             }

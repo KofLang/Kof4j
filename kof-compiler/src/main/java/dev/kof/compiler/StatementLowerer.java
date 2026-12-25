@@ -312,7 +312,12 @@ public final class StatementLowerer {
                 else elemType = Type.arrayElementType(collType);
                 int collIdx = localIdx++;
                 int idxIdx = localIdx++;
-                int varIdx = localIdx++;
+                // #1233: a variável do laço ocupa 2 slots JVM quando o
+                // elemento é Double/Long (categoria-2) — o `localIdx++` de 1
+                // deixava o próximo local do corpo no segundo slot do
+                // Double (`top` no frame -> VerifyError/`dload`).
+                int varIdx = localIdx;
+                localIdx += TypeMetrics.isDoubleWidth(elemType) ? 2 : 1;
                 locals.add(new IRLocalVariable(collIdx, "#coll", collType));
                 locals.add(new IRLocalVariable(idxIdx, "#idx", Type.PrimitiveType.INT));
                 int varLocalEntryIdx = locals.size();

@@ -20,7 +20,7 @@ final class ExpressionBuiltinInstanceCalls {
      * riscv64/aarch64 (fatia {@code NativeRiscvAsmIoStat}). As demais seguem
      * com gate honesto NAT006 (§427) — nunca um link break silencioso (R6).
      */
-    private static final Set<String> CROSS_IO_READY = Set.of(
+    static final Set<String> CROSS_IO_READY = Set.of(
             "kof_io_file_exists", "kof_io_file_is_file", "kof_io_file_is_dir",
             "kof_io_read_text", "kof_io_write_text", "kof_io_append_text",
             "kof_io_delete", "kof_io_dir_create", "kof_io_dir_create_dirs",
@@ -33,6 +33,12 @@ final class ExpressionBuiltinInstanceCalls {
             // (mkdirat) já portado; ganha aarch64 pelo tradutor riscv->aarch64.
             "kof_io_file_create_new");
 
+    /** #1239 item 5: durable / NOFOLLOW kof.io faces exist only in the JVM
+     *  runtime — the native and JS targets refuse them with a NAMED code
+     *  (NAT006 / IOJS001), never a link break or a runtime miss. */
+    static final Set<String> JVM_ONLY_IO = Set.of(
+            "kof_io_write_text_durable", "kof_io_file_fsync", "kof_io_read_text_no_follow");
+
     /**
      * Faces de kof.io sem binding no runtime JS ({@code kof-runtime-io.mjs}
      * não exporta estes símbolos). Emitir a chamada compilava e quebrava no
@@ -40,7 +46,8 @@ final class ExpressionBuiltinInstanceCalls {
      * 'kofIoReadRange' — um fallback silencioso (R6). Sem host primitivo para
      * leitura parcial, o lowering recusa no compile time com IOJS001.
      */
-    private static final Set<String> JS_MISSING_IO = Set.of(
+    static final Set<String> JS_MISSING_IO = Set.of(
+            "kof_io_write_text_durable", "kof_io_file_fsync", "kof_io_read_text_no_follow",
             "kof_io_read_range", "kof_io_read_range_path",
             "kof_io_file_copy_to", "kof_io_file_move_to",
             "kof_io_file_modified_time",
@@ -172,8 +179,10 @@ final class ExpressionBuiltinInstanceCalls {
             // the list is a LITERAL of web.secureHost(host, cert, key) calls
             // (the only shape the typer accepts). Flatten it into three
             // parallel String arrays so the runtime never sees a Kof type.
-            if ("kof_web_listen_secure_sni".equals(webCall.function())) {
-                return emitSniListen(driver, mc, ops, owner, localIdx, locals);
+            if ("kof_web_listen_secure_sni".equals(webCall.function())
+                    || "kof_web_listen_secure_sni_host".equals(webCall.function())) {
+                return emitSniListen(driver, mc, ops, owner, localIdx, locals,
+                        "kof_web_listen_secure_sni_host".equals(webCall.function()));
             }
             if ("kof_web_reload_tls_sni".equals(webCall.function())) {
                 return emitSniReload(driver, mc, ops, owner, localIdx, locals);
@@ -202,8 +211,23 @@ final class ExpressionBuiltinInstanceCalls {
      * never a silent default).
      */
     private static int emitSniListen(CompilerDriver driver, MethodCallExpr mc, List<KofOperation> ops,
-                                     String owner, int localIdx, List<IRLocalVariable> locals) {
-        ExpressionNode listArg = mc.arguments().get(1);
+                                     String owner, int localIdx, List<IRLocalVariable> locals,
+                                     boolean hostBound) {
+        if (mc.arguments().size() != (hostBound ? 3 : 2)) {
+            if (driver.currentDiagnostics != null) {
+                var pos = mc.position();
+                driver.currentDiagnostics.error(pos != null ? pos.file() : "",
+                        pos != null ? pos.line() : 0, pos != null ? pos.column() : 0, 0,
+                        "listenSecure: SNI overload expects "
+                                + (hostBound ? "listenSecure(host, port, hosts)" : "listenSecure(port, hosts)")
+                                + " (WEB007)", "WEB007");
+            }
+            return localIdx;
+        }
+        int listIdx = hostBound ? 2 : 1;
+        int portIdx = hostBound ? 1 : 0;
+        String shape = hostBound ? "listenSecure(host, port, hosts)" : "listenSecure(port, hosts)";
+        ExpressionNode listArg = mc.arguments().get(listIdx);
         List<ExpressionNode> entries = new ArrayList<>();
         if (listArg instanceof MethodCallExpr lc && "listOf".equals(lc.methodName())
                 && lc.receiver() == null) {
@@ -213,7 +237,7 @@ final class ExpressionBuiltinInstanceCalls {
                 var pos = mc.position();
                 driver.currentDiagnostics.error(pos != null ? pos.file() : "",
                         pos != null ? pos.line() : 0, pos != null ? pos.column() : 0, 0,
-                        "listenSecure(port, hosts): the host list must be a literal "
+                        shape + ": the host list must be a literal "
                                 + "listOf(secureHost(host, certPem, keyPem), ...) at the call site "
                                 + "— the certificate set is explicit, never resolved at runtime (WEB007)",
                         "WEB007");
@@ -228,7 +252,7 @@ final class ExpressionBuiltinInstanceCalls {
                     var pos = mc.position();
                     driver.currentDiagnostics.error(pos != null ? pos.file() : "",
                             pos != null ? pos.line() : 0, pos != null ? pos.column() : 0, 0,
-                            "listenSecure(port, hosts): every entry must be "
+                            shape + ": every entry must be "
                                     + "web.secureHost(host, certPem, keyPem) (WEB007)", "WEB007");
                 }
                 return localIdx;
@@ -236,8 +260,12 @@ final class ExpressionBuiltinInstanceCalls {
             triples.add(new String[3]);
         }
         // The receiver (appId) is ALREADY on the stack — lowerWeb is an
-        // instance call. Push the port, then the three arrays in call order.
-        localIdx = ExpressionLowerer.emitExpression(driver, mc.arguments().get(0), ops, owner, localIdx, locals);
+        // instance call. Host-bound form pushes host first; then port, then
+        // the three arrays in call order.
+        if (hostBound) {
+            localIdx = ExpressionLowerer.emitExpression(driver, mc.arguments().get(0), ops, owner, localIdx, locals);
+        }
+        localIdx = ExpressionLowerer.emitExpression(driver, mc.arguments().get(portIdx), ops, owner, localIdx, locals);
         for (int field = 0; field < 3; field++) {
             int n = triples.size();
             ops.add(KofLoadLiteral.ofInt(n));
@@ -252,10 +280,13 @@ final class ExpressionBuiltinInstanceCalls {
             }
         }
         Type strArray = new Type.ArrayType(BuiltinTypes.STRING);
-        ops.add(new KofCall(KofWeb.APP, "kof_web_listen_secure_sni",
-                List.of(BuiltinTypes.STRING, Type.PrimitiveType.INT,
-                        strArray, strArray, strArray),
-                Type.PrimitiveType.VOID, KofCallKind.FUNCTION));
+        String fn = hostBound ? "kof_web_listen_secure_sni_host" : "kof_web_listen_secure_sni";
+        List<Type> params = hostBound
+                ? List.of(BuiltinTypes.STRING, BuiltinTypes.STRING, Type.PrimitiveType.INT,
+                        strArray, strArray, strArray)
+                : List.of(BuiltinTypes.STRING, Type.PrimitiveType.INT,
+                        strArray, strArray, strArray);
+        ops.add(new KofCall(KofWeb.APP, fn, params, Type.PrimitiveType.VOID, KofCallKind.FUNCTION));
         return localIdx;
     }
 
@@ -452,6 +483,36 @@ final class ExpressionBuiltinInstanceCalls {
         KofHttpResponse.ResponseCall call = KofHttpResponse.instanceMethod(
                 recvType, mc.methodName(), mc.arguments().size());
         if (call != null) {
+            // #1184: a face de BYTES só existe no JVM — no Native/JS o `body()`
+            // é uma String DECODIFICADA (o byte cru não volta dela, medido: o
+            // U+FFFD re-codifica em 0xEF e o corpo de 8 bytes vira 11), então o
+            // `bytes()` recusa com o diagnóstico NOMEADO em vez de devolver
+            // bytes errados (R6). A face cross é a fatia nomeada no ledger.
+            // #1184: a face de BYTES no JVM e no NATIVO x86 (o simbolo
+            // kof_http_response_bytes existe nos dois runtimes); os OUTROS alvos
+            // recusam com o NOMEADO — o body() lá é uma String DECODIFICADA e o
+            // re-encode NÃO recupera os bytes (medido: 8 bytes -> 11 no
+            // getBytes()) — nunca bytes errados (R6).
+            // §1228: os alvos riscv64/aarch64 AGORA têm o runtime
+            // (NativeRiscvHttpResponse — o port do §1198); o JS fica
+            // HTTP003 (o body lá é uma String DECODIFICADA do host).
+            boolean crossHasResponse = driver.target == Target.NATIVE_RISCV64
+                    || driver.target == Target.NATIVE_AARCH64;
+            if ("kof_http_response_bytes".equals(call.function())
+                    && driver.target != Target.JVM && driver.target != Target.NATIVE
+                    && !crossHasResponse) {
+                if (driver.currentDiagnostics != null) {
+                    SourcePosition p = mc.position();
+                    driver.currentDiagnostics.error(p != null ? p.file() : "",
+                            p != null ? p.line() : 0, p != null ? p.column() : 0, 0,
+                            "Response.bytes(): the raw response bytes are not ported to the "
+                                    + driver.target + " target yet (HTTP003) — use --target jvm "
+                                    + "or --target native (the body() there is the decoded text, "
+                                    + "and re-encoding it does NOT recover the bytes)",
+                            "HTTP003");
+                }
+                return localIdx;
+            }
             List<Type> params = new ArrayList<>();
             params.add(recvType);
             for (ExpressionNode arg : mc.arguments()) {
@@ -464,100 +525,4 @@ final class ExpressionBuiltinInstanceCalls {
         return localIdx;
     }
 
-    static int lowerIo(CompilerDriver driver, MethodCallExpr mc, List<KofOperation> ops,
-                       String owner, int localIdx, List<IRLocalVariable> locals, Type recvType) {
-        if (KofIo.isIdentityMethod(mc.methodName())) {
-            return localIdx;
-        }
-        KofIo.IoCall ioCall = KofIo.instanceMethod(recvType, mc.methodName(), mc.arguments().size());
-        if (ioCall != null) {
-            // §427: the kof.io File/Path/Directory runtime is not ported to the
-            // riscv64/aarch64 cross — only the kof_io_strlen/make_string
-            // internals exist there (sqlite/JSON). Emitting the call is a loud
-            // `ld` undefined-reference, so refuse honestly at compile time
-            // (NAT006), never a link break (R6). D-FULL-PARITY-050 row 13:
-            // exists()/isFile()/isDirectory() ARE ported (NativeRiscvAsmIoStat)
-            // — those emit; every other face keeps the honest NAT006.
-            boolean crossIo = driver.target == Target.NATIVE_RISCV64
-                    || driver.target == Target.NATIVE_AARCH64;
-            if (crossIo && !CROSS_IO_READY.contains(ioCall.function())) {
-                if (driver.currentDiagnostics != null) {
-                    SourcePosition ioPos = mc.position();
-                    driver.currentDiagnostics.error(
-                            ioPos != null ? ioPos.file() : "",
-                            ioPos != null ? ioPos.line() : 0,
-                            ioPos != null ? ioPos.column() : 0, 0,
-                            "kof.io: '" + mc.methodName() + "' is not available on the"
-                                    + " riscv64/aarch64 native targets yet (NAT006) — the"
-                                    + " read/write/dir faces are x86_64-only (exists/isFile/"
-                                    + "isDirectory are ported); use --target native or the"
-                                    + " JVM/JS/Script drivers",
-                            "NAT006");
-                }
-                return localIdx;
-            }
-            // R6: JS has no binding for these kof.io faces — the guest module
-            // import was undefined and only failed at runtime (SyntaxError).
-            // Refuse at compile time (IOJS001), never a silent runtime break.
-            if (driver.target == Target.JS && JS_MISSING_IO.contains(ioCall.function())) {
-                if (driver.currentDiagnostics != null) {
-                    SourcePosition ioPos = mc.position();
-                    driver.currentDiagnostics.error(
-                            ioPos != null ? ioPos.file() : "",
-                            ioPos != null ? ioPos.line() : 0,
-                            ioPos != null ? ioPos.column() : 0, 0,
-                            "kof.io: '" + mc.methodName() + "' is not available on the"
-                                    + " JS target yet (IOJS001) — the JS runtime has no"
-                                    + " partial-read/host binding for it; use --target"
-                                    + " jvm/native (or the Script driver)",
-                            "IOJS001");
-                }
-                return localIdx;
-            }
-            // §388-A: parâmetro primitivo-array (writeBytes/appendBytes: Int[])
-            // recebido um List era aceito em silêncio e morria no runtime (JVM
-            // VerifyError na reflection do Run, Script rc=1 mudo, JS mismatch
-            // silencioso) — R6 exige diagnóstico no compile time (família
-            // SEM098, mas SEM gate de alvo: nenhum target rodava de verdade, a
-            // regra 2 do freeze não protege o que já quebrava).
-            List<Type> ioFormals = ioCall.parameterTypes();
-            if (driver.currentDiagnostics != null) {
-                for (int i = 0; i < mc.arguments().size() && i < ioFormals.size(); i++) {
-                    if (!(ioFormals.get(i) instanceof Type.ArrayType)) continue;
-                    Type ioActual = ExpressionTyper.inferExprType(driver, mc.arguments().get(i), locals);
-                    if (ioActual instanceof Type.ClassType ioCt
-                            && ("List".equals(ioCt.name()) || "ArrayList".equals(ioCt.name()))) {
-                        SourcePosition ioPos = mc.position();
-                        driver.currentDiagnostics.error(
-                                ioPos != null ? ioPos.file() : "",
-                                ioPos != null ? ioPos.line() : 0,
-                                ioPos != null ? ioPos.column() : 0, 0,
-                                "cannot pass a List to '" + mc.methodName() + "': the kof.io bytes"
-                                        + " faces take an Int[] primitive array (training/language/"
-                                        + "io.md contract) — a List is not an array on any target"
-                                        + " (VerifyError on the JVM, crash under the interpreter,"
-                                        + " silent mismatch in KofJS). Fill a primitive array:"
-                                        + " val a = new Int[n] with a[i] = v, then f." + mc.methodName()
-                                        + "(a)",
-                                "SEM099");
-                        return localIdx;
-                    }
-                }
-            }
-            // receiver File/Path/Directory é apagado pra String
-            // path em runtime (empilhado acima); os METHOD args
-            // alinham com ioCall.parameterTypes() — a conversão
-            // formal (int literal → long slot no readRange)
-            // evita o frame bug I/J no visitMaxs
-            localIdx = driver.emitArgumentsWithFormalTypes(mc.arguments(), ioCall.parameterTypes(),
-                    ops, owner, localIdx, locals);
-            List<Type> ioParams = new ArrayList<>();
-            ioParams.add(BuiltinTypes.STRING);
-            ioParams.addAll(ioCall.parameterTypes());
-            ops.add(new KofCall(new Type.ClassType("kof.io", "Io", List.of()),
-                    ioCall.function(), ioParams, ioCall.returnType(), KofCallKind.FUNCTION));
-            return localIdx;
-        }
-        return localIdx;
-    }
 }

@@ -246,7 +246,12 @@ class NativeMacOSSeamE2ETest {
             // NATIVE004 (o toolchain macOS so existe no runner do M-7).
             assertFalse(diags.contains("NATIVE005"),
                     "the macOS profile has no ELF-only face left: " + diags);
-            assertTrue(diags.contains("NATIVE004"), "the named refusal: " + diags);
+            // M-7 (#1135): com o cross-toolchain do zig o programa monta+linka
+            // um Mach-O de verdade (sem recusa); sem ele a recusa NATIVE004 e'
+            // NOMEADA — nunca um link cego.
+            if (!mac.success()) {
+                assertTrue(diags.contains("NATIVE004"), "the named refusal: " + diags);
+            }
             assertFalse(diags.contains("kof_plat_sync"),
                     "the seam speaks libSystem now, so the refusal has no family to name: " + diags);
             assertFalse(diags.contains(".Lgrow_try"),

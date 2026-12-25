@@ -83,25 +83,21 @@ public final class NativeAssembler {
                     NativeCrossSections.sectionizeTextFunctions(Files.readString(asmFile), "kof_"));
         }
         System.err.println("NativeBackend: assembling " + asmFile);
-        // M-1 (#1135, D-NATIVE-MACOS): o perfil macOS tem o FORMATO DO OBJETO
-        // diferente (Mach-O, não ELF) — o texto do assembly passa pelo
-        // tradutor de diretivas ANTES do `as` (o GNU `as` desta frota é o
-        // único assembler disponível; a prova da etapa é ESTRUTURAL até o
-        // runner macOS (M-7) existir).
+        // M-1/M-7 (#1135, D-NATIVE-MACOS): o perfil macOS tem o FORMATO DO
+        // OBJETO diferente (Mach-O, não ELF) — o texto do assembly passa pelo
+        // tradutor de diretivas e a montagem+link são do toolchain Mach-O:
+        // o zig (cross, neste host) ou o as/ld do host Apple. A tradução vai
+        // para um arquivo PRÓPRIO (`.macho.s`): o `.s` emitido continua o
+        // texto GNU que o KOF_KEEP_ASM guarda e que os testes da costura
+        // medem — o artefato traduzido é intermédio.
         if (NativeProfile.active.isMacos()) {
-            Files.writeString(asmToAssemble,
-                    NativeMachO.translate(Files.readString(asmToAssemble)));
-        }
-        try {
-            runCommand(new String[]{"as", "-o", objFile.toString(), asmToAssemble.toString()}, "as");
-        } catch (IOException e) {
-            System.err.println("NativeBackend: as failed: " + e.getMessage());
-            throw e;
-        }
-        // M-1 (#1135): a LINHA DE LINK do macOS é a libSystem (sem dynamic-linker
-        // ELF, sem libc estática): `ld -lSystem -syslibroot <sdk> -arch arm64`.
-        if (NativeProfile.active.isMacos()) {
-            runCommand(macosLinkArgs(binFile, objFile), "ld");
+            Path machoAsm = asmFile.resolveSibling(asmFile.getFileName() + ".macho.s");
+            Files.writeString(machoAsm, NativeMachO.translate(Files.readString(asmToAssemble)));
+            try {
+                macosAssembleAndLink(machoAsm, objFile, binFile);
+            } finally {
+                Files.deleteIfExists(machoAsm);
+            }
             Files.deleteIfExists(objFile);
             if (System.getenv("KOF_KEEP_ASM") == null
                     && System.getProperty("KOF_KEEP_ASM") == null) {
@@ -109,6 +105,12 @@ public final class NativeAssembler {
             }
             binFile.toFile().setExecutable(true);
             return;
+        }
+        try {
+            runCommand(new String[]{"as", "-o", objFile.toString(), asmToAssemble.toString()}, "as");
+        } catch (IOException e) {
+            System.err.println("NativeBackend: as failed: " + e.getMessage());
+            throw e;
         }
         // B-1: perfil freestanding (x86_64) — link ESTÁTICO, sem
         // `-dynamic-linker` e sem `-lc`; o binário só fala com o SO pela
@@ -276,6 +278,33 @@ public final class NativeAssembler {
             Files.deleteIfExists(asmFile);
         }
         binFile.toFile().setExecutable(true);
+    }
+
+    /**
+     * M-7 (#1135, D-NATIVE-MACOS): monta E linka o texto Mach-O.
+     *
+     * <p>Com o cross-toolchain do zig instalado, um único passo
+     * ({@code zig cc -target x86_64-macos-none}) faz as duas etapas e produz
+     * um executável Mach-O de verdade — o artefato importa da
+     * {@code /usr/lib/libSystem.B.dylib} (medido: {@code _write}/
+     * {@code _mmap}). Sem o zig, o host é Apple e o {@code as}/{@code ld} do
+     * sistema falam Mach-O: a montagem é a normal e o link é a linha da
+     * libSystem ({@link #macosLinkArgs}). Um host não-Apple sem zig já foi
+     * recusado por NATIVE004 em {@link NativeLinkPolicy} — aqui nunca se
+     * monta nada "por tentativa".
+     */
+    private static void macosAssembleAndLink(Path asmToAssemble, Path objFile, Path binFile)
+            throws IOException {
+        Path zig = NativeMachoToolchain.zig();
+        if (zig != null) {
+            System.err.println("NativeBackend: zig Mach-O assemble+link (" + zig + ")");
+            runCommand(new String[]{zig.toString(), "cc",
+                    "-target", "x86_64-macos-none",
+                    asmToAssemble.toString(), "-o", binFile.toString()}, "zig");
+            return;
+        }
+        runCommand(new String[]{"as", "-o", objFile.toString(), asmToAssemble.toString()}, "as");
+        runCommand(macosLinkArgs(binFile, objFile), "ld");
     }
 
     /**

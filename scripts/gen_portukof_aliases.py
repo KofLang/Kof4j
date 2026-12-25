@@ -48,6 +48,7 @@ LEX = {
     "copy": "copiar", "count": "contar", "create": "criar", "crop": "recortar",
     "csp": "csp", "csv": "csv", "current": "atual", "data": "dados",
     "day": "dia", "days": "dias", "decode": "decodificar", "decrement": "decrementar",
+    "deadline": "prazo", "expired": "expirou", "remaining": "restante",
     "decrypt": "decriptar", "deep": "profundo", "defer": "adiar", "delete": "excluir",
     "depth": "profundidade", "desc": "desc", "destroy": "destruir", "detach": "destacar",
     "digest": "digest", "diff": "diferenca", "dir": "diretorio", "domain": "dominio",

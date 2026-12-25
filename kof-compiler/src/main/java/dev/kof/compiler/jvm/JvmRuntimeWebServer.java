@@ -72,24 +72,44 @@ public final class JvmRuntimeWebServer {
                         return;
                     }
                     try {
-                        try (client) {
-
-                            java.io.InputStream in = new java.io.BufferedInputStream(client.getInputStream());
-                            String remote = client.getInetAddress() == null
-                                    ? null : client.getInetAddress().getHostAddress();
-                            boolean idle = false;
-                            while (true) {
-                                WebRequest req = readRequest(in, remote,
-                                        client instanceof javax.net.ssl.SSLSocket, idle);
-                                if (req == null) return;
-                                if (kof_web_serve(app, req, client)) return;
-                                idle = true;
-                                client.setSoTimeout(KEEP_ALIVE_IDLE_MS);
-                            }
-                        } catch (Exception e) {
-                            System.err.println("kof web connection error: " + e.getMessage());
+                        java.io.InputStream in = new java.io.BufferedInputStream(client.getInputStream());
+                        String remote = client.getInetAddress() == null
+                                ? null : client.getInetAddress().getHostAddress();
+                        boolean idle = false;
+                        while (true) {
+                            WebRequest req = readRequest(in, remote,
+                                    client instanceof javax.net.ssl.SSLSocket, idle,
+                                    app.maxBodyBytes);
+                            if (req == null) return;
+                            if (kof_web_serve(app, req, client)) return;
+                            idle = true;
+                            client.setSoTimeout(KEEP_ALIVE_IDLE_MS);
                         }
+                    } catch (BodyTooLargeException tooLarge) {
+                        // #1239 item 3: the body exceeded the app's limit —
+                        // 413 without materializing the body.
+                        try {
+                            client.getOutputStream().write(("HTTP/1.1 413 Payload Too Large\\r\\n"
+                                    + "Content-Length: 0\\r\\n"
+                                    + "Connection: close\\r\\n"
+                                    + "\\r\\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            client.getOutputStream().flush();
+                        } catch (java.io.IOException ignored) {
+                        }
+                        // Drain the unread body before close so the FIN (not RST)
+                        // reaches the client — same reason as the 503 path.
+                        try {
+                            client.setSoTimeout(200);
+                            byte[] drain = new byte[4096];
+                            while (client.getInputStream().read(drain) >= 0) {
+                            }
+                        } catch (java.io.IOException ignored) {
+                        }
+                    } catch (Exception e) {
+                        System.err.println("kof web connection error: " + e.getMessage());
                     } finally {
+                        try { client.close(); } catch (java.io.IOException ignored) {
+                        }
                         app.activeConnections.decrementAndGet();
                     }
                 }
@@ -193,8 +213,12 @@ public final class JvmRuntimeWebServer {
                  * leaving any pipelined bytes in {@code in}. Null when an idle
                  * persistent connection ends (EOF or idle timeout) before a new request.
                  */
+                private static final class BodyTooLargeException extends java.io.IOException {
+                    BodyTooLargeException(long declared) { super("body too large: " + declared); }
+                }
+
                 private static WebRequest readRequest(java.io.InputStream in, String remoteAddr,
-                        boolean secure, boolean idle) throws java.io.IOException {
+                        boolean secure, boolean idle, int maxBodyBytes) throws java.io.IOException {
                     java.io.ByteArrayOutputStream head = new java.io.ByteArrayOutputStream();
                     int matched = 0;
                     while (matched < 4) {
@@ -226,6 +250,9 @@ public final class JvmRuntimeWebServer {
                             } catch (NumberFormatException ignored) {
                             }
                         }
+                    }
+                    if (maxBodyBytes > 0 && contentLength > maxBodyBytes) {
+                        throw new BodyTooLargeException(contentLength);
                     }
                     // O corpo é contado em BYTES (Content-Length), não em chars:
                     // um corpo UTF-8 multibyte ("Olá") tem menos chars que bytes.

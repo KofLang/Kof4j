@@ -58,8 +58,9 @@ final class NativeFfiCallRiscv {
                 structTypes[i] = pt;
                 // D-MEMORY-SAFETY M1 unidade-1 (06/10): struct homogêneo-
                 // flutuante ≤ 16 B (gate crossHomogeneousFloat) — campos por
-                // ordinais FP próprios nos dois cross.
-                isHfa[i] = FfiStructLayout.crossHomogeneousFloat(pt);
+                // ordinais FP próprios; #1156: o aarch64 abre até 4 membros
+                // (AAPCS64 v0..v3), o riscv64 mantém o achate LP64D ≤ 2.
+                isHfa[i] = FfiStructLayout.crossHomogeneousFloat(nb.target, pt);
                 // D-MEM-FFI-CROSS-FULL face 3: struct > 16 B por valor →
                 // BYREF, um ponteiro INTEGER para os bytes do objeto Kof
                 // (medido 30/09: riscv64 e aarch64 passam ambos em `a0`/`x0`).
@@ -104,7 +105,7 @@ final class NativeFfiCallRiscv {
         // ≤ 2 campos ≤ 16 B) no register path FP — LP64D devolve em fa0/fa1,
         // AAPCS64 em v0..v3 (mesmo ordinal por campo). Distinto do register
         // path INTEGER e do sret.
-        boolean hfaRet = structRet && !memRet && FfiStructLayout.crossHomogeneousFloat(retSt);
+        boolean hfaRet = structRet && !memRet && FfiStructLayout.crossHomogeneousFloat(nb.target, retSt);
         // RISC-V LP64: o ponteiro sret ocupa `a0`, os demais args deslocam para
         // `a1`.. (nInt começa em 1). AAPCS64: `x8`, os args NÃO deslocam (a7→x8
         // do tradutor entrega o 8º registrador de arg no slot legado).

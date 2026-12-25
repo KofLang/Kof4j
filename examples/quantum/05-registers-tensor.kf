@@ -1,0 +1,37 @@
+// Kof Quantum — Example 5: quantum registers and the tensor product.
+//
+// A register of n qubits has a state vector of dimension 2^n.  Two
+// independent systems compose by the TENSOR PRODUCT: if qubit A is |0> and
+// qubit B is |1>, the combined state is |01> (index 1 of 4).  The dimension
+// grows exponentially — this is the honest cost of a state-vector simulator.
+//
+// Expected output:
+//
+//   |0> (x) |1> dimension 4
+//   amplitude of |01> = 1.0
+//   register of 5 qubits has dimension 32
+//   30 qubits refused: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Register
+
+main() {
+    var a = basisVector(2, 0)
+    var b = basisVector(2, 1)
+    var combined = vTensor(a, b)
+
+    println("|0> (x) |1> dimension " + combined.dimension())
+    println("amplitude of |01> = " + combined.reAt(1))
+
+    var reg = Register(5, 2)
+    println("register of 5 qubits has dimension " + reg.dimension())
+
+    var refused = false
+    try {
+        registerDimension(30, 2)
+    } catch (String e) {
+        refused = e.startsWith("QNT016")
+    }
+    println("30 qubits refused: " + refused)
+}

@@ -376,4 +376,20 @@ class NativeX86PeepholeTest {
         String body = "    jl .Lkof_0\n    jmp *%rcx\n.Lkof_0:\n";
         assertEquals(body, result(body));
     }
+
+    @Test
+    void aMemoryOrTlsSourceIsNotFoldedIntoASelfTest() {
+        // #1219: the prologue guard loads the per-thread stack limit from TLS
+        // and tests it. `movq %fs:kof_stack_limit_tls@tpoff, %rax; testq %rax, %rax`
+        // must NOT be folded into `testq %fs:..., %fs:...` (invalid operand).
+        String body = "    movq %fs:kof_stack_limit_tls@tpoff, %rax\n    testq %rax, %rax\n";
+        assertEquals(body, result(body));
+    }
+
+    @Test
+    void aRegisterLoadIsStillFoldedIntoASelfTest() {
+        // The register form remains foldable: movq %rbx, %rax; testq %rax, %rax -> testq %rbx, %rbx
+        assertEquals("    testq %rbx, %rbx\n",
+                result("    movq %rbx, %rax\n    testq %rax, %rax\n"));
+    }
 }

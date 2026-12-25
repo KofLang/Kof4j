@@ -784,6 +784,445 @@ compila e roda **idêntico** em `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` e
   isso que a NATIVE004 recusa sem. **AS PRÓXIMAS LINHAS:** a família "stat"
   da costura (o `struct stat` do Darwin), o runner M-7, a face arm64 (o
   emissor cross aarch64 + a sua prova Mach-O); depois #1159 keep-alive
+  **FACE DE TRADUÇÃO ARM64 POUSADA 04/12 — o texto aarch64 traduz e MONTA como
+  Mach-O arm64.** O texto REAL de 196 KB do alvo cross (runtime + hello) é
+  aceito inteiro pelo assembler Mach-O arm64 real (`zig cc -target
+  aarch64-macos-none -c`), objeto MH_MAGIC_64 com cputype ARM64. Quatro
+  lacunas medidas fechadas no tradutor: (1) os REGISTRADORES aarch64
+  (x0..x30/w0..w30, os vector/FP v/d/s/q/h/b 0..31, sp/xzr/wzr/fp/lr/pc) e os
+  CONDITION CODES (eq..nv) nunca são prefixados (eram: "sub _sp, _sp, #16");
+  (2) `adrp Xd, sym` → `sym@PAGE`; (3) `add Xd, Xn, :lo12:sym` →
+  `sym@PAGEOFF`; (4) `.arch`/debug `.loc` são descartados. PROVA:
+  `NativeMachOAarch64E2ETest` 1/1 + a bateria do tradutor x86 verde (14/14
+  com os testes de montagem/link/alvo macOS). **NÃO PROVADO (honesto):** o
+  LINK/RUN do binário arm64 — o runtime ainda fala `svc` (os corpos arm64 da
+  costura são a próxima linha) e o run exige o runner macos-14 (M-7).
+
+  **ENTRY DO ALVO M-8 POUSADA 03/12 — `native.mac` (MACOS_X64) é um ALVO da
+  matriz.** A `D-NATIVE-MACOS` nomeia o estágio x86-64 como EM escopo, não
+  opcional; até agora só o flag `--profile macos` alcançava o caminho Mach-O.
+  O alvo mapeia para o MESMO emissor x86-64 + costura `kof_plat_*` com o
+  perfil macOS IMPLÍCITO (o alvo carrega o formato: Mach-O + libSystem). O CLI
+  parseia `native.mac` (aliases `native.macos`/`macos`), o lista no usage de
+  `build`/`run`, recusa `--profile host|freestanding` nele PELO NOME (nunca um
+  no-op silencioso), e `kof run --target native.mac` num host não-Apple recusa
+  nomeando o motivo (roda no macOS, o runner M-7) em vez de um "exec format
+  error"; `bench`/`profile` o listam como alvo REAL (nunca "unknown target").
+  **PROVA (executada):** `NativeMacOSTargetE2ETest` 2/2 — a matriz
+  (parse/nome/backend/arch/combinações) mais o mesmo hello compilado pelo ALVO
+  num MH_MAGIC_64 `0xFEEDFACF`, linkado contra
+  `/usr/lib/libSystem.B.dylib` e carregando `_kof_plat_exit_group`;
+  `CmdBuildProfileTest` 6/6 (o alvo implica `macos`; contraditórios são
+  nomeados) e o teste de artefato do CLI via `kof build --target native.mac`;
+  `CliUsageTargetsTest` 8/8; a bateria de alvos **91 testes 0F**. **O QUE NÃO
+  PROVA (honesto):** a EXECUÇÃO — o host macOS (M-7) continua seu dono; a
+  face arm64 é a próxima linha.
+
+  **M-7 FATIA 2 POUSADA 03/12 — um programa Kof INTEIRO compila num executável
+  Mach-O de verdade NESTE host.** As duas lacunas de link que o primeiro
+  cross-link mediu estão fechadas. O `_end` (o topo das raízes estáticas do
+  GC) é um símbolo real no fim da `__DATA,__bss` seguido de 8 bytes de
+  sentinela zerados — o assembler do Mach-O recusa um rótulo no fim exato de
+  uma seção ("symbol _end not attached to any (sub)section", medido), então o
+  `_end` marca o fim do .bss REAL e a sentinela nunca é varrida. O entry é o
+  `main` (LC_MAIN: o dyld o chama com a ABI C — `%edi=argc`, `%rsi=argv`),
+  nunca o `_start` cru do ELF ("undefined symbol: _main", medido); o método Kof
+  mantém o símbolo próprio `<Classe>_main`, sem colisão, e o `andq $-16`
+  restaura a invariante de alinhamento do entry Linux (o dyld entra com
+  rsp ≡ 8 mod 16), então todo `call` do entry mantém o mesmo contrato. O
+  `NativeMachoToolchain` escolhe a rota: o `zig cc -target x86_64-macos-none`
+  monta E linka num passo num host não-Apple (o artefato importa `_write`/
+  `_mmap` de `/usr/lib/libSystem.B.dylib`); o `as`/`ld` da Apple continua a
+  rota Apple; sem toolchain a recusa NATIVE004 honesta permanece. O texto
+  traduzido vai para um `.macho.s` próprio, então o `.s` do `KOF_KEEP_ASM`
+  continua o texto GNU que os testes da costura medem. **PROVA (executada):**
+  `NativeMacOSProgramLinkE2ETest` 1/1 — RED-first (a árvore antiga morre em
+  NATIVE004 sem artefato); o artefato é MH_MAGIC_64 `0xFEEDFACF`, linkado
+  contra a libSystem e carregando `_kof_plat_exit_group`; a bateria macOS
+  **80 testes 0F**. **O QUE NÃO PROVA (honesto):** a EXECUÇÃO — o runner
+  macos-14 (M-7) continua seu dono; este host prova traduzir → montar →
+  linkar → formato. **AS PRÓXIMAS LINHAS:** o RUN do M-7, a face arm64 (o
+  emissor cross aarch64 + a sua prova Mach-O), depois o #1159 keep-alive
+  HTTP/1.1.
+
+  **M-6 FATIA 24 POUSADA 28/11 — a tradução Mach-O descartou o bloco DWARF
+  do ELF (known-bugs §1259).** As seções de debug do Mach-O NÃO carregam
+  símbolos, então o assembler recusou o texto traduzido com "symbol
+  .Lkof_info_end not attached to any (sub)section" — e o nome da subseção
+  que o tradutor emitia (`__DWARF,_info`) não existe (é
+  `__DWARF,__debug_info`). O tradutor agora DESCARTA o bloco DWARF (o
+  marcador é estável no emissor) e nomeia a subseção de debug do jeito
+  Mach-O; o debug info é um nicô, não parte do contrato do programa.
+  **PROVA (executada):** a bateria macOS **118 testes 0F** — o runtime
+  traduzido inteiro ainda MONTA e LINCA no toolchain real do Mach-O. **O
+  QUE A PRÓXIMA MEDIÇÃO DISSE (nomeado):** com o runtime em ZERO syscalls
+  crus a recusa NATIVE005 do perfil não dispara mais — o perfil macOS agora
+  emite um programa de texto limpo, e o único bloqueio que falta para um
+  binário num host não-Apple é o LINK: o toolchain do zig tem um linker
+  Mach-O (um hello em C linka num executável Mach-O aqui), e a primeira
+  tentativa de cross-link mediu as duas lacunas que restam — o marcador de
+  linker script `_end` e o símbolo de entrada (`_main`).
+
+  **M-6 FATIA 23 POUSADA 28/11 — O RATCHET DA COSTURA CHEGA A ZERO
+  (known-bugs §1257).** Os últimos 12 syscalls crus da face x86-64 eram o
+  pacote `nat/` — o web listen/responses (`NativeWebListen`,
+  `NativeWebResponses`) e o net front/UDP (`NativeNetFront`,
+  `NativeNetFrontUdp`): `socket` (41), `bind` (49), `listen` (50),
+  `accept` (43), `sendto` (44), `recvfrom` (45), `setsockopt` (54),
+  `write`/`read`/`close`. Os 12 sítios chamam a costura; duas faces são
+  NOVAS (`kof_plat_net_recv`, `kof_plat_setsockopt` — a 4ª argumento vai em
+  `%rcx` no Darwin, como medido para as outras faces de socket). A família
+  NET do Linux saiu do `RuntimePlat` (que estava no limite do `check_500`,
+  596 linhas) para o `RuntimePlatNet`, espelhando
+  `RuntimePlatEnv`/`Proc`/`IoAt`. **PROVA (executada):**
+  `NetNativeE2ETest` 9/9 + `KofWebNativeE2ETest` 11/11 + o runtime inteiro
+  ainda MONTANDO e LINKANDO no toolchain real do Mach-O; o gate imprime
+  **`x86-64: total=52 seam=52 fora-da-costura=0`**. **O QUE O ZERO
+  SIGNIFICA (honesto):** todo acesso a sistema do runtime x86-64 passa pela
+  costura — os corpos por plataforma são o único lugar onde existe um
+  syscall ou uma chamada da libSystem. O que resta para o alvo macOS é o
+  texto do próprio programa (a face TLS da M-4), o runner M-7 (a EXECUÇÃO)
+  e a face arm64. **A SEQUÊNCIA:** 148 → 127 → 103 → 78 → 49 → 39 → 27 →
+  23 → 20 → 16 → 12 → 0.
+
+  **M-6 FATIA 22 POUSADA 24/11 — os ÚLTIMOS syscalls crus do pacote
+  `runtime/` saíram da costura (known-bugs §1255).** As faces do fuso/arquivo
+  (`RuntimeTime`: o `read` de uma linha, o `openat` e o `fstat`), o
+  `getcwd` (79) da face de caminho absoluto (`RuntimeIo1`), o `rename` (82)
+  da face de mover (`RuntimeIoMove`), o `write` (1) do impressor de números
+  (`RuntimePrintNum`) e do escritor de log (`RuntimeLog2`) — os 8 sítios
+  agora chamam a costura; as duas faces novas (`kof_plat_getcwd`,
+  `kof_plat_rename`) são 1:1 na libSystem (`getcwd`, `rename`). **O MARCO
+  (medido pelo gate da costura):** o pacote `runtime/` **não tem mais nenhum
+  syscall cru** — o inventário inteiro fora da costura agora são **12 sítios,
+  todos no pacote `nat/`** (`NativeWebListen` 7, `NativeNetFrontUdp` 2,
+  `NativeWebResponses` 2, `NativeNetFront` 1). A sequência é 148 → 127 → 103
+  → 78 → 49 → 39 → 27 → 23 → 20 → 16 → 12. **PROVA (executada):** as
+  baterias de io + log e o runtime inteiro ainda MONTA e LINCA no toolchain
+  real do Mach-O; o RED medido (com os corpos antigos o gate imprimia
+  `fora-da-costura=23`/`20`, agora `12`).
+
+  **M-6 FATIA 21 POUSADA 24/11 — o corpo HOST da costura do allocator
+  finalmente fala a costura também (known-bugs §1254).** O
+  `kof_plat_heap_grow` mora no `RuntimeMemory`, e o corpo host ainda fazia
+  o `mmap` (9) e o `munmap` (11) como syscalls crus — enquanto o seu gêmeo
+  macOS (a fatia M-3) já falava a libSystem. Os 3 sítios agora chamam o
+  `kof_plat_mmap`/`kof_plat_munmap` da costura, então os corpos host e
+  Darwin são o MESMO contrato. **AS TRÊS DIFERENÇAS MEDIDAS** (as que a
+  fatia M-3 já mediu): a 4ª flag vai em `%rcx` no Darwin (SysV) em vez de
+  `%r10`; as flags são OUTRAS — `MAP_PRIVATE|MAP_ANON|MAP_NORESERVE` é
+  `0x1042` no Darwin (o sítio manda o `0x4022` do Linux e o corpo traduz); e
+  a falha é `MAP_FAILED` (`(void*)-1` exato). **PROVA (executada):** a
+  bateria de memória 55 testes 0F (`MemorySafetyE2ETest` 48,
+  `MemorySafetyMatrixE2ETest` 5, `MemoryClearE2ETest` 2); o runtime inteiro
+  ainda MONTA e LINCA no toolchain real do Mach-O; o ratchet da costura
+  **CAI 23 → 20** (o RED medido: com o corpo antigo o gate imprime
+  `fora-da-costura=23`).
+
+  **M-6 FATIA 20 POUSADA 24/11 — as faces de LEITURA entraram na costura
+  (known-bugs §1252).** O `kof_io_read_bytes` e o `kof_io_read_range` usavam
+  syscalls crus (`openat` 257, `fstat` 5, `pread64` 17). Os 4 sítios agora
+  chamam a costura, e a costura ganhou `kof_plat_pread` e
+  `kof_plat_fstat_fd`. **AS DIFERENÇAS MEDIDAS:** o `pread` do Darwin pega
+  o offset em `%rcx` (o syscall põe em `%r10`); e o `fstat` do Darwin
+  escreve o `struct stat` com OUTRO layout — o corpo lê num rascunho e
+  NORMALIZA para o layout do HOST (os mesmos offsets medidos no
+  `kof_plat_stat`: mode@4, nlink@6, mtimespec@48, size@96), então NENHUM
+  chamador muda. **PROVA (executada):** `NativeIoCopySeamE2ETest` 3/3 —
+  RED-first (o syscall cru volta na árvore antiga); `IoE2ETest` 26/26 com o
+  runtime inteiro ainda MONTANDO e LINKANDO no toolchain real do Mach-O; o
+  ratchet da costura **CAI 27 → 23**. **O NÚMERO DO RATCHET (uma correção,
+  medida):** a triagem mediu `x86_out_seam=39` e marcou o `39 → 27` como
+  irreproduzível — remedido nesta árvore o gate imprime
+  `fora-da-costura=23` e o arquivo de baseline diz `23`, e no commit que a
+  triagem mediu (`6d5d7a3fb`) o baseline JÁ dizia `27` — então o `39` veio
+  de um estado com a fatia io3 ainda em voo. A sequência é 148 → 127 → 103
+  → 78 → 49 → 39 → 27 → 23.
+
+  **M-6 FATIA 19 POUSADA 24/11 — a família io3 entrou na costura (known-bugs
+  §1250).** Os escritores de bytes, o create/createDirectories/delete de
+  diretório e a listagem de diretório usavam syscalls crus (`openat` 257,
+  `getdents64` 217, `mkdir` 83, `rmdir` 84, `unlink` 87). Os 12 sítios agora
+  chamam a costura, e a costura ganhou as duas faces que faltavam
+  (`kof_plat_mkdir`, `kof_plat_getdents`). **A DIFERENÇA MEDIDA:** o Darwin
+  não tem `getdents64` — o corpo chama `getdirentries` (cujo layout de
+  `dirent` DIFERE do Linux; o runtime do Kof parseia o seu próprio bloco,
+  então o corpo só entrega o bloco cru); o `mkdir`/`rmdir`/`unlink` são
+  1:1 na libSystem. **PROVA (executada):**
+  `NativeIoCopySeamE2ETest` 2/2 — RED-first (o syscall cru volta na árvore
+  antiga); `IoE2ETest` 26/26 com o runtime inteiro ainda MONTANDO e
+  LINKANDO no toolchain real do Mach-O; o ratchet da costura **CAI
+  39 → 27**. **O QUE RESTA FORA DA COSTURA (nomeado):** `RuntimeIo2` (4
+  sítios), `RuntimeIo1`/`RuntimeIoMove`/`RuntimeLog2`/`RuntimePrintNum`
+  (1 cada), `RuntimeTime`/`RuntimeMemory` (4/3) — e a família `stat`, cujo
+  layout do Darwin precisa do seu próprio corpo.
+
+  **M-6 FATIA 18 POUSADA 24/11 — a CÓPIA de arquivo entrou na costura, e a
+  família io da costura ganhou as faces `*at` (known-bugs §1248).** A cópia
+  usava syscalls crus — `openat` (257), `read`, `write`, `fchmod` (91),
+  `unlinkat` (280) e `close`. Os 10 sítios agora chamam a costura, e a
+  costura ganhou `kof_plat_openat`, `kof_plat_mkdirat`,
+  `kof_plat_unlinkat`, `kof_plat_symlinkat`, `kof_plat_readlinkat`,
+  `kof_plat_renameat` e `kof_plat_fchmod`. **AS DIFERENÇAS MEDIDAS:** o
+  Darwin não tem `openat` nem `unlinkat` — o corpo usa `open` (com o
+  `AT_FDCWD`) e escolhe entre `unlink` e `rmdir` pela flag `AT_REMOVEDIR`; o
+  `mkdirat`/`symlinkat`/`readlinkat`/`renameat` são `mkdir`/`symlink`/
+  `readlink`/`rename` lá. **PROVA (executada):**
+  `NativeIoCopySeamE2ETest` 1/1 — RED-first (o syscall cru volta na árvore
+  antiga); `IoE2ETest` 26/26 com o runtime inteiro ainda MONTANDO e
+  LINKANDO no toolchain real do Mach-O; o ratchet da costura **CAI
+  49 → 39**. **O QUE RESTA FORA DA COSTURA (nomeado):** `RuntimeIo3` (12
+  sítios), `RuntimeIo2` (4), `RuntimeIo1`/`RuntimeIoMove`/`RuntimeLog2`/
+  `RuntimePrintNum` (1 cada), `RuntimeTime`/`RuntimeMemory` (4/3) — e a
+  família `stat`, cujo layout do Darwin precisa do seu próprio corpo.
+
+  **M-6 FATIA 17 POUSADA 24/11 — o SHELL pipeline saiu do ABI cru: a LINHA
+  M-2 DE PROCESSOS ACABOU COMO FAMÍLIA (known-bugs §1245).** O terceiro e
+  último arquivo cru da família (`RuntimeShellPipeline`, 30 sítios: pipe2,
+  fork, dup2, execveat, wait4, poll, FD_CLOEXEC, open/read/write/close,
+  exit) agora chama a família da costura landada com o spawn — os corpos
+  Linux mantêm os syscalls de sempre (a semântica não muda), os corpos Darwin
+  são a libSystem. **PROVA (executada):**
+  `NativeMacOSProcessSeamE2ETest` 3/3 — RED-first (a INSTRUÇÃO do syscall cru
+  volta na árvore antiga) e agora cobrindo AS TRÊS faces
+  (`kof_process_spawn`, `kof_process_run`, `kof_shell_pipeline`);
+  `PipelineE2ETest` 2/2; a bateria de processos 17/17 com o runtime inteiro
+  ainda MONTANDO e LINKANDO no toolchain real do Mach-O; o ratchet da costura
+  **CAI 78 → 49**. **O QUE RESTA FORA DA COSTURA (nomeado):** o conjunto
+  io2/io3/io-copy, o web listen/responses e o net front — e, para o alvo
+  macOS, o texto do próprio programa (o TLS da M-4), o runner M-7 e a face
+  arm64.
+
+  **M-6 FATIA 16 POUSADA 24/11 — a OUTRA metade da família de processos
+  (`kof_process_run`) saiu do ABI cru do syscall Linux (known-bugs §1237).** A
+  API `process.run(...)` abria os pipes, dava fork, dup2, executava
+  (`execveat`), esperava (`wait4`), matava, fazia poll, marcava
+  `FD_CLOEXEC` e abria/lia/escrevia/fechava/sai com syscalls crus. Os 30
+  sítios agora chamam a família da costura landada com o spawn — os corpos
+  Linux mantêm os syscalls de sempre (a semântica não muda), os corpos Darwin
+  são a libSystem. **PROVA (executada):**
+  `NativeMacOSProcessSeamE2ETest` 3/3 — RED-first (a INSTRUÇÃO do syscall cru
+  volta na árvore antiga; a asserção olha a instrução, não a palavra — o
+  rótulo `.Lkof_proc_run_fail_syscall` carrega a palavra) e agora cobrindo AS
+  DUAS faces; a bateria de processos 20/20 com o runtime inteiro ainda
+  MONTANDO e LINKANDO no toolchain real do Mach-O; o ratchet da costura
+  **CAI 103 → 78**. **O ÚLTIMO ARQUIVO CRU DA FAMÍLIA:** o SHELL pipeline
+  (`RuntimeShellPipeline`, 29 sítios) — depois a linha M-2 acaba e o que
+  resta para o alvo macOS é o texto do próprio programa (as faces ELF-only
+  que ele carrega: o TLS da M-4), o runner M-7 e a face arm64.
+
+  **M-6 FATIA 15 POUSADA 24/11 — o SPAWN do runtime saiu do ABI cru do
+  syscall Linux (known-bugs §1235).** O `kof_process_spawn` abria os pipes,
+  dava fork, ligava o stdin/stdout do filho, marcava `FD_CLOEXEC`,
+  executava (`execveat`) e esperava (`wait4`) com syscalls crus — uma face
+  que não existe no Darwin, onde não há syscall nenhum. Os 25 sítios agora
+  chamam a família da costura (`kof_plat_pipe2`, `kof_plat_fork`,
+  `kof_plat_dup2`, `kof_plat_exec`, `kof_plat_wait`, `kof_plat_kill`,
+  `kof_plat_cloexec`): os corpos Linux são os syscalls de sempre (a semântica
+  não muda), os corpos Darwin são a libSystem com a falha normalizada em
+  `-errno`. **AS DUAS DIFERENÇAS MEDIDAS:** o `pipe2` do Linux não existe no
+  Darwin — o corpo faz `pipe` e depois `fcntl(F_SETFD, FD_CLOEXEC)` nos dois
+  descritores quando o sítio pediu o `O_CLOEXEC`; e o `execveat` do Linux
+  também não — com o `AT_FDCWD` ele é o mesmo `execve`. **PROVA (executada):**
+  `NativeMacOSProcessSeamE2ETest` 3/3 (RED-first — o syscall cru volta na
+  árvore antiga); a bateria de processos 15/15 (`ProcessResultContentE2ETest`,
+  `ProcessResultNameE2ETest`, `ProcessResultWholePrintE2ETest`,
+  `ProcessRunCrossE2ETest`); o runtime inteiro ainda MONTA e LINCA no
+  toolchain real do Mach-O (`NativeMacOSRuntimeAssemblyE2ETest` +
+  `NativeMacOSLinkE2ETest`); o ratchet da costura **CAI 127 → 103**. **AS
+  PRÓXIMAS LINHAS:** a face `kof_process_run` (a outra metade da família,
+  ainda crua), o SHELL pipeline, o TLS ELF-only que o programa carrega (M-4),
+  o runner M-7 e a face arm64.
+
+  **M-6 FATIA 14 / FACE 1 DA M-7 POUSADA 24/11 — o runtime macOS LINCA num
+  executável Mach-O de verdade, provado NESTE host.** O toolchain do zig
+  traz um linker Mach-O, então a cadeia de ferramentas não precisa mais do
+  host da Apple — só a EXECUÇÃO precisa. Três gaps do tradutor que o LINK
+  real mediu (known-bugs §1231): o `.lcomm` do GNU não tem forma Mach-O (a
+  tabela `vk64_scratch` era referenciada e nunca DEFINIDA) — vira
+  `.zerofill __DATA,__bss,_SYM,SIZE,ALIGN`; o `__error` (o acessor de errno
+  do Darwin, um nome C que já começa com `_`) não recebia prefixo
+  ("undefined symbol: __error") — vira `___error`; e um deslocamento com
+  símbolo (`128+vk64_scratch(%rip)`) era comido como UM NÚMERO pelo scanner
+  de operandos, então o símbolo dentro nunca recebia prefixo. **PROVA
+  (executada):** `NativeMacOSLinkE2ETest` 1/1 — o runtime inteiro (com as
+  faces ELF-only removidas e os dados do lado do PROGRAMA stubbados e
+  NOMEADOS — o perfil ainda não emite o programa: NATIVE005) é montado e
+  linkado pelo toolchain real do Mach-O num executável, e o teste assera o
+  MH_MAGIC_64 `0xFEEDFACF`; RED-first medido (no tradutor antigo o link
+  falha exatamente com `__error` e `vk64_scratch`); a bateria macOS 70
+  testes 0F. **O QUE ISSO PROVA E O QUE NÃO (honesto):** a cadeia
+  montagem + link + formato do artefato está provada NESTE host; a EXECUÇÃO
+  ainda precisa do host macos-14 (M-7), e a face arm64 é a próxima linha.
+
+  **M-6 FATIA 13 POUSADA 24/11 — O ÚLTIMO BLOQUEIO DO TRADUTOR CAI: o runtime
+  INTEIRO assembla de ponta a ponta no assembler real do Mach-O.** A face
+  Vulkan (as tabelas `vk64_*`, 7 arquivos) era alcançada com a forma
+  ABSOLUTA-com-base do ELF (`leaq 4608+vk64_scratch(%rcx), %rdx`, `cmpq
+  vk64_wcaps(%rcx), %rax`), que o Mach-O (x86-64) recusa com "32-bit absolute
+  addressing is not supported in 64-bit mode" (medido). Os 85 sítios agora
+  usam a forma válida nos DOIS alvos: a base RIP-relativa mais o registrador
+  (`leaq vk64_scratch(%rip), %r11` + `leaq 132(%r11,%rcx), %rdx`); o rascunho
+  é o `%r11`, livre nos sete arquivos (medido: zero ocorrências). **PROVA
+  (executada):** `NativeMacOSRuntimeAssemblyE2ETest` 1/1 — o teste agora
+  EXIGE `rc=0` e o runtime traduzido inteiro é montado pelo assembler REAL
+  do Mach-O (RED-first medido: na árvore antiga falha nos sítios Vk);
+  `VkRuntimeAsmLanguageTest` 1/1; a bateria macOS 66 testes 0F. **O QUE ISSO
+  SIGNIFICA (honesto):** o tradutor não é mais o bloqueador — o que resta
+  para o alvo macOS é o runner M-7 (um host macos-14 de verdade: o link e a
+  EXECUÇÃO) e a face arm64; as faces ELF-only (o syscall cru, o TLS
+  local-exec) seguem nomeadas pela recusa NATIVE005 até a migração M-2/M-4
+  alcançá-las.
+
+  **M-6 FATIA 12 POUSADA 24/11 (as famílias do runtime perderam o
+  endereçamento absoluto-indexado do ELF — e o runtime INTEIRO agora assembla
+  no assembler real do Mach-O).** As tabelas de slots do DB
+  (`RuntimeDb2`/`RuntimeDb3`), os nomes de coluna do MySQL
+  (`RuntimeDb5`/`NativeDbPrepared`), a tabela de potências decimais
+  (`RuntimeStringParseFp`) e o tamanho de quadro do WAV (`RuntimeMediaWav`)
+  alcançavam suas globais com `sym(,%reg,8)` / `leal 0(,%rcx,2)` — a forma
+  absoluto-indexada do ELF, que o Mach-O (x86-64) recusa com "32-bit absolute
+  addressing is not supported in 64-bit mode" (medido). Os 12 sítios agora
+  usam a forma válida nos DOIS alvos: a base RIP-relativa mais o índice
+  (`leaq sym(%rip), %r11` + `movq (%r11,%rcx,8), %rax`); o tamanho de quadro
+  do WAV virou `leal (%rcx,%rcx), %edx` (2*canais, sem base absoluta
+  nenhuma). **PROVA (executada):** `NativeMacOSRuntimeAssemblyE2ETest` 1/1
+  — o runtime traduzido inteiro é montado pelo assembler REAL do Mach-O, e a
+  única falha que resta é a face Vulkan NOMEADA (a família `vk64_*`, ainda na
+  forma absoluta-com-base `sym+off(%reg)`); na árvore antiga o mesmo teste
+  falha nomeando a tabela de potências decimais. A bateria DB/mídia/macOS:
+  171 run / 3F (as três são os testes cross riscv64 — este sandbox não tem
+  sysroot riscv64: `/lib/ld-linux-riscv64-lp64d.so.1` não existe, condição
+  ambiental) / 11 skipped. **A ÚLTIMA FAMÍLIA NOMEADA:** a Vulkan chain64 (12
+  arquivos) — sua forma `sym+off(%reg)` precisa da mesma base RIP-relativa
+  mais o registrador; depois dela, o runtime inteiro assembla de ponta a
+  ponta e o bloqueador restante do perfil macOS é o runner M-7 (o host
+  macos-14 de verdade).
+
+  **M-6 FATIA 11 POUSADA 24/11 (o CACHE do runtime perdeu o endereçamento
+  absoluto-indexado do ELF — o último bloqueio medido na família do cache).** O
+  cache acessava as tabelas globais com `kof_cache_keys(,%r12,8)`: a forma
+  absoluto-indexada do ELF. O Mach-O (x86-64) não a tem — o assembler real a
+  recusa com "32-bit absolute addressing is not supported in 64-bit mode"
+  (medido). Os 26 sítios do cache agora usam a forma válida nos DOIS alvos: a
+  base RIP-relativa mais o índice (`leaq kof_cache_keys(%rip), %r11` +
+  `movq (%r11,%r12,8), %rax`). **A REESCRITA É NO EMISSOR, não no tradutor:**
+  o tradutor trabalha linha a linha e não sabe quais registradores estão
+  vivos, enquanto o cache não usa o `%r11` (medido: zero ocorrências) — então
+  o `%r11` é o rascunho. **PROVA (executada):**
+  `NativeCacheRipRelativeE2ETest` 3/3 — RED-first 2 falhas na árvore antiga,
+  uma delas o assembler REAL do Mach-O recusando o texto antigo com o erro
+  medido — e o comportamento nativo (round-trip, sobrescrita, chave ausente,
+  TTL, delete) não mudou.
+
+  **M-6 FATIA 10 POUSADA 24/11 (as faces de escrita/delete do `io` entraram
+  na costura — e o descritor do append vivia num registrador que a libSystem
+  destrói).** O `kof_io_append_text` guardava o descritor no `%rdi` e o
+  reaproveitava DEPOIS da escrita (`movq %rdi, %rdi; call kof_plat_close`): no
+  Linux o syscall por acaso preserva o `%rdi`, mas no Darwin a chamada da
+  libSystem DESTRÓI o `%rdi` — o close fecharia um descritor qualquer
+  (known-bugs §1214). O descritor agora vive num registrador callee-saved, e
+  as faces de escrita/delete do `io` foram para a costura (`kof_plat_open`,
+  `kof_plat_unlink`, `kof_plat_rmdir` — o `unlink`/`rmdir` do Darwin com a
+  falha normalizada em `-errno`). **O TRADUTOR APRENDEU SEIS FACES
+  (known-bugs §1215):** montar o runtime real em Mach-O mostrou que um
+  comentário cuja primeira palavra é uma palavra de diretiva (`# if V & 1: …`)
+  é uma DIRETIVA de pré-processador para o assembler do Mach-O ("unterminated
+  conditional directive") — a marca vira `//` (um comentário comum continua
+  verbatim, o contrato do M-1); `.hword`/`.4byte`/`.8byte`/`.balign` são GNU
+  ("unknown directive"); `.pushsection`/`.popsection` são ELF ("unexpected
+  token"); o `.align` do Mach-O aceita no máximo 16; e um rótulo numérico do
+  GNU as (`1:`) é LOCAL — prefixá-lo colidia com o outro rótulo de número 1.
+  **PROVA (executada):** `NativeMacOSIoWriteSeamE2ETest` 5/5 (o assembler real
+  do Mach-O aceita o fragmento cambiado) e `NativeMachOTranslatorE2ETest` 7/7
+  — RED-first 6 falhas no tradutor antigo; `NativeMacOSProfileE2ETest` 12/12
+  (o programa hello inteiro ainda assembla); a bateria de io 26 testes 0F.
+  **AINDA ABERTO (nomeado):** o endereçamento absoluto-indexado do ELF
+  (`movq _sym(,%r12,8), %rax`) não tem equivalente no Mach-O — exige
+  reescrever a instrução — então o runtime INTEIRO ainda não assembla de ponta
+  a ponta; as faces do io são provadas pelo seu fragmento.
+
+  **M-6 FATIA 9 POUSADA 24/11 (os dois sítios irmãos do environ entraram na
+  costura — o nível do log e a busca de segredo).** O `.Llog_parse_level`
+  (o threshold do `KOF_LOG_LEVEL`) e o `kof_sec_secret_get` (a busca do
+  `secrets.get(...)`) abriam o `/proc/self/environ` eles mesmos — a mesma
+  face que não pode existir no Darwin. Agora ambos DELEGAM ao
+  `kof_plat_env_get`: o sítio do log recebe o valor como `KofString`
+  (len@16, data@24) e mantém intacto o dispatch por comprimento; o sítio do
+  segredo copia o nome para um C string (o contrato da costura) e devolve o
+  `KofString*` da costura — o mesmo valor que o scan antigo produzia. O
+  caminho do procfs do Linux não sobrevive mais em lugar nenhum do perfil
+  macOS. **PROVA (executada):** `NativeMacOSEnvSeamE2ETest` 7/7 (RED-first 2
+  falhas na árvore antiga) com a bateria log/segurança/config 151 testes 0F
+  (`NativeLogE2ETest` 7, `KofLogE2ETest` 12, `NativeLogCrossTest` 7,
+  `KofSecurityTest` 42); o ratchet da costura **CAI 136 → 130**; o assembler
+  zig `x86_64-macos-none` aceita o runtime inteiro traduzido. **UMA NOTA
+  SOBRE A MEDIÇÃO (honesto):** a primeira tentativa de pouso quebrou o
+  binário nativo (exit 139) porque o exit do sítio migrado ainda restaurava
+  o buffer de 16 KB antigo — o frame ficou desbalanceado; a bateria de log
+  pegou isso e a correção está no mesmo commit.
+
+  **M-6 FATIA 8 POUSADA 24/11 (a família ENV/CONFIG da costura — e o Darwin
+  não tem `/proc`).** A busca no ambiente lia o `/proc/self/environ` ela
+  mesmo, com `open`/`read`/`close` crus — uma face que não pode existir no
+  Darwin, onde o procfs não existe. O sítio da busca agora DELEGA ao
+  `kof_plat_env_get`, cujos corpos carregam o MESMO contrato (`rdi` = o nome
+  como C string, `rax` = `KofString* | 0`): no Linux o scan do procfs, agora
+  DENTRO da costura (`kof_plat_open`/`kof_plat_read`/`kof_plat_close`); no
+  Darwin o `getenv` da libSystem mais a construção da `KofString`. A costura
+  ganhou também o `kof_plat_open` — o syscall 2 do Linux, e no Darwin o
+  `open` variádico (portanto `%al=0`) com a falha normalizada para `-errno`
+  via `int *__error(void)`. **UM SEGUNDO VAZAMENTO DE DESCRITOR, CORRIGIDO
+  NA RAIZ NA MESMA FATIA:** o descritor do arquivo de configuração vivia no
+  `%rcx`, e o syscall DESTRÓI o `%rcx` (ABI do syscall x86-64 do Linux) — o
+  `close` que vinha depois da leitura recebia lixo, falhava com EBADF, e o
+  descritor vazava a cada leitura do arquivo de configuração (known-bugs
+  §1211). O fd agora vive num slot do frame (`16384(%rsp)`), nunca num
+  registrador que o syscall destroi. **PROVA (executada):**
+  `NativeMacOSEnvSeamE2ETest` 5/5 (RED-first 4 falhas na árvore antiga) e
+  `NativeConfigEnvFdLeakE2ETest` 3/3 (RED medido na árvore antiga: o binário
+  nativo sob `ulimit -n 64` morre na leitura **139** com `leak at 139`); a
+  bateria nativa/config 84 testes 0F; o ratchet da costura **CAI 141 → 136**;
+  o assembler zig `x86_64-macos-none` aceita o runtime inteiro traduzido. **O
+  QUE AINDA FALTA (honesto):** os dois sítios irmãos do environ
+  (`kof_sec_secret_get` no `RuntimeSecurity11` e `.Llog_parse_level` no
+  `RuntimeLog1`) ainda leem o procfs eles mesmos — são a próxima linha desta
+  família; a EXECUÇÃO ainda precisa do runner M-7 (macos-14).
+
+  **M-6 FATIA 6 POUSADA 23/11 (a família HTTP/sockets da costura — e o
+  `setsockopt`/`getsockopt` do Darwin NÃO são o syscall com outros números).**
+  O core do `kof.http` abria, configurava e esperava o socket com CINCO
+  syscalls crus (`fcntl=72` com `O_NONBLOCK=2048`, `connect=42`, `poll=7`,
+  `setsockopt=54`/`getsockopt=55` com `SOL_SOCKET=1` e
+  `SO_RCVTIMEO=20`/`SO_SNDTIMEO=21`/`SO_ERROR=4`). Agora passa pela família da
+  costura `kof_plat_connect`/`kof_plat_nonblock`/`kof_plat_poll`/
+  `kof_plat_sock_timeout`/`kof_plat_sock_error` — os sítios só trocaram
+  "movq $N, %rax; syscall" por "call". **O CONTRATO DARWIN MEDIDO (headers do
+  SDK, não suposto):** `O_NONBLOCK` **4** (2048 no Linux), `SOL_SOCKET`
+  **0xffff** (1), `SO_RCVTIMEO` **0x1006** (20), `SO_SNDTIMEO` **0x1005**
+  (21), `SO_ERROR` **0x1007** (4); a 4ª argumento viaja em `%rcx` (SysV) em
+  vez de `%r10` (o registrador do syscall); o errno vem de
+  `int *__error(void)` com `-1` como falha — o corpo devolve `-errno`, como o
+  kernel, e traduz o `EINPROGRESS=36` do Darwin para o valor do contrato
+  **115**, para o sítio port-neutral manter UMA comparação. **OS DEFEITOS
+  ACHADOS E CORRIGIDOS ANTES DO POUSO (cada um é um teste agora):** o seletor
+  0/1 era testado DEPOIS de `%esi` já ter sido sobrescrito com
+  `F_SETFL`/`SOL_SOCKET` (o desvio ia para o lado errado, inalcançável); o
+  `struct timeval` era preenchido ANTES do alinhamento de `%rsp`, então o
+  endereço entregue ao `setsockopt` já não apontava para ele (e um `addq $16`
+  perdido depois da restauração do frame o corromperia); o `getsockopt` do
+  Darwin quer um PONTEIRO para o `socklen_t`, não o valor; o `fcntl`
+  variádico precisa de `%al=0`; e o corpo LINUX testava os segundos em vez do
+  seletor (o caminho do `SO_SNDTIMEO` estava morto). **PROVA (executada):**
+  `NativeMacOSHttpSocketE2ETest` 6/6 — RED na árvore antiga (5 de 6 falham:
+  os símbolos da costura não existem), verde na nova, e o assembler zig
+  `x86_64-macos-none` aceita o runtime inteiro traduzido; a bateria
+  HTTP/nativa 103 testes 0F (os corpos Linux mantêm o contrato do syscall — o
+  `KofHttpNativeTimeoutE2ETest` conecta de verdade); o ratchet da costura
+  **CAI 148 → 141** (os sete sítios estão dentro da costura agora). **O QUE
+  AINDA FALTA (honesto):** a EXECUÇÃO precisa de um host macos-14 real (M-7),
+  e a face arm64 precisa do emissor cross aarch64.
+
   **M-6 FATIA 5 POUSADA 22/11 — O PONTO CEGO DO PRÓPRIO GATE FECHADO: o
   ratchet x86 vigiava só metade da superfície.** O gate da costura conta o
   acesso a sistema que ainda passa por fora da costura — a promessa é "a
@@ -811,7 +1250,7 @@ compila e roda **idêntico** em `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` e
   próxima fatia):** a família de sockets do HTTP — os seus equivalentes na
   libSystem (`socket`, `connect`, `fcntl`, `poll`, `setsockopt`) mantêm os
   MESMOS registradores SysV, e as constantes de opção são o que falta
-  medir (`SO_RCVTIMEO` é 20 no Linux e 0x1002 no Darwin).
+  medir (`SO_RCVTIMEO` é 20 no Linux e 0x1006 no Darwin — medido na fatia 6).
 
   **M-6 FATIA 4 POUSADA 22/11 (o relógio do `kof.http` pela costura) — o
   circuit-breaker pedia ao Darwin o clock id do LINUX.** O `kof_http_now_ms`

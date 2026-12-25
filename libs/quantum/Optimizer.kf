@@ -1,0 +1,153 @@
+package quantum
+
+// kof.quantum — Circuit optimization (Phase 8) over the IR.
+//
+// The optimizer works purely on the `CircuitOp` IR (no simulator, no
+// backend) and preserves the circuit's semantics exactly — every pass is a
+// mathematically exact identity:
+//
+//   - `optimizeCircuit` runs the passes in a fixed order:
+//       1. cancel consecutive identical self-inverse gates on the same wire
+//          (X^2 = I, H^2 = I, Y^2 = I, Z^2 = I, Sdg/S, Tdg/T);
+//       2. merge consecutive rotations on the same axis on the same wire
+//          (RX(a) RX(b) = RX(a+b), same for RY/RZ/PHASE);
+//       3. remove the identity gate.
+//   - `optimizeCircuitN` runs the passes `n` times (a fixed point).
+//
+// The passes are conservative: they only touch adjacent operations on the
+// same wire and never reorder across a control or a barrier. The reduction
+// is observable via `opCount` before/after; the correctness is proved by the
+// tests (apply both circuits to every basis state and compare state vectors).
+//
+// The fused-gate representation is the IR itself — a merged rotation is ONE
+// `rotation` op with the summed angle, so any backend benefits without a
+// new instruction.
+
+import quantum.Circuit
+
+// selfInverse — the gate names whose square is the identity.
+Bool selfInverse(String name) {
+    return setOf("x", "y", "z", "h").contains(name)
+}
+
+// inverseOf — the inverse gate of a gate name ("s" <-> "sdg", "t" <-> "tdg",
+// self-inverse names map to themselves; "" when unknown).
+String inverseOf(String name) {
+    if (name == "s") { return "sdg" }
+    if (name == "sdg") { return "s" }
+    if (name == "t") { return "tdg" }
+    if (name == "tdg") { return "t" }
+    if (selfInverse(name)) { return name }
+    if (name == "identity") { return "identity" }
+    return ""
+}
+
+// sameWireGate — true when two single-wire gate ops act on the same wire
+// (and are both plain "gate" or "rotation" kinds).
+Bool sameWireGate(CircuitOp a, CircuitOp b) {
+    if (a.targets().size() != 1 || b.targets().size() != 1) {
+        return false
+    }
+    return a.targets().get(0) == b.targets().get(0)
+}
+
+// newCircuit — an empty copy of the circuit's shape (same wires, same family).
+Circuit emptyLike(Circuit c) {
+    return Circuit(c.wires(), c.wireFamily())
+}
+
+// optimizeCircuit — one pass of the exact reductions; returns a NEW circuit.
+Circuit optimizeCircuit(Circuit c) {
+    var out = Circuit(c.wires(), c.wireFamily())
+    var ops = c.ops()
+    var i = 0
+    while (i < ops.size()) {
+        var o = ops.get(i)
+        // If nothing was appended yet (or last is not a single-wire gate on
+        // the same wire), just append `o`.
+        if (o.kind() == "gate" && o.name() == "identity") {
+            // a canonical identity gate carries no evolution — drop it
+            i = i + 1
+        } else if (out.opCount() == 0 || !sameWireGate(out.op(out.opCount() - 1), o)) {
+            out.append(o)
+            i = i + 1
+        } else {
+            var last = out.op(out.opCount() - 1)
+            var merged = tryMerge(last, o)
+            if (merged == null) {
+                out.append(o)
+            } else if (merged.name() == "identity") {
+                // a cancel: drop the last op and do NOT append the identity
+                out.removeLast()
+            } else {
+                // fused rotation: replace the last op with its merged form
+                out.removeLast()
+                out.append(merged)
+            }
+            i = i + 1
+        }
+    }
+    return out
+}
+
+// tryMerge — the exact merge of two adjacent same-wire ops, or `null` when
+// no rule applies. The rules:
+//   - identical self-inverse gate: cancels (returns an "identity" placeholder
+//     marker that is then dropped by the caller). Here we encode a cancel as
+//     a null merged op AND flag it through `cancelPair` below.
+//   - inverse pair (s/sdg, t/tdg): cancels.
+//   - two rotations of the same axis: angle sum.
+// The function returns the merged op (or a synthetic "identity" gate when a
+// cancel happened; `optimizeCircuit` drops identity ops).
+CircuitOp tryMerge(CircuitOp a, CircuitOp b): CircuitOp? {
+    var kindA = a.kind()
+    var kindB = b.kind()
+    if (kindA == "gate" && kindB == "gate") {
+        if (a.name() == b.name() && selfInverse(a.name())) {
+            return CircuitOp("gate", "identity", a.targets(), 0.0)
+        }
+        if (inverseOf(a.name()) == b.name() && a.name() != "identity") {
+            return CircuitOp("gate", "identity", a.targets(), 0.0)
+        }
+        return null
+    }
+    if (kindA == "rotation" && kindB == "rotation") {
+        if (a.name() == b.name()) {
+            return CircuitOp("rotation", a.name(), a.targets(), a.angle() + b.angle())
+        }
+        return null
+    }
+    return null
+}
+
+// optimizeCircuitN — repeat `optimizeCircuit` until a fixed point (at most
+// `maxPasses` passes). The fixed point is guaranteed: every pass that changes
+// the circuit strictly reduces the op count.
+Circuit optimizeCircuitN(Circuit c, Int maxPasses) {
+    var current = c
+    var pass = 0
+    while (pass < maxPasses) {
+        var next = optimizeCircuit(current)
+        if (next.opCount() == current.opCount()) {
+            return next
+        }
+        current = next
+        pass = pass + 1
+    }
+    return current
+}
+
+// totalRotationAngle — the sum of the rotation angles on a wire up to a point
+// (a diagnostic helper the tests use to check the fused angle).
+Double fusedAngle(Circuit c, Int wire, String axis) {
+    var total = 0.0
+    var k = 0
+    while (k < c.opCount()) {
+        var o = c.op(k)
+        if (o.kind() == "rotation" && o.name() == axis && o.targets().get(0) == wire) {
+            total = total + o.angle()
+        }
+        k = k + 1
+    }
+    return total
+}

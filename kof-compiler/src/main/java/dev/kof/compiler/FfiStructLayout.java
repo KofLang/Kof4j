@@ -264,6 +264,24 @@ public final class FfiStructLayout {
         return size <= 16;
     }
 
+    /** #1156 (11/12): a fatia HFA aarch64 n ≤ 4 — target-aware. O AAPCS64
+     *  entrega campo-a-campo em v0..v3 até 4 membros (o isHfa do layout);
+     *  o riscv64 LP64D mantém o achate medido ≤ 2 (o golden). O x86-64 e o
+     *  JVM/JS não chamam esta forma (o corte x86 é o mirror ≤ 2, em cima). */
+    public static boolean crossHomogeneousFloat(Target t, Type structType) {
+        List<FieldInfo> fs = fields(structType);
+        int limit = t == Target.NATIVE_AARCH64 ? 4 : 2;
+        if (fs.isEmpty() || fs.size() > limit) return false;
+        int size = 0;
+        for (FieldInfo f : fs) {
+            if (f.scalar() != AbiLayout.Scalar.DOUBLE && f.scalar() != AbiLayout.Scalar.FLOAT) {
+                return false;
+            }
+            size += f.scalar() == AbiLayout.Scalar.FLOAT ? 4 : 8;
+        }
+        return size <= 16;
+    }
+
     /** Float field of a {@link #crossHomogeneousFloat} struct → its scalar char
      *  ({@code 'f'}/{@code 'd'}) at field index {@code fi}. */
     public static char crossHfaFieldChar(Type structType, int fi) {
@@ -320,11 +338,17 @@ public final class FfiStructLayout {
         return crossBindable(paramTypes, 0);
     }
 
-    /** As {@link #crossBindable(List)} but {@code intReserved} INTEGER registers
-     *  are already consumed — 1 for the RISC-V LP64 sret pointer (memory-path
-     *  return, {@link #crossMemoryReturn}); AAPCS64 uses x8 but reserving
-     *  conservatively keeps the single shared gate honest (never over-binds). */
+    /** As {@link #crossBindable(Target, List, int)} — the driver-less shape kept
+     *  for the callers without a target in scope (riscv64-conservative: the
+     *  aarch64 callers pass the target explicitly). */
     public static boolean crossBindable(List<Type> paramTypes, int intReserved) {
+        return crossBindable(Target.NATIVE_RISCV64, paramTypes, intReserved);
+    }
+
+    /** #1156 (11/12): target-aware — the aarch64 HFA n ≤ 4 face opens with the
+     *  caller's real target (the AAPCS64 delivers field-per-register v0..v3),
+     *  the riscv64 keeps the measured LP64D ≤ 2 flatten. */
+    public static boolean crossBindable(Target target, List<Type> paramTypes, int intReserved) {
         int nInt = intReserved, nFlt = 0;
         for (Type t : paramTypes) {
             if (isBufferPtr(t)) {
@@ -358,12 +382,13 @@ public final class FfiStructLayout {
                     nInt++;
                     continue;
                 }
-                if (crossHomogeneousFloat(t)) {
+                if (crossHomogeneousFloat(target, t)) {
                     // D-MEMORY-SAFETY M1 unidade-1 (06/10): cada campo flutuante
                     // = um ordinal FP próprio (LP64D achata ≤ 2 campos em
                     // [SSE(,SSE)]; AAPCS64 HFA n ≤ 4 entrega campo-a-campo em
-                    // v0..v3). Medido no golden do AbiLayoutTest; o 3o/4o campo
-                    // duplo estouraria os 16 B (BYREF, face própria).
+                    // v0..v3 — #1156 abre o aarch64 até 4). Medido no golden do
+                    // AbiLayoutTest; o 3o/4o campo DOUBLE estouraria os 16 B
+                    // (BYREF, face própria — 4×8=32 > 16).
                     int nf = fields(t).size();
                     if (nFlt + nf > 8) return false;
                     nFlt += nf;

@@ -104,9 +104,38 @@ public final class NativeMachO {
     public static String translate(String asm) {
         String[] lines = asm.split("\n", -1);
         StringBuilder out = new StringBuilder(asm.length() + 1024);
+        // a SECCAO corrente (Mach-O) e a pilha do `.pushsection` (ELF) — o
+        // Mach-O nao tem `push/popsection`: a entrada vira `.section` e a
+        // saida restaura a secao de antes (medido: o clang recusava
+        // ".pushsection .rodata" com "unexpected token").
+        java.util.ArrayList<String> sections = new java.util.ArrayList<>();
+        String currentSection = null;
+        boolean inDebug = false;
         for (String raw : lines) {
             String line = raw;
             String trimmed = line.trim();
+            // o bloco DWARF do Kof (o emissor NativeDwarf) e' DESCARTADO: as
+            // secoes de debug do Mach-O nao carregam simbolos (medido: "symbol
+            // .Lkof_info_end not attached to any (sub)section") — e o debug
+            // info e' um nicô, nao parte do contrato do programa. O MARCADOR
+            // (o cabecalho e o terminador) e' estavel no emissor. O skip e' o
+            // PRIMEIRO ramo do laco: a linha `.4byte .Lkof_info_end - ...` e'
+            // uma DIRETIVA GNU e seria traduzida antes de qualquer outro ramo.
+            if (trimmed.startsWith("# --- DWARF Kof")) {
+                inDebug = true;
+                continue;
+            }
+            if (inDebug) {
+                if (trimmed.startsWith(".Lkof_info_end:")) inDebug = false;
+                continue;
+            }
+            // M-7 arm64 (#1135): o `.arch` do GNU (a arquitetura vem do
+            // `-target` no Mach-O) e a LINHA DE DEBUG `.loc` (o Mach-O
+            // descreve o debug de outro jeito) sao DESCARTADAS — medido no
+            // assembler real: o `.arch` prefixado virava "unknown arch name"
+            // e o debug e' nicô (mesma regra do bloco DWARF).
+            if (trimmed.startsWith(".arch ") || trimmed.equals(".arch")) continue;
+            if (trimmed.startsWith(".loc ")) continue;
             if (trimmed.startsWith(".type ") || trimmed.startsWith(".size ")) {
                 // o Mach-O não tem .type/.size — o symtab do assembler carrega
                 // o tipo do símbolo (o clang: "unknown directive").
@@ -128,8 +157,41 @@ public final class NativeMachO {
                 out.append(".weak_definition ").append(rest).append('\n');
                 continue;
             }
+            if (trimmed.startsWith(".pushsection ")) {
+                sections.add(currentSection);
+                currentSection = NativeMachODirectives.sectionLine(".section "
+                        + trimmed.substring(".pushsection ".length()).trim());
+                out.append(currentSection).append('\n');
+                continue;
+            }
+            if (trimmed.equals(".popsection")) {
+                currentSection = sections.isEmpty()
+                        ? null : sections.remove(sections.size() - 1);
+                out.append(currentSection == null
+                        ? NativeMachODirectives.sectionLine(".section .text") : currentSection).append('\n');
+                continue;
+            }
+            if (trimmed.startsWith(".lcomm ") || trimmed.startsWith(".comm ")) {
+                // o Mach-O nao tem .lcomm/.comm: a forma e' .zerofill com a
+                // secao e a ALINHACAO em potencia de 2 (medido no LINK:
+                // "undefined symbol: vk64_scratch").
+                out.append(NativeMachODirectives.zeroFill(trimmed)).append('\n');
+                continue;
+            }
+            String gnudirective = NativeMachODirectives.gnudirective(trimmed);
+            if (gnudirective != null) {
+                // uma DIRETIVA GNU que o assembler do Mach-O nao tem
+                // (medido: ".hword" -> "unknown directive"). A linha nova
+                // passa pelo MESMO caminho de operandos — os simbolos
+                // precisam do prefixo (o ".4byte .Lfe_X - X" sem prefixo
+                // deixava o assembler recusar a subtracao).
+                String indent = line.substring(0, line.length() - trimmed.length());
+                out.append(referenceSymbols(indent + gnudirective)).append('\n');
+                continue;
+            }
             if (trimmed.startsWith(".section ")) {
-                out.append(sectionLine(trimmed)).append('\n');
+                currentSection = NativeMachODirectives.sectionLine(trimmed);
+                out.append(currentSection).append('\n');
                 continue;
             }
             out.append(referenceSymbols(line)).append('\n');
@@ -137,40 +199,16 @@ public final class NativeMachO {
         return out.toString();
     }
 
+    /**
+     * M-7 arm64 (#1135): o léxico do aarch64 (registradores e condition
+     * codes) vive em {@link NativeMachOAarch64} — extraído pelo gate
+     * {@code check_500} quando a face arm64 levou esta classe a 621 linhas.
+     */
+
+
     /** A linha {@code .section} GNU → a seção Mach-O correspondente. */
-    private static String sectionLine(String trimmed) {
-        String rest = trimmed.substring(".section ".length()).trim();
-        // a forma GNU traz flags depois do nome: `.section .text,"ax",@progbits`
-        int comma = rest.indexOf(',');
-        String name = (comma >= 0 ? rest.substring(0, comma) : rest).trim();
-        if (name.startsWith(".text")) {
-            return ".section __TEXT,__text,regular,pure_instructions";
-        }
-        if (name.startsWith(".rodata")) {
-            return ".section __TEXT,__const,regular,pure_instructions";
-        }
-        if (name.startsWith(".data")) {
-            return ".section __DATA,__data";
-        }
-        if (name.startsWith(".bss")) {
-            return ".section __DATA,__bss";
-        }
-        if (name.startsWith(".debug")) {
-            // a DWARF do Mach-O vive em __DWARF (o clang rejeita a seção ELF
-            // crua: "unexpected token in '.section' directive").
-            return ".section __DWARF," + name.substring(".debug".length());
-        }
-        if (name.startsWith(".tbss") || name.startsWith(".tdata")) {
-            // O TLS ELF local-exec (%fs:…@tpoff) NÃO existe no Mach-O — a
-            // migração é a etapa M-4 (TLV ou pthread_getspecific). A seção
-            // vira uma seção normal (o texto fica VÁLIDO) e o PERFIL recusa
-            // o programa com o diagnóstico nomeado (R6).
-            return name.startsWith(".tbss")
-                    ? ".section __DATA,__bss"
-                    : ".section __DATA,__data";
-        }
-        return ".section __TEXT,__text,regular,pure_instructions";
-    }
+
+
 
     /**
      * As REFERÊNCIAS a símbolos globais ganham o prefixo {@code _}.
@@ -205,7 +243,7 @@ public final class NativeMachO {
         // comentário: o `.asciz "a#b"` é dado).
         int commentAt = commentStart(line);
         String code = (commentAt >= 0) ? line.substring(0, commentAt) : line;
-        String comment = (commentAt >= 0) ? line.substring(commentAt) : "";
+        String comment = (commentAt >= 0) ? NativeMachODirectives.machoComment(line.substring(commentAt)) : "";
         // a DEFINIÇÃO de um símbolo global: `kof_foo:` → `_kof_foo:`
         int colon = code.indexOf(':');
         if (colon > 0 && isGlobalSymbol(code.substring(0, colon).trim())
@@ -246,7 +284,16 @@ public final class NativeMachO {
                 // 'x' do hex como início de símbolo e prefixava o literal
                 // (`0_x4f0cedc95a718dd4` — "unexpected token").
                 int j = i;
-                while (j < line.length() && isNumberPart(line.charAt(j))) j++;
+                while (j < line.length() && isNumberPart(line.charAt(j))) {
+                    // um DESLOCAMENTO com simbolo (`5904+vk64_scratch`) — o
+                    // numero para no operador: sem isto o simbolo era comido
+                    // como parte do numero e ficava SEM prefixo (medido no
+                    // LINK: "undefined symbol: vk64_scratch").
+                    char c2 = line.charAt(j);
+                    if ((c2 == '+' || c2 == '-') && j + 1 < line.length()
+                            && isSymbolStart(line.charAt(j + 1))) break;
+                    j++;
+                }
                 out.append(line, i, j);
                 i = j;
                 continue;
@@ -257,7 +304,8 @@ public final class NativeMachO {
                 String token = line.substring(i, j);
                 // o PRIMEIRO token da linha é a diretiva (`.quad`) — verbatim;
                 // os operandos símbolo ganham o prefixo.
-                if (!first && isGlobalSymbol(token)) {
+                if (NativeMachODirectives.C_LEADING_UNDERSCORE.contains(token)
+                        || (!first && isGlobalSymbol(token))) {
                     out.append('_');
                 }
                 out.append(token);
@@ -265,11 +313,19 @@ public final class NativeMachO {
                 first = false;
                 continue;
             }
+            if (c == '#') {
+                // o COMENTARIO depois da diretiva — no Mach-O a marca e' `//`
+                // (o `#` no inicio da linha e' DIRETIVA de pre-processador).
+                out.append(NativeMachODirectives.machoComment(line.substring(i)));
+                break;
+            }
             out.append(c);
             i++;
         }
         return out.toString();
     }
+
+
 
     /**
      * A varredura dos OPERANDOS de uma linha de código: token a token, com
@@ -280,6 +336,12 @@ public final class NativeMachO {
         StringBuilder out = new StringBuilder(code.length() + 8);
         int i = 0;
         boolean inMnemonic = true;
+        // M-7 arm64 (#1135): o `adrp Xd, sym` do ELF/GNU precisa de `@PAGE`
+        // no símbolo e o `add Xd, Xn, :lo12:sym` precisa de `@PAGEOFF`
+        // (o Mach-O não conhece o modificador `:lo12:` — medido: "expect
+        // relocation specifier in operand after ':'").
+        boolean pagePending = false;
+        boolean pageOffPending = false;
         while (i < code.length()) {
             char c = code.charAt(i);
             if (c == '"') {
@@ -335,7 +397,16 @@ public final class NativeMachO {
                 // um NÚMERO (`0x4f0c…`, `16`) — o defeito do meu M-1 lia o
                 // 'x' do hex como início de símbolo e prefixava o literal.
                 int j = i;
-                while (j < code.length() && isNumberPart(code.charAt(j))) j++;
+                while (j < code.length() && isNumberPart(code.charAt(j))) {
+                    // um DESLOCAMENTO com simbolo (`128+vk64_scratch`) — o
+                    // numero para no operador: sem isto o simbolo era comido
+                    // como parte do numero e ficava SEM prefixo (medido no
+                    // LINK: "undefined symbol: vk64_scratch").
+                    char c2 = code.charAt(j);
+                    if ((c2 == '+' || c2 == '-') && j + 1 < code.length()
+                            && isSymbolStart(code.charAt(j + 1))) break;
+                    j++;
+                }
                 out.append(code, i, j);
                 i = j;
                 continue;
@@ -349,11 +420,41 @@ public final class NativeMachO {
                     // um símbolo. O defeito do meu M-1 prefixava o mnemônico
                     // depois de um prefixo (`lock _cmpxchg`).
                     inMnemonic = isInstructionPrefix(token);
-                } else if (isGlobalSymbol(token)) {
-                    out.append('_');
+                    pagePending = token.equals("adrp");
+                } else if (NativeMachOAarch64.isRegister(token) || NativeMachOAarch64.isCondition(token)) {
+                    // M-7 arm64 (#1135): registrador aarch64 (sem `%`) e
+                    // CONDITION CODE — nunca prefixados (medido: "sub _sp,
+                    // _sp, #16" e "cset x10, _eq" eram inválidos).
+                } else {
+                    if (NativeMachODirectives.C_LEADING_UNDERSCORE.contains(token) || isGlobalSymbol(token)) {
+                        // o nome C que ja comeca com '_' (__error) precisa do
+                        // prefixo EXTRA — `isGlobalSymbol` o recusaria.
+                        out.append('_');
+                    }
+                    out.append(token);
+                    if (pagePending) {
+                        // M-7 arm64: `adrp Xd, sym` → `... sym@PAGE`
+                        out.append("@PAGE");
+                        pagePending = false;
+                    }
+                    if (pageOffPending) {
+                        // M-7 arm64: `add Xd, Xn, :lo12:sym` → `... sym@PAGEOFF`
+                        out.append("@PAGEOFF");
+                        pageOffPending = false;
+                    }
+                    i = j;
+                    continue;
                 }
                 out.append(token);
                 i = j;
+                continue;
+            }
+            if (c == ':' && code.startsWith(":lo12:", i)) {
+                // M-7 arm64: o modificador ELF `:lo12:` não existe no Mach-O —
+                // o símbolo seguinte leva `@PAGEOFF` (medido: "expect
+                // relocation specifier in operand after ':'").
+                i += ":lo12:".length();
+                pageOffPending = true;
                 continue;
             }
             out.append(c);
@@ -379,7 +480,7 @@ public final class NativeMachO {
      * <p>Um {@code #} dentro de uma string ({@code .asciz "a#b"}) NÃO abre
      * comentário — o dado é dado.
      */
-    private static int commentStart(String line) {
+    static int commentStart(String line) {
         boolean inString = false;
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
@@ -430,101 +531,49 @@ public final class NativeMachO {
      * os símbolos do sistema (chamados via PLT) não são prefixados — os
      * últimos são resolvidos pelo linker do macOS.
      */
+
+
     private static boolean isGlobalSymbol(String sym) {
         if (sym.isEmpty()) return false;
         if (sym.startsWith(".L")) return false;     // rótulo local
         if (sym.startsWith(".")) return false;      // diretiva ou label local
         if (sym.startsWith("_")) return false;      // já prefixado
+        // um rótulo NUMÉRICO do GNU as ("1:", "2:") é LOCAL: prefixá-lo
+        //("_1:") colidia com o outro rótulo de número 1 do arquivo (medido:
+        // "symbol '_1' is already defined").
+        if (isNumericLabel(sym)) return false;
         return true;
     }
 
+    /** O rótulo é um número (o GNU as os usa como rótulos locais). */
+    private static boolean isNumericLabel(String sym) {
+        for (int i = 0; i < sym.length(); i++) {
+            if (!Character.isDigit(sym.charAt(i))) return false;
+        }
+        return !sym.isEmpty();
+    }
+
     /**
-     * Os SÍTIOS de TLS ELF local-exec ({@code %fs:X@tpoff}) do texto.
-     *
-     * <p>É a face que o Mach-O não tem: a migração é a etapa M-4 (TLV ou
-     * pthread key). O perfil macOS recusa o programa com o diagnóstico
-     * nomeado (R6) — o texto NÃO é traduzido às cegas.
+     * Os SÍTIOS de TLS ELF local-exec ({@code %fs:X@tpoff}) do texto — a face
+     * que o Mach-O não tem (a migração é a etapa M-4, TLV ou pthread key).
      */
     public static List<String> elfTlsSites(String asm) {
-        return elfSites(asm, "%fs:", "@tpoff");
+        return NativeMachOFaces.elfTlsSites(asm);
     }
 
     /**
      * Os SÍTIOS de SYSCALL CRU (o ABI Linux) do texto — a face que o macOS
-     * troca pela costura {@code kof_plat_*} sobre a libSystem (a etapa M-2
-     * do plano).
-     *
-     * <p>O detector cobre AS TRÊS faces do runtime nativo: o {@code syscall}
-     * do x86-64, o {@code svc #0} do aarch64 e o {@code ecall} do riscv64.
-     * Antes ele só via o x86-64 — um texto aarch64/riscv passava pela recusa
-     * sem ser medido (a recusa ficava CEGA justamente nas faces onde o
-     * syscall é outra instrução).
+     * troca pela costura {@code kof_plat_*} sobre a libSystem (a etapa M-2).
      */
     public static List<String> elfSyscallSites(String asm) {
-        List<String> sites = new ArrayList<>();
-        for (String[] site : elfSyscallScan(asm)) {
-            sites.add(site[1]);
-        }
-        return sites;
+        return NativeMachOFaces.elfSyscallSites(asm);
     }
 
     /**
      * Os DONOS dos sítios de syscall (o rótulo que os contém) — a recusa
-     * NOMEIA a família que ainda fala o ABI Linux (a costura
-     * {@code kof_plat_*}, o allocator, a concorrência), em vez de dizer só
-     * "N syscall(s)".
+     * NOMEIA a família que ainda fala o ABI Linux.
      */
     public static List<String> elfSyscallOwners(String asm) {
-        List<String> owners = new ArrayList<>();
-        for (String[] site : elfSyscallScan(asm)) {
-            if (!owners.contains(site[0])) owners.add(site[0]);
-        }
-        return owners;
-    }
-
-    /** Os sítios de syscall cru com o rótulo que os contém. */
-    private static List<String[]> elfSyscallScan(String asm) {
-        List<String[]> sites = new ArrayList<>();
-        String owner = "?";
-        for (String line : asm.split("\n", -1)) {
-            String code = line;
-            int commentAt = commentStart(code);
-            if (commentAt >= 0) code = code.substring(0, commentAt);
-            String trimmed = code.trim();
-            if (trimmed.endsWith(":") && !trimmed.contains(" ")) {
-                owner = trimmed.substring(0, trimmed.length() - 1);
-                continue;
-            }
-            if (isRawSyscall(trimmed)) {
-                sites.add(new String[]{owner, trimmed});
-            }
-        }
-        return sites;
-    }
-
-    /** O mnemônico de syscall CRU de cada face do runtime nativo. */
-    private static boolean isRawSyscall(String trimmed) {
-        if (trimmed.equals("syscall") || trimmed.startsWith("syscall ")) return true;  // x86-64
-        if (trimmed.equals("ecall") || trimmed.startsWith("ecall ")) return true;      // riscv64
-        if (trimmed.equals("svc") || trimmed.startsWith("svc ")) return true;          // aarch64
-        return false;
-    }
-
-    /** As linhas do texto que contêm QUALQUER dos marcadores dados. */
-    private static List<String> elfSites(String asm, String... markers) {
-        List<String> sites = new ArrayList<>();
-        String[] lines = asm.split("\n", -1);
-        for (String line : lines) {
-            String code = line;
-            int commentAt = commentStart(line);
-            if (commentAt >= 0) code = line.substring(0, commentAt);
-            for (String marker : markers) {
-                if (code.contains(marker)) {
-                    sites.add(line.trim());
-                    break;
-                }
-            }
-        }
-        return sites;
+        return NativeMachOFaces.elfSyscallOwners(asm);
     }
 }

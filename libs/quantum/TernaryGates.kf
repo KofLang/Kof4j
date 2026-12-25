@@ -1,0 +1,236 @@
+package quantum
+
+// kof.quantum — Ternary (qutrit) gates (Phase 4, part 3).
+//
+// A qutrit is a 3-level system: |0>, |1>, |2>. Its unitary group is U(3) and
+// the canonical ternary gates are the Z_3 algebra:
+//
+//   TShift   (ternary shift, "X_3")   : |0>->|1>->|2>->|0>  (cyclic increment mod 3)
+//   TClock   (ternary clock, "Z_3")   : diag(1, omega, omega^2) where omega = e^{2*pi*i/3}
+//   TPauli   (generalized Pauli)      : X_3^a * Z_3^b  (a, b in {0,1,2})
+//   TFourier (ternary DFT, F_3)       : (1/sqrt(3)) * omega^(j*k)
+//   TControlled : controlled-TShift / controlled-TClock on two qutrits (9 x 9)
+//
+// The clock is DIAGONAL (so it commutes with itself and with every
+// controlled phase), the shift is a permutation, and the Fourier is the
+// symmetric unitary that diagonalizes the shift: F X_3 F-dagger = Z_3.
+// All of these are verified unitary by the test suite (tolerance 1e-9).
+//
+// NOTHING here is a Troolean: the ternary digit 0/1/2 is a PHYSICAL level of
+// a three-level system, not a truth value. A qutrit in superposition is not
+// "unknown"; a Troolean's UNKNOWN is epistemic. See the module docs.
+
+import quantum.Complex
+import quantum.VectorMatrix
+
+// omega3 — the primitive cube root of unity e^{2*pi*i/3}.
+Complex omega3() {
+    return cPolar(1.0, 2.0 * math.pi() / 3.0)
+}
+
+// omega3Pow — omega^k for k in {0, 1, 2} (period 3: omega^3 = 1).
+Complex omega3Pow(Int k) {
+    var m = k % 3
+    if (m < 0) {
+        m = m + 3
+    }
+    return cPolar(1.0, 2.0 * math.pi() * m.toDouble() / 3.0)
+}
+
+// ── 3 x 3 ternary gates ───────────────────────────────────────────────────
+
+// gateTShift — the ternary shift (generalized X_3): |j> -> |(j+1) mod 3>.
+// Matrix entries: M[row][col] = 1 when row == (col + 1) mod 3.
+ComplexMatrix gateTShift() {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 9) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var col = 0
+    while (col < 3) {
+        var row = (col + 1) % 3
+        r.set(row * 3 + col, 1.0)
+        col = col + 1
+    }
+    return ComplexMatrix(3, r, i)
+}
+
+// gateTShiftDag — the inverse shift: |j> -> |(j-1) mod 3> (X_3^2).
+ComplexMatrix gateTShiftDag() {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 9) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var col = 0
+    while (col < 3) {
+        var row = (col + 2) % 3
+        r.set(row * 3 + col, 1.0)
+        col = col + 1
+    }
+    return ComplexMatrix(3, r, i)
+}
+
+// gateTClock — the ternary clock (generalized Z_3): diag(1, omega, omega^2).
+ComplexMatrix gateTClock() {
+    return matrixFrom(3, listOf(
+        Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), omega3Pow(1), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), omega3Pow(2)))
+}
+
+// gateTClockDag — the inverse clock: diag(1, omega^2, omega).
+ComplexMatrix gateTClockDag() {
+    return matrixFrom(3, listOf(
+        Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), omega3Pow(2), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), omega3Pow(1)))
+}
+
+// gateTPauli — the generalized Pauli X_3^a * Z_3^b for a, b in {0,1,2}.
+// (a=0,b=0) is the identity; (a=1,b=0) is the shift; (a=0,b=1) is the clock.
+ComplexMatrix gateTPauli(Int a, Int b) {
+    if (a < 0 || a > 2 || b < 0 || b > 2) {
+        throw "QNT013: ternary Pauli exponents must be in {0,1,2}"
+    }
+    var x = gateIdentity3()
+    if (a == 1) {
+        x = gateTShift()
+    } else if (a == 2) {
+        x = gateTShiftDag()
+    }
+    var z = gateIdentity3()
+    if (b == 1) {
+        z = gateTClock()
+    } else if (b == 2) {
+        z = gateTClockDag()
+    }
+    return mMul(x, z)
+}
+
+// gateIdentity3 — the 3 x 3 identity (the ternary no-op).
+ComplexMatrix gateIdentity3() {
+    return identityMatrix(3)
+}
+
+// gateTFourier — the ternary discrete Fourier transform F_3:
+// F[j][k] = (1/sqrt(3)) * omega^(j*k)  (the symmetric DFT matrix).
+ComplexMatrix gateTFourier() {
+    var s = 1.0 / math.sqrt(3.0)
+    var entries = listOf<Complex>()
+    var row = 0
+    while (row < 3) {
+        var col = 0
+        while (col < 3) {
+            var w = omega3Pow(row * col)
+            entries.add(Complex(s * w.re, s * w.im))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return matrixFrom(3, entries)
+}
+
+// gateTFourierDag — the inverse ternary Fourier F_3-dagger (conjugate transpose).
+ComplexMatrix gateTFourierDag() {
+    return mConjugateTranspose(gateTFourier())
+}
+
+// ── controlled ternary operations (9 x 9) ─────────────────────────────────
+
+// controlledTernary — the controlled-U on two qutrits: `u` (a 3 x 3 matrix)
+// acts on the target when the control is |1> or |2> (i.e. non-zero) — the
+// "ternary control" is a generalized controlled operation; `controlLevel`
+// selects a single non-zero control value (1 or 2) for the stricter face.
+ComplexMatrix controlledTernary(ComplexMatrix u, Int controlLevel) {
+    if (u.size() != 3) {
+        throw "QNT014: controlled ternary gate requires a 3 x 3 target gate"
+    }
+    if (controlLevel < 0 || controlLevel > 2) {
+        throw "QNT014: ternary control level must be in {0,1,2}"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 81) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var c = 0
+    while (c < 3) {
+        var t = 0
+        while (t < 3) {
+            var tp = 0
+            while (tp < 3) {
+                var row = c * 3 + t
+                var col = c * 3 + tp
+                if (controlLevel == 0) {
+                    // "non-zero control": act when c is 1 or 2, identity on 0
+                    if (c == 0) {
+                        if (t == tp) {
+                            r.set(row * 9 + col, 1.0)
+                        }
+                    } else {
+                        r.set(row * 9 + col, u.reAt(t, tp))
+                        i.set(row * 9 + col, u.imAt(t, tp))
+                    }
+                } else {
+                    if (c == controlLevel) {
+                        r.set(row * 9 + col, u.reAt(t, tp))
+                        i.set(row * 9 + col, u.imAt(t, tp))
+                    } else if (t == tp) {
+                        r.set(row * 9 + col, 1.0)
+                    }
+                }
+                tp = tp + 1
+            }
+            t = t + 1
+        }
+        c = c + 1
+    }
+    return ComplexMatrix(9, r, i)
+}
+
+// controlledTShift — the controlled ternary shift on two qutrits.
+ComplexMatrix controlledTShift(Int controlLevel) {
+    return controlledTernary(gateTShift(), controlLevel)
+}
+
+// controlledTClock — the controlled ternary clock on two qutrits.
+ComplexMatrix controlledTClock(Int controlLevel) {
+    return controlledTernary(gateTClock(), controlLevel)
+}
+
+// ── qutrit state helper ───────────────────────────────────────────────────
+
+// tApply — apply a 3 x 3 gate to a qutrit's state (a new state vector).
+StateVector tApply(ComplexMatrix m, Qutrit q) {
+    return mApply(m, q.state())
+}
+
+// tTransfer — the action of a ternary gate on a bare state vector.
+StateVector tTransfer(ComplexMatrix m, StateVector s) {
+    return mApply(m, s)
+}
+
+// tApplyName — the named ternary gate on a state vector: the circuit
+// engine's lookup for the qutrit instructions. Names: "shift","shiftDag",
+// "clock","clockDag","fourier","fourierDag".
+ComplexMatrix ternaryGateByName(String name) {
+    if (name == "shift") { return gateTShift() }
+    if (name == "shiftDag") { return gateTShiftDag() }
+    if (name == "clock") { return gateTClock() }
+    if (name == "clockDag") { return gateTClockDag() }
+    if (name == "fourier") { return gateTFourier() }
+    if (name == "fourierDag") { return gateTFourierDag() }
+    if (name == "identity") { return gateIdentity3() }
+    throw "QNT015: unknown ternary gate '" + name + "'"
+}

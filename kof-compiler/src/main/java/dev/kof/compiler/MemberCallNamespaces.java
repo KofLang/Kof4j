@@ -313,11 +313,14 @@ final class MemberCallNamespaces {
             for (ExpressionNode arg : mc.arguments()) argTypes.add(SemExpressionTyper.inferType(sa, arg, scope));
             // TLS hardening slice 1: the SNI overload's list literal — the
             // element type follows from the listOf call itself.
-            if ("listenSecure".equals(mc.methodName()) && mc.arguments().size() == 2
-                    && mc.arguments().get(1) instanceof MethodCallExpr lc
-                    && "listOf".equals(lc.methodName()) && lc.receiver() == null) {
-                for (ExpressionNode e : lc.arguments()) SemExpressionTyper.inferType(sa, e, scope);
-                argTypes.set(1, new Type.ClassType("kof", "List", List.of(KofWeb.SECURE_HOST)));
+            if ("listenSecure".equals(mc.methodName())
+                    && (mc.arguments().size() == 2 || mc.arguments().size() == 3)) {
+                int listIdx = mc.arguments().size() == 2 ? 1 : 2;
+                if (mc.arguments().get(listIdx) instanceof MethodCallExpr lc
+                        && "listOf".equals(lc.methodName()) && lc.receiver() == null) {
+                    for (ExpressionNode e : lc.arguments()) SemExpressionTyper.inferType(sa, e, scope);
+                    argTypes.set(listIdx, new Type.ClassType("kof", "List", List.of(KofWeb.SECURE_HOST)));
+                }
             }
             KofWeb.WebCall webCall = KofWeb.instanceMethod(mc.methodName(), argTypes);
             if (webCall != null) return webCall.returnType();
@@ -370,8 +373,16 @@ final class MemberCallNamespaces {
             new Exception("[1126-NS-UNKNOWN] " + ns + "." + method).printStackTrace();
         }
         if (sa.diagnostics() != null) {
+            // #1192: a mensagem NOMEIA o catálogo do namespace — um SEM025
+            // cru esconde se o membro existe com outra aridade ou não existe
+            // de todo (a mesma lei dos ramos process/shell/ssh, que já
+            // listam os válidos).
+            java.util.List<String> members = StdCatalog.membersOf(ns);
+            String suffix = members.isEmpty() ? "" : " (valid: "
+                    + String.join(", ", members) + ")";
             sa.diagnostics().error("", 0, 0, 0,
-                    "Cannot resolve method '" + method + "' on namespace '" + ns + "'",
+                    "Cannot resolve method '" + method + "' on namespace '" + ns
+                            + "'" + suffix,
                     "SEM025");
         }
         return Type.UnknownType.UNKNOWN;
