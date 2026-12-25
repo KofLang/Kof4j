@@ -67,13 +67,30 @@ class TimeFormatInstantIsoE2ETest {
 
     @Test
     void jsAndNativeAreDiagnosedNotSilent(@TempDir Path dir) throws Exception {
+        // #1236: NATIVE has the face now (RuntimeTimeIso); JS keeps TIME005.
         Path src = dir.resolve("gap.kf");
         Files.writeString(src, program("0L"));
-        for (Target t : new Target[]{Target.JS, Target.NATIVE}) {
-            CompilationResult r = driver.compile(src, dir.resolve("gap-" + t), t);
-            assertFalse(r.success(), "sem a maquinaria de calendario o alvo DIAGNOSTICA (" + t + ")");
-            String d = r.diagnostics().getDiagnostics().toString();
-            assertTrue(d.contains("TIME005"), "o diagnostico e o gap nomeado (" + t + "): " + d);
+        CompilationResult js = driver.compile(src, dir.resolve("gap-js"), Target.JS);
+        assertFalse(js.success(), "sem a maquinaria de calendario o alvo DIAGNOSTICA (JS)");
+        assertTrue(js.diagnostics().getDiagnostics().toString().contains("TIME005"), "TIME005 em JS");
+        CompilationResult nat = driver.compile(src, dir.resolve("gap-native"), Target.NATIVE);
+        assertTrue(nat.success(), "NATIVE tem a face (#1236): " + nat.diagnostics().getDiagnostics());
+    }
+
+    @Test
+    void nativeMatchesTheJvmOracle(@TempDir Path dir) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                NativeToolchainAssumptions.hasTool("as", "ld"), "native toolchain absent");
+        for (String millis : new String[]{"0L", "-1L", "1700000000123L", "1760458187555L", "-86400000L"}) {
+            String want = jvm(millis, dir, "nat-" + millis.replace("-", "m"));
+            Path src = dir.resolve("nat-" + millis.replace("-", "m") + ".kf");
+            CompilationResult nat = driver.compile(src, dir.resolve("nat-out-" + millis.replace("-", "m")), Target.NATIVE);
+            assertTrue(nat.success(), "native compile: " + nat.diagnostics().getDiagnostics());
+            Process p = new ProcessBuilder(dir.resolve("nat-out-" + millis.replace("-", "m") + "/Default/Main").toString())
+                    .redirectErrorStream(true).start();
+            String got = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).strip();
+            assertEquals(0, p.waitFor(), "native run: " + got);
+            assertEquals(want, got, "native == JVM for " + millis);
         }
     }
 }

@@ -38,11 +38,13 @@ class WasmTargetGateE2ETest {
 
     @Test
     void enumCarriesWasmAndWasi() {
-        // kof-esp8266 gate 1 (14/11): NATIVE_ESP8266 joins the topology —
-        // 10 core targets + WASM + WASI = 12 values; the 2 extras stay WASM/WASI.
-        assertEquals(2, Target.values().length - 10,
-                "topologia: JVM, NATIVE, NATIVE_RISCV64, NATIVE_AARCH64, NATIVE_RISCV32, "
-                        + "NATIVE_MCU_ARM, NATIVE_ESP8266, JS, ANDROID, SCRIPT + WASM + WASI");
+        // kof-esp8266 gate 1 (14/11): NATIVE_ESP8266 joins the topology. M-8
+        // (#1135, 03/12): NATIVE_MACOS joins it too — 11 core targets +
+        // WASM + WASI = 13 values; the 2 extras stay WASM/WASI.
+        assertEquals(2, Target.values().length - 11,
+                "topologia: JVM, NATIVE, NATIVE_MACOS, NATIVE_RISCV64, NATIVE_AARCH64, "
+                        + "NATIVE_RISCV32, NATIVE_MCU_ARM, NATIVE_ESP8266, JS, ANDROID, "
+                        + "SCRIPT + WASM + WASI");
         assertFalse(Target.WASM.isNative(), "WASM não é nativo");
         assertFalse(Target.WASI.isScript(), "WASI não é script");
     }

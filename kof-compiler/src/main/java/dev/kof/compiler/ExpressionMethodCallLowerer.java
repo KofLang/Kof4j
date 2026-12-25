@@ -95,6 +95,23 @@ if (mc.receiver() instanceof IdentifierExpr rid && !driver.isLocalVarName(rid.na
             && ms0.parameterTypes().size() == mc.arguments().size()) {
         ksm = ms0;
     }
+    // GITHUB (Énois §167): o receptor `Classe.membro` nomeia a CLASSE — um
+    // membro homônimo de OUTRA classe (outra aridade) não é candidato. O
+    // `resolveInHierarchy` devolve por nome simples e pode trazer o membro
+    // alheio; aqui a seleção fica restrita aos membros da classe do receptor.
+    if (ksm != null && !rid.name().equals(ksm.ownerClass())) {
+        SymbolTable.ClassSymbol own = driver.semanticAnalyzer.getClass(rid.name());
+        if (own != null) {
+            SymbolTable.Symbol direct = own.members().resolve(mc.methodName());
+            if (direct instanceof SymbolTable.MethodSymbol dm) {
+                ksm = dm.parameterTypes().size() == mc.arguments().size() ? dm : null;
+            } else if (direct instanceof SymbolTable.MethodSet dset) {
+                List<Type> at0 = new ArrayList<>();
+                for (ExpressionNode arg : mc.arguments()) at0.add(ExpressionTyper.inferExprType(driver, arg, locals));
+                ksm = dset.select(mc.arguments().size(), at0);
+            }
+        }
+    }
     if (ksm != null) {
         SymbolTable.ClassSymbol kt = driver.semanticAnalyzer.getClass(rid.name());
         // #258: `Calc.instanceMethod(x)` NAO é estática — o dispatcher anterior

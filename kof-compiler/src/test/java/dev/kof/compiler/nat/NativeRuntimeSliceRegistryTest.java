@@ -117,7 +117,8 @@ class NativeRuntimeSliceRegistryTest {
                 "sem arestas .L cross-slice? então a poda kof-only bastaria — "
                         + "mas existem; se sumiram, este teste avisa.");
         Set<String> hello = Set.of("kof_panic", "kof_alloc", "kof_print",
-                "kof_println", "kof_print_string", "kof_println_string");
+                "kof_println", "kof_print_string", "kof_println_string",
+                "kof_stack_overflow_handler"); // §1274: a raiz mandatória do guard
         Set<Integer> unified = RuntimeSlices.reachableFrom(hello, new HashSet<>());
         Set<Integer> kofOnly = RuntimeSlices.reachableKofOnly(hello);
         assertTrue(unified.containsAll(kofOnly),
@@ -127,9 +128,18 @@ class NativeRuntimeSliceRegistryTest {
                         + "(senão as 119 arestas não puxam fatias extras e a "
                         + "descoberta S-3 não se sustenta) — unificado=" + unified.size()
                         + " kofOnly=" + kofOnly.size());
-        // E o mandatoryRoots (usado de verdade pela poda) É o unificado:
-        assertEquals(unified, RuntimeSlices.mandatoryRoots(),
-                "mandatoryRoots deve ser o fecho .L-aware, não o kof-only");
+        // E o mandatoryRoots (usado de verdade pela poda) É o unificado + as
+        // raízes mandatórias nomeadas fora do hello (§1274: o guard de
+        // stack-overflow é referenciado do PRÓLOGO de toda função — fora do
+        // grafo do hello, entra como raiz explícita):
+        var mandated = RuntimeSlices.reachableFrom(
+                java.util.Set.of("kof_stack_overflow_handler"), java.util.Set.of());
+        assertTrue(unified.containsAll(mandated),
+                "o unificado contém as raízes mandatórias do guard");
+        var expected = new java.util.LinkedHashSet<>(unified);
+        expected.addAll(mandated);
+        assertEquals(expected, RuntimeSlices.mandatoryRoots(),
+                "mandatoryRoots deve ser o fecho .L-aware + as raízes mandatórias");
     }
 
     @Test

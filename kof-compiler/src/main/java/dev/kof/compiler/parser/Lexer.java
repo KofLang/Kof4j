@@ -163,7 +163,15 @@ public class Lexer {
             if (source.charAt(pos) == '\\') {
                 advance();
                 if (pos < source.length()) {
+                    char escaped = source.charAt(pos);
                     sb.append(readEscape());
+                    // An escape is ONE sequence: only `\"` keeps the string open
+                    // (the quote is its value). After `\\`, `\n`, … or an unknown
+                    // escape the next quote CLOSES the string — never a second
+                    // escape of the closing quote.
+                    if (escaped != '"' && pos < source.length() && source.charAt(pos) == '"') {
+                        break;
+                    }
                 }
             } else {
                 if (source.charAt(pos) == '\n') {

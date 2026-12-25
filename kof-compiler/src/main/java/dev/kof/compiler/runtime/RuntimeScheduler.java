@@ -30,6 +30,20 @@ public final class RuntimeScheduler {
             .type kof_sched_trampoline, @function
             kof_sched_trampoline:
                 # rdi = job. 3 pushes -> ≡0 no call (ABI).
+            """);
+        // #1219 (mesma face do spawn): a pilha desta thread vive abaixo da main
+        // -> o piso global disparava STACK001 no primeiro frame. Piso por-thread
+        // (TLS; no macOS pela costura pthread key, que preserva %rdi).
+        if (dev.kof.compiler.nat.NativeProfile.active.isMacos()) {
+            sb.append("    movq %rsp, %rdi\n");
+            sb.append("    subq $4194304, %rdi\n");
+            sb.append("    call kof_plat_stack_limit_set\n");
+        } else {
+            sb.append("    movq %rsp, %rax\n");
+            sb.append("    subq $4194304, %rax\n");
+            sb.append("    movq %rax, %fs:kof_stack_limit_tls@tpoff\n");
+        }
+        sb.append("""
                 pushq %rbx
                 pushq %r12
                 pushq %r13

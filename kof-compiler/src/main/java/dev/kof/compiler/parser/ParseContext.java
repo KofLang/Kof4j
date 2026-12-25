@@ -259,6 +259,18 @@ public class ParseContext {
                     + "declare as 'Type name(...) { }' or 'name(...): Type { }'", "PARSE085", kw.value());
             return "error";
         }
+        // #1225: `val` e' keyword lexica (declara uma variavel imutavel) — como
+        // nome de variavel/parametro/componente o diagnostico era o generico
+        // PARSE037 em cascata ("Expected variable name" na coluna do '='). O
+        // especifico diz o que escrever em vez de um erro enganoso.
+        if (check(TokenType.VAL)) {
+            Token kw = peek();
+            advance();
+            diagnostics.error(file, kw.line(), kw.column(), kw.value().length(),
+                    "'val' is a reserved word (it declares an immutable variable); "
+                    + "write 'var val = ...' for a variable, or pick another name", "PARSE102", kw.value());
+            return "error";
+        }
         diagnostics.error(file, peek().line(), peek().column(), peek().length(), message, code);
         return "error";
     }

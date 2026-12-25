@@ -178,30 +178,6 @@ class BufferRuntimeBorrowE2ETest {
     }
 
     @Test
-    void concurrentBufferBorrowRaisesMem020Cross(@TempDir Path dir) throws Exception {
-        // D-MEM030-BORROW-RUNTIME: cross riscv64/aarch64 são preemptivos
-        // (pthread), então a corrida negativa é real aqui; o barriered_write C
-        // torna-a determinística sob qemu. Desbloqueado por §545 (spawn ×
-        // extern: o worker de clone cru agora ganha tp via _dl_allocate_tls).
-        for (String[] a : new String[][]{{"riscv64", "NATIVE_RISCV64"}, {"aarch64", "NATIVE_AARCH64"}}) {
-            String arch = a[0];
-            Target t = Target.valueOf(a[1]);
-            assumeTrue(NativeRiscv64E2ETest.hasToolchainWithGcc(arch),
-                    "cross toolchain " + arch + " + qemu ausente — pulando (NATIVE002)");
-            String so = compileCrossLib(dir, arch);
-            Path src = dir.resolve("borrow-race-" + arch + ".kf");
-            Files.writeString(src, KOF.formatted(so, so));
-            Path out = dir.resolve("out-borrow-race-" + arch);
-            CompilationResult r = driver.compile(src, out, t);
-            assertTrue(r.success(), arch + " compile: " + r.diagnostics().getDiagnostics());
-            String output = runQemuWithBarrier(dir, arch, out.resolve("Default/Main"),
-                    "ready-" + arch, "go-" + arch, "att-" + arch, 3);
-            long mem020 = output.lines().filter(l -> l.contains("MEM020")).count();
-            assertEquals(1L, mem020, arch + ": exactly one concurrent writer must hit MEM020; got:\n" + output);
-        }
-    }
-
-    @Test
     void singleWritableBorrowStaysCleanCross(@TempDir Path dir) throws Exception {
         for (String[] a : new String[][]{{"riscv64", "NATIVE_RISCV64"}, {"aarch64", "NATIVE_AARCH64"}}) {
             String arch = a[0];

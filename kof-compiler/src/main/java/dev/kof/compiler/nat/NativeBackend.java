@@ -68,7 +68,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-
 public class NativeBackend implements Backend {
     private NativeArchEmitter nativeArch;
     private NativeMethodEmitter nativeMethods;
@@ -129,6 +128,7 @@ public class NativeBackend implements Backend {
     boolean usesPow = false;
     /** #431: bibliotecas dos `extern` bound (ligadas no ld, link-by-use). */
     final Set<String> ffiLibs = new LinkedHashSet<>();
+    public final ModuleLibResolver moduleLibResolver = new ModuleLibResolver(); // #1191: os dirs de libs distribuídas
     boolean ffiUsesCstr = false;
     /** D6-2/3.7: algum extern recebe array `T[]`→`ptr` (pede `kof_ffi_pack_array`). */
     boolean ffiUsesArray = false;
@@ -204,7 +204,6 @@ public class NativeBackend implements Backend {
     // SG-011B/§131: mangling de símbolo extraído p/ NativeSymbolMangling
     // (split ≤500, 13/09) — a responsabilidade é só nomear, sem estado.
 
-
     /** Registra um campo estático e devolve o símbolo .data (bug 41). */
     String staticSymbol(String ownerKey, String fieldName) {
         return staticData.symbol(ownerKey, fieldName);
@@ -215,7 +214,6 @@ public class NativeBackend implements Backend {
     String staticKey(Type ownerType) { return staticData.key(ownerType); }
     void collectStaticFields() { staticData.collect(); }
     void emitStaticData(StringBuilder sb) { staticData.emit(sb); }
-
 
     String internString(String value) {
         for (String[] entry : stringLiterals) {
@@ -421,6 +419,7 @@ public class NativeBackend implements Backend {
                 if ("<clinit>".equals(method.name())) continue;
                 String mangled = NativeSymbolMangling.fnSymbol(clazz.name(), method, allClassesMap);
                 functionMangleMap.putIfAbsent(NativeSymbolMangling.fnKey(clazz.name(), method, allClassesMap), mangled);
+                functionMangleMap.putIfAbsent(NativeSymbolMangling.ownedKey(clazz.name(), method.name(), method.parameterTypes(), allClassesMap), mangled);
             }
         }
         for (IRClass clazz : module.classes()) {
@@ -440,11 +439,11 @@ public class NativeBackend implements Backend {
                     emitMethod(sb, mainClass, method);
                 }
             }
-            emitStart(sb, mainClass);
+            new NativeEntryEmitter(this).emitStart(sb, mainClass);
             if (NativeAssembler.asanMode()) {
                 // §7 KOF_ASAN (#1166): o crt exige um `main` — a ponte para o
                 // kof_program_entry (emitStart o emite no modo ASAN).
-                nativeMethods.emitAsanMainBridge(sb);
+                new NativeEntryEmitter(this).emitAsanMainBridge(sb);
             }
         }
         NativeFfiCall.emitHelpers(this, sb);
@@ -457,6 +456,19 @@ public class NativeBackend implements Backend {
         // trocar o topo por root_end encolheria o intervalo e under-marcaria
         // (regressao). O topo fica _end; a correcao do bug e so o root_start
         // (abaixo, na abertura do .data do programa).
+        // M-7 (#1135, D-NATIVE-MACOS): o Mach-O nao tem linker script — o
+        // `_end` (o TOPO da varredura de raizes estaticas do GC, ao lado do
+        // `kof_heap_root_start` do .data) e' um simbolo de verdade no FIM da
+        // `__DATA,__bss`: o marcador e' a ULTIMA contribuicao do unico objeto.
+        // O assembler do Mach-O exige o simbolo DENTRO da secao (um rotulo no
+        // fim exato falhou com "symbol _end not attached to any (sub)section",
+        // medido), entao ele vem seguido de 8 bytes de sentinela zerados —
+        // `_end` fica no fim do conteudo REAL do .bss e a sentinela nao e'
+        // varrida. So no perfil macOS — os perfis ELF recebem o `_end` do
+        // linker script (duplicar o simbolo seria um erro de definicao).
+        if (NativeProfile.active.isMacos()) {
+            sb.append("\n.section .bss\n.balign 8\n.globl end\nend:\n.quad 0\n");
+        }
         String mainClassName = mainClass != null ? mainClass.name() : module.classes().getFirst().name();
         Path asmFile = outputDir.resolve(mainClassName + ".s");
         Path binFile = outputDir.resolve(mainClassName);
@@ -479,12 +491,9 @@ public class NativeBackend implements Backend {
         }
     }
 
-
     private void emitMethodTable(StringBuilder sb, IRClass clazz) {
         NativeClassMeta.emitMethodTable(this, sb, clazz);
     }
-
-
 
 
 
@@ -502,12 +511,9 @@ public class NativeBackend implements Backend {
 
 
 
-
-
     void emitCall(StringBuilder sb, KofCall kc) {
         x86Calls().emitCall(sb, kc);
     }
-
 
     /**
      * Prefixo de mangle de uma classe com PACKAGE: o call site precisa do
@@ -523,34 +529,18 @@ public class NativeBackend implements Backend {
     }
 
 
-
     void runCommand(String[] cmd, String name) throws IOException {
         NativeAssembler.runCommand(cmd, name);
     }
-
 
     // NATIVE002 — lowering riscv64 + runtime EM ASSEMBLY PURO (sem C): a stack
     // machine é a MESMA do x86_64, com a ABI RISC-V (s11=fp, s2=pilha de
     // operandos, ra/s2 preservados). Caminho feliz validado em qemu-riscv64;
     // ops fora do subset → diagnóstico NATIVE002 (nunca binário mudo).
-    // ---- NATIVE002-stdlib: HTTP client riscv64 (asm puro) -----------------
-    // Port de NativeHttpRuntime (x86_64) para a convenção riscv64: args em
-    // a0..a7, resultado em a0, syscalls asm-generic (socket=198, connect=203,
-    // write=64, read=63, close=57 — MESMA tabela do aarch64). O aarch64 herda
-    // via translateRiscvToAarch64 (por isso a3 é evitado: colide com gp=x3).
-    // HTTP/1.1 + Connection: close + read-ate-EOF; body após \r\n\r\n.
-    static void emitRiscvHttp(StringBuilder sb) {
-        NativeRiscvHttpSupport.emit(sb);
-        NativeRiscvHttpCore.emit(sb);
-        NativeRiscvHttpVerbs.emit(sb);
-    }
-
-
     // Runtime riscv64 EM ASSEMBLY PURO (Kof é Kof — sem C; mesmo estilo do
     // x86_64 em NativeRuntime: raw syscall + layout de objeto idêntico).
     // Layout de String: typeId@0(i32) super@4(i32) vtable@8(ptr) len@16(i32)
     // pad@20(i32) data@24(inline). KOF_STRING_TYPE_ID=1.
-
 
 
     // ---- NATIVE002-stdlib: Map/Set riscv64 (aarch64 herda via tradutor) ----
@@ -562,7 +552,6 @@ public class NativeBackend implements Backend {
     // a0=receiver, a1..=args, resultado em a0.
 
 
-
     /** Toolchain ausente (binário não encontrado) — gracioso: mantém asm,
      *  assumeToolchain() pula o teste. NÃO confundir com falha de as/ld. */
     private void emitMethod(StringBuilder sb, IRClass clazz, IRMethod method) {
@@ -571,9 +560,7 @@ public class NativeBackend implements Backend {
     private void emitOperation(StringBuilder sb, KofOperation op, IRMethod currentMethod) {
         nativeMethods.emitOperation(sb, op, currentMethod);
     }
-    private void emitStart(StringBuilder sb, IRClass clazz) {
-        nativeMethods.emitStart(sb, clazz);
-    }
+
 
     private void emitRiscv(IRModule module, Path outputDir) throws IOException {
         nativeArch.emitRiscv(module, outputDir);
@@ -596,3 +583,4 @@ public class NativeBackend implements Backend {
     void emitStringData(StringBuilder sb) { NativeClassMeta.emitStringData(this, sb); }
 
 }
+

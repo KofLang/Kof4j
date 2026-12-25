@@ -147,10 +147,10 @@ public final class KofOrm {
     static boolean fnSupportedOn(Target target, String fn) {
         if (HISTORY_FACES.contains(fn)) {
             return target == Target.JVM || target == Target.ANDROID
-                    || (target == Target.NATIVE && HISTORY_NATIVE.contains(fn));
+                    || (target == Target.NATIVE || target == Target.NATIVE_MACOS && HISTORY_NATIVE.contains(fn));
         }
         if (supportedOn(target)) return true;
-        if (target == Target.NATIVE) return NATIVE_F1.contains(fn);
+        if (target == Target.NATIVE || target == Target.NATIVE_MACOS) return NATIVE_F1.contains(fn);
         if (target == Target.NATIVE_RISCV64 || target == Target.NATIVE_AARCH64) return CROSS_FACES.contains(fn);
         return false;
     }

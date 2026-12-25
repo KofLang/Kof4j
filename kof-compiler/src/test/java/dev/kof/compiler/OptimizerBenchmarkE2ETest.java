@@ -233,13 +233,11 @@ class OptimizerBenchmarkE2ETest {
     }
 
     private static String qemuPrefix(String arch) {
-        String env = System.getenv("KOF_CROSS_SYSROOT");
-        String loader = arch.equals("riscv64") ? "ld-linux-riscv64-lp64d.so.1" : "ld-linux-aarch64.so.1";
-        if (env != null && !env.isBlank()
-                && Files.exists(Path.of(env, "usr", arch + "-linux-gnu", "lib", loader))) {
-            return env + "/usr/" + arch + "-linux-gnu";
-        }
-        return null;
+        // §1259 (03/12): o espelho foi para o PRODUTOR — a ordem
+        // (env > sistema > staging > SUSE > kof-cross) vive em
+        // NativeCrossLink.qemuPrefixFor e um espelho que não aprende
+        // a convenção nova produz o falso-vermelho "loader ausente".
+        return dev.kof.compiler.nat.NativeCrossLink.qemuPrefixFor(arch);
     }
 
     private static String run(ProcessBuilder pb, String tag) throws Exception {

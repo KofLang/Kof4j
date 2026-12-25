@@ -213,7 +213,8 @@ class NarrowedNullableArrayE2ETest {
         if (target.isNative()) {
             assumeTrue(System.getProperty("os.name").toLowerCase().contains("linux"), "Linux ELF required");
             if (target != Target.NATIVE) {
-                assumeTrue(NativeRiscv64E2ETest.hasToolchain(target.nativeArch()), "cross toolchain/QEMU required");
+                assumeTrue(NativeRiscv64E2ETest.nativeRunnableOnThisHost(target),
+                        "cross toolchain/QEMU/Mach-O host required");
             }
         }
         Path file = dir.resolve("Main.kf");
@@ -250,7 +251,7 @@ class NarrowedNullableArrayE2ETest {
                             """);
                     command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                             "-Xverify:all", "--class-path", out.toString(), runner.toString());
-                } else if (target == Target.NATIVE) {
+                } else if (target == Target.NATIVE || target == Target.NATIVE_MACOS) {
                     command = new ProcessBuilder(out.resolve("Default/Main").toString());
                 } else {
                     command = NativeRiscv64E2ETest.qemu(target.nativeArch(), out.resolve("Default/Main"));

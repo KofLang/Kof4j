@@ -38,7 +38,7 @@ public final class JvmRuntimeCallDescriptors {
             case "kof_json_decode_string_array" -> "(Ljava/lang/String;)[Ljava/lang/String;";
             case "kof_json_decode_object_list" -> "(Ljava/lang/String;Ljava/lang/String;)Ljava/util/ArrayList;";
             case "kof_json_decode_map" -> "(Ljava/lang/String;)Ljava/util/Map;";
-            case "kof_json_decode_typed" -> "(Ljava/lang/String;Ljava/lang/String;)Ljava/util/Map;";
+            case "kof_json_decode_typed" -> "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;"; // #1177: também record instanciado — o cast é do chamador
             case "kof_json_decode_object_map" -> "(Ljava/lang/String;Ljava/lang/String;)Ljava/util/Map;";
             case "kof_ffi_i" -> "(Ljava/lang/String;Ljava/lang/String;I)I";
             case "kof_ffi_si" -> "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I";
@@ -51,13 +51,15 @@ public final class JvmRuntimeCallDescriptors {
             case "kof_write_file" -> "(Ljava/lang/String;Ljava/lang/String;)I";
             case "kof_spawn" -> "(Ljava/lang/Object;)V";
             case "kof_io_file_exists", "kof_io_file_is_file", "kof_io_file_is_dir" -> "(Ljava/lang/String;)I";
-            case "kof_io_read_text" -> "(Ljava/lang/String;)Ljava/lang/String;";
-            case "kof_io_write_text", "kof_io_append_text" -> "(Ljava/lang/String;Ljava/lang/String;)I";
+            case "kof_io_read_text", "kof_io_read_text_no_follow" -> "(Ljava/lang/String;)Ljava/lang/String;";
+            case "kof_io_write_text", "kof_io_append_text", "kof_io_write_text_bytes",
+                    "kof_io_write_text_durable"
+                    -> "(Ljava/lang/String;Ljava/lang/String;)I";
             case "kof_io_read_bytes" -> "(Ljava/lang/String;)[I";
             case "kof_io_read_range", "kof_io_read_range_path" -> "(Ljava/lang/String;JJ)[I";
             case "kof_io_write_bytes", "kof_io_append_bytes" -> "(Ljava/lang/String;[I)I";
             case "kof_io_delete", "kof_io_dir_create", "kof_io_dir_create_dirs", "kof_io_dir_delete",
-                    "kof_io_file_create_new"
+                    "kof_io_file_create_new", "kof_io_file_fsync"
                     -> "(Ljava/lang/String;)I";
             case "kof_io_file_size" -> "(Ljava/lang/String;)J";
             case "kof_io_file_name", "kof_io_path_parent", "kof_io_path_file_name",
@@ -235,6 +237,10 @@ public final class JvmRuntimeCallDescriptors {
             case "kof_mq_queue_size" -> "(Ljava/lang/String;)I";
             case "kof_time_sleep" -> "(I)V";
             case "kof_time_isLeapYear" -> "(I)Z";
+            case "kof_time_deadline" -> "(I)Ljava/lang/String;";
+            case "kof_time_deadline_expired" -> "(Ljava/lang/String;)Z";
+            case "kof_time_deadline_remaining" -> "(Ljava/lang/String;)J";
+            case "kof_time_cancel_deadline" -> "(Ljava/lang/String;)Z";
             case "kof_time_daysInMonth" -> "(II)I";
             case "kof_time_dayOfWeek" -> "(III)I";
             case "kof_time_isWeekend" -> "(III)Z";
@@ -553,6 +559,9 @@ public final class JvmRuntimeCallDescriptors {
                     -> "(Ldev/kof/runtime/KofRuntime$HttpResponse;Ljava/lang/String;)Ljava/lang/String;";
             case "kof_http_response_headers", "kof_http_response_body"
                     -> "(Ldev/kof/runtime/KofRuntime$HttpResponse;)Ljava/lang/String;";
+            // #1184: a face de BYTES da resposta (o `Response.bytes()` -> Int[]).
+            case "kof_http_response_bytes"
+                    -> "(Ldev/kof/runtime/KofRuntime$HttpResponse;)[I";
         };
     }
 }

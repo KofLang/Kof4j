@@ -83,7 +83,7 @@ class ArtifactSizeTest implements NativeToolchainAssumptions {
     // fatia RuntimeMath on-demand) justamente para não somar mais símbolos.
     // Baseline re-medido no host (mesmo processo do #104/B-1c).
     private static final long HELLO_X86_BYTES = 52_096L;
-    private static final int HELLO_X86_SYMS = 106;
+    private static final int HELLO_X86_SYMS = 116;
     // Pós-#104 (13/09): o shim globalThis.kof_platform do core JS (erro claro
     // em vez de ReferenceError fora do GraalJS) entrou no préâmbulo always —
     // o hello carrega ~827B a mais. Re-medido neste host: 6.873 → 7.700.
@@ -212,12 +212,14 @@ class ArtifactSizeTest implements NativeToolchainAssumptions {
         // o runtime é .text + .bss (heap bump/roots); o hello NÃO deve ser minúsculo
         // (a meta T1a é derrubar isso — hoje é o inchaço que o gate registra).
         assertTrue(e.sectionBytes(".text") > 0, "deve haver .text de runtime");
-        // Pós-S-3: o hello NÃO carrega mais o runtime inteiro — a poda por
-        // alcançabilidade derrubou 627→~37 símbolos. O gate agora exige o
-        // número BAIXO (era o inverso, pré-poda). Se alguém re-introduzir
-        // emissão incondicional, isso estoura.
-        assertTrue(e.kofSymbols() < 110,
-                "S-3 podou o hello a <110 syms; se estourou, alguém voltou a emitir runtime inteiro — symbs=" + e.kofSymbols());
+        // Pós-S-3: o hello NÃO carrega o runtime inteiro. Re-baseline COM CAUSA
+        // (30/11, triage e22a040fc): o pruner x86 mantém exatamente as
+        // mandatoryRoots (25/175 slices; o texto do hello adiciona 0) — os
+        // símbolos cresceram com as famílias de runtime recentes (§1250-1255),
+        // NÃO por regressão de alcance. O limiar antigo (<110) estava stale
+        // (§787); o teto acompanha HELLO_X86_SYMS (+5% em assertNoBloat).
+        assertTrue(e.kofSymbols() < 122,
+                "hello x86 dentro do teto re-baselinado (116 + margem); se estourou muito, alguém voltou a emitir runtime inteiro — symbs=" + e.kofSymbols());
         assertNoBloat(e.fileBytes(), e.kofSymbols(), HELLO_X86_BYTES, HELLO_X86_SYMS, "hello x86_64");
     }
 

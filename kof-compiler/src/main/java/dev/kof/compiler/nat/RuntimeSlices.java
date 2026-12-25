@@ -324,7 +324,13 @@ public final class RuntimeSlices {
      public static Set<Integer> mandatoryRoots() {
          return reachableFrom(
                  Set.of("kof_panic", "kof_alloc", "kof_print", "kof_println",
-                         "kof_print_string", "kof_println_string"),
+                         "kof_print_string", "kof_println_string",
+                         // §1274: o guard de stack-overflow está no PRÓLOGO de
+                         // toda função — o handler é alcançado por REFERÊNCIA
+                         // DO PRÓLOGO (fora do grafo de imports dos slices),
+                         // então entra como raiz mandatória (sem isto o prune
+                         // o cortava e o link morria com undefined symbol).
+                         "kof_stack_overflow_handler"),
                  Set.of());
      }
 

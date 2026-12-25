@@ -96,6 +96,17 @@ final class NativeSymbolMangling {
         return sigMangles(className, name, classes) ? name + "#" + sigTag(pts) : name;
     }
 
+    /** GITHUB (Énois §167): a chave do mapa carrega o DONO (`Dono#membro` /
+     *  `Dono#membro#tag`) — a chave crua era compartilhada por arquivos
+     *  IRMÃOS do módulo e um membro HOMÔNIMO de OUTRA classe (outra aridade)
+     *  vencia a busca, ligando a chamada no símbolo da classe alheia.
+     *  O lookup tenta esta chave e, na ausência, a crua (compatibilidade). */
+    static String ownedKey(String className, String name, List<Type> pts, Map<String, IRClass> classes) {
+        String simple = className.substring(className.lastIndexOf('/') + 1);
+        return sigMangles(className, name, classes)
+                ? simple + "#" + name + "#" + sigTag(pts) : simple + "#" + name;
+    }
+
     /** Símbolo assembly de (clazz,name,pts). */
     static String fnSymbol(String className, String name, List<Type> pts, Map<String, IRClass> classes) {
         String m = sanitizeNameStatic(className) + "_" + sanitizeNameStatic(name);

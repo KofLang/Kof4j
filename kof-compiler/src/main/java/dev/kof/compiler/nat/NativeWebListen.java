@@ -34,8 +34,7 @@ public final class NativeWebListen {
                 movl $2, %edi
                 movl $1, %esi
                 xorl %edx, %edx
-                movl $41, %eax                   # SYS_socket
-                syscall
+                call kof_plat_net_socket                   # SYS_socket
                 testq %rax, %rax
                 js .Lwl_fail
                 movq %rax, %rbx                  # server_fd
@@ -51,32 +50,28 @@ public final class NativeWebListen {
                 movq %rbx, %rdi
                 movq %rsp, %rsi
                 movl $16, %edx
-                movl $49, %eax                   # SYS_bind
-                syscall
+                call kof_plat_net_bind                   # SYS_bind
                 testq %rax, %rax
                 js .Lwl_bf
                 addq $16, %rsp
                 # listen
                 movq %rbx, %rdi
                 movl $64, %esi
-                movl $50, %eax                   # SYS_listen
-                syscall
+                call kof_plat_net_listen                   # SYS_listen
             # ---- accept loop ----
             .Lwl_accept:
                 movq %rbx, %rdi
                 xorl %esi, %esi
                 xorl %edx, %edx
                 xorl %r10d, %r10d
-                movl $43, %eax                   # SYS_accept
-                syscall
+                call kof_plat_net_accept                   # SYS_accept
                 testq %rax, %rax
                 js .Lwl_accept
                 movq %rax, %r12                  # client_fd
                 movq %r12, %rdi                  # passa para handle_client
                 call kof_web_handle_client
                 movq %r12, %rdi
-                movl $3, %eax                    # SYS_close
-                syscall
+                call kof_plat_close                    # SYS_close
                 jmp .Lwl_accept
             .Lwl_bf:
                 addq $16, %rsp
@@ -106,8 +101,7 @@ public final class NativeWebListen {
                 movq %rbx, %rdi
                 leaq .Lweb_reqbuf(%rip), %rsi
                 movl $16384, %edx
-                xorl %eax, %eax                  # SYS_read
-                syscall
+                call kof_plat_read
                 testq %rax, %rax
                 jle .Lwh_404
                 movq %rax, %r15                  # len total
@@ -439,8 +433,7 @@ public final class NativeWebListen {
                 movq %r13, %rdx
                 subq %rsi, %rdx
                 movq %rbx, %rdi
-                movl $1, %eax                    # SYS_write
-                syscall
+                call kof_plat_write                    # SYS_write
                 popq %r14
                 popq %r13
                 popq %r12

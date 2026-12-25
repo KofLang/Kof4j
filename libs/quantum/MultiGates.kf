@@ -1,0 +1,190 @@
+package quantum
+
+// kof.quantum — Multi-qubit gates (Phase 4, part 2).
+//
+// The two-qubit gates are 4 x 4 unitaries on the basis |00>, |01>, |10>, |11>
+// (index = firstQubit * 2 + secondQubit, big-endian: the first qubit is the
+// most significant in the index — the same convention as the state vector's
+// tensor product `vTensor`). The three-qubit gates are 8 x 8.
+//
+// The CONTROLLED gates are defined by their block structure: a controlled-U
+// acts as U on the target when the control is |1>, and as the identity when
+// it is |0>. CNOT is controlled-X, CZ is controlled-Z, and controlled-U is
+// the general family. Toffoli is the 8 x 8 controlled-X with two controls.
+//
+// The matrices here are also the verification oracle: every test asserts
+// `mIsUnitary` and exercises the defining behavior (CNOT |10> = |11>, etc.).
+
+import quantum.Complex
+import quantum.VectorMatrix
+
+// ── two-qubit gates (4 x 4) ───────────────────────────────────────────────
+
+// gateCNOT — controlled-NOT: flips the target when the control is |1>.
+// Basis |00>,|01>,|10>,|11>; control = the FIRST qubit (MSB in the index).
+ComplexMatrix gateCNOT() {
+    return matrixFrom(4, listOf(
+        Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(1.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(1.0, 0.0), Complex(0.0, 0.0)))
+}
+
+// gateCZ — controlled-Z: applies Z to the target when the control is |1>.
+// diag(1, 1, 1, -1) — diagonal, so the two qubits are symmetric.
+ComplexMatrix gateCZ() {
+    return matrixFrom(4, listOf(
+        Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(1.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(-1.0, 0.0)))
+}
+
+// gateCY — controlled-Y.
+ComplexMatrix gateCY() {
+    return controlledU2(1, gateY())
+}
+
+// gateSWAP — the SWAP gate: exchanges the two qubits (|01> <-> |10>).
+ComplexMatrix gateSWAP() {
+    return matrixFrom(4, listOf(
+        Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(1.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(1.0, 0.0)))
+}
+
+// controlledU2 — the 4 x 4 controlled-U for a 2 x 2 gate `u` with the
+// control as the FIRST qubit: the (target, target') block is `u` when the
+// control is |1>, identity when it is |0>.
+ComplexMatrix controlledU2(Int control, ComplexMatrix u) {
+    if (u.size() != 2) {
+        throw "QNT012: controlled-U requires a 2 x 2 target gate"
+    }
+    if (control != 0 && control != 1) {
+        throw "QNT012: control must be qubit 0 or 1"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 16) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    // index = c * 2 + t. When c == 0: identity on (0,t)/(0,t').
+    // When c == 1: the u matrix on (1,t)/(1,t').
+    var c = 0
+    while (c < 2) {
+        var t = 0
+        while (t < 2) {
+            var tp = 0
+            while (tp < 2) {
+                var row = c * 2 + t
+                var col = c * 2 + tp
+                if (c == 0) {
+                    if (t == tp) {
+                        r.set(row * 4 + col, 1.0)
+                    }
+                } else {
+                    r.set(row * 4 + col, u.reAt(t, tp))
+                    i.set(row * 4 + col, u.imAt(t, tp))
+                }
+                tp = tp + 1
+            }
+            t = t + 1
+        }
+        c = c + 1
+    }
+    return ComplexMatrix(4, r, i)
+}
+
+// controlledU — the controlled-U family for a single-qubit gate name + angle
+// (the circuit engine's face). "x" gives CNOT, "z" gives CZ.
+ComplexMatrix controlledU(String gateName, Double angle) {
+    return controlledU2(1, gateMatrixFor(gateName, angle))
+}
+
+// ── three-qubit gates (8 x 8) ─────────────────────────────────────────────
+
+// gateToffoli — the Toffoli (CCNOT) gate: flips the target when BOTH
+// controls are |1>. Basis |000>..|111>; controls are the first two qubits
+// (bits 2 and 1 of the index), the target is the last (bit 0).
+ComplexMatrix gateToffoli() {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 64) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var idx = 0
+    while (idx < 8) {
+        var output = idx
+        if (idx == 6) {
+            output = 7
+        } else if (idx == 7) {
+            output = 6
+        }
+        r.set(output * 8 + idx, 1.0)
+        idx = idx + 1
+    }
+    return ComplexMatrix(8, r, i)
+}
+
+// gateFredkin — the Fredkin (CSWAP) gate: swaps the two targets when the
+// control (the first qubit, the MSB) is |1>.
+ComplexMatrix gateFredkin() {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < 64) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var idx = 0
+    while (idx < 8) {
+        var output = idx
+        // control = bit 2; swap the low two bits when the control is 1.
+        var control = idx / 4
+        if (control == 1) {
+            var low = idx % 4
+            var swapped = (low % 2) * 2 + (low / 2)
+            output = control * 4 + swapped
+        }
+        r.set(output * 8 + idx, 1.0)
+        idx = idx + 1
+    }
+    return ComplexMatrix(8, r, i)
+}
+
+// ── two-qubit named catalog ───────────────────────────────────────────────
+
+// TwoQubitGate — the named multi-qubit gates the circuit engine understands.
+enum TwoQubitGate { CNOT, CZ, CY, SWAP, Toffoli, Fredkin }
+
+// gateByTwoName — the matrix of a named multi-qubit gate.
+ComplexMatrix gateByTwoName(TwoQubitGate name) {
+    return switch (name) {
+        case CNOT -> gateCNOT()
+        case CZ -> gateCZ()
+        case CY -> gateCY()
+        case SWAP -> gateSWAP()
+        case Toffoli -> gateToffoli()
+        case Fredkin -> gateFredkin()
+    }
+}
+
+// gateArity — how many qubits a named multi-qubit gate acts on.
+Int gateArity(TwoQubitGate name) {
+    return switch (name) {
+        case CNOT -> 2
+        case CZ -> 2
+        case CY -> 2
+        case SWAP -> 2
+        case Toffoli -> 3
+        case Fredkin -> 3
+    }
+}

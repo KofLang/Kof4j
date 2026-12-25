@@ -59,6 +59,7 @@ final class NativeArchEmitter {
                 if ("<clinit>".equals(m.name())) continue;
                 String mg = NativeSymbolMangling.fnSymbol(c.name(), m, nb.allClassesMap);
                 nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.fnKey(c.name(), m, nb.allClassesMap), mg);
+                nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.ownedKey(c.name(), m.name(), m.parameterTypes(), nb.allClassesMap), mg);
             }
         }
 
@@ -199,7 +200,7 @@ final class NativeArchEmitter {
             }
             if (nb.usesHttp) break;
         }
-        if (nb.usesHttp) NativeBackend.emitRiscvHttp(sb);
+        if (nb.usesHttp) NativeRiscvHttpPieces.emit(sb);
         if (NativeRiscvNetEmit.usesNet(module)) NativeRiscvNetEmit.emit(sb);
         if (usesSpawn) NativeRiscvSpawn.emitRiscvSpawn(sb);
 
@@ -297,6 +298,7 @@ final class NativeArchEmitter {
                 if ("<clinit>".equals(m.name())) continue;
                 String mg = NativeSymbolMangling.fnSymbol(c.name(), m, nb.allClassesMap);
                 nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.fnKey(c.name(), m, nb.allClassesMap), mg);
+                nb.functionMangleMap.putIfAbsent(NativeSymbolMangling.ownedKey(c.name(), m.name(), m.parameterTypes(), nb.allClassesMap), mg);
             }
         }
         StringBuilder riscvSb = new StringBuilder();
@@ -422,7 +424,7 @@ final class NativeArchEmitter {
             }
             if (usesHttpA) break;
         }
-        if (usesHttpA) NativeBackend.emitRiscvHttp(riscvSb);
+        if (usesHttpA) NativeRiscvHttpPieces.emit(riscvSb);
         if (NativeRiscvNetEmit.usesNet(module)) NativeRiscvNetEmit.emit(riscvSb);
         if (usesSpawnA) NativeRiscvSpawn.emitRiscvSpawn(riscvSb);
 

@@ -276,16 +276,14 @@ class NativeMacOSProfileE2ETest {
             assertTrue(hostAsm.contains(".type "), "the host profile emits the ELF directives");
 
             driver.setNativeProfile(dev.kof.compiler.nat.NativeProfile.MACOS);
-            // NESTA frota (Linux) o link macOS é recusado com o diagnóstico
-            // nomeado NATIVE004 — o toolchain macOS (o assembler Mach-O + o
-            // linker da libSystem) só existe no runner macOS (a etapa M-7).
-            // A recusa é a prova de que o gate é HONESTO (R6): nunca um link
-            // que falha feio, nunca um binário GNU rotulado de Mach-O.
+            // M-7 (#1135): com o cross-toolchain do zig provisionado o perfil
+            // monta+linka um Mach-O de verdade (NESTE host); sem ele — e sem
+            // o host Apple — a recusa NATIVE004 é NOMEADA. As duas rotas são
+            // honestas (R6): nunca um link cego nem um binário GNU rotulado
+            // de Mach-O.
             boolean macHost = System.getProperty("os.name", "").toLowerCase().contains("mac");
             CompilationResult mac = driver.compile(src, tmp.resolve("out-mac"), Target.NATIVE);
-            if (!macHost) {
-                assertFalse(mac.success(),
-                        "without the macOS toolchain the profile must refuse, not link");
+            if (!macHost && !mac.success()) {
                 String diags = mac.diagnostics().getDiagnostics().toString();
                 assertTrue(diags.contains("NATIVE004") || diags.contains("NATIVE005"),
                         "the named refusal: " + diags);
