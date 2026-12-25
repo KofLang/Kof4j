@@ -166,19 +166,21 @@ class KofWebTlsTest extends ServerProcessSupport {
     }
 
     @Test
-    void tlsGapOnJs(@TempDir Path tempDir) throws Exception {
+    void tlsSniGapOnJs(@TempDir Path tempDir) throws Exception {
+        // D-JS-WEB-TLS-WS (25/12, #1158): JS listenSecure (self-signed + PEM)
+        // landed (KofWebTlsJsE2ETest); SNI stays WEB002.
         Path source = tempDir.resolve("App.kf");
         Files.writeString(source, """
                 main() {
                     var app = web.app()
-                    app.listenSecure(8443)
+                    app.listenSecure(8443, listOf(secureHost("a.test", "c", "k")))
                 }
                 """);
         Path outDir = tempDir.resolve("out");
         CompilationResult result = driver.compile(source, outDir, Target.JS);
-        assertFalse(result.success(), "JS TLS should report gap");
-        assertTrue(result.diagnostics().getDiagnostics().stream().anyMatch(d -> d.code().equals("WEB001") || d.code().equals("WEB002")),
-                "Should have WEB001/002, got: " + result.diagnostics().getDiagnostics());
+        assertFalse(result.success(), "JS SNI TLS should report gap");
+        assertTrue(result.diagnostics().getDiagnostics().stream().anyMatch(d -> d.code().equals("WEB002")),
+                "Should have WEB002, got: " + result.diagnostics().getDiagnostics());
     }
 
     // ── D-SEC: TLS com certificado PRÓPRIO (PKCS#8 PEM): produção; Native/JS = WEB002 ──

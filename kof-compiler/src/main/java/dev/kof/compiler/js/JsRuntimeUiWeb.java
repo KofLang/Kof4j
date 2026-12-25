@@ -335,6 +335,50 @@ public final class JsRuntimeUiWeb {
                 const HttpServer = Java.type('com.sun.net.httpserver.HttpServer');
                 const InetSocketAddress = Java.type('java.net.InetSocketAddress');
                 kofWebServer = HttpServer.create(new InetSocketAddress(host, kofWebPort), 0);
+                return kofWebServe(app);
+            }
+            // D-JS-WEB-TLS-WS (maintainer 25/12, #1158): TLS on the KofJS server
+            // — the HttpsServer over the same pump (KofJsWebQueue + main-thread
+            // loop). The SSLContext builders live in KofJsWebTls (Java host).
+            export function kofWebListenSecure(appId, port) {
+                return kofWebListenSecureHost(appId, "0.0.0.0", port);
+            }
+            export function kofWebListenSecureHost(appId, host, port) {
+                const app = kofWebApps.get(appId);
+                if (!app) throw new Error("Invalid app handle: " + appId);
+                if (kofWebPending === null) {
+                    kofWebPending = new (Java.type('java.util.concurrent.LinkedBlockingQueue'))();
+                }
+                kofWebPort = port | 0 || 8443;
+                const HttpsServer = Java.type('com.sun.net.httpserver.HttpsServer');
+                const HttpsConfigurator = Java.type('com.sun.net.httpserver.HttpsConfigurator');
+                const InetSocketAddress = Java.type('java.net.InetSocketAddress');
+                const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
+                kofWebServer = HttpsServer.create(new InetSocketAddress(host, kofWebPort), 0);
+                kofWebServer.setHttpsConfigurator(new HttpsConfigurator(Tls.selfSigned()));
+                return kofWebServe(app);
+            }
+            export function kofWebListenSecurePem(appId, port, certPem, keyPem) {
+                return kofWebListenSecurePemHost(appId, "0.0.0.0", port, certPem, keyPem);
+            }
+            export function kofWebListenSecurePemHost(appId, host, port, certPem, keyPem) {
+                const app = kofWebApps.get(appId);
+                if (!app) throw new Error("Invalid app handle: " + appId);
+                if (kofWebPending === null) {
+                    kofWebPending = new (Java.type('java.util.concurrent.LinkedBlockingQueue'))();
+                }
+                kofWebPort = port | 0 || 8443;
+                const HttpsServer = Java.type('com.sun.net.httpserver.HttpsServer');
+                const HttpsConfigurator = Java.type('com.sun.net.httpserver.HttpsConfigurator');
+                const InetSocketAddress = Java.type('java.net.InetSocketAddress');
+                const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
+                kofWebServer = HttpsServer.create(new InetSocketAddress(host, kofWebPort), 0);
+                kofWebServer.setHttpsConfigurator(new HttpsConfigurator(Tls.pem(certPem, keyPem)));
+                return kofWebServe(app);
+            }
+            // Registers the app's routes as contexts on kofWebServer, starts it
+            // and runs the main-thread event loop (listen is blocking, like JVM).
+            function kofWebServe(app) {
                 // one context per static prefix: two :param routes can share one
                 // (`/:a/b/:c` and `/:a/:b/c`) and a second createContext throws.
                 const ctxPaths = new Set();
@@ -365,7 +409,6 @@ public final class JsRuntimeUiWeb {
                 // GraalJS é thread-confined: requests processados AQUI (main
                 // thread) a partir da fila que o dispatcher enche.
                 kofWebRunning = true;
-                const Thread_ = Java.type('java.lang.Thread');
                 while (kofWebRunning) {
                     let ex = null;
                     try {

@@ -292,6 +292,25 @@ void handleRuntimeOp(MethodCtx ctx, List<Object> stack,
                 stack.add(call);
                 return;
             }
+            // D-JS-WEB-TLS-WS (maintainer 25/12, #1158): TLS on the KofJS server —
+            // the self-signed and own-PEM faces (SNI/mTLS stay WEB002 at the gate).
+            if (name.equals("kof_web_listen_secure") || name.equals("kof_web_listen_secure_host")
+                    || name.equals("kof_web_listen_secure_pem")
+                    || name.equals("kof_web_listen_secure_pem_host")) {
+                String jsFn = switch (name) {
+                    case "kof_web_listen_secure" -> "kofWebListenSecure";
+                    case "kof_web_listen_secure_host" -> "kofWebListenSecureHost";
+                    case "kof_web_listen_secure_pem" -> "kofWebListenSecurePem";
+                    default -> "kofWebListenSecurePemHost";
+                };
+                p.lc.registerRuntime(jsFn);
+                JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier(jsFn), args);
+                if (Type.isVoid(kc.returnType())) {
+                    throw new StatementEnd(call);
+                }
+                stack.add(call);
+                return;
+            }
             // WEB001-T1 (13/09): helpers de contexto reais no JS — param/
             // query/header/body/method/path leem o request corrente
             // (kofWebRequest no JsRuntimeUiWeb). R6: nunca stub silencioso.
