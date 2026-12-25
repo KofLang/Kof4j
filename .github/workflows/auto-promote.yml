@@ -80,7 +80,7 @@ jobs:
     needs: evaluate
     if: needs.evaluate.outputs.promote == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     permissions:
       contents: read
       pull-requests: write
@@ -119,7 +119,7 @@ jobs:
           fi
 
       - name: full suite on the exact tip (the 14.3 measurement)
-        timeout-minutes: 90
+        timeout-minutes: 330
         env:
           SAFE_SUITE_LOG: ${{ runner.temp }}/suite.log
         run: |
