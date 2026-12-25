@@ -126,25 +126,40 @@ public final class NativeWebListen {
                 testq %rax, %rax
                 jle .Lwh_done                    # EOF / timeout / error -> close
                 movq %rax, %r15                  # len total
+            .Lwh_parse_start:
+                # §1159 pipelining: the parse below consumes .Lweb_reqbuf[0..r15).
+                # Leftover bytes from a pipelined request arrive here via
+                # .Lwh_done (shifted to the front, r15 = leftover). The length
+                # lives in a static too: a Kof handler call may clobber r15.
+                movq %r15, .Lweb_reqlen(%rip)
+                leaq .Lweb_reqbuf(%rip), %rdi
+                movq %r15, %rsi
+                call kof_web_hdr_end
+                movq %rax, .Lweb_hdrend(%rip)
+                leaq .Lweb_reqbuf(%rip), %rdi
+                movq %r15, %rsi
+                call kof_web_req_consumed
+                movq %rax, .Lweb_reqconsumed(%rip)
 
                 # §1159 keep-alive (RFC 9112 §9.3, the JVM/JS contract):
                 # HTTP/1.1 persistente a nao ser "Connection: close"; HTTP/1.0
-                # so com "Connection: keep-alive".
+                # so com "Connection: keep-alive". Scan ONLY this request's
+                # header block (a pipelined second request has its own headers).
                 leaq .Lweb_reqbuf(%rip), %rdi
-                movq %r15, %rsi
+                movq .Lweb_hdrend(%rip), %rsi
                 leaq .Lweb_n_http11(%rip), %rdx
                 call kof_web_has_ci
                 testl %eax, %eax
                 jz .Lwh_ka_http10
                 # HTTP/1.1: keep-alive unless "Connection: close"
                 leaq .Lweb_reqbuf(%rip), %rdi
-                movq %r15, %rsi
+                movq .Lweb_hdrend(%rip), %rsi
                 leaq .Lweb_n_conn(%rip), %rdx
                 call kof_web_has_ci
                 testl %eax, %eax
                 jz .Lwh_ka_yes
                 leaq .Lweb_reqbuf(%rip), %rdi
-                movq %r15, %rsi
+                movq .Lweb_hdrend(%rip), %rsi
                 leaq .Lweb_n_close(%rip), %rdx
                 call kof_web_has_ci
                 testl %eax, %eax
@@ -152,7 +167,7 @@ public final class NativeWebListen {
                 jmp .Lwh_ka_yes
             .Lwh_ka_http10:
                 leaq .Lweb_reqbuf(%rip), %rdi
-                movq %r15, %rsi
+                movq .Lweb_hdrend(%rip), %rsi
                 leaq .Lweb_n_keepalive(%rip), %rdx
                 call kof_web_has_ci
                 testl %eax, %eax
@@ -165,8 +180,12 @@ public final class NativeWebListen {
             .Lwh_ka_done:
 
                 # ------- T4: detecta body (apos CRLF CRLF) -------
+                # §1159 pipelining: the body ends at the request's consumed
+                # length (header_end + Content-Length), not at the end of the
+                # buffer — a pipelined second request sits after it.
                 leaq .Lweb_reqbuf(%rip), %r8     # cursor
-                leaq (%r8,%r15), %r9             # end
+                movq .Lweb_reqconsumed(%rip), %r9
+                addq %r8, %r9                    # end of this request
                 leaq .Lweb_reqbuf(%rip), %rsi    # scan todas: \r\n\r\n
             .Lwh_bodyseek:
                 cmpq %r9, %rsi
@@ -515,70 +534,36 @@ public final class NativeWebListen {
             .Lwh_done:
                 cmpq $0, .Lweb_keepalive(%rip)
                 je .Lwh_close
-                jmp .Lwh_read_loop
-            .Lwh_close:
-                popq %r15
-                popq %r14
-                popq %r13
-                popq %r12
-                popq %rbx
-                ret
-
-            # ------------------------------------------------------------------
-            # §1159: kof_web_has_ci(rdi=buf, rsi=len, rdx=needle_cstr) -> eax
-            # busca substring SEM distincao de caixa ASCII (o contrato do JVM:
-            # headers comparados em minusculas). 1 = achou, 0 = nao.
-            # ------------------------------------------------------------------
-            .globl kof_web_has_ci
-            .type kof_web_has_ci, @function
-            kof_web_has_ci:
-                pushq %rbx
-                pushq %r12
-                pushq %r13
-                pushq %r14
-                pushq %r15
-                movq %rdi, %rbx                  # buf
-                movq %rsi, %r12                  # len
-                movq %rdx, %r13                  # needle
-                xorq %r14, %r14                  # nlen
-            .Lhci_nlen:
-                cmpb $0, (%r13,%r14)
-                je .Lhci_nlen_done
-                incq %r14
-                jmp .Lhci_nlen
-            .Lhci_nlen_done:
-                testq %r14, %r14
-                jz .Lhci_no
-                cmpq %r12, %r14
-                ja .Lhci_no
-                xorq %r15, %r15                  # i
-            .Lhci_scan:
-                movq %r12, %rax
-                subq %r14, %rax                  # len - nlen
-                cmpq %rax, %r15
-                ja .Lhci_no
-                xorq %rcx, %rcx                  # j
-            .Lhci_cmp:
-                cmpq %r14, %rcx
-                jae .Lhci_yes
-                leaq (%rbx,%r15), %r8
-                movzbl (%r8,%rcx), %eax
-                orl $0x20, %eax                  # ASCII lower
-                movzbl (%r13,%rcx), %edx
-                orl $0x20, %edx
-                cmpl %edx, %eax
-                jne .Lhci_next
+                # §1159 pipelining: bytes left in .Lweb_reqbuf after the request
+                # just served (a second request already read, e.g. HTTP/1.1
+                # pipelining) are SHIFTED to the front and parsed without
+                # another read; when the buffer is exhausted, read the next one.
+                movq .Lweb_reqlen(%rip), %r15
+                movq .Lweb_reqconsumed(%rip), %rax
+                movq %r15, %rdx
+                subq %rax, %rdx                # leftover
+                jle .Lwh_read_loop
+                # shift the leftover to the front (dest < src: copy forward)
+                leaq .Lweb_reqbuf(%rip), %r8
+                leaq (%r8,%rax), %r9           # src
+                xorq %rcx, %rcx
+            .Lwh_shift:
+                cmpq %rdx, %rcx
+                jae .Lwh_shift_done
+                movb (%r9,%rcx), %al
+                movb %al, (%r8,%rcx)
                 incq %rcx
-                jmp .Lhci_cmp
-            .Lhci_next:
-                incq %r15
-                jmp .Lhci_scan
-            .Lhci_yes:
-                movl $1, %eax
-                jmp .Lhci_ret
-            .Lhci_no:
-                xorl %eax, %eax
-            .Lhci_ret:
+                jmp .Lwh_shift
+            .Lwh_shift_done:
+                movq %rdx, %r15                # leftover becomes the read length
+                # reset per-request state for the pipelined request
+                movq $0, .Lweb_status_code(%rip)
+                movq $0, .Lweb_status_text(%rip)
+                movq $0, .Lweb_hdrq_n(%rip)
+                movq $0, .Lweb_params_n(%rip)
+                movq $0, .Lweb_keepalive(%rip)
+                jmp .Lwh_parse_start
+            .Lwh_close:
                 popq %r15
                 popq %r14
                 popq %r13

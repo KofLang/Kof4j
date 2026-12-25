@@ -31,6 +31,7 @@ class NativeWebKeepAliveE2ETest extends ServerProcessSupport {
                 var app = web.app()
                 app.get("/a") { return "A" }
                 app.get("/b") { return "B" }
+                app.post("/echo") { return "got: " + body() }
                 app.listen(PORT)
             }
             """;
@@ -124,6 +125,50 @@ class NativeWebKeepAliveE2ETest extends ServerProcessSupport {
             String r2 = readResponse(in);
             assertTrue(r2.contains("200") && r2.endsWith("B"),
                     "the next request is served on the same connection: " + r2);
+        }
+    }
+
+    @Test
+    void pipelinedRequestsInOneWriteAreServedInOrder(@TempDir Path dir) throws Exception {
+        int port = start(dir);
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(10000);
+            OutputStream out = s.getOutputStream();
+            BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+            // Both requests in ONE write: the server reads them together and must
+            // serve the second from the leftover of the same read.
+            String both = "GET /a HTTP/1.1\r\nHost: x\r\n\r\n"
+                    + "GET /b HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n";
+            out.write(both.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            String r1 = readResponse(in);
+            String r2 = readResponse(in);
+            assertTrue(r1.contains("200") && r1.endsWith("A"),
+                    "first pipelined response: " + r1);
+            assertTrue(r2.contains("200") && r2.endsWith("B"),
+                    "second pipelined response: " + r2);
+        }
+    }
+
+    @Test
+    void pipelinedPostWithBodyThenGet(@TempDir Path dir) throws Exception {
+        int port = start(dir);
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(10000);
+            OutputStream out = s.getOutputStream();
+            BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+            String body = "hello";
+            String both = "POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: " + body.length() + "\r\n\r\n"
+                    + body
+                    + "GET /b HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n";
+            out.write(both.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            String r1 = readResponse(in);
+            String r2 = readResponse(in);
+            assertTrue(r1.contains("200") && r1.endsWith("got: hello"),
+                    "the POST body ends at Content-Length, not at the next request: " + r1);
+            assertTrue(r2.contains("200") && r2.endsWith("B"),
+                    "the GET after the POST body is served: " + r2);
         }
     }
 }
