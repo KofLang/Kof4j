@@ -1,0 +1,417 @@
+package quantum
+
+// kof.quantum — Simulator core: build the full matrix of a circuit op and
+// apply it to the state (Phase 6, part 1).
+//
+// The simulator evolves a state vector by multiplying it by the FULL
+// matrix of each instruction. For a one-wire gate on wire k of n wires, the
+// full matrix is the Kronecker product I (x) ... (x) U (x) ... (x) I — but
+// materializing it costs O(d^{2n}); instead `applyWireGate` uses the
+// standard STRIDE formula, which is O(d^n) per gate:
+//
+//   For a d-ary wire k (big-endian: position pos from the left, stride
+//   = d^(n-1-pos)): for each block of size stride, each offset j < stride,
+//   the vector of `d` amplitudes { state[block + j + r*stride] : r in 0..d-1 }
+//   is replaced by U * (that vector).
+//
+// Multi-wire gates (CNOT, CZ, SWAP, Toffoli, Fredkin) are built as the full
+// matrix for the involved wires and applied through a generic `applyStrided`
+// over the combined wire index; they are not on the hot path of a
+// decomposable algorithm but are exact and simple to verify.
+//
+// Every op goes through `CircuitValidator` (`validateOp`) first — the
+// simulator refuses a malformed circuit (QNT019) instead of computing
+// garbage.
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.MultiGates
+import quantum.TernaryGates
+import quantum.Register
+import quantum.Circuit
+
+// ── stride-index helpers ──────────────────────────────────────────────────
+
+// wireStride — the stride of wire `pos` (0 = the most significant) in a
+// register of `count` systems with level family `d`: d^(count-1-pos).
+Int wireStride(Int count, Int d, Int pos) {
+    var stride = 1
+    var k = pos + 1
+    while (k < count) {
+        stride = stride * d
+        k = k + 1
+    }
+    return stride
+}
+
+// applyWireGate — apply the d x d matrix `u` to wire `pos` of a register's
+// state (in place). The stride decomposition is exact for any single-wire
+// operator and costs O(d^n) per gate.
+void applyWireGate(StateVector state, Int count, Int d, Int pos, ComplexMatrix u) {
+    var dims = state.dimension()
+    var stride = wireStride(count, d, pos)
+    var block = stride * d
+    var base = 0
+    while (base < dims) {
+        var offset = 0
+        while (offset < stride) {
+            // gather the d amplitudes of this d-ary digit
+            var inRe = listOf<Double>()
+            var inIm = listOf<Double>()
+            var r = 0
+            while (r < d) {
+                var idx = base + offset + r * stride
+                inRe.add(state.reAt(idx))
+                inIm.add(state.imAt(idx))
+                r = r + 1
+            }
+            // write U * (the gathered column)
+            r = 0
+            while (r < d) {
+                var sr = 0.0
+                var si = 0.0
+                var c = 0
+                while (c < d) {
+                    var ur = u.reAt(r, c)
+                    var ui = u.imAt(r, c)
+                    var xr = inRe.get(c)
+                    var xi = inIm.get(c)
+                    sr = sr + (ur * xr - ui * xi)
+                    si = si + (ur * xi + ui * xr)
+                    c = c + 1
+                }
+                state.setParts(base + offset + r * stride, sr, si)
+                r = r + 1
+            }
+            offset = offset + 1
+        }
+        base = base + block
+    }
+}
+
+// ── multi-wire gate lifting ───────────────────────────────────────────────
+
+// opWireCount — how many wires a multi-qubit / controlled gate spans.
+Int opWireCount(CircuitOp o) {
+    if (o.kind() == "multi") {
+        return o.targets().size()
+    }
+    if (o.kind() == "controlledU") {
+        return 2
+    }
+    if (o.kind() == "controlledTernary") {
+        return 2
+    }
+    return 1
+}
+
+// buildGateMatrix — the full d^k x d^k matrix of an op over its k wires,
+// in the order the op lists them (targets[0] is the most significant of
+// the local index). This is the matrix the circuit applies.
+ComplexMatrix buildGateMatrix(CircuitOp o, Int d) {
+    var kind = o.kind()
+    if (kind == "gate" || kind == "rotation") {
+        return gateMatrixFor(o.name(), o.angle())
+    }
+    if (kind == "multi") {
+        return gateMultiMatrix(o.name())
+    }
+    if (kind == "controlledU") {
+        return controlledU2(1, gateMatrixFor(o.name(), o.angle()))
+    }
+    if (kind == "ternary") {
+        return ternaryGateByName(o.name())
+    }
+    if (kind == "controlledTernary") {
+        var level = o.angle() as Int
+        return controlledTernary(ternaryGateByName(o.name()), level)
+    }
+    if (kind == "multicontrol") {
+        // name encodes "<gate>|<polarities>": the controls are targets[0..k-1],
+        // the last target is the target wire; polarities are 0/1 per control.
+        var sep = o.name().indexOf("|")
+        var baseGate = o.name().substring(0, sep)
+        var polStr = o.name().substring(sep + 1)
+        var pol = listOf<Int>()
+        var i = 0
+        while (i < polStr.length()) {
+            pol.add((polStr.charAt(i) - '0') as Int)
+            i = i + 1
+        }
+        return cmToSquare(multiControlledMatrix(pol, gateMatrixFor(baseGate, o.angle())))
+    }
+    throw "QNT019: no matrix for operation kind '" + kind + "'"
+}
+
+// applyOp — apply one non-measurement op to the state (in place). Measures
+// and resets are handled by the measurement module (they need randomness);
+// a barrier is a no-op here.
+void applyOp(StateVector state, Int count, Int d, CircuitOp o) {
+    var kind = o.kind()
+    if (kind == "barrier") {
+        return
+    }
+    if (kind == "gate" || kind == "rotation") {
+        applyWireGate(state, count, d, o.targets().get(0), gateMatrixFor(o.name(), o.angle()))
+        return
+    }
+    if (kind == "ternary") {
+        applyWireGate(state, count, d, o.targets().get(0), ternaryGateByName(o.name()))
+        return
+    }
+    // multi-wire / controlled: build the local matrix and apply it through
+    // the target-wire permutation.
+    var local = buildGateMatrix(o, d)
+    applyMultiWire(state, count, d, o.targets(), local)
+}
+
+// applyMultiWire — apply the k-ary matrix `m` (dimension d^k) to the wires
+// `targets` of the state. General (any wire subset and order): for each
+// combination of the non-target ("free") digits, gather the d^k amplitudes
+// of the target wires, multiply by `m`, and scatter the result back to the
+// same target-digit positions with the same free digits.
+void applyMultiWire(StateVector state, Int count, Int d, List<Int> targets, ComplexMatrix m) {
+    var k = targets.size()
+    var localDim = 1
+    var i = 0
+    while (i < k) {
+        localDim = localDim * d
+        i = i + 1
+    }
+    var dims = state.dimension()
+    // enumerate the free-digit combinations as a list of free wire indices
+    var freeWires = listOf<Int>()
+    var w = 0
+    while (w < count) {
+        if (!targets.contains(w)) {
+            freeWires.add(w)
+        }
+        w = w + 1
+    }
+    var freeCount = freeWires.size()
+    var freeCombinations = 1
+    var f = 0
+    while (f < freeCount) {
+        freeCombinations = freeCombinations * d
+        f = f + 1
+    }
+    var fc = 0
+    while (fc < freeCombinations) {
+        // the free combination `fc` -> a base index with the free digits set
+        // and every target digit 0.
+        var base = 0
+        var freePos = 0
+        var restFc = fc
+        while (freePos < freeCount) {
+            // freeWires[0] is the most significant free digit
+            var place = 1
+            var p = freePos + 1
+            while (p < freeCount) {
+                place = place * d
+                p = p + 1
+            }
+            var digit = (restFc / place) % d
+            var pos = freeWires.get(freePos)
+            base = base + digit * wireStride(count, d, pos)
+            freePos = freePos + 1
+        }
+        // gather the d^k target amplitudes (local index t: targets[0] is MSB)
+        var inRe = listOf<Double>()
+        var inIm = listOf<Double>()
+        var t = 0
+        while (t < localDim) {
+            var idx = base
+            var targetPos = 0
+            var rest = t
+            while (targetPos < k) {
+                var place = 1
+                var p = targetPos + 1
+                while (p < k) {
+                    place = place * d
+                    p = p + 1
+                }
+                var digit = (rest / place) % d
+                var pos = targets.get(targetPos)
+                idx = idx + digit * wireStride(count, d, pos)
+                targetPos = targetPos + 1
+            }
+            inRe.add(state.reAt(idx))
+            inIm.add(state.imAt(idx))
+            t = t + 1
+        }
+        // out = m * in
+        var outRe = listOf<Double>()
+        var outIm = listOf<Double>()
+        t = 0
+        while (t < localDim) {
+            var sr = 0.0
+            var si = 0.0
+            var c = 0
+            while (c < localDim) {
+                var mr = m.reAt(t, c)
+                var mi = m.imAt(t, c)
+                var xr = inRe.get(c)
+                var xi = inIm.get(c)
+                sr = sr + (mr * xr - mi * xi)
+                si = si + (mr * xi + mi * xr)
+                c = c + 1
+            }
+            outRe.add(sr)
+            outIm.add(si)
+            t = t + 1
+        }
+        // scatter back to the same target positions
+        t = 0
+        while (t < localDim) {
+            var idx = base
+            var targetPos = 0
+            var rest = t
+            while (targetPos < k) {
+                var place = 1
+                var p = targetPos + 1
+                while (p < k) {
+                    place = place * d
+                    p = p + 1
+                }
+                var digit = (rest / place) % d
+                var pos = targets.get(targetPos)
+                idx = idx + digit * wireStride(count, d, pos)
+                targetPos = targetPos + 1
+            }
+            state.setParts(idx, outRe.get(t), outIm.get(t))
+            t = t + 1
+        }
+        fc = fc + 1
+    }
+}
+
+// ── fused-op application (Optimizer 2.0) ──────────────────────────────────
+
+// applyCircuitIndex — apply the op at `index` of a circuit, honoring a
+// FUSED unitary (kind "unitary") when the circuit carries its matrix. All
+// other kinds fall through to `applyOp`.
+void applyCircuitIndex(Circuit circuit, Int index, StateVector state, Int count, Int d) {
+    var o = circuit.op(index)
+    if (o.kind() == "unitary") {
+        if (!circuit.hasFusedMatrix(index)) {
+            throw "QNT019: a unitary op has no fused matrix"
+        }
+        var m = cmToSquare(circuit.fusedMatrix(index))
+        applyMultiWire(state, count, d, o.targets(), m)
+        return
+    }
+    applyOp(state, count, d, o)
+}
+
+// applyCircuit — apply every op of the circuit (in order) to the state,
+// honoring fused unitaries.
+void applyCircuit(Circuit circuit, StateVector state, Int count, Int d) {
+    var k = 0
+    while (k < circuit.opCount()) {
+        applyCircuitIndex(circuit, k, state, count, d)
+        k = k + 1
+    }
+}
+
+// ── multi-controlled gate matrices (Quantum 2.0) ──────────────────────────
+// multiControlledMatrix — the full 2^(k+1) x 2^(k+1) unitary of a
+// multi-controlled one-qubit gate: `controls` (k wires) with polarities
+// (each 1 = require |1>, 0 = require |0>), then the target wire. `u` is the
+// 2 x 2 gate matrix applied to the target when all controls match.
+CMatrix multiControlledMatrix(List<Int> polarities, ComplexMatrix u) {
+    var k = polarities.size()
+    if (u.size() != 2) {
+        throw "QNT045: a multi-controlled gate needs a 2 x 2 target gate"
+    }
+    var localDim = 1
+    var i = 0
+    while (i <= k) {
+        localDim = localDim * 2
+        i = i + 1
+    }
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < localDim * localDim) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    // basis index: bits [c_0 ... c_{k-1} t] (c_0 most significant)
+    var col = 0
+    while (col < localDim) {
+        var t = col % 2
+        // controls are the high k bits: c_i at bit (k - i)
+        var matches = true
+        var ci = 0
+        while (ci < k) {
+            var bit = (col / (1 << (k - ci))) % 2
+            if (bit != polarities.get(ci)) {
+                matches = false
+            }
+            ci = ci + 1
+        }
+        if (!matches) {
+            // identity on this state
+            rr.set(col * localDim + col, 1.0)
+        } else {
+            // apply u on the target: (col with t) -> (col with t')
+            var base = col - t
+            var tp = 0
+            while (tp < 2) {
+                var row = base + tp
+                var idx = row * localDim + col
+                rr.set(idx, u.reAt(tp, t))
+                ii.set(idx, u.imAt(tp, t))
+                tp = tp + 1
+            }
+        }
+        col = col + 1
+    }
+    return CMatrix(localDim, localDim, rr, ii)
+}
+
+// multiControlledU — the full multi-controlled-U matrix (all-positive
+// controls). `controls` is the number of controls (polarities all 1).
+CMatrix multiControlledU(Int controls, String gateName, Double angle) {
+    var pol = listOf<Int>()
+    var i = 0
+    while (i < controls) {
+        pol.add(1)
+        i = i + 1
+    }
+    return multiControlledMatrix(pol, gateMatrixFor(gateName, angle))
+}
+
+// multiControlledZMatrix — the multi-controlled Z in dimension 2^(k+1) with
+// k controls + the target wire: diag with -1 on the all-|1 (controls and
+// target = 1) basis state.
+CMatrix multiControlledZMatrix(Int controls) {
+    var k = controls
+    var localDim = 1
+    var i = 0
+    while (i <= k) {
+        localDim = localDim * 2
+        i = i + 1
+    }
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < localDim * localDim) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    var col = 0
+    while (col < localDim) {
+        var diag = 1.0
+        if (col == localDim - 1) {
+            diag = -1.0
+        }
+        rr.set(col * localDim + col, diag)
+        col = col + 1
+    }
+    return CMatrix(localDim, localDim, rr, ii)
+}
+

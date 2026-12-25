@@ -227,7 +227,11 @@ final class NativeOpHelpers {
     static String resolveCalleeName(NativeBackend nb, KofCall kc) {        // builtins de coleção são símbolos globais do runtime — nunca
         // mangle com o dono (Map_kof_map_put etc.)
         String mn = kc.methodName();
-        if (mn.startsWith("kof_map_") || mn.startsWith("kof_set_")) {
+        if (mn.startsWith("kof_map_") || mn.startsWith("kof_set_")
+                || mn.startsWith("kof_list_") || mn.startsWith("kof_string_")) {
+            // #1229: kof_list_join/* — symbolic runtime helpers (emitted via a
+            // KofCall with owner String, kind STATIC); never mangle with the
+            // owner (java_lang_String_kof_list_join was an undefined reference).
             return mn;
         }
         if (kc.kind() == KofCallKind.FUNCTION) {

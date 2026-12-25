@@ -1,0 +1,580 @@
+package quantum
+
+// kof.quantum — Complex vectors and matrices (Phase 2, part 2).
+//
+// A STATE VECTOR is the amplitude list of a quantum register: an element of
+// the complex vector space C^d. An OPERATOR (gate) is a d x d complex matrix.
+// A state is a unit vector (||psi|| = 1); a gate is a unitary matrix
+// (U * U-dagger = I). Both invariants are checked here, never assumed.
+//
+// Representation: parallel `List<Double>` for real and imaginary parts. A
+// `List<Complex>` would box one record per amplitude; the quantum state
+// vector of n qubits has 2^n amplitudes and the tensor product of two
+// registered states doubles that, so the hot path stays on flat double
+// lists (one allocation per vector, none per element). `Complex` enters at
+// the boundary (`vGet`/`vSet`).
+//
+// The module is pure Kof: no FFI, no target-specific code. Every function
+// refuses by name on a mathematical violation (dimension mismatch, a state
+// that is not normalized, a matrix that is not unitary) instead of computing
+// a wrong answer silently.
+
+import quantum.Complex
+
+// ── state vector ──────────────────────────────────────────────────────────
+
+// StateVector — the amplitude vector of a register, |psi> = sum a_i |i>.
+// The invariant `sum |a_i|^2 == 1` is checked by `vIsNormalized` and enforced
+// by `vNormalize`.
+class StateVector {
+    private List<Double> re
+    private List<Double> im
+
+    // constructor — from parallel amplitude lists (refuses dimension mismatch).
+    constructor(List<Double> realParts, List<Double> imagParts) {
+        if (realParts.size() != imagParts.size()) {
+            throw "QNT002: amplitude lists have different lengths"
+        }
+        if (realParts.size() == 0) {
+            throw "QNT002: a state vector has at least one amplitude"
+        }
+        this.re = realParts
+        this.im = imagParts
+    }
+
+    // dimension — the number of basis states (2^n for n qubits).
+    public dimension(): Int {
+        return this.re.size()
+    }
+
+    // amplitude — the amplitude of basis state `index` as a Complex.
+    public amplitude(Int index): Complex {
+        return Complex(this.re.get(index), this.im.get(index))
+    }
+
+    // setAmplitude — replace the amplitude of basis state `index`.
+    public setAmplitude(Int index, Complex value) {
+        this.re.set(index, value.re)
+        this.im.set(index, value.im)
+    }
+
+    // reAt / imAt — the flat accessors used by the hot paths.
+    public reAt(Int index): Double {
+        return this.re.get(index)
+    }
+
+    public imAt(Int index): Double {
+        return this.im.get(index)
+    }
+
+    // setParts — write the real/imaginary pair of one amplitude directly.
+    public setParts(Int index, Double realPart, Double imagPart) {
+        this.re.set(index, realPart)
+        this.im.set(index, imagPart)
+    }
+
+    // realParts / imagParts — the underlying flat lists (read-only intent:
+    // callers that mutate through them bypass the invariant checks).
+    public realParts(): List<Double> {
+        return this.re
+    }
+
+    public imagParts(): List<Double> {
+        return this.im
+    }
+
+    // copy — an independent vector with the same amplitudes.
+    public copy(): StateVector {
+        var r = listOf<Double>()
+        var i = listOf<Double>()
+        var k = 0
+        while (k < this.re.size()) {
+            r.add(this.re.get(k))
+            i.add(this.im.get(k))
+            k = k + 1
+        }
+        return StateVector(r, i)
+    }
+}
+
+// stateVector — builder from parallel lists (the constructor's function face).
+StateVector stateVector(List<Double> re, List<Double> im) {
+    return StateVector(re, im)
+}
+
+// stateVectorOf — builder from one Complex list.
+StateVector stateVectorOf(List<Complex> amplitudes) {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < amplitudes.size()) {
+        r.add(amplitudes.get(k).re)
+        i.add(amplitudes.get(k).im)
+        k = k + 1
+    }
+    return StateVector(r, i)
+}
+
+// basisVector — the basis state |index> of dimension `dimension`: amplitude 1
+// at `index`, 0 elsewhere. Refuses QNT003 outside the basis.
+StateVector basisVector(Int dimension, Int index) {
+    if (dimension <= 0) {
+        throw "QNT003: state dimension must be positive"
+    }
+    if (index < 0 || index >= dimension) {
+        throw "QNT003: basis index out of range"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < dimension) {
+        if (k == index) {
+            r.add(1.0)
+        } else {
+            r.add(0.0)
+        }
+        i.add(0.0)
+        k = k + 1
+    }
+    return StateVector(r, i)
+}
+
+// zeroVector — the all-zero vector of dimension `dimension` (not a valid
+// quantum state; the null object for linear algebra).
+StateVector zeroVector(Int dimension) {
+    if (dimension <= 0) {
+        throw "QNT003: state dimension must be positive"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < dimension) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    return StateVector(r, i)
+}
+
+// ── vector invariants and operations ──────────────────────────────────────
+
+// vNormSq — <psi|psi> = sum |a_i|^2 (the total probability before it is
+// interpreted as one — 1.0 for a valid state).
+Double vNormSq(StateVector v) {
+    var s = 0.0
+    var k = 0
+    while (k < v.dimension()) {
+        var a = v.reAt(k)
+        var b = v.imAt(k)
+        s = s + a * a + b * b
+        k = k + 1
+    }
+    return s
+}
+
+// vNorm — ||psi|| = sqrt(<psi|psi>).
+Double vNorm(StateVector v) {
+    return math.sqrt(vNormSq(v))
+}
+
+// vIsNormalized — | ||psi||^2 - 1 | <= eps. The tolerance is the caller's
+// (1e-9 is the module's default in the gate checks).
+Bool vIsNormalized(StateVector v, Double eps) {
+    var d = vNormSq(v) - 1.0
+    if (d < 0.0) {
+        d = -d
+    }
+    return d <= eps
+}
+
+// vNormalize — scale the vector in place to unit norm; refuses QNT004 on the
+// zero vector (it has no direction, so no normalized form).
+StateVector vNormalize(StateVector v) {
+    var n = vNorm(v)
+    if (n == 0.0) {
+        throw "QNT004: cannot normalize the zero vector"
+    }
+    var k = 0
+    while (k < v.dimension()) {
+        v.setParts(k, v.reAt(k) / n, v.imAt(k) / n)
+        k = k + 1
+    }
+    return v
+}
+
+// vAdd — psi + phi (same dimension; refuses QNT005 otherwise).
+StateVector vAdd(StateVector a, StateVector b) {
+    if (a.dimension() != b.dimension()) {
+        throw "QNT005: vector dimensions do not match"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < a.dimension()) {
+        r.add(a.reAt(k) + b.reAt(k))
+        i.add(a.imAt(k) + b.imAt(k))
+        k = k + 1
+    }
+    return StateVector(r, i)
+}
+
+// vScale — scalar multiple s * psi (a Complex scalar).
+StateVector vScale(StateVector v, Complex s) {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < v.dimension()) {
+        var a = v.reAt(k)
+        var b = v.imAt(k)
+        r.add(a * s.re - b * s.im)
+        i.add(a * s.im + b * s.re)
+        k = k + 1
+    }
+    return StateVector(r, i)
+}
+
+// vInner — the inner product <a|b> = sum conj(a_i) * b_i.
+Complex vInner(StateVector a, StateVector b) {
+    if (a.dimension() != b.dimension()) {
+        throw "QNT005: vector dimensions do not match"
+    }
+    var sr = 0.0
+    var si = 0.0
+    var k = 0
+    while (k < a.dimension()) {
+        var ar = a.reAt(k)
+        var ai = -a.imAt(k)
+        var br = b.reAt(k)
+        var bi = b.imAt(k)
+        sr = sr + (ar * br - ai * bi)
+        si = si + (ar * bi + ai * br)
+        k = k + 1
+    }
+    return Complex(sr, si)
+}
+
+// vTensor — the tensor product psi (x) phi: dimension |psi| * |phi|, with
+// amplitude (i, j) -> psi_i * phi_j at index i * |phi| + j.
+StateVector vTensor(StateVector a, StateVector b) {
+    var da = a.dimension()
+    var db = b.dimension()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < da * db) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var ia = 0
+    while (ia < da) {
+        var ib = 0
+        while (ib < db) {
+            var ar = a.reAt(ia)
+            var ai = a.imAt(ia)
+            var br = b.reAt(ib)
+            var bi = b.imAt(ib)
+            var idx = ia * db + ib
+            r.set(idx, ar * br - ai * bi)
+            i.set(idx, ar * bi + ai * br)
+            ib = ib + 1
+        }
+        ia = ia + 1
+    }
+    return StateVector(r, i)
+}
+
+// ── complex matrix ────────────────────────────────────────────────────────
+
+// ComplexMatrix — a square d x d complex matrix (an operator on C^d).
+class ComplexMatrix {
+    private Int rowsCount
+    private List<Double> re
+    private List<Double> im
+
+    // constructor — from flat row-major amplitude lists; refuses QNT006 on a
+    // non-square or inconsistent matrix.
+    constructor(Int size, List<Double> realParts, List<Double> imagParts) {
+        if (size <= 0) {
+            throw "QNT006: matrix size must be positive"
+        }
+        if (realParts.size() != size * size || imagParts.size() != size * size) {
+            throw "QNT006: matrix entries do not fill a square matrix"
+        }
+        this.rowsCount = size
+        this.re = realParts
+        this.im = imagParts
+    }
+
+    // size — the matrix is size x size.
+    public size(): Int {
+        return this.rowsCount
+    }
+
+    // at(row, col) — the entry as a Complex.
+    public at(Int row, Int col): Complex {
+        var idx = row * this.rowsCount + col
+        return Complex(this.re.get(idx), this.im.get(idx))
+    }
+
+    // reAt / imAt — flat accessors for the hot paths.
+    public reAt(Int row, Int col): Double {
+        return this.re.get(row * this.rowsCount + col)
+    }
+
+    public imAt(Int row, Int col): Double {
+        return this.im.get(row * this.rowsCount + col)
+    }
+
+    // setAt — write one entry.
+    public setAt(Int row, Int col, Complex value) {
+        var idx = row * this.rowsCount + col
+        this.re.set(idx, value.re)
+        this.im.set(idx, value.im)
+    }
+}
+
+// identityMatrix — the d x d identity (the no-op gate).
+ComplexMatrix identityMatrix(Int size) {
+    if (size <= 0) {
+        throw "QNT006: matrix size must be positive"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < size * size) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var d = 0
+    while (d < size) {
+        r.set(d * size + d, 1.0)
+        d = d + 1
+    }
+    return ComplexMatrix(size, r, i)
+}
+
+// zeroMatrix — the d x d zero matrix.
+ComplexMatrix zeroMatrix(Int size) {
+    if (size <= 0) {
+        throw "QNT006: matrix size must be positive"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < size * size) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    return ComplexMatrix(size, r, i)
+}
+
+// matrixFrom — builder from one Complex list (row-major, size*size entries).
+ComplexMatrix matrixFrom(Int size, List<Complex> entries) {
+    if (entries.size() != size * size) {
+        throw "QNT006: matrix entries do not fill a square matrix"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < entries.size()) {
+        r.add(entries.get(k).re)
+        i.add(entries.get(k).im)
+        k = k + 1
+    }
+    return ComplexMatrix(size, r, i)
+}
+
+// ── matrix operations ─────────────────────────────────────────────────────
+
+// mAdd — A + B (same size; refuses QNT007 otherwise).
+ComplexMatrix mAdd(ComplexMatrix a, ComplexMatrix b) {
+    if (a.size() != b.size()) {
+        throw "QNT007: matrix sizes do not match"
+    }
+    var n = a.size()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < n * n) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var idx = row * n + col
+            r.set(idx, a.reAt(row, col) + b.reAt(row, col))
+            i.set(idx, a.imAt(row, col) + b.imAt(row, col))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return ComplexMatrix(n, r, i)
+}
+
+// mScale — scalar multiple s * A.
+ComplexMatrix mScale(ComplexMatrix a, Complex s) {
+    var n = a.size()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < n * n) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var idx = row * n + col
+            var ar = a.reAt(row, col)
+            var ai = a.imAt(row, col)
+            r.set(idx, ar * s.re - ai * s.im)
+            i.set(idx, ar * s.im + ai * s.re)
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return ComplexMatrix(n, r, i)
+}
+
+// mConjugateTranspose — A-dagger (the adjoint): transpose + complex conjugate.
+ComplexMatrix mConjugateTranspose(ComplexMatrix a) {
+    var n = a.size()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < n * n) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var idx = row * n + col
+            r.set(idx, a.reAt(col, row))
+            i.set(idx, -a.imAt(col, row))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return ComplexMatrix(n, r, i)
+}
+
+// mMul — the matrix product A * B (refuses QNT007 on a size mismatch).
+ComplexMatrix mMul(ComplexMatrix a, ComplexMatrix b) {
+    if (a.size() != b.size()) {
+        throw "QNT007: matrix sizes do not match"
+    }
+    var n = a.size()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < n * n) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var sr = 0.0
+            var si = 0.0
+            var t = 0
+            while (t < n) {
+                var ar = a.reAt(row, t)
+                var ai = a.imAt(row, t)
+                var br = b.reAt(t, col)
+                var bi = b.imAt(t, col)
+                sr = sr + (ar * br - ai * bi)
+                si = si + (ar * bi + ai * br)
+                t = t + 1
+            }
+            var idx = row * n + col
+            r.set(idx, sr)
+            i.set(idx, si)
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return ComplexMatrix(n, r, i)
+}
+
+// mApply — the action of the operator on a state vector: A * psi.
+StateVector mApply(ComplexMatrix a, StateVector v) {
+    if (a.size() != v.dimension()) {
+        throw "QNT007: matrix and vector dimensions do not match"
+    }
+    var n = a.size()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < n) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < n) {
+        var sr = 0.0
+        var si = 0.0
+        var col = 0
+        while (col < n) {
+            var ar = a.reAt(row, col)
+            var ai = a.imAt(row, col)
+            var vr = v.reAt(col)
+            var vi = v.imAt(col)
+            sr = sr + (ar * vr - ai * vi)
+            si = si + (ar * vi + ai * vr)
+            col = col + 1
+        }
+        r.set(row, sr)
+        i.set(row, si)
+        row = row + 1
+    }
+    return StateVector(r, i)
+}
+
+// mIsUnitary — U is unitary when ||U-dagger * U - I||_max <= eps. The gate
+// construction checks this at the 1e-9 default — a gate that fails it is a
+// mathematical bug, not a numerical preference.
+Bool mIsUnitary(ComplexMatrix a, Double eps) {
+    var n = a.size()
+    var product = mMul(mConjugateTranspose(a), a)
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var expectRe = 0.0
+            if (row == col) {
+                expectRe = 1.0
+            }
+            var dr = product.reAt(row, col) - expectRe
+            var di = product.imAt(row, col)
+            if (dr * dr + di * di > eps * eps) {
+                return false
+            }
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return true
+}
+
+// mRefuseNonUnitary — throws QNT008 when the matrix is not unitary; the
+// built-in gates call it through `assertUnitary` and the tests check it.
+ComplexMatrix assertUnitary(ComplexMatrix a, Double eps) {
+    if (!mIsUnitary(a, eps)) {
+        throw "QNT008: matrix is not unitary"
+    }
+    return a
+}

@@ -204,6 +204,36 @@ final class NativeRiscvAsmRtB34 {
                 mv   s1, a1
                 blt  a1, zero, .Lu9_ca_bounds
                 lw   t1, 16(s0)                # byteLen
+                # #1237: cache ASCII em 20(s0) (0=desconhecido, 1=ASCII,
+                # 2=não-ASCII) — paridade com o x86: charAt O(1) em string ASCII.
+                lw   t0, 20(s0)
+                li   t6, 1
+                beq  t0, t6, .Lu9_ca_ascii
+                li   t6, 2
+                beq  t0, t6, .Lu9_ca_walk_start
+                li   t3, 0                     # off p/ varredura ASCII
+            .Lu9_ca_scan:
+                bgeu t3, t1, .Lu9_ca_set_ascii
+                addi t5, s0, 24
+                add  t5, t5, t3
+                lbu  t5, 0(t5)
+                andi t0, t5, 128
+                bnez t0, .Lu9_ca_set_nonascii
+                addi t3, t3, 1
+                j    .Lu9_ca_scan
+            .Lu9_ca_set_ascii:
+                li   t0, 1
+                sw   t0, 20(s0)
+            .Lu9_ca_ascii:
+                bgeu s1, t1, .Lu9_ca_bounds
+                addi a0, s0, 24
+                add  a0, a0, s1
+                lbu  a0, 0(a0)
+                j    .Lu9_ca_ret
+            .Lu9_ca_set_nonascii:
+                li   t0, 2
+                sw   t0, 20(s0)
+            .Lu9_ca_walk_start:
                 li   t3, 0                     # off
                 li   t4, 0                     # units
             .Lu9_ca_walk:

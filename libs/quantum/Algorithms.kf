@@ -1,0 +1,383 @@
+package quantum
+
+// kof.quantum — Reference quantum algorithms (Phase 9).
+//
+// Three canonical algorithms built from the module's gates and circuits:
+//
+//   Deutsch-Jozsa  — determine whether an n-bit oracle is constant or
+//                    balanced in ONE query (the textbook first speedup).
+//   Grover         — search an unstructured N-element space in O(sqrt(N))
+//                    iterations (amplitude amplification).
+//   Quantum Fourier Transform — the QFT on n qubits (and the ternary DFT
+//                    variant on qutrits lives in `TernaryGates`).
+//
+// Each algorithm is built as a `Circuit` (the IR) with an ORACLE circuit
+// supplied by the caller (a `Circuit` on the same wires). The algorithms
+// here do not measure — they return the circuit; the caller runs it through
+// `Simulator`/`Measurement`. Keeping construction separate from execution
+// is what makes the IR reusable by any backend.
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.MultiGates
+import quantum.Circuit
+import quantum.MultiControlled
+import quantum.Register
+import quantum.Measurement
+import quantum.SimulatorCore
+
+// ── Quantum Fourier Transform ─────────────────────────────────────────────
+
+// qft — the n-qubit Quantum Fourier Transform as a circuit on wires
+// 0..n-1 (wire 0 = the most significant). The decomposition is the standard
+// one: for each qubit j (from 0), a Hadamard followed by the controlled
+// phase rotations from the later qubits, then — after all — the reversal of
+// the qubit order (which the textbook QFT has, undone explicitly here so
+// the circuit's output matches the convention F|x> = (1/sqrt(N)) sum_k
+// omega^(x*k)|k> with wire 0 as the most significant).
+Circuit qftCircuit(Int n) {
+    if (n <= 0) {
+        throw "QNT027: QFT needs at least one qubit"
+    }
+    var c = Circuit.qubitCircuit(n)
+    var j = 0
+    while (j < n) {
+        c.h(j)
+        // controlled-R(k) from each later qubit k: the rotation angle is
+        // pi / 2^(k - j)
+        var k = j + 1
+        while (k < n) {
+            var diff: Double = k - j
+            var angle = math.pi() / math.pow(2.0, diff)
+            c.controlledU(k, j, "phase", angle)
+            k = k + 1
+        }
+        j = j + 1
+    }
+    // the QFT output is in bit-reversed order — undo it with SWAPs
+    var a = 0
+    var b = n - 1
+    while (a < b) {
+        c.swap(a, b)
+        a = a + 1
+        b = b - 1
+    }
+    return c
+}
+
+// qftInverseCircuit — the inverse QFT: the same decomposition with the
+// conjugated phases (the module's `qftCircuit` with negated angles, then the
+// same reversal undone in reverse order).
+Circuit qftInverseCircuit(Int n) {
+    if (n <= 0) {
+        throw "QNT027: QFT needs at least one qubit"
+    }
+    var c = Circuit.qubitCircuit(n)
+    var a = 0
+    var b = n - 1
+    while (a < b) {
+        c.swap(a, b)
+        a = a + 1
+        b = b - 1
+    }
+    var j = n - 1
+    while (j >= 0) {
+        var k = n - 1
+        while (k > j) {
+            var diff: Double = k - j
+            var angle = -math.pi() / math.pow(2.0, diff)
+            c.controlledU(k, j, "phase", angle)
+            k = k - 1
+        }
+        c.h(j)
+        j = j - 1
+    }
+    return c
+}
+
+// ── Deutsch-Jozsa ─────────────────────────────────────────────────────────
+
+// djOracle — a boolean oracle on `n` input bits into one output wire `n`:
+// for each input x where the boolean function f(x) is true, flip the output
+// (a multi-controlled X on the output controlled by the input register in
+// state x). Uses the general multi-controlled X (MultiControlled.kf) — works
+// for ANY n (no small-n scope limit).
+Circuit djOracle(Int n, List<Int> truthTable) {
+    if (truthTable.size() != registerDimension(n, 2)) {
+        throw "QNT028: the oracle truth table must have 2^n entries"
+    }
+    var c = Circuit.qubitCircuit(n + 1)
+    var controls = listOf<Int>()
+    var i = 0
+    while (i < n) {
+        controls.add(i)
+        i = i + 1
+    }
+    var x = 0
+    while (x < truthTable.size()) {
+        if (truthTable.get(x) == 1) {
+            // flip the output when the input register holds x:
+            // X the input wires where x has a 0 bit, then the multi-controlled
+            // X (all controls |1>), then undo the X's.
+            var bits = indexDigits(x, n, 2)
+            var w = 0
+            while (w < n) {
+                if (bits.get(w) == 0) {
+                    c.x(w)
+                }
+                w = w + 1
+            }
+            circuitMultiControlledX(c, controls, n)
+            w = 0
+            while (w < n) {
+                if (bits.get(w) == 0) {
+                    c.x(w)
+                }
+                w = w + 1
+            }
+        }
+        x = x + 1
+    }
+    return c
+}
+
+// deutschJozsaCircuit — the full Deutsch-Jozsa circuit: input register
+// |0..0> (n qubits) + output |-> (wire n), the oracle, then Hadamards on the
+// input register. The final measurement of the input register is |0..0> iff
+// the oracle is CONSTANT, and non-zero iff it is BALANCED.
+Circuit deutschJozsaCircuit(Int n, Circuit oracle) {
+    var c = Circuit.qubitCircuit(n + 1)
+    // input superposition
+    var j = 0
+    while (j < n) {
+        c.h(j)
+        j = j + 1
+    }
+    // output in |-> : X then H
+    c.x(n)
+    c.h(n)
+    // the oracle
+    c.compose(oracle)
+    // interference on the input register
+    j = 0
+    while (j < n) {
+        c.h(j)
+        j = j + 1
+    }
+    return c
+}
+
+// deutschJozsaVerdict — run the DJ circuit once (with the given draw) and
+// return the measured input-register value: 0 means CONSTANT, non-zero
+// means BALANCED. (The output wire is ignored — the truth-teller is the
+// input register's interference pattern.)
+Int deutschJozsaVerdict(Circuit dj, Int n, Double eps, Double u) {
+    var count = n + 1
+    var reg = Register(count, 2)
+    var k = 0
+    while (k < dj.opCount()) {
+        applyCircuitIndex(dj, k, reg.state(), count, 2)
+        k = k + 1
+    }
+    // measure only the input register (wires 0..n-1): the joint outcome
+    // restricted to those wires, i.e. the index of the collapsed input.
+    var outcome = measureInputRegister(reg, n, eps, u)
+    return outcome
+}
+
+// measureInputRegister — measure the input register (the first `n` wires)
+// and return its basis index; leaves the register collapsed on the matching
+// subspace (renormalized). The input register is the high `n` bits of the
+// `n+1`-bit index; the outcome probability of input x is the sum over the
+// output wire of |a_{2x+out}|^2.
+Int measureInputRegister(Register reg, Int n, Double eps, Double u) {
+    var state = reg.state()
+    var dims = state.dimension()
+    var half = registerDimension(n, 2)
+    var total = 0.0
+    var x = 0
+    while (x < half) {
+        var out = 0
+        while (out < 2) {
+            total = total + cNormSq(state.amplitude(x * 2 + out))
+            out = out + 1
+        }
+        x = x + 1
+    }
+    var dx = total - 1.0
+    if (dx < 0.0) {
+        dx = -dx
+    }
+    if (dx > eps) {
+        throw "QNT020: state is not normalized (probability sum " + total + ")"
+    }
+    var inputOutcome = -1
+    var cumulative = 0.0
+    x = 0
+    while (x < half) {
+        var p = 0.0
+        var out = 0
+        while (out < 2) {
+            p = p + cNormSq(state.amplitude(x * 2 + out))
+            out = out + 1
+        }
+        cumulative = cumulative + p
+        if (inputOutcome < 0 && u < cumulative) {
+            inputOutcome = x
+        }
+        x = x + 1
+    }
+    if (inputOutcome < 0) {
+        // floating-point edge: the last input with non-zero probability
+        x = half - 1
+        while (x >= 0 && inputOutcome < 0) {
+            var out2 = 0
+            while (out2 < 2) {
+                if (cNormSq(state.amplitude(x * 2 + out2)) > 0.0) {
+                    inputOutcome = x
+                }
+                out2 = out2 + 1
+            }
+            x = x - 1
+        }
+    }
+    if (inputOutcome < 0) {
+        throw "QNT020: state is zero everywhere"
+    }
+    var surviving = 0.0
+    var i = 0
+    while (i < dims) {
+        if (i / 2 == inputOutcome) {
+            surviving = surviving + cNormSq(state.amplitude(i))
+        }
+        i = i + 1
+    }
+    if (surviving == 0.0) {
+        throw "QNT022: measured input outcome has zero probability"
+    }
+    var norm = math.sqrt(surviving)
+    i = 0
+    while (i < dims) {
+        if (i / 2 == inputOutcome) {
+            state.setParts(i, state.reAt(i) / norm, state.imAt(i) / norm)
+        } else {
+            state.setParts(i, 0.0, 0.0)
+        }
+        i = i + 1
+    }
+    return inputOutcome
+}
+
+// ── Grover ────────────────────────────────────────────────────────────────
+
+// groverOracle — the phase oracle for a marked element `marked` on `n`
+// qubits: flip the sign of |marked> and nothing else. Indices are compared
+// with `cnot` decomposition by inspecting the computed matrix below: we build
+// it with one multi-controlled Z on all n wires after X-ing the zero bits —
+// a multi-controlled Z on n wires flips the phase of |1...1>, so applied
+// after the X's it flips exactly |marked>. No small-n scope limit.
+Circuit groverOracle(Int n, Int marked) {
+    if (marked < 0 || marked >= registerDimension(n, 2)) {
+        throw "QNT029: marked element out of range"
+    }
+    var c = Circuit.qubitCircuit(n)
+    var bits = indexDigits(marked, n, 2)
+    // X the wires where marked has 0 -> |marked> becomes |1...1>
+    var w = 0
+    while (w < n) {
+        if (bits.get(w) == 0) {
+            c.x(w)
+        }
+        w = w + 1
+    }
+    // multi-controlled Z on all n wires (n-1 controls + last wire as target)
+    if (n == 1) {
+        c.z(0)
+    } else {
+        var controls = listOf<Int>()
+        var i = 0
+        while (i < n - 1) {
+            controls.add(i)
+            i = i + 1
+        }
+        circuitMultiControlledZ(c, controls, n - 1)
+    }
+    // undo the X's
+    w = 0
+    while (w < n) {
+        if (bits.get(w) == 0) {
+            c.x(w)
+        }
+        w = w + 1
+    }
+    return c
+}
+
+// groverDiffusion — the Grover diffusion operator: H on all wires, Z on
+// every wire (a phase flip on every state except |0..0>), H again —
+// equivalently 2|s><s| - I. Built as H^n, X^n, the multi-controlled Z on all
+// wires, X^n, H^n. Works for ANY n.
+Circuit groverDiffusion(Int n) {
+    var c = Circuit.qubitCircuit(n)
+    var j = 0
+    while (j < n) {
+        c.h(j)
+        j = j + 1
+    }
+    j = 0
+    while (j < n) {
+        c.x(j)
+        j = j + 1
+    }
+    if (n == 1) {
+        c.z(0)
+    } else {
+        var controls = listOf<Int>()
+        var i = 0
+        while (i < n - 1) {
+            controls.add(i)
+            i = i + 1
+        }
+        circuitMultiControlledZ(c, controls, n - 1)
+    }
+    j = 0
+    while (j < n) {
+        c.x(j)
+        j = j + 1
+    }
+    j = 0
+    while (j < n) {
+        c.h(j)
+        j = j + 1
+    }
+    return c
+}
+
+// groverCircuit — the full Grover search circuit for `iterations` rounds:
+// H^n, then (oracle; diffusion) repeated `iterations` times. The measured
+// outcome approaches `marked` with probability ~1 at the optimal round
+// count (pi/4 * sqrt(2^n)).
+Circuit groverCircuit(Int n, Int marked, Int iterations) {
+    var c = Circuit.qubitCircuit(n)
+    var j = 0
+    while (j < n) {
+        c.h(j)
+        j = j + 1
+    }
+    var it = 0
+    while (it < iterations) {
+        c.compose(groverOracle(n, marked))
+        c.compose(groverDiffusion(n))
+        it = it + 1
+    }
+    return c
+}
+
+// groverIterations — the optimal number of Grover iterations for n qubits:
+// floor(pi/4 * sqrt(2^n)).
+Int groverIterations(Int n) {
+    var nStates = registerDimension(n, 2)
+    var statesD: Double = nStates
+    return (math.pi() / 4.0 * math.sqrt(statesD)) as Int
+}

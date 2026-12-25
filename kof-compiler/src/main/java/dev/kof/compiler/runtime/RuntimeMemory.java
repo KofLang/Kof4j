@@ -460,7 +460,10 @@ public final class RuntimeMemory {
         if (macos) {
             sb.append("                call _exit\n");
         } else {
-            sb.append("                movq $60, %rax         # SYS_exit\n");
+            // #1219: exit_group (231) e não exit (60): um STACK001 real dentro
+            // de um worker `spawn` não pode virar uma thread morta em silêncio
+            // (a main seguia, o await lia 0 e o processo saía com rc=0).
+            sb.append("                movq $231, %rax        # SYS_exit_group\n");
             sb.append("                syscall\n");
         }
         sb.append("                hlt\n");

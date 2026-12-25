@@ -1,0 +1,30 @@
+// Kof Quantum — Example 2: superposition and the Hadamard gate.
+//
+// The Hadamard gate  H = (1/sqrt(2)) [[1, 1], [1, -1]]  maps the basis states
+// to the equal superpositions:
+//
+//   H|0> = |+> = (|0> + |1>)/sqrt(2)
+//   H|1> = |-> = (|0> - |1>)/sqrt(2)
+//
+// and it is an involution: H^2 = I (applying it twice returns the state).
+// The matrix is unitary: H-dagger H = I.
+//
+// Expected output:
+//
+//   H|0> = 0.7071067811865475|0> + 0.7071067811865475|1>
+//   H^2 = I: true
+//   H unitary: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.States
+import quantum.Gates
+
+main() {
+    var h = gateH()
+    var q = gateApply(h, qubitZero())
+    println("H|0> = " + q.amplitude(0).re + "|0> + " + q.amplitude(1).re + "|1>")
+
+    println("H^2 = I: " + gIsIdentity(gDouble(h), 1e-9))
+    println("H unitary: " + mIsUnitary(h, 1e-9))
+}

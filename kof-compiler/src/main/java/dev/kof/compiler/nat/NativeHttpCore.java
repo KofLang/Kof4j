@@ -334,10 +334,11 @@ public final class NativeHttpCore {
                 addq $4, %rsi
                 subq $4, %r9
                 # r9 = body len; rsi = body start
-                # monta KofString do body
+                # §K93: the body bytes enter a Kof String via the LENIENT UTF-8
+                # decode (invalid bytes -> U+FFFD like the JVM CharsetDecoder).
                 movq %rsi, %rdi
                 movl %r9d, %esi
-                call kof_string_from_literal
+                call kof_string_from_utf8
                 # fecha fd
                 pushq %rax
                 movl %r15d, %edi

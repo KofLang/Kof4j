@@ -1,0 +1,243 @@
+package quantum
+
+// kof.quantum — Single-qubit gates and their 2 x 2 unitary matrices (Phase 4).
+//
+// Every gate is a UNITARY operator U (U-dagger U = I). The matrices here are
+// the textbook definitions; `assertUnitary` proves each one numerically
+// (tolerance 1e-9) and the test suite re-proves it. The matrix is built on
+// demand by the named function (`gateH()`, `gateX()`, ...), and the same
+// matrices are what the circuit engine stores in a gate instruction.
+//
+// Convention: the basis is ordered |0>, |1> — index 0 is the first row/column.
+// Angles are in RADIANS.
+
+import quantum.Complex
+import quantum.VectorMatrix
+
+// ── the 2 x 2 gate matrices ───────────────────────────────────────────────
+
+// gateIdentity — I = [[1, 0], [0, 1]].
+ComplexMatrix gateIdentity() {
+    return identityMatrix(2)
+}
+
+// gateX — Pauli-X (bit flip): [[0, 1], [1, 0]].
+ComplexMatrix gateX() {
+    return matrixFrom(2, listOf(
+        Complex(0.0, 0.0), Complex(1.0, 0.0),
+        Complex(1.0, 0.0), Complex(0.0, 0.0)))
+}
+
+// gateY — Pauli-Y: [[0, -i], [i, 0]].
+ComplexMatrix gateY() {
+    return matrixFrom(2, listOf(
+        Complex(0.0, 0.0), Complex(0.0, -1.0),
+        Complex(0.0, 1.0), Complex(0.0, 0.0)))
+}
+
+// gateZ — Pauli-Z (phase flip): [[1, 0], [0, -1]].
+ComplexMatrix gateZ() {
+    return matrixFrom(2, listOf(
+        Complex(1.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(-1.0, 0.0)))
+}
+
+// SQRT1_2 — 1/sqrt(2), the Hadamard scaling.
+Double SQRT1_2() {
+    return 1.0 / math.sqrt(2.0)
+}
+
+// gateH — Hadamard: (1/sqrt(2)) [[1, 1], [1, -1]].
+ComplexMatrix gateH() {
+    var s = SQRT1_2()
+    return matrixFrom(2, listOf(
+        Complex(s, 0.0), Complex(s, 0.0),
+        Complex(s, 0.0), Complex(-s, 0.0)))
+}
+
+// gatePhase — the phase gate P(theta) = diag(1, e^{i theta}).
+ComplexMatrix gatePhase(Double theta) {
+    return matrixFrom(2, listOf(
+        Complex(1.0, 0.0), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), cPolar(1.0, theta)))
+}
+
+// gateS — the S gate (phase pi/2): diag(1, i).
+ComplexMatrix gateS() {
+    return gatePhase(math.pi() / 2.0)
+}
+
+// gateT — the T gate (phase pi/4): diag(1, e^{i pi/4}).
+ComplexMatrix gateT() {
+    return gatePhase(math.pi() / 4.0)
+}
+
+// gateSdg — S-dagger diag(1, -i) (the inverse of S).
+ComplexMatrix gateSdg() {
+    return gatePhase(-math.pi() / 2.0)
+}
+
+// gateTdg — T-dagger diag(1, e^{-i pi/4}) (the inverse of T).
+ComplexMatrix gateTdg() {
+    return gatePhase(-math.pi() / 4.0)
+}
+
+// ── rotations ─────────────────────────────────────────────────────────────
+
+// gateRX — rotation about the X axis: cos(t/2) I - i sin(t/2) X.
+ComplexMatrix gateRX(Double theta) {
+    var c = math.cos(theta / 2.0)
+    var s = math.sin(theta / 2.0)
+    return matrixFrom(2, listOf(
+        Complex(c, 0.0), Complex(0.0, -s),
+        Complex(0.0, -s), Complex(c, 0.0)))
+}
+
+// gateRY — rotation about the Y axis: cos(t/2) I - i sin(t/2) Y.
+ComplexMatrix gateRY(Double theta) {
+    var c = math.cos(theta / 2.0)
+    var s = math.sin(theta / 2.0)
+    return matrixFrom(2, listOf(
+        Complex(c, 0.0), Complex(-s, 0.0),
+        Complex(s, 0.0), Complex(c, 0.0)))
+}
+
+// gateRZ — rotation about the Z axis: diag(e^{-i t/2}, e^{i t/2}).
+ComplexMatrix gateRZ(Double theta) {
+    var c = math.cos(theta / 2.0)
+    var s = math.sin(theta / 2.0)
+    return matrixFrom(2, listOf(
+        Complex(c, -s), Complex(0.0, 0.0),
+        Complex(0.0, 0.0), Complex(c, s)))
+}
+
+// ── named gate catalog ────────────────────────────────────────────────────
+
+// GateName — the named single-qubit gates the circuit engine understands.
+// `Rotation` carries its angle in the circuit as a separate field, so it is
+// not a name here; the engine has a dedicated instruction.
+enum GateName { Identity, X, Y, Z, H, S, Sdg, T, Tdg }
+
+// gateByName — the 2 x 2 matrix of a named gate (the circuit engine's lookup).
+ComplexMatrix gateByName(GateName name) {
+    return switch (name) {
+        case Identity -> gateIdentity()
+        case X -> gateX()
+        case Y -> gateY()
+        case Z -> gateZ()
+        case H -> gateH()
+        case S -> gateS()
+        case Sdg -> gateSdg()
+        case T -> gateT()
+        case Tdg -> gateTdg()
+    }
+}
+
+// gateMatrixFor — the unitary matrix of a gate NAME including the rotation
+// family: "rx"/"ry"/"rz" take `angle`; the discrete names ignore it.
+ComplexMatrix gateMatrixFor(String name, Double angle) {
+    if (name == "rx") {
+        return gateRX(angle)
+    }
+    if (name == "ry") {
+        return gateRY(angle)
+    }
+    if (name == "rz") {
+        return gateRZ(angle)
+    }
+    if (name == "phase") {
+        return gatePhase(angle)
+    }
+    if (name == "identity") {
+        return gateIdentity()
+    }
+    if (name == "x") {
+        return gateX()
+    }
+    if (name == "y") {
+        return gateY()
+    }
+    if (name == "z") {
+        return gateZ()
+    }
+    if (name == "h") {
+        return gateH()
+    }
+    if (name == "s") {
+        return gateS()
+    }
+    if (name == "sdg") {
+        return gateSdg()
+    }
+    if (name == "t") {
+        return gateT()
+    }
+    if (name == "tdg") {
+        return gateTdg()
+    }
+    throw "QNT011: unknown one-qubit gate '" + name + "'"
+}
+
+// ── gate composition and identities ───────────────────────────────────────
+
+// gateApply — apply a 2 x 2 matrix to a qubit's state (returns a new state
+// vector; the qubit is not mutated — the simulator writes the result back).
+StateVector gateApply(ComplexMatrix m, Qubit q) {
+    return mApply(m, q.state())
+}
+
+// gDouble — U * U: the square of a gate (used to prove H^2 = I, X^2 = I).
+ComplexMatrix gDouble(ComplexMatrix m) {
+    return mMul(m, m)
+}
+
+// gIsIdentity — true when ||M - I||_max <= eps (the H^2 = I / X^2 = I proof).
+Bool gIsIdentity(ComplexMatrix m, Double eps) {
+    if (!mIsUnitary(m, eps)) {
+        return false
+    }
+    var n = m.size()
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var expect = 0.0
+            if (row == col) {
+                expect = 1.0
+            }
+            var dr = m.reAt(row, col) - expect
+            var di = m.imAt(row, col)
+            if (dr * dr + di * di > eps * eps) {
+                return false
+            }
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return true
+}
+
+// gCommute — true when A*B == B*A (within eps). Gates that commute act in
+// any order — the circuit optimizer's algebraic rule uses this.
+Bool gCommute(ComplexMatrix a, ComplexMatrix b, Double eps) {
+    if (a.size() != b.size()) {
+        return false
+    }
+    var ab = mMul(a, b)
+    var ba = mMul(b, a)
+    var n = a.size()
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var dr = ab.reAt(row, col) - ba.reAt(row, col)
+            var di = ab.imAt(row, col) - ba.imAt(row, col)
+            if (dr * dr + di * di > eps * eps) {
+                return false
+            }
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return true
+}

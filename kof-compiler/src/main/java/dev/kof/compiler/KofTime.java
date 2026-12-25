@@ -39,7 +39,7 @@ public final class KofTime {
 
 /** X10 fatia 2: nomes aceitos pelo dispatch real (catálogo p/ LSP).
      *  GUARDA: StdCatalogTest exige == case-literals da fonte abaixo. */
-    static List<String> functions() { return List.of("sleep", "now", "interval", "cancel", "collect", "isLeapYear", "daysInMonth", "dayOfWeek", "daysBetween", "age", "isWeekend", "addDays", "addMonths", "addYears", "startOf", "endOf", "diffDays", "todayIso", "formatDateIso", "isToday", "formatInstantIso", "hoursBetween", "parseDateIso", "tzOffsetSeconds"); }
+    static List<String> functions() { return List.of("sleep", "now", "interval", "cancel", "collect", "isLeapYear", "daysInMonth", "dayOfWeek", "daysBetween", "age", "isWeekend", "addDays", "addMonths", "addYears", "startOf", "endOf", "diffDays", "todayIso", "formatDateIso", "isToday", "formatInstantIso", "hoursBetween", "parseDateIso", "tzOffsetSeconds", "deadline", "deadlineExpired", "deadlineRemaining", "cancelDeadline"); }
 
     static boolean isTimeMethod(String name) {
         return switch (name) {
@@ -59,7 +59,9 @@ public final class KofTime {
                     "formatInstantIso",
                     // S7f (D3): diferença de horas entre dois instantes
                     // (data+hora), floor simétrico
-                    "hoursBetween", "parseDateIso", "tzOffsetSeconds" -> true;
+                    "hoursBetween", "parseDateIso", "tzOffsetSeconds",
+                    // #1239 item 4: cooperative deadline/cancellation tokens
+                    "deadline", "deadlineExpired", "deadlineRemaining", "cancelDeadline" -> true;
             default -> false;
         };
     }
@@ -106,8 +108,21 @@ public final class KofTime {
         // familia JVM (JVM/SCRIPT, a MESMA de todayIso/formatDateIso); em JS e no
         // nativo o alvo nao a tem, entao o face e DIAGNOSTICADO (TIME005), nunca
         // um furo silencioso (R6).
+        // #1236 (TIME005 closed): formatInstantIso implemented on x86-64
+        // (RuntimeTimeIso, UTC civil-from-epoch-day — byte-identical to the
+        // JVM). JS and the cross riscv64/aarch64 keep the honest TIME005.
         if ("formatInstantIso".equals(method)
-                && target != Target.JVM && target != Target.SCRIPT) {
+                && target != Target.JVM && target != Target.SCRIPT
+                && target != Target.NATIVE) {
+            return false;
+        }
+        // #1239 item 4: cooperative deadline/cancellation tokens — the JVM
+        // runtime (JVM/SCRIPT/ANDROID) has the monotonic clock map; the native
+        // and JS runtimes do not carry the face yet (named TIME006, R6).
+        if (("deadline".equals(method) || "deadlineExpired".equals(method)
+                || "deadlineRemaining".equals(method) || "cancelDeadline".equals(method))
+                && target != Target.JVM && target != Target.SCRIPT
+                && target != Target.ANDROID) {
             return false;
         }
         // §426 (improved 25/09): `collect` (manual GC) now has a real face on
@@ -128,6 +143,10 @@ public final class KofTime {
         // retrocompatibilidade dos diagnósticos existentes.
         if ("tzOffsetSeconds".equals(method)) return "TIME003";
         if ("formatInstantIso".equals(method)) return "TIME005";
+        if ("deadline".equals(method) || "deadlineExpired".equals(method)
+                || "deadlineRemaining".equals(method) || "cancelDeadline".equals(method)) {
+            return "TIME006";
+        }
         return ("addDays".equals(method) || "diffDays".equals(method))
                 ? "TIME002" : "TIME001";
     }
@@ -160,6 +179,19 @@ public final class KofTime {
                     || !(argTypes.get(0) instanceof Type.PrimitiveType))
                     ? new TimeCall("kof_time_cancel", VOID, List.of(STR))
                     : null;
+            // #1239 item 4: cooperative deadline/cancellation tokens.
+            // deadline(ms) -> token id; deadlineExpired(token) true at/after
+            // the deadline OR when the token is unknown/cancelled;
+            // deadlineRemaining(token) -> ms left (0 when expired);
+            // cancelDeadline(token) -> true when the token existed.
+            case "deadline" -> argTypes.size() == 1 && argTypes.get(0) == INT
+                    ? new TimeCall("kof_time_deadline", STR, List.of(INT)) : null;
+            case "deadlineExpired" -> argTypes.size() == 1 && argTypes.get(0) == STR
+                    ? new TimeCall("kof_time_deadline_expired", BOOL, List.of(STR)) : null;
+            case "deadlineRemaining" -> argTypes.size() == 1 && argTypes.get(0) == STR
+                    ? new TimeCall("kof_time_deadline_remaining", LONG, List.of(STR)) : null;
+            case "cancelDeadline" -> argTypes.size() == 1 && argTypes.get(0) == STR
+                    ? new TimeCall("kof_time_cancel_deadline", BOOL, List.of(STR)) : null;
             // STDLIB S7-wedge — calendário civil (só mnemônicos aritméticos;
             // year >= 1 => nada negativo; paridade byte-a-byte JVM/JS/Native).
             case "isLeapYear" -> argTypes.size() == 1 && argTypes.get(0) == INT

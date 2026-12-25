@@ -1,0 +1,48 @@
+// Kof Quantum — Example 6: a complete quantum circuit.
+//
+// A circuit is a sequence of instructions on wires.  This example builds a
+// 3-qubit circuit, runs it through the simulator, and checks the result:
+//
+//   X on qubit 0        |000> -> |100>
+//   CNOT(0, 2)          |100> -> |101>   (wire 0 controls wire 2)
+//   measure             always |101> (index 5) — a deterministic outcome.
+//
+// The circuit IR (`Circuit`) is independent of the simulator: the same
+// instruction list could be handed to any backend.  `validate()` checks the
+// structure; `depth()` reports the number of sequential layers.
+//
+// Expected output:
+//
+//   circuit valid: true
+//   depth: 2
+//   measured outcome (index): 5
+//   |101> probability: 1.0
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.MultiGates
+import quantum.Circuit
+import quantum.Register
+import quantum.Measurement
+import quantum.SimulatorCore
+
+main() {
+    var c = Circuit.qubitCircuit(3)
+    c.x(0)
+    c.cnot(0, 2)
+
+    println("circuit valid: " + c.validate())
+    println("depth: " + c.depth())
+
+    var reg = Register(3, 2)
+    var k = 0
+    while (k < c.opCount()) {
+        applyOp(reg.state(), 3, 2, c.op(k))
+        k = k + 1
+    }
+
+    var outcome = measureRegister(reg, 1e-9, 0.5)
+    println("measured outcome (index): " + outcome)
+    println("|101> probability: " + reg.probability(5))
+}

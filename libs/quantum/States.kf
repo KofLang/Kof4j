@@ -1,0 +1,245 @@
+package quantum
+
+// kof.quantum — Qubit and Qutrit states (Phase 3).
+//
+// |psi> = alpha|0> + beta|1>          (qubit, dimension 2)
+// |psi> = alpha|0> + beta|1> + gamma|2> (qutrit, dimension 3)
+//
+// Both are UNIT vectors in C^d: sum |a_i|^2 = 1. A qubit is NOT a Bool and a
+// qutrit is NOT a Troolean — a Troolean's UNKNOWN is epistemic (we do not
+// know the value), while a quantum superposition is a physical state whose
+// amplitudes interfere. The two never mix: there is no conversion between
+// `Troolean` and a state; `Troolean` only appears at the classical
+// decision boundary (`quantum.TrooleanBridge`), explicitly.
+//
+// The state is stored as a `StateVector` (flat parallel double lists) — the
+// same representation the simulator and the gates act on, so no conversion
+// is needed when a qubit enters a register or a circuit.
+
+import quantum.Complex
+import quantum.VectorMatrix
+
+// ── qubit ─────────────────────────────────────────────────────────────────
+
+// Qubit — a two-level quantum state alpha|0> + beta|1>.
+class Qubit {
+    private StateVector state
+
+    // constructor — from the two amplitudes; refuses QNT009 when they do not
+    // form a unit vector (a qubit that is not normalized is not a state).
+    constructor(Complex alpha, Complex beta) {
+        var v = stateVectorOf(listOf(alpha, beta))
+        if (!vIsNormalized(v, 1e-9)) {
+            throw "QNT009: qubit amplitudes are not normalized"
+        }
+        this.state = v
+    }
+
+    // raw — build from an un-normalized pair and normalize (accepts any
+    // non-zero direction; the zero pair refuses QNT004).
+    public static from(doubleRe: Double, doubleIm: Double, betaRe: Double, betaIm: Double): Qubit {
+        var v = stateVector(listOf(doubleRe, betaRe), listOf(doubleIm, betaIm))
+        var n = vNorm(v)
+        if (n == 0.0) {
+            throw "QNT004: cannot normalize the zero vector"
+        }
+        var q = Qubit(Complex(1.0, 0.0), Complex(0.0, 0.0))
+        q.replaceState(v)
+        return q
+    }
+
+    // replaceState — internal setter used by `from` and the measurement
+    // collapse (the invariant is re-checked by the constructor only; the
+    // simulator guarantees the normalized post-measurement state).
+    public replaceState(StateVector v) {
+        if (v.dimension() != 2) {
+            throw "QNT009: a qubit has dimension 2"
+        }
+        this.state = v
+    }
+
+    // state — the underlying amplitude vector (the simulator's view).
+    public state(): StateVector {
+        return this.state
+    }
+
+    // alpha / beta — the two amplitudes.
+    public alpha(): Complex {
+        return this.state.amplitude(0)
+    }
+
+    public beta(): Complex {
+        return this.state.amplitude(1)
+    }
+
+    // dimension — always 2 for a qubit.
+    public dimension(): Int {
+        return 2
+    }
+
+    // probabilityZero — |alpha|^2, the probability of measuring |0>.
+    public probabilityZero(): Double {
+        return cNormSq(this.alpha())
+    }
+
+    // probabilityOne — |beta|^2, the probability of measuring |1>.
+    public probabilityOne(): Double {
+        return cNormSq(this.beta())
+    }
+
+    // isBasis — true when the qubit is exactly |0> or |1> (no superposition).
+    public isBasis(): Bool {
+        return cIsZero(this.alpha()) || cIsZero(this.beta())
+    }
+
+    // normalize — re-normalize the state in place (for a state built through
+    // the low-level accessors); refuses QNT004 on the zero vector.
+    public normalize(): Qubit {
+        vNormalize(this.state)
+        return this
+    }
+
+    // clone — an independent copy.
+    public clone(): Qubit {
+        var q = Qubit(Complex(1.0, 0.0), Complex(0.0, 0.0))
+        q.replaceState(this.state.copy())
+        return q
+    }
+
+    // toString — |psi> with the amplitudes printed (diagnostics).
+    public toString(): String {
+        return "Qubit(" + cStr(this.alpha()) + "|0> + " + cStr(this.beta()) + "|1>)"
+    }
+}
+
+// qubitZero — the basis state |0>.
+Qubit qubitZero() {
+    return Qubit(Complex(1.0, 0.0), Complex(0.0, 0.0))
+}
+
+// qubitOne — the basis state |1>.
+Qubit qubitOne() {
+    return Qubit(Complex(0.0, 0.0), Complex(1.0, 0.0))
+}
+
+// qubitPlus — |+> = (|0> + |1>)/sqrt(2).
+Qubit qubitPlus() {
+    var s = math.sqrt(2.0)
+    return Qubit(Complex(1.0 / s, 0.0), Complex(1.0 / s, 0.0))
+}
+
+// qubitMinus — |-> = (|0> - |1>)/sqrt(2).
+Qubit qubitMinus() {
+    var s = math.sqrt(2.0)
+    return Qubit(Complex(1.0 / s, 0.0), Complex(-1.0 / s, 0.0))
+}
+
+// qubitFrom — a qubit from raw (possibly un-normalized) amplitudes.
+Qubit qubitFrom(Double alphaRe, Double alphaIm, Double betaRe, Double betaIm) {
+    return Qubit.from(alphaRe, alphaIm, betaRe, betaIm)
+}
+
+// ── qutrit ────────────────────────────────────────────────────────────────
+
+// Qutrit — a three-level quantum state alpha|0> + beta|1> + gamma|2>.
+// Dimension 3 is inherent: a qutrit cannot be decomposed into two qubits
+// (that is a *different* system, 2 x 2). The ternary gates in `TernaryGates`
+// act on this space — the ternary shift/clock/Fourier are the Z_3 algebra.
+class Qutrit {
+    private StateVector state
+
+    // constructor — from the three amplitudes; refuses QNT010 when they do
+    // not form a unit vector.
+    constructor(Complex alpha, Complex beta, Complex gamma) {
+        var v = stateVectorOf(listOf(alpha, beta, gamma))
+        if (!vIsNormalized(v, 1e-9)) {
+            throw "QNT010: qutrit amplitudes are not normalized"
+        }
+        this.state = v
+    }
+
+    // from — build from un-normalized amplitudes and normalize.
+    public static from(Double aRe, Double aIm, Double bRe, Double bIm, Double gRe, Double gIm): Qutrit {
+        var v = stateVector(listOf(aRe, bRe, gRe), listOf(aIm, bIm, gIm))
+        var n = vNorm(v)
+        if (n == 0.0) {
+            throw "QNT004: cannot normalize the zero vector"
+        }
+        var q = Qutrit(Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0))
+        q.replaceState(v)
+        return q
+    }
+
+    // replaceState — internal setter (dimension-3 checked).
+    public replaceState(StateVector v) {
+        if (v.dimension() != 3) {
+            throw "QNT010: a qutrit has dimension 3"
+        }
+        this.state = v
+    }
+
+    // state — the amplitude vector.
+    public state(): StateVector {
+        return this.state
+    }
+
+    // amplitude — the amplitude of basis state 0, 1 or 2.
+    public amplitude(Int level): Complex {
+        return this.state.amplitude(level)
+    }
+
+    // dimension — always 3.
+    public dimension(): Int {
+        return 3
+    }
+
+    // probability — |a_level|^2, the probability of measuring `level`.
+    public probability(Int level): Double {
+        return cNormSq(this.amplitude(level))
+    }
+
+    // normalize — re-normalize in place.
+    public normalize(): Qutrit {
+        vNormalize(this.state)
+        return this
+    }
+
+    // clone — an independent copy.
+    public clone(): Qutrit {
+        var q = Qutrit(Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0))
+        q.replaceState(this.state.copy())
+        return q
+    }
+
+    // toString — diagnostics.
+    public toString(): String {
+        return "Qutrit(" + cStr(this.amplitude(0)) + "|0> + " + cStr(this.amplitude(1))
+                + "|1> + " + cStr(this.amplitude(2)) + "|2>)"
+    }
+}
+
+// qutritZero — the basis state |0> in dimension 3.
+Qutrit qutritZero() {
+    return Qutrit(Complex(1.0, 0.0), Complex(0.0, 0.0), Complex(0.0, 0.0))
+}
+
+// qutritOne — the basis state |1>.
+Qutrit qutritOne() {
+    return Qutrit(Complex(0.0, 0.0), Complex(1.0, 0.0), Complex(0.0, 0.0))
+}
+
+// qutritTwo — the basis state |2>.
+Qutrit qutritTwo() {
+    return Qutrit(Complex(0.0, 0.0), Complex(0.0, 0.0), Complex(1.0, 0.0))
+}
+
+// qutritUniform — the equal superposition (|0>+|1>+|2>)/sqrt(3).
+Qutrit qutritUniform() {
+    var s = math.sqrt(3.0)
+    return Qutrit(Complex(1.0 / s, 0.0), Complex(1.0 / s, 0.0), Complex(1.0 / s, 0.0))
+}
+
+// qutritFrom — a qutrit from raw (possibly un-normalized) amplitudes.
+Qutrit qutritFrom(Double aRe, Double aIm, Double bRe, Double bIm, Double gRe, Double gIm) {
+    return Qutrit.from(aRe, aIm, bRe, bIm, gRe, gIm)
+}

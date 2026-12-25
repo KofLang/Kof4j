@@ -35,16 +35,21 @@ public final class RuntimeTime {
             kof_read_line:
                 pushq %rbx
                 pushq %r12
+                pushq %r13
                 subq $512, %rsp
                 movq %rsp, %rbx
                 xorq %r12, %r12
             .Lkof_read_line_loop:
                 cmpq $511, %r12
                 jge .Lkof_read_line_done
+                # #1230: kof_plat_read =
+                # read(fd=%rdi, buf=%rsi, len=%rdx) — a ordem estava trocada
+                # (rsi=1, rdx=&buf) -> EFAULT -> null; o C lê com
+                # rdi=fd, rsi=buf, rdx=len.
                 movq $0, %rdi
-                movq $1, %rsi
-                movq %rbx, %rdx
-                addq %r12, %rdx
+                movq %rbx, %rsi
+                addq %r12, %rsi
+                movq $1, %rdx
                 call kof_plat_read
                 testq %rax, %rax
                 jle .Lkof_read_line_eof
@@ -61,27 +66,29 @@ public final class RuntimeTime {
                 jne .Lkof_read_line_done
                 xorl %eax, %eax
                 addq $512, %rsp
+                popq %r13
                 popq %r12
                 popq %rbx
                 ret
             .Lkof_read_line_done:
                 leal 25(%r12), %edi
                 call kof_alloc
-                movq %rax, %rcx
-                movl $1, 0(%rcx)
-                movl $0, 4(%rcx)
-                movq $0, 8(%rcx)
-                movl %r12d, 16(%rcx)
-                movl $0, 20(%rcx)
-                movq %rcx, %rdi
+                movq %rax, %r13          # #1230: kof_memcpy clobbera %rcx (caller-saved);
+                                         # o ponteiro alocado fica em %r13 (callee-saved)
+                movl $1, 0(%r13)
+                movl $0, 4(%r13)
+                movq $0, 8(%r13)
+                movl %r12d, 16(%r13)
+                movl $0, 20(%r13)
+                movq %r13, %rdi
                 addq $24, %rdi
                 movq %rbx, %rsi
                 movl %r12d, %edx
                 call kof_memcpy
-                movq %rcx, %r13
                 movb $0, 24(%r13,%r12)
                 movq %r13, %rax
                 addq $512, %rsp
+                popq %r13
                 popq %r12
                 popq %rbx
                 ret

@@ -23,18 +23,31 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class Kof4ShellMitigationTest {
 
+    /** #1173 version gate: on a FIXED JDK build the flag is dropped by design. */
+    private static boolean flagsCarryTheDisabledIntrinsic() {
+        String v = System.getProperty("java.version", "");
+        String env = System.getenv("KOF_B64_INTRINSICS");
+        if ("1".equals(env)) return false;
+        if ("0".equals(env)) return true;
+        return !KofStdio.jdkHasBase64Fix(v);
+    }
+
     @Test
     void inheritedFlagsCarryTheDisabledIntrinsic() {
-        assertTrue(KofStdio.inheritedJvmFlags().contains(KofStdio.BASE64_INTRINSIC_FLAG),
-                "the inherited flags (kof run/kof serve child) must disable the"
-                        + " Base64 intrinsic: " + KofStdio.inheritedJvmFlags());
+        boolean expectFlag = flagsCarryTheDisabledIntrinsic();
+        assertEquals(expectFlag, KofStdio.inheritedJvmFlags().contains(KofStdio.BASE64_INTRINSIC_FLAG),
+                "the inherited flags (kof run/kof serve child) mirror the version gate"
+                        + " (java.version=" + System.getProperty("java.version", "") + "): "
+                        + KofStdio.inheritedJvmFlags());
     }
 
     @Test
     void capturedFlagsCarryTheDisabledIntrinsic() {
-        assertTrue(KofStdio.capturedJvmFlags().contains(KofStdio.BASE64_INTRINSIC_FLAG),
-                "the captured flags (kof test/compare/bench child) must disable the"
-                        + " Base64 intrinsic: " + KofStdio.capturedJvmFlags());
+        boolean expectFlag = flagsCarryTheDisabledIntrinsic();
+        assertEquals(expectFlag, KofStdio.capturedJvmFlags().contains(KofStdio.BASE64_INTRINSIC_FLAG),
+                "the captured flags (kof test/compare/bench child) mirror the version gate"
+                        + " (java.version=" + System.getProperty("java.version", "") + "): "
+                        + KofStdio.capturedJvmFlags());
     }
 
     @Test
@@ -44,10 +57,12 @@ class Kof4ShellMitigationTest {
                 "the stdout encoding rule stays");
         assertTrue(inherited.stream().anyMatch(f -> f.startsWith("-Dstderr.encoding=")),
                 "the stderr encoding rule stays");
-        assertEquals(List.of("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
-                        KofStdio.BASE64_INTRINSIC_FLAG),
-                KofStdio.capturedJvmFlags(),
-                "the captured list keeps its shape with the flag appended");
+        List<String> expected = flagsCarryTheDisabledIntrinsic()
+                ? List.of("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
+                        KofStdio.BASE64_INTRINSIC_FLAG)
+                : List.of("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8");
+        assertEquals(expected, KofStdio.capturedJvmFlags(),
+                "the captured list keeps its shape (flag appended only below the fixed build)");
     }
 
     @Test
@@ -56,10 +71,10 @@ class Kof4ShellMitigationTest {
         // read live, so the opt-out is an operator action, not a build-time
         // constant (verified by the two launch-site tests above on a default
         // environment).
-        String v = System.getenv("KOF_B64_INTRINSICS");
-        boolean expectDisabled = !"1".equals(v);
-        assertEquals(expectDisabled, KofStdio.base64IntrinsicDisabledByDefault(),
-                "the gate mirrors the env var (KOF_B64_INTRINSICS=" + v + ")");
+        assertEquals(flagsCarryTheDisabledIntrinsic(), KofStdio.base64IntrinsicDisabledByDefault(),
+                "the gate mirrors the env var + version gate (KOF_B64_INTRINSICS="
+                        + System.getenv("KOF_B64_INTRINSICS") + ", java.version="
+                        + System.getProperty("java.version", "") + ")");
     }
 
     // ── #1173 (19/11, maintainer decision): the VERSION GATE ────────────────

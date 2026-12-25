@@ -230,6 +230,12 @@ class NativeConcurrencySeamE2ETest {
      */
     @Test
     void theRefusalNamesOnlyTheTlsFaceNow(@TempDir Path tmp) throws IOException {
+        // #1135 follow-up (environment guard): the positive M-7 shape needs the
+        // Mach-O toolchain (zig); without it the profile answers NATIVE004 — an
+        // environment condition, not a product regression (same guard as the
+        // sibling assembler tests).
+        org.junit.jupiter.api.Assumptions.assumeTrue(machoToolchain() != null,
+                "the Mach-O toolchain is absent (scripts/provision-macho-toolchain.sh)");
         Path src = tmp.resolve("Main.kf");
         Files.writeString(src, HELLO);
         String priorKeep = System.getProperty("KOF_KEEP_ASM");

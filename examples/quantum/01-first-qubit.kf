@@ -1,0 +1,28 @@
+// Kof Quantum — Example 1: the first qubit.
+//
+// A qubit is a unit vector in C^2:  |psi> = alpha|0> + beta|1>, with
+// |alpha|^2 + |beta|^2 = 1.  The basis states:
+//
+//   |0> = (1, 0)      |1> = (0, 1)
+//   |+> = (1, 1)/sqrt(2)   |-> = (1, -1)/sqrt(2)
+//
+// This example prints the amplitudes and Born probabilities and shows that
+// the normalization invariant holds.  Expected output:
+//
+//   |0>: p0=1.0 p1=0.0
+//   |+>: p0=0.4999999999999999 p1=0.4999999999999999
+//   normalized: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.States
+
+main() {
+    var zero = qubitZero()
+    println("|0>: p0=" + zero.probabilityZero() + " p1=" + zero.probabilityOne())
+
+    var plus = qubitPlus()
+    println("|+>: p0=" + plus.probabilityZero() + " p1=" + plus.probabilityOne())
+
+    println("normalized: " + vIsNormalized(plus.state(), 1e-9))
+}

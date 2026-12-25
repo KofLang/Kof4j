@@ -1,0 +1,673 @@
+package quantum
+
+// kof.quantum — Rectangular complex matrix + Hermitian linear algebra
+// (Quantum 2.0, Phase 2 foundation).
+//
+// `ComplexMatrix` (VectorMatrix.kf) is SQUARE-ONLY — perfect for gates and
+// states, but density matrices and Kraus operators need general shapes:
+//
+//   - a Kraus operator K : C^d_in -> C^d_out is a d_out x d_in matrix
+//     (e.g. the amplitude-damping jump operator);
+//   - the partial trace produces a d_A x d_A matrix from a (d_A*d_B) x
+//     (d_A*d_B) one;
+//   - tensor products of rectangular matrices.
+//
+// `CMatrix` is that general rectangular complex matrix. It ALSO carries the
+// Hermitian-eigensolver used by the density matrix (positivity, von Neumann
+// entropy) and by the quantum metrics (purity, fidelity, trace distance).
+//
+// The eigen-decomposition is the classic CYCLIC JACOBI method for Hermitian
+// matrices: exact enough for our tolerance (1e-10 on the small systems a
+// state-vector simulator can hold) and dependency-free. It is used ONLY for
+// Hermitian matrices (DensityMatrix is Hermitian by construction — the
+// `isHermitian` guard refuses a non-Hermitian input to `hermitianEigen`).
+//
+// Additive: nothing here changes the existing `ComplexMatrix` API.
+
+import quantum.Complex
+
+// CMatrix — a general rows x cols complex matrix (row-major flat storage).
+class CMatrix {
+    private Int rowsN
+    private Int colsN
+    private List<Double> re
+    private List<Double> im
+
+    constructor(Int rows, Int cols, List<Double> realParts, List<Double> imagParts) {
+        if (rows <= 0 || cols <= 0) {
+            throw "QNT030: matrix dimensions must be positive"
+        }
+        if (realParts.size() != rows * cols || imagParts.size() != rows * cols) {
+            throw "QNT030: matrix entries do not fill a rows x cols matrix"
+        }
+        this.rowsN = rows
+        this.colsN = cols
+        this.re = realParts
+        this.im = imagParts
+    }
+
+    // rows / cols — the shape.
+    public rows(): Int { return this.rowsN }
+
+    public cols(): Int { return this.colsN }
+
+    // at(row, col) — the entry as a Complex.
+    public at(Int row, Int col): Complex {
+        var idx = row * this.colsN + col
+        return Complex(this.re.get(idx), this.im.get(idx))
+    }
+
+    // reAt / imAt — flat accessors.
+    public reAt(Int row, Int col): Double {
+        return this.re.get(row * this.colsN + col)
+    }
+
+    public imAt(Int row, Int col): Double {
+        return this.im.get(row * this.colsN + col)
+    }
+
+    // setAt — write one entry.
+    public setAt(Int row, Int col, Complex value) {
+        var idx = row * this.colsN + col
+        this.re.set(idx, value.re)
+        this.im.set(idx, value.im)
+    }
+
+    // copy — an independent copy.
+    public copy(): CMatrix {
+        var r = listOf<Double>()
+        var i = listOf<Double>()
+        var k = 0
+        while (k < this.re.size()) {
+            r.add(this.re.get(k))
+            i.add(this.im.get(k))
+            k = k + 1
+        }
+        return CMatrix(this.rowsN, this.colsN, r, i)
+    }
+}
+
+// ── constructors ──────────────────────────────────────────────────────────
+
+// cmIdentity — the n x n identity.
+CMatrix cmIdentity(Int n) {
+    if (n <= 0) {
+        throw "QNT030: matrix dimensions must be positive"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < n * n) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var d = 0
+    while (d < n) {
+        r.set(d * n + d, 1.0)
+        d = d + 1
+    }
+    return CMatrix(n, n, r, i)
+}
+
+// cmZero — the rows x cols zero matrix.
+CMatrix cmZero(Int rows, Int cols) {
+    if (rows <= 0 || cols <= 0) {
+        throw "QNT030: matrix dimensions must be positive"
+    }
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < rows * cols) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    return CMatrix(rows, cols, r, i)
+}
+
+// cmColumn — the d x 1 matrix of a state vector's amplitudes (|psi> as a
+// column, so `cmMul(rho, cmColumn(psi))` is rho * |psi>).
+CMatrix cmColumn(StateVector v) {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < v.dimension()) {
+        r.add(v.reAt(k))
+        i.add(v.imAt(k))
+        k = k + 1
+    }
+    return CMatrix(v.dimension(), 1, r, i)
+}
+
+// cmRowConj — the 1 x d row <psi| = psi-dagger.
+CMatrix cmRowConj(StateVector v) {
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < v.dimension()) {
+        r.add(v.reAt(k))
+        i.add(-v.imAt(k))
+        k = k + 1
+    }
+    return CMatrix(1, v.dimension(), r, i)
+}
+
+// cmFromSquare — convert the existing square ComplexMatrix to CMatrix.
+CMatrix cmFromSquare(ComplexMatrix m) {
+    var n = m.size()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            r.add(m.reAt(row, col))
+            i.add(m.imAt(row, col))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(n, n, r, i)
+}
+
+// cmToSquare — convert a square CMatrix back to ComplexMatrix (refuses a
+// non-square input, QNT030).
+ComplexMatrix cmToSquare(CMatrix m) {
+    if (m.rows() != m.cols()) {
+        throw "QNT030: a square matrix is required for the ComplexMatrix conversion"
+    }
+    var n = m.rows()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            r.add(m.reAt(row, col))
+            i.add(m.imAt(row, col))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return ComplexMatrix(n, r, i)
+}
+
+// ── arithmetic ────────────────────────────────────────────────────────────
+
+// cmAdd — A + B (same shape).
+CMatrix cmAdd(CMatrix a, CMatrix b) {
+    if (a.rows() != b.rows() || a.cols() != b.cols()) {
+        throw "QNT031: matrix shapes do not match"
+    }
+    var rows = a.rows()
+    var cols = a.cols()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < rows * cols) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < rows) {
+        var col = 0
+        while (col < cols) {
+            var idx = row * cols + col
+            r.set(idx, a.reAt(row, col) + b.reAt(row, col))
+            i.set(idx, a.imAt(row, col) + b.imAt(row, col))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(rows, cols, r, i)
+}
+
+// cmSub — A - B.
+CMatrix cmSub(CMatrix a, CMatrix b) {
+    if (a.rows() != b.rows() || a.cols() != b.cols()) {
+        throw "QNT031: matrix shapes do not match"
+    }
+    var rows = a.rows()
+    var cols = a.cols()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < rows * cols) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < rows) {
+        var col = 0
+        while (col < cols) {
+            var idx = row * cols + col
+            r.set(idx, a.reAt(row, col) - b.reAt(row, col))
+            i.set(idx, a.imAt(row, col) - b.imAt(row, col))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(rows, cols, r, i)
+}
+
+// cmScale — scalar multiple s * A.
+CMatrix cmScale(CMatrix a, Complex s) {
+    var rows = a.rows()
+    var cols = a.cols()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < rows * cols) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < rows) {
+        var col = 0
+        while (col < cols) {
+            var idx = row * cols + col
+            var ar = a.reAt(row, col)
+            var ai = a.imAt(row, col)
+            r.set(idx, ar * s.re - ai * s.im)
+            i.set(idx, ar * s.im + ai * s.re)
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(rows, cols, r, i)
+}
+
+// cmScaleReal — real scalar multiple `s * A`.
+CMatrix cmScaleReal(CMatrix a, Double s) {
+    return cmScale(a, Complex(s, 0.0))
+}
+
+// cmMul — the matrix product A * B (a.cols must equal b.rows).
+CMatrix cmMul(CMatrix a, CMatrix b) {
+    if (a.cols() != b.rows()) {
+        throw "QNT031: matrix shapes do not match for multiplication"
+    }
+    var rows = a.rows()
+    var inner = a.cols()
+    var cols = b.cols()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < rows * cols) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < rows) {
+        var col = 0
+        while (col < cols) {
+            var sr = 0.0
+            var si = 0.0
+            var t = 0
+            while (t < inner) {
+                var ar = a.reAt(row, t)
+                var ai = a.imAt(row, t)
+                var br = b.reAt(t, col)
+                var bi = b.imAt(t, col)
+                sr = sr + (ar * br - ai * bi)
+                si = si + (ar * bi + ai * br)
+                t = t + 1
+            }
+            var idx = row * cols + col
+            r.set(idx, sr)
+            i.set(idx, si)
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(rows, cols, r, i)
+}
+
+// cmConjugateTranspose — the adjoint A-dagger (transpose + complex conjugate).
+CMatrix cmConjugateTranspose(CMatrix a) {
+    var rows = a.rows()
+    var cols = a.cols()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < rows * cols) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < cols) {
+        var col = 0
+        while (col < rows) {
+            var idx = row * rows + col
+            r.set(idx, a.reAt(col, row))
+            i.set(idx, -a.imAt(col, row))
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(cols, rows, r, i)
+}
+
+// cmTrace — the matrix trace sum_i A[i][i] (refuses a non-square input).
+Complex cmTrace(CMatrix a) {
+    if (a.rows() != a.cols()) {
+        throw "QNT030: the trace needs a square matrix"
+    }
+    var sr = 0.0
+    var si = 0.0
+    var k = 0
+    while (k < a.rows()) {
+        sr = sr + a.reAt(k, k)
+        si = si + a.imAt(k, k)
+        k = k + 1
+    }
+    return Complex(sr, si)
+}
+
+// cmTensor — the Kronecker product A (x) B: shape (a.rows*b.rows) x (a.cols*b.cols).
+CMatrix cmTensor(CMatrix a, CMatrix b) {
+    var rows = a.rows() * b.rows()
+    var cols = a.cols() * b.cols()
+    var br = b.rows()
+    var bc = b.cols()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < rows * cols) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var ar = 0
+    while (ar < a.rows()) {
+        var ac = 0
+        while (ac < a.cols()) {
+            var av = a.at(ar, ac)
+            var br2 = 0
+            while (br2 < br) {
+                var bc2 = 0
+                while (bc2 < bc) {
+                    var bv = b.at(br2, bc2)
+                    var row = ar * br + br2
+                    var col = ac * bc + bc2
+                    var idx = row * cols + col
+                    r.set(idx, av.re * bv.re - av.im * bv.im)
+                    i.set(idx, av.re * bv.im + av.im * bv.re)
+                    bc2 = bc2 + 1
+                }
+                br2 = br2 + 1
+            }
+            ac = ac + 1
+        }
+        ar = ar + 1
+    }
+    return CMatrix(rows, cols, r, i)
+}
+
+// cmMaxDiff — the maximum entry-wise |A - B| (a convergence / equality probe).
+Double cmMaxDiff(CMatrix a, CMatrix b) {
+    if (a.rows() != b.rows() || a.cols() != b.cols()) {
+        throw "QNT031: matrix shapes do not match"
+    }
+    var worst = 0.0
+    var row = 0
+    while (row < a.rows()) {
+        var col = 0
+        while (col < a.cols()) {
+            var dr = a.reAt(row, col) - b.reAt(row, col)
+            var di = a.imAt(row, col) - b.imAt(row, col)
+            var d = math.sqrt(dr * dr + di * di)
+            if (d > worst) {
+                worst = d
+            }
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return worst
+}
+
+// ── Hermitian predicates ──────────────────────────────────────────────────
+
+// cmIsHermitian — true when ||A - A-dagger||_max <= eps.
+Bool cmIsHermitian(CMatrix a, Double eps) {
+    if (a.rows() != a.cols()) {
+        return false
+    }
+    return cmMaxDiff(a, cmConjugateTranspose(a)) <= eps
+}
+
+// cmIsIdentity — true when ||A - I||_max <= eps (square only).
+Bool cmIsIdentity(CMatrix a, Double eps) {
+    if (a.rows() != a.cols()) {
+        return false
+    }
+    return cmMaxDiff(a, cmIdentity(a.rows())) <= eps
+}
+
+// ── Hermitian eigensolver (cyclic Jacobi) ─────────────────────────────────
+
+// HermitianEigen — the eigenvalues (sorted ascending) and eigenvectors of a
+// Hermitian matrix. `vectors` is the matrix whose K-th COLUMN is the
+// eigenvector of the K-th eigenvalue.
+class HermitianEigen {
+    private List<Double> values
+    private CMatrix vectors
+
+    constructor(values: List<Double>, vectors: CMatrix) {
+        this.values = values
+        this.vectors = vectors
+    }
+
+    public values(): List<Double> { return this.values }
+
+    public vectors(): CMatrix { return this.vectors }
+
+    public count(): Int { return this.values.size() }
+}
+
+// hermitianEigen — eigenvalues + eigenvectors of a Hermitian CMatrix by the
+// cyclic Jacobi method. Refuses QNT032 when the matrix is not Hermitian
+// (refuses QNT030 when non-square). The result is exact up to eps (1e-10
+// relative); `values` is sorted ascending and `vectors` is unitary.
+HermitianEigen hermitianEigen(CMatrix m, Double eps) {
+    if (m.rows() != m.cols()) {
+        throw "QNT030: hermitianEigen needs a square matrix"
+    }
+    if (!cmIsHermitian(m, 1e-8)) {
+        throw "QNT032: hermitianEigen needs a Hermitian matrix"
+    }
+    var n = m.rows()
+    // work on a copy (A) and accumulate the unitary V of rotations.
+    var ar = listOf<Double>()
+    var ai = listOf<Double>()
+    var vr = listOf<Double>()
+    var vi = listOf<Double>()
+    var k = 0
+    while (k < n * n) {
+        ar.add(0.0)
+        ai.add(0.0)
+        vr.add(0.0)
+        vi.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    var col = 0
+    while (row < n) {
+        col = 0
+        while (col < n) {
+            ar.set(row * n + col, m.reAt(row, col))
+            ai.set(row * n + col, m.imAt(row, col))
+            col = col + 1
+        }
+        vr.set(row * n + row, 1.0)
+        row = row + 1
+    }
+    var a = CMatrix(n, n, ar, ai)
+    var v = CMatrix(n, n, vr, vi)
+    var maxSweeps = 100
+    var sweep = 0
+    while (sweep < maxSweeps) {
+        // off-diagonal norm
+        var off = 0.0
+        row = 0
+        while (row < n) {
+            col = row + 1
+            while (col < n) {
+                var x = a.at(row, col)
+                off = off + (x.re * x.re + x.im * x.im)
+                col = col + 1
+            }
+            row = row + 1
+        }
+        if (math.sqrt(off) <= eps) {
+            sweep = maxSweeps
+        } else {
+            // one Jacobi sweep over all off-diagonal pairs
+            var p = 0
+            while (p < n) {
+                var q = p + 1
+                while (q < n) {
+                    jacobiRotate(a, v, p, q, n)
+                    q = q + 1
+                }
+                p = p + 1
+            }
+            sweep = sweep + 1
+        }
+    }
+    // eigenvalues = diagonal of A, sorted ascending; reorder V accordingly
+    var order = listOf<Int>()
+    var i = 0
+    while (i < n) {
+        order.add(i)
+        i = i + 1
+    }
+    // selection sort on the diagonal (n is tiny)
+    var a2 = 0
+    while (a2 < n) {
+        var b2 = a2 + 1
+        while (b2 < n) {
+            var ia = order.get(a2)
+            var ib = order.get(b2)
+            if (a.reAt(ib, ib) < a.reAt(ia, ia)) {
+                order.set(a2, ib)
+                order.set(b2, ia)
+            }
+            b2 = b2 + 1
+        }
+        a2 = a2 + 1
+    }
+    var values = listOf<Double>()
+    var sortedR = listOf<Double>()
+    var sortedI = listOf<Double>()
+    var s = 0
+    while (s < n * n) {
+        sortedR.add(0.0)
+        sortedI.add(0.0)
+        s = s + 1
+    }
+    var sorted = CMatrix(n, n, sortedR, sortedI)
+    var j = 0
+    while (j < n) {
+        var ev = order.get(j)
+        values.add(a.reAt(ev, ev))
+        // column j of sorted = column ev of v
+        var sr = 0
+        while (sr < n) {
+            sorted.setAt(sr, j, v.at(sr, ev))
+            sr = sr + 1
+        }
+        j = j + 1
+    }
+    return HermitianEigen(values, sorted)
+}
+
+// jacobiRotate — one Jacobi rotation on the (p, q) plane of a Hermitian A,
+// updating both A (A' = G-dagger A G) and the eigenvector accumulator
+// V' = V G. The unitary G (in the (p, q) plane, G = [[c, s e^{-i phi}],
+// [-s e^{i phi}, c]] with phi = arg(apq)) zeroes the (p, q) entry — the
+// classic Jacobi step for complex Hermitian matrices.
+void jacobiRotate(CMatrix a, CMatrix v, Int p, Int q, Int n) {
+    var app = a.at(p, p).re
+    var aqq = a.at(q, q).re
+    var apq = a.at(p, q)
+    var mag = math.sqrt(apq.re * apq.re + apq.im * apq.im)
+    if (mag <= 1e-15) {
+        return
+    }
+    var phi = math.atan2(apq.im, apq.re)
+    var cphi = math.cos(phi)
+    var sphi = math.sin(phi)
+    var tau = (aqq - app) / (2.0 * mag)
+    var t = 0.0
+    if (tau >= 0.0) {
+        t = 1.0 / (tau + math.sqrt(1.0 + tau * tau))
+    } else {
+        t = -1.0 / (-tau + math.sqrt(1.0 + tau * tau))
+    }
+    var c = 1.0 / math.sqrt(1.0 + t * t)
+    var s = t * c
+    // the 2 x 2 unitary block G = [[c, s e^{i phi}], [-s e^{-i phi}, c]]
+    // (derived: this is the form whose G-dagger A G zeroes the (p,q) entry
+    // for ANY Hermitian A with apq = m e^{i phi}; the mirror-image form
+    // [[c, s e^{-i phi}],[-s e^{i phi}, c]] does NOT zero it when the
+    // diagonal entries differ).
+    var g00 = Complex(c, 0.0)
+    var g01 = Complex(s * cphi, s * sphi)
+    var g10 = Complex(-s * cphi, s * sphi)
+    var g11 = Complex(c, 0.0)
+    // right multiplication A <- A G: columns p, q become combinations
+    var row = 0
+    while (row < n) {
+        var hp = a.at(row, p)
+        var hq = a.at(row, q)
+        // new col p = hp*g00 + hq*g10 ; new col q = hp*g01 + hq*g11
+        var pr = hp.re * g00.re - hp.im * g00.im + hq.re * g10.re - hq.im * g10.im
+        var pi = hp.re * g00.im + hp.im * g00.re + hq.re * g10.im + hq.im * g10.re
+        var qr = hp.re * g01.re - hp.im * g01.im + hq.re * g11.re - hq.im * g11.im
+        var qi = hp.re * g01.im + hp.im * g01.re + hq.re * g11.im + hq.im * g11.re
+        a.setAt(row, p, Complex(pr, pi))
+        a.setAt(row, q, Complex(qr, qi))
+        row = row + 1
+    }
+    // left multiplication A <- G-dagger A: rows p, q become combinations.
+    // G-dagger = [[c, -s e^{-i phi}], [s e^{i phi}, c]] (conjugate transpose).
+    var col = 0
+    while (col < n) {
+        var hp = a.at(p, col)
+        var hq = a.at(q, col)
+        // row p of G-dagger = conj(col p of G) = conj(g00), conj(g10)
+        // row q of G-dagger = conj(col q of G) = conj(g01), conj(g11)
+        var d00 = Complex(g00.re, -g00.im)
+        var d10 = Complex(g10.re, -g10.im)
+        var d01 = Complex(g01.re, -g01.im)
+        var d11 = Complex(g11.re, -g11.im)
+        var pr = d00.re * hp.re - d00.im * hp.im + d10.re * hq.re - d10.im * hq.im
+        var pi = d00.re * hp.im + d00.im * hp.re + d10.re * hq.im + d10.im * hq.re
+        var qr = d01.re * hp.re - d01.im * hp.im + d11.re * hq.re - d11.im * hq.im
+        var qi = d01.re * hp.im + d01.im * hp.re + d11.re * hq.im + d11.im * hq.re
+        a.setAt(p, col, Complex(pr, pi))
+        a.setAt(q, col, Complex(qr, qi))
+        col = col + 1
+    }
+    // V <- V G (columns p, q)
+    row = 0
+    while (row < n) {
+        var hp = v.at(row, p)
+        var hq = v.at(row, q)
+        var pr = hp.re * g00.re - hp.im * g00.im + hq.re * g10.re - hq.im * g10.im
+        var pi = hp.re * g00.im + hp.im * g00.re + hq.re * g10.im + hq.im * g10.re
+        var qr = hp.re * g01.re - hp.im * g01.im + hq.re * g11.re - hq.im * g11.im
+        var qi = hp.re * g01.im + hp.im * g01.re + hq.re * g11.im + hq.im * g11.re
+        v.setAt(row, p, Complex(pr, pi))
+        v.setAt(row, q, Complex(qr, qi))
+        row = row + 1
+    }
+}

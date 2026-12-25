@@ -87,6 +87,15 @@ public final class KofIo {
             // ("já existe" é resultado esperado e checável, não excepcional
             // como readBytes/#848).
             case "createNew" -> argCount == 0 ? new IoCall("kof_io_file_create_new", BOOL, List.of()) : null;
+            // #1239 item 5: durable/secure io faces (JVM runtime).
+            // writeTextDurable: temp (CREATE_NEW, no-follow) + fsync + atomic
+            // rename + parent-dir fsync; fsync: fsync the file (no-follow);
+            // readTextNoFollow: read with NOFOLLOW (null if missing or a symlink).
+            case "writeTextDurable" -> argCount == 1
+                    ? new IoCall("kof_io_write_text_durable", BOOL, List.of(STR)) : null;
+            case "fsync" -> argCount == 0 ? new IoCall("kof_io_file_fsync", BOOL, List.of()) : null;
+            case "readTextNoFollow" -> argCount == 0
+                    ? new IoCall("kof_io_read_text_no_follow", STR_NULL, List.of()) : null;
             case "resolve" -> argCount == 1 ? new IoCall("kof_io_path_resolve", PATH, List.of(STR)) : null;
             case "parent" -> argCount == 0 ? new IoCall("kof_io_path_parent", PATH, List.of()) : null;
             case "fileName" -> argCount == 0 ? new IoCall("kof_io_path_file_name", STR, List.of()) : null;

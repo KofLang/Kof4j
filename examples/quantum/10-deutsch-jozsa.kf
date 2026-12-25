@@ -1,0 +1,51 @@
+// Kof Quantum — Example 10: the Deutsch-Jozsa algorithm.
+//
+// Given a boolean oracle f: {0,1}^n -> {0,1} promised to be either CONSTANT
+// (f(x) is the same for all x) or BALANCED (f(x) = 0 for half the inputs and
+// 1 for the other half), Deutsch-Jozsa decides which in ONE oracle query.
+//
+// Circuit: H on the n input qubits, the output qubit in |->, the oracle, then
+// H again on the input qubits.  The input register is measured: outcome 0
+// means CONSTANT, non-zero means BALANCED.
+//
+// Expected output:
+//
+//   n=1 constant-0 -> constant
+//   n=1 constant-1 -> constant
+//   n=1 balanced   -> balanced
+//   n=2 constant   -> constant
+//   n=2 balanced   -> balanced
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Algorithms
+
+main() {
+    // n = 1, constant 0: truth table [0, 0]
+    var dj0 = deutschJozsaCircuit(1, djOracle(1, listOf(0, 0)))
+    println("n=1 constant-0 -> " + verdict(deutschJozsaVerdict(dj0, 1, 1e-9, 0.5)))
+
+    // n = 1, constant 1: truth table [1, 1]
+    var dj1 = deutschJozsaCircuit(1, djOracle(1, listOf(1, 1)))
+    println("n=1 constant-1 -> " + verdict(deutschJozsaVerdict(dj1, 1, 1e-9, 0.5)))
+
+    // n = 1, balanced: [0, 1]
+    var djb = deutschJozsaCircuit(1, djOracle(1, listOf(0, 1)))
+    println("n=1 balanced   -> " + verdict(deutschJozsaVerdict(djb, 1, 1e-9, 0.5)))
+
+    // n = 2, constant 1: [1, 1, 1, 1]
+    var dj2c = deutschJozsaCircuit(2, djOracle(2, listOf(1, 1, 1, 1)))
+    println("n=2 constant   -> " + verdict(deutschJozsaVerdict(dj2c, 2, 1e-9, 0.5)))
+
+    // n = 2, balanced: f(00)=0, f(01)=1, f(10)=0, f(11)=1
+    var dj2b = deutschJozsaCircuit(2, djOracle(2, listOf(0, 1, 0, 1)))
+    println("n=2 balanced   -> " + verdict(deutschJozsaVerdict(dj2b, 2, 1e-9, 0.5)))
+}
+
+String verdict(Int measuredInput) {
+    if (measuredInput == 0) { return "constant" }
+    return "balanced"
+}
