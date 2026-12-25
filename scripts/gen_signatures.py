@@ -62,6 +62,10 @@ BASE = {
         ("parseDateIso", ['parseDateIso(String iso) -> Int']),
         ("tzOffsetSeconds", ['tzOffsetSeconds() -> Int']),
         ("hoursBetween", ['hoursBetween(Int y1, Int m1, Int d1, Int h1, Int y2, Int m2, Int d2, Int h2) -> Int']),
+        ("deadline", ['deadline(Int ms) -> String']),
+        ("deadlineExpired", ['deadlineExpired(String token) -> Bool']),
+        ("deadlineRemaining", ['deadlineRemaining(String token) -> Long']),
+        ("cancelDeadline", ['cancelDeadline(String token) -> Bool']),
     ],
     "cache": [
         ("get", ['get(String key) -> String']),

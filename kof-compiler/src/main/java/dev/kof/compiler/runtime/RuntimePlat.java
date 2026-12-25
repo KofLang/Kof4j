@@ -323,16 +323,160 @@ public final class RuntimePlat {
                 movq $3, %rax            # close(fd)
                 syscall
                 ret
+
+            .globl kof_plat_open
+            .type kof_plat_open, @function
+            kof_plat_open:
+                # open(path=%rdi, flags=%rsi, mode=%rdx) -> fd | -errno
+                movq $2, %rax            # SYS_open (o mesmo numero no Linux)
+                syscall
+                ret
+
+
+            .globl kof_plat_unlink
+            .type kof_plat_unlink, @function
+            kof_plat_unlink:
+                movq $87, %rax           # unlink(path)
+                syscall
+                ret
+
+            .globl kof_plat_rmdir
+            .type kof_plat_rmdir, @function
+            kof_plat_rmdir:
+                movq $84, %rax           # rmdir(path)
+                syscall
+                ret
             """);
     }
 
     /**
-     * M-4 (#1135): a família TLS do runtime (a cadeia de exceções
-     * {@code kof_exc_chain}) pela costura — o Linux usa o TLS ELF
-     * local-exec; o macOS usa uma pthread key (os corpos em RuntimePlatMacos).
-     * O par get/set é TRANSPARENTE: só o {@code %rax} do get muda (o valor)
-     * e o set preserva todos os registradores.
+     * M-6 (#1135): a família ENVIRON da costura — a busca de uma variável no
+     * ambiente, que o {@code kof_env_getc} fazia lendo o {@code /proc} ele
+     * mesmo. O contrato é {@code rdi = nome (C string)} e
+     * {@code rax = KofString* | 0}; o corpo Linux está em
+     * {@link RuntimePlatEnv} e o do Darwin (o {@code getenv} da libSystem) em
+     * {@link RuntimePlatMacosEnv}.
      */
+    public static void emitPlatEnv(StringBuilder sb) {
+        if (dev.kof.compiler.nat.NativeProfile.active.isMacos()) {
+            RuntimePlatMacosEnv.emitEnv(sb);
+            return;
+        }
+        if (dev.kof.compiler.nat.NativeProfile.activeIsUefi()
+                || dev.kof.compiler.nat.NativeProfile.activeIsBios()) {
+            RuntimeBios.refuse(sb, "kof_plat_env_get");
+            return;
+        }
+        RuntimePlatEnv.emitEnv(sb);
+    }
+
+    /**
+     * M-2 (#1135): a família PROCESS da costura — os syscalls que o
+     * {@code kof_process_run}/{@code kof_spawn} faziam crus. O corpo Linux
+     * está em {@link RuntimePlatProc} e o do Darwin (a libSystem) em
+     * {@link RuntimePlatMacosProc}.
+     */
+    public static void emitPlatProc(StringBuilder sb) {
+        if (dev.kof.compiler.nat.NativeProfile.active.isMacos()) {
+            RuntimePlatMacosProc.emitProc(sb);
+            return;
+        }
+        if (dev.kof.compiler.nat.NativeProfile.activeIsUefi()
+                || dev.kof.compiler.nat.NativeProfile.activeIsBios()) {
+            RuntimeBios.refuse(sb, "kof_plat_pipe2, kof_plat_fork, kof_plat_dup2, kof_plat_exec, kof_plat_wait, kof_plat_kill, kof_plat_cloexec");
+            return;
+        }
+        RuntimePlatProc.emitProc(sb);
+    }
+
+    /**
+     * M-6 (#1135): a família HTTP/SOCKETS da costura — as chamadas que o core
+     * do {@code kof.http} fazia direto. O contrato é o do SYSCALL Linux (os
+     * sítios só trocam "movq $N, %rax; syscall" por "call": os argumentos já
+     * estão nos registradores do syscall) e o RETORNO normalizado
+     * ({@code -errno} nos erros, como o kernel devolve).
+     */
+    public static void emitPlatHttp(StringBuilder sb) {
+        if (dev.kof.compiler.nat.NativeProfile.active.isMacos()) {
+            RuntimePlatMacosHttp.emitHttp(sb);
+            return;
+        }
+        sb.append("""
+            .section .text
+            .globl kof_plat_connect
+            .type kof_plat_connect, @function
+            kof_plat_connect:
+                movq $42, %rax           # connect(fd, addr, len)
+                syscall
+                ret
+
+            .globl kof_plat_nonblock
+            .type kof_plat_nonblock, @function
+            kof_plat_nonblock:
+                # rdi=fd, rsi=1 liga / 0 desliga (F_SETFL + O_NONBLOCK)
+                testq %rsi, %rsi
+                jz .Lpnb_off
+                movl $4, %esi            # F_SETFL
+                movl $2048, %edx         # O_NONBLOCK (Linux)
+                movq $72, %rax           # fcntl
+                syscall
+                ret
+            .Lpnb_off:
+                movl $4, %esi
+                xorl %edx, %edx
+                movq $72, %rax
+                syscall
+                ret
+
+            .globl kof_plat_poll
+            .type kof_plat_poll, @function
+            kof_plat_poll:
+                movq $7, %rax            # poll(fds, n, timeout_ms)
+                syscall
+                ret
+
+            .globl kof_plat_sock_timeout
+            .type kof_plat_sock_timeout, @function
+            kof_plat_sock_timeout:
+                # rdi=fd, rsi=0 recv/1 send, rdx=segundos
+                subq $16, %rsp
+                movq %rdx, (%rsp)        # struct timeval
+                movq $0, 8(%rsp)
+                movl $54, %eax           # setsockopt
+                testq %rsi, %rsi         # o seletor: 0 = receive, 1 = send
+                jnz .Lpst_snd
+                movl $1, %esi            # SOL_SOCKET
+                movl $20, %edx           # SO_RCVTIMEO (Linux)
+                jmp .Lpst_go
+            .Lpst_snd:
+                movl $1, %esi            # SOL_SOCKET
+                movl $21, %edx           # SO_SNDTIMEO (Linux)
+            .Lpst_go:
+                leaq (%rsp), %r10
+                movl $16, %r8d
+                syscall
+                addq $16, %rsp
+                ret
+
+            .globl kof_plat_sock_error
+            .type kof_plat_sock_error, @function
+            kof_plat_sock_error:
+                # rdi=fd -> rax = valor de SO_ERROR (0 = ok)
+                subq $16, %rsp
+                movl $0, (%rsp)
+                movl $4, 4(%rsp)
+                movl $55, %eax           # getsockopt
+                movl $1, %esi            # SOL_SOCKET
+                movl $4, %edx            # SO_ERROR (Linux)
+                leaq (%rsp), %r10
+                leaq 4(%rsp), %r8
+                syscall
+                movl (%rsp), %eax
+                addq $16, %rsp
+                ret
+            """);
+    }
+
     /**
      * M-6 (#1135): a família STAT da costura — o {@code newfstatat} que os
      * sítios do runtime faziam direto. O CONTRATO é o buffer do runtime no
@@ -359,6 +503,13 @@ public final class RuntimePlat {
             """);
     }
 
+    /**
+     * M-4 (#1135): a família TLS do runtime (a cadeia de exceções
+     * {@code kof_exc_chain}) pela costura — o Linux usa o TLS ELF
+     * local-exec; o macOS usa uma pthread key (os corpos em RuntimePlatMacos).
+     * O par get/set é TRANSPARENTE: só o {@code %rax} do get muda (o valor)
+     * e o set preserva todos os registradores.
+     */
     public static void emitPlatTls(StringBuilder sb) {
         if (dev.kof.compiler.nat.NativeProfile.active.isMacos()) {
             RuntimePlatMacosTls.emitTls(sb);
@@ -398,48 +549,6 @@ public final class RuntimePlat {
             RuntimePlatMacosNet.emitNet(sb);
             return;
         }
-        sb.append("""
-            .globl kof_plat_net_socket
-            .type kof_plat_net_socket, @function
-            kof_plat_net_socket:
-                movq $41, %rax           # socket(domain, type, proto)
-                syscall
-                ret
-
-            .globl kof_plat_net_connect
-            .type kof_plat_net_connect, @function
-            kof_plat_net_connect:
-                movq $42, %rax           # connect(fd, addr, len)
-                syscall
-                ret
-
-            .globl kof_plat_net_bind
-            .type kof_plat_net_bind, @function
-            kof_plat_net_bind:
-                movq $49, %rax           # bind(fd, addr, len)
-                syscall
-                ret
-
-            .globl kof_plat_net_listen
-            .type kof_plat_net_listen, @function
-            kof_plat_net_listen:
-                movq $50, %rax           # listen(fd, backlog)
-                syscall
-                ret
-
-            .globl kof_plat_net_accept
-            .type kof_plat_net_accept, @function
-            kof_plat_net_accept:
-                movq $43, %rax           # accept(fd, addr, lenp)
-                syscall
-                ret
-
-            .globl kof_plat_net_send
-            .type kof_plat_net_send, @function
-            kof_plat_net_send:
-                movq $44, %rax           # sendto(fd, buf, len, flags, 0, 0)
-                syscall
-                ret
-            """);
+        RuntimePlatNet.emitNet(sb);
     }
 }

@@ -13,7 +13,7 @@ public final class ExpressionHttpCallLowerer {
     static int lower(CompilerDriver driver, MethodCallExpr mc, List<KofOperation> ops,
                       String owner, int localIdx, List<IRLocalVariable> locals) {
     List<Type> argTypes = new ArrayList<>();
-    for (ExpressionNode arg : mc.arguments()) argTypes.add(ExpressionTyper.inferExprType(driver, arg, locals));
+    for (ExpressionNode arg : mc.arguments()) argTypes.add(httpArgType(driver, arg, locals));
     // TLS hardening slice 4: the ACME client core is a JVM face — the plan's
     // slice-4 scope; other targets keep the honest WEB008 gap (no ACME face
     // there, never a stub).
@@ -114,5 +114,20 @@ public final class ExpressionHttpCallLowerer {
         return localIdx;
     }
     return localIdx;
+    }
+    /**
+     * #1224: o typer resolve `http.get(u)` com a `String?` ESTREITADA (a cache
+     * semântica guarda `String`), mas o lowering re-inferia pelo
+     * `ExpressionTyper` e via `Nullable(String)` — o `staticCall` devolvia
+     * null e NENHUMA op era emitida (o `var g = http.get(u)` virava uma
+     * StoreLocal sem operando -> COMP001). Prefere a cache semântica quando
+     * presente; cai para a inferência do lowering quando ausente/Unknown.
+     */
+    private static Type httpArgType(CompilerDriver driver, ExpressionNode arg, List<IRLocalVariable> locals) {
+        if (driver.semanticAnalyzer != null) {
+            Type sem = driver.semanticAnalyzer.expressionTypes().get(arg);
+            if (sem != null && !Type.isUnknown(sem)) return sem;
+        }
+        return ExpressionTyper.inferExprType(driver, arg, locals);
     }
 }

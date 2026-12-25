@@ -378,6 +378,8 @@ public final class JvmWebCoreRuntime {
                             new java.util.concurrent.atomic.AtomicInteger();
                     public static final int DEFAULT_MAX_CONNECTIONS = 1024;
                     volatile int maxConnections = DEFAULT_MAX_CONNECTIONS;
+                    // #1239 item 3: 0 = unlimited; set by app.configure("maxBodyBytes", n)
+                    volatile int maxBodyBytes = 0;
                     volatile java.net.ServerSocket serverSocket;
                     volatile boolean running;
 
@@ -414,6 +416,7 @@ public final class JvmWebCoreRuntime {
                     WebApp app = kof_web_app(appId);
                     switch (key) {
                         case "maxConnections" -> app.maxConnections = ((Number) value).intValue();
+                        case "maxBodyBytes" -> app.maxBodyBytes = ((Number) value).intValue();
                         case "maxFrameBytes" -> WsFrame.maxFrameBytes.set(((Number) value).longValue());
                         case "maxMessageBytes" -> WsFrame.maxMessageBytes.set(((Number) value).longValue());
                         case "idleMs" -> KofRuntime.idleMs.set(((Number) value).intValue());

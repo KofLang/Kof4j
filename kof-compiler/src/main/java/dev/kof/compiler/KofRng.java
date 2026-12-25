@@ -73,7 +73,7 @@ public final class KofRng {
      * bytecode.
      */
     static boolean supportedOn(@SuppressWarnings("unused") String function, Target target) {
-        return target == Target.JVM || target == Target.JS || target == Target.NATIVE
+        return target == Target.JVM || target == Target.JS || target == Target.NATIVE || target == Target.NATIVE_MACOS
                 || target == Target.ANDROID;
     }
 

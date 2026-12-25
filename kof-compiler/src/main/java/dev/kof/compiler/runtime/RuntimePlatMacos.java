@@ -212,8 +212,67 @@ public final class RuntimePlatMacos {
                 addq %r15, %rsp
                 popq %r15
                 ret
+
+            .globl kof_plat_unlink
+            .type kof_plat_unlink, @function
+            kof_plat_unlink:
+                pushq %r15
+                movq %rsp, %r15
+                andq $-16, %rsp
+                call unlink              # unlink(path=%rdi)
+                testl %eax, %eax
+                jns .Lpu_ret
+                call __error
+                movl (%rax), %eax
+                negl %eax                # -errno (a convencao do kernel)
+            .Lpu_ret:
+                subq %rsp, %r15
+                addq %r15, %rsp
+                popq %r15
+                ret
+
+            .globl kof_plat_rmdir
+            .type kof_plat_rmdir, @function
+            kof_plat_rmdir:
+                pushq %r15
+                movq %rsp, %r15
+                andq $-16, %rsp
+                call rmdir               # rmdir(path=%rdi)
+                testl %eax, %eax
+                jns .Lpr_ret
+                call __error
+                movl (%rax), %eax
+                negl %eax                # -errno (a convencao do kernel)
+            .Lpr_ret:
+                subq %rsp, %r15
+                addq %r15, %rsp
+                popq %r15
+                ret
+
+            .globl kof_plat_open
+            .type kof_plat_open, @function
+            kof_plat_open:
+                # open(path=%rdi, flags=%rsi, mode=%rdx) -> fd | -errno
+                pushq %r15
+                movq %rsp, %r15
+                andq $-16, %rsp
+                xorl %eax, %eax          # open e' variadico: AL = nº de XMM usados
+                call open
+                testl %eax, %eax
+                jns .Lpo_ok
+                call __error              # int *__error(void) — o errno do Darwin
+                movl (%rax), %eax
+                negl %eax                 # -errno (a convencao do kernel)
+                jmp .Lpo_ret
+            .Lpo_ok:
+            .Lpo_ret:
+                subq %rsp, %r15
+                addq %r15, %rsp
+                popq %r15
+                ret
             """);
     }
+
 
     /**
      * A FAMÍLIA thread-id: o {@code kof_plat_thread_id} pela API pública do

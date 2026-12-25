@@ -162,6 +162,32 @@ public final class ExpressionJsonCallLowerer {
         Type listElementType = driver.listElementType(targetType);
         String decodeFn = JsonDispatch.decodeFunction(targetType, listElementType);
         List<Type> decodeParams = List.of(BuiltinTypes.STRING);
+        // #1177: um record/classe de usuário INSTANCIADO (Pagina<Item>) não
+        // pode usar o decoder por-nome (`kof_json_decode_Pagina`) — ele
+        // geraria UM método genérico sem saber quem é o T. O caminho do #633
+        // (signature-guided) resolve: a assinatura CONCRETA do alvo viaja e o
+        // binder substitui o tvar pelo arg (a ClassSignature ordena).
+        if (targetType instanceof Type.ClassType dct2
+                && !dct2.typeArguments().isEmpty()
+                && !BuiltinTypes.isList(targetType) && !BuiltinTypes.isMap(targetType)
+                && driver.target == Target.JVM) {
+            RecordDeclarationNode rdn2 = driver.currentUnit.declarations().stream()
+                    .filter(d -> d instanceof RecordDeclarationNode rd && rd.name().equals(dct2.name()))
+                    .map(d -> (RecordDeclarationNode) d).findFirst().orElse(null);
+            if (rdn2 != null) {
+                // o decoder tipado devolve Map (o raw) — o CHECKCAST ao alvo
+                // concerta a pilha com o que o consumidor espera.
+                decodeFn = "kof_json_decode_typed";
+                decodeParams = List.of(BuiltinTypes.STRING, BuiltinTypes.STRING);
+                ops.add(new KofLoadLiteral(BuiltinTypes.STRING,
+                        JvmTypeMapper.toGenericSignature(targetType)));
+                ops.add(new KofCall(new Type.ClassType("java.lang", "Object", List.of()),
+                        "kof_json_decode_typed", decodeParams,
+                        new Type.ClassType("java.lang", "Object", List.of()), KofCallKind.FUNCTION));
+                ops.add(new KofCheckCast(targetType));
+                return localIdx;
+            }
+        }
         if (BuiltinTypes.isList(targetType)
                 && driver.listElementType(targetType) instanceof Type.ClassType ect
                 && !BuiltinTypes.isString(ect)
@@ -184,18 +210,79 @@ public final class ExpressionJsonCallLowerer {
                 return localIdx;
             }
             if (driver.target.isNative()) {
-                // decode<List<T>> (T = classe/record de usuário) no Native:
-                // o runtime nativo não tem kof_json_decode_object_list nem
-                // decoder real de lista de records (kof_json_decode_record_list
-                // é stub). Gap honesto (R6): diagnosticar em vez de emitir
-                // função inexistente (link fail) ou stub que retorna lixo.
-                if (driver.currentDiagnostics != null) {
-                    SourcePosition p = mc.position();
-                    driver.currentDiagnostics.error(p != null ? p.file() : "",
-                            p != null ? p.line() : 0, p != null ? p.column() : 0, 0,
-                            "json.decode: List<Record>/List<Class> not supported on the Native target yet (JSN004); use JVM/JS/interpreted",
-                            "JSN004");
+                // #1181 (a fatia residual): decode<List<T>> REAL no Native —
+                // antes a recusa honesta JSN004 (o runtime nativo não tem
+                // kof_json_decode_object_list). O decode de record individual
+                // é INLINADO (o JSN002: find_value + escalares + ctor), então
+                // a lista é um LAÇO de IR: kof_list_new + KofLabel/
+                // KofConditionalJump(GE) (a mesma máquina do
+                // CollectionRemoveValueLowerer); cada iteração
+                // kof_json_array_elem(json, i) devolve o TEXTO CRU do elemento
+                // (o runtime novo: RuntimeJsonArrayElements x86 +
+                // NativeRiscvAsmJsonArray riscv; o aarch64 anda na tradução) e
+                // o MESMO decode inline de record roda sobre ele; o
+                // kof_list_add acumula. O gate do elemento é o MESMO do record
+                // individual (os critérios fieldOk do jsonSupported).
+                if (!driver.jsonSupported(ect, true)) {
+                    return localIdx;
                 }
+                ops.add(new KofStoreLocal(BuiltinTypes.STRING, localIdx));
+                locals.add(new IRLocalVariable(localIdx, "#jsonsrc", BuiltinTypes.STRING));
+                int jTmp = localIdx;
+                localIdx += 1;
+                ops.add(new KofCall(targetType, "kof_list_new", List.of(),
+                        targetType, KofCallKind.FUNCTION));
+                ops.add(new KofStoreLocal(targetType, localIdx));
+                locals.add(new IRLocalVariable(localIdx, "#jsonlist", targetType));
+                int listTmp = localIdx;
+                localIdx += 1;
+                ops.add(new KofLoadLocal(BuiltinTypes.STRING, jTmp));
+                ops.add(new KofCall(Type.PrimitiveType.INT, "kof_json_array_len",
+                        List.of(BuiltinTypes.STRING), Type.PrimitiveType.INT,
+                        KofCallKind.FUNCTION));
+                ops.add(new KofStoreLocal(Type.PrimitiveType.INT, localIdx));
+                locals.add(new IRLocalVariable(localIdx, "#jsonlen", Type.PrimitiveType.INT));
+                int nTmp = localIdx;
+                localIdx += 1;
+                ops.add(new KofLoadLiteral(Type.PrimitiveType.INT, 0));
+                ops.add(new KofStoreLocal(Type.PrimitiveType.INT, localIdx));
+                locals.add(new IRLocalVariable(localIdx, "#jsoni", Type.PrimitiveType.INT));
+                int iTmp = localIdx;
+                localIdx += 1;
+                int eTmp = localIdx;
+                localIdx += 1;
+                locals.add(new IRLocalVariable(eTmp, "#jsonelem", BuiltinTypes.STRING));
+                LabelId loopL = LabelId.create();
+                LabelId bodyL = LabelId.create();
+                LabelId doneL = LabelId.create();
+                ops.add(new KofLabel(loopL));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, iTmp));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, nTmp));
+                ops.add(new KofConditionalJump(KofComparison.GE, doneL, bodyL));
+                ops.add(new KofLabel(bodyL));
+                ops.add(new KofLoadLocal(BuiltinTypes.STRING, jTmp));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, iTmp));
+                ops.add(new KofCall(BuiltinTypes.STRING, "kof_json_array_elem",
+                        List.of(BuiltinTypes.STRING, Type.PrimitiveType.INT),
+                        BuiltinTypes.STRING, KofCallKind.FUNCTION));
+                ops.add(new KofStoreLocal(BuiltinTypes.STRING, eTmp));
+                localIdx = emitRecordDecodeFromJsonLoc(driver, ops, locals,
+                        localIdx, ect, eTmp);
+                ops.add(new KofStoreLocal(ect, localIdx));
+                locals.add(new IRLocalVariable(localIdx, "#jsonelemobj", ect));
+                int objTmp = localIdx;
+                localIdx += 1;
+                ops.add(new KofLoadLocal(targetType, listTmp));
+                ops.add(new KofLoadLocal(ect, objTmp));
+                ops.add(new KofCall(targetType, "kof_list_add", List.of(ect),
+                        Type.PrimitiveType.VOID, KofCallKind.INSTANCE));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, iTmp));
+                ops.add(new KofLoadLiteral(Type.PrimitiveType.INT, 1));
+                ops.add(new KofBinary(KofBinaryOp.ADD, Type.PrimitiveType.INT));
+                ops.add(new KofStoreLocal(Type.PrimitiveType.INT, iTmp));
+                ops.add(new KofJump(loopL));
+                ops.add(new KofLabel(doneL));
+                ops.add(new KofLoadLocal(targetType, listTmp));
                 return localIdx;
             }
             // decode<List<T>> where T is a user class: bind
@@ -259,6 +346,10 @@ public final class ExpressionJsonCallLowerer {
                 decodeParams = List.of(BuiltinTypes.STRING, BuiltinTypes.STRING);
                 String sig = JvmTypeMapper.toGenericSignature(targetType);
                 ops.add(new KofLoadLiteral(BuiltinTypes.STRING, sig));
+                // o typed devolve Object (#1177) — o cast devolve a pilha ao Map
+                ops.add(new KofCall(targetType, "kof_json_decode_typed", decodeParams,
+                        targetType, KofCallKind.FUNCTION));
+                return localIdx;
             } else {
                 decodeFn = "kof_json_decode_map";
                 decodeParams = List.of(BuiltinTypes.STRING);
@@ -278,43 +369,84 @@ public final class ExpressionJsonCallLowerer {
             locals.add(new IRLocalVariable(localIdx, "#jsonsrc", BuiltinTypes.STRING));
             int jTmp = localIdx;
             localIdx += 1;
-            List<Type> ctorTypes = new ArrayList<>();
-            ops.add(new KofNewObject(targetType,
-                    flds.stream().map(f -> CompilerTypes.toType(f[1], driver.currentUnit)).toList()));
-            ops.add(new KofDup());
-            for (String[] f : flds) {
-                Type ft = CompilerTypes.toType(f[1], driver.currentUnit);
-                ctorTypes.add(ft);
-                ops.add(new KofLoadLocal(BuiltinTypes.STRING, jTmp));
-                ops.add(new KofLoadLiteral(BuiltinTypes.STRING, f[0]));
-                ops.add(new KofCall(BuiltinTypes.STRING, "kof_json_find_value",
-                        List.of(BuiltinTypes.STRING, BuiltinTypes.STRING),
-                        BuiltinTypes.STRING, KofCallKind.FUNCTION));
-                String dec = switch (ft instanceof Type.PrimitiveType fp
-                        ? Type.canonicalPrimitiveName(fp.name()) : "") {
-                    case "int", "char", "byte", "short" -> "kof_json_decode_int";
-                    case "long" -> "kof_json_decode_long";
-                    case "bool" -> "kof_json_decode_bool";
-                    default -> null; // §516: String ja vem pronta do
-                };               // find_value (sem aspas, desescapado);
-                if (dec != null) { // decode_string so serve p/ literal
-                    // §733: campo PRIMITIVO ausente -> o find_value devolve uma
-                    // KofString VAZIA e o decode silenciava (0). kof_json_require
-                    // LANÇA JSN004 se vazio (o campo String mantem a ambiguidade).
-                    ops.add(new KofCall(BuiltinTypes.STRING, "kof_json_require",
-                            List.of(BuiltinTypes.STRING), BuiltinTypes.STRING, KofCallKind.FUNCTION));
-                    ops.add(new KofCall(targetType, dec,
-                            List.of(BuiltinTypes.STRING), ft, KofCallKind.FUNCTION));
-                }
-            }
-            ops.add(new KofCall(targetType, "<init>", ctorTypes,
-                    Type.PrimitiveType.VOID, KofCallKind.CONSTRUCTOR));
+            localIdx = emitRecordDecodeFromJsonLoc(driver, ops, locals, localIdx,
+                    targetType, jTmp);
             return localIdx;
         }
         ops.add(new KofCall(targetType, decodeFn, decodeParams,
                 targetType, KofCallKind.FUNCTION));
     }
     return localIdx;
+    }
+
+    /** #1181 (a fatia residual): o decode INLINE de um record/classe sobre um
+     *  texto JSON JÁ EM LOCAL (`jsonLoc`) — o corpo do ramo JSN002
+     *  (`kof_json_find_value` por campo + escalares + ctor), extraído para o
+     *  laço de `List<Record>` reusar o MESMO padrão. O record resultante fica
+     *  na pilha. O record ANINHADO segue o mesmo padrão (o find_value do
+     *  pai devolve o texto bruto do sub-objeto). */
+    private static int emitRecordDecodeFromJsonLoc(CompilerDriver driver,
+            List<KofOperation> ops, List<IRLocalVariable> locals, int localIdx,
+            Type targetType, int jsonLoc) {
+        String cn = targetType instanceof Type.ClassType ct
+                ? (ct.packageName().isEmpty() ? ct.name()
+                  : ct.packageName() + "." + ct.name())
+                : "";
+        java.util.List<String[]> flds = driver.classFieldsOrdered(cn);
+        List<Type> ctorTypes = new ArrayList<>();
+        ops.add(new KofNewObject(targetType,
+                flds.stream().map(f -> CompilerTypes.toType(f[1], driver.currentUnit)).toList()));
+        ops.add(new KofDup());
+        for (String[] f : flds) {
+            Type ft = CompilerTypes.toType(f[1], driver.currentUnit);
+            ctorTypes.add(ft);
+            ops.add(new KofLoadLocal(BuiltinTypes.STRING, jsonLoc));
+            ops.add(new KofLoadLiteral(BuiltinTypes.STRING, f[0]));
+            ops.add(new KofCall(BuiltinTypes.STRING, "kof_json_find_value",
+                    List.of(BuiltinTypes.STRING, BuiltinTypes.STRING),
+                    BuiltinTypes.STRING, KofCallKind.FUNCTION));
+            String dec = switch (ft instanceof Type.PrimitiveType fp
+                    ? Type.canonicalPrimitiveName(fp.name()) : "") {
+                case "int", "char", "byte", "short" -> "kof_json_decode_int";
+                case "long" -> "kof_json_decode_long";
+                case "bool" -> "kof_json_decode_bool";
+                default -> null; // §516: String ja vem pronta do
+            };               // find_value (sem aspas, desescapado);
+            if (dec != null) { // decode_string so serve p/ literal
+                // §733: campo PRIMITIVO ausente -> o find_value devolve uma
+                // KofString VAZIA e o decode silenciava (0). kof_json_require
+                // LANÇA JSN004 se vazio (o campo String mantem a ambiguidade).
+                ops.add(new KofCall(BuiltinTypes.STRING, "kof_json_require",
+                        List.of(BuiltinTypes.STRING), BuiltinTypes.STRING, KofCallKind.FUNCTION));
+                ops.add(new KofCall(targetType, dec,
+                        List.of(BuiltinTypes.STRING), ft, KofCallKind.FUNCTION));
+            } else if (ft instanceof Type.NullableType nt2) {
+                // #1181 fatia 2: o campo nullable vem CRU do find_value
+                // (o JSON null → null pela RuntimeJsonUtils); o String?
+                // fica como está (o valor OU null); nenhum decodificar.
+            } else if (ft instanceof Type.ClassType nct
+                    && !BuiltinTypes.isString(ft) && !BuiltinTypes.isList(ft)
+                    && !BuiltinTypes.isMap(ft)) {
+                // #1181 fatia 3 (o record ANINHADO): o valor do find_value É
+                // o TEXTO BRUTO do sub-objeto — o decode recursivo pelo
+                // MESMO padrão do flat (o NewObject+Dup+finds+ctor do
+                // interno; o resultado fica na pilha para o ctor do pai).
+                String ncn = nct.packageName().isEmpty() ? nct.name()
+                        : nct.packageName() + "." + nct.name();
+                java.util.List<String[]> nf = driver.classFieldsOrdered(ncn);
+                if (!nf.isEmpty()) {
+                    int save = localIdx;
+                    ops.add(new KofStoreLocal(BuiltinTypes.STRING, save));
+                    locals.add(new IRLocalVariable(save, "#subjson", BuiltinTypes.STRING));
+                    localIdx += 1;
+                    localIdx = emitRecordDecodeFromJsonLoc(driver, ops, locals,
+                            localIdx, nct, save);
+                }
+            }
+        }
+        ops.add(new KofCall(targetType, "<init>", ctorTypes,
+                Type.PrimitiveType.VOID, KofCallKind.CONSTRUCTOR));
+        return localIdx;
     }
 
     /** §538: o tipo (recursivo, inclui args de `ClassType`) carrega um

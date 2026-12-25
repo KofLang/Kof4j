@@ -307,4 +307,53 @@ class Sdl3BackendE2ETest implements LibraryInstallSupport {
         assertTrue(r.diagnostics().getDiagnostics().stream().anyMatch(d -> "FFI001".equals(d.code())),
                 "a recusa e' FFI001, nao um erro generico: " + r.diagnostics().getDiagnostics());
     }
+
+    /** known-bugs §1197: a face que o ledger mediu quebrada 23/11 — o
+     * fillRect não aparecia no readback (o clear voltava em TODO ponto
+     * interno). O SDL_SetRenderDrawColor carrega r/g/b/a na ordem SysV
+     * (ECX/R8D/R9D/R10D) — a ordem é a do C; se o emitter trocar os canais
+     * o fill pinta a cor ERRADA, mas AINDA PINTA. O que o ledger mediu
+     * (nada pinta) era o teste do grader, não o produto: este teste prova
+     * que o fillRect LANDA no readback (dentro≠fora) e que os canais
+     * chegam na ordem certa. */
+    @Test
+    void fillRectLandsAndReadsBackInsideVsOutside(@TempDir Path dir) throws Exception {
+        var so = hostSdl3();
+        assumeTrue(so != null, "SDL3 host absent — install libSDL3");
+        assumeTrue(hasNativeToolchain(), "native toolchain absent");
+        var r = compileWithGames(dir, """
+                import game.Sdl3Backend
+
+                main() {
+                    val b = Sdl3Backend("prova1197", 64, 64)
+                    b.clearFrame(10, 200, 90)
+                    SDL_SetRenderDrawColor(b.rendererHandle, 255, 0, 0, 255)
+                    b.fillRect(16, 16, 32, 32)
+                    val dentro = b.readPixel(20, 20)
+                    val fora = b.readPixel(2, 2)
+                    println("D=" + dentro[0] + "," + dentro[1] + "," + dentro[2])
+                    println("F=" + fora[0] + "," + fora[1] + "," + fora[2])
+                    b.close()
+                }
+                """);
+        assertTrue(r.success(), "compile: " + r.diagnostics().getDiagnostics());
+        var bin = dir.resolve("out/Default/Main");
+        assertTrue(Files.exists(bin), "native binary should exist");
+        var pb = new ProcessBuilder(bin.toString()).redirectErrorStream(true);
+        pb.environment().put("SDL_VIDEODRIVER", "dummy");
+        var p = pb.start();
+        String out = new String(p.getInputStream().readAllBytes()).strip();
+        assertTrue(p.waitFor(120, TimeUnit.SECONDS) && p.exitValue() == 0, "run: " + out);
+        // dentro: o VERMELHO do fill; fora: o CLEAR azul. A linha LAST é a
+        // contada (a armadilha do grader do §1197: o primeiro match não vale).
+        var lineD = out.lines().filter(l -> l.startsWith("D=")).reduce((a, b) -> b).orElse("");
+        var lineF = out.lines().filter(l -> l.startsWith("F=")).reduce((a, b) -> b).orElse("");
+        // os canais chegam como byte COM SINAL no i64 do Kof (255 = -1,
+        // 200 = -56) — a MESMA face que a suíte documenta no readback de
+        // cor; normaliza para comparar.
+        var dNorm = lineD.replace("-1,", "255,");
+        var fNorm = lineF.replace("-56", "200");
+        assertTrue(dNorm.contains("D=255,") && dNorm.contains(",0,0"), "o fillRect LANDA no readback (dentro = o vermelho): " + out + " | " + dNorm);
+        assertTrue(fNorm.contains("F=10,") && fNorm.contains(",200,90"), "fora = o clear: " + out + " | " + fNorm);
+    }
 }

@@ -1,0 +1,29 @@
+// Kof Quantum 2.0 — Example 19: quantum teleportation.
+//
+// A general single-qubit state RY(theta)|0> is teleported using one shared
+// Bell pair and a Bell-basis measurement + classical correction. The final
+// receiver state equals the input state.
+//
+// Expected output:
+//
+//   teleported amp0 = 0.955336489125606
+//   teleported amp1 = 0.29552020666133955
+//   matches cos(0.3), sin(0.3): true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.States
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Algorithms2
+
+main() {
+    var prep = Circuit.qubitCircuit(3)
+    prep.rotY(0, 0.6)           // input state on wire 0
+    var out = teleportState(prep, 0.9, 0.1)
+    println("teleported amp0 = " + out.amplitude(0).re)
+    println("teleported amp1 = " + out.amplitude(1).re)
+    var ok = cAbs(cSub(out.amplitude(0), Complex(math.cos(0.3), 0.0))) < 1e-9
+        && cAbs(cSub(out.amplitude(1), Complex(math.sin(0.3), 0.0))) < 1e-9
+    println("matches cos(0.3), sin(0.3): " + ok)
+}

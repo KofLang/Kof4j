@@ -1,6 +1,7 @@
 package dev.kof.compiler;
 import dev.kof.compiler.runtime.RuntimeArray;
 import dev.kof.compiler.runtime.RuntimeBuffer;
+import dev.kof.compiler.runtime.RuntimePlatIoAt;
 import dev.kof.compiler.runtime.RuntimeProcess;
 import dev.kof.compiler.runtime.RuntimeProcessResult;
 import dev.kof.compiler.runtime.RuntimeProcessSpawn;
@@ -26,6 +27,7 @@ import dev.kof.compiler.runtime.RuntimeGc;
 import dev.kof.compiler.runtime.RuntimeIo1;
 import dev.kof.compiler.runtime.RuntimeIo2;
 import dev.kof.compiler.runtime.RuntimeIo3;
+import dev.kof.compiler.runtime.RuntimeIoTextBytes;
 import dev.kof.compiler.runtime.RuntimeIoMeta;
 import dev.kof.compiler.runtime.RuntimeIoRealPath;
 import dev.kof.compiler.runtime.RuntimeIoMove;
@@ -35,6 +37,7 @@ import dev.kof.compiler.runtime.RuntimeMediaMp4;
 import dev.kof.compiler.runtime.RuntimeMediaWav;
 import dev.kof.compiler.runtime.RuntimeJsonArrayDecode1;
 import dev.kof.compiler.runtime.RuntimeJsonArrayDecode2;
+import dev.kof.compiler.runtime.RuntimeJsonArrayElements;
 import dev.kof.compiler.runtime.RuntimeJsonBuilder;
 import dev.kof.compiler.runtime.RuntimeJsonDecode;
 import dev.kof.compiler.runtime.RuntimeJsonEncode;
@@ -97,6 +100,7 @@ import dev.kof.compiler.runtime.RuntimeStringParseFp;
 import dev.kof.compiler.runtime.RuntimeStringSearch;
 import dev.kof.compiler.runtime.RuntimeTime;
 import dev.kof.compiler.runtime.RuntimeTimeIso;
+import dev.kof.compiler.runtime.RuntimeTimeInstantIso;
 import dev.kof.compiler.runtime.RuntimeTimeMonthIso;
 import dev.kof.compiler.runtime.RuntimeUi;
 import dev.kof.compiler.runtime.RuntimeValidation;
@@ -132,9 +136,13 @@ public final class NativeRuntime {
         RuntimePlat.emitPlatSync(sb);
         RuntimePlat.emitPlatThreadCreate(sb);
         RuntimePlat.emitPlatIo(sb);
+        RuntimePlatIoAt.emit(sb);
+        RuntimePlat.emitPlatProc(sb);
+        RuntimePlat.emitPlatEnv(sb);
         RuntimePlat.emitPlatNet(sb);
         RuntimePlat.emitPlatTls(sb);
         RuntimePlat.emitPlatStat(sb);
+        RuntimePlat.emitPlatHttp(sb);
         RuntimePrint.emitPrint(sb);
         RuntimePrint.emitPrintln(sb);
         RuntimeErasureBox.emitBox(sb);   // §284
@@ -158,10 +166,19 @@ public final class NativeRuntime {
         RuntimeJsonDecode.emitJsonDecode(sb);
         RuntimeJsonArrayDecode1.emit(sb);
         RuntimeJsonArrayDecode2.emit(sb);
+        RuntimeJsonArrayElements.emit(sb);
         RuntimeJsonUtils.emitJsonQuote(sb);
         RuntimeJsonUtils.emitJsonFindValue(sb);
         RuntimeJsonUtils.emitJsonRequire(sb);
         RuntimeMemory.emitAlloc(sb);
+        // §1274: o handler de stack-overflow é CONDICIONAL ao perfil — o
+        // syscall cru do Linux acorda o gate NATIVE005 do macOS; o macOS usa
+        // o exit da libSystem (a costura M-2). A chamada fica numa linha
+        // ÚNICA e em UMA linha só: o prune dos slices lê ESTE fonte e casa
+        // cada emit por linha (uma chamada multi-linha não casava e o slice
+        // inteiro era podado; um comentário com forma de chamada tb era
+        // casado — NÃO escrever chamadas dentro de comentários aqui).
+        RuntimeMemory.emitStackOverflowHandler(sb);
         RuntimeMemory.emitFree(sb);
         RuntimeGc.emitGc(sb);
         RuntimeConcurrency.emitConcurrency(sb);
@@ -180,6 +197,7 @@ public final class NativeRuntime {
         RuntimeGc.emitBoundsError(sb);
         RuntimeStringBase.emitMemcpy(sb);
         RuntimeStringBase.emitStringFromLiteral(sb);
+        dev.kof.compiler.runtime.RuntimeStringUtf8Lenient.emitStringFromUtf8(sb);
         RuntimeStringBase.emitStringLength(sb);
         RuntimeStringBase.emitStringConcat(sb);
         RuntimeStringBase.emitStringEquals(sb);
@@ -224,6 +242,7 @@ public final class NativeRuntime {
         RuntimeTime.emitIoTimeFunctions(sb);
         RuntimeTime.emitKofTimeFunctions(sb);
         RuntimeTimeIso.emitTimeIsoFunctions(sb);
+        RuntimeTimeInstantIso.emit(sb);
         RuntimeTimeMonthIso.emitAddMonths(sb);
         RuntimeTimeMonthIso.emitAddYears(sb);
         RuntimeTimeMonthIso.emitStartEndOf(sb);
@@ -236,6 +255,7 @@ public final class NativeRuntime {
         RuntimeIo1.emit(sb);
         RuntimeIo2.emit(sb);
         RuntimeIo3.emit(sb);
+        RuntimeIoTextBytes.emit(sb);
         RuntimeIoMeta.emit(sb);
         RuntimeIoRealPath.emit(sb);
         RuntimeIoMove.emit(sb);

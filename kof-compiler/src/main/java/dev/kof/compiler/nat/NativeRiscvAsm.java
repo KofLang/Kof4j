@@ -47,6 +47,8 @@ public final class NativeRiscvAsm {
                 .append(NativeRiscvAsmRtB2.RISCV_RUNTIME_ASM_B_2)
                 .append(NativeRiscvAsmRtB3.RISCV_RUNTIME_ASM_B_3)
                 .append(NativeRiscvAsmRtB4.RISCV_RUNTIME_ASM_B_4)
+                // #1181: primitivos de array do decode JSON (List<Record> nativo)
+                .append(NativeRiscvAsmJsonArray.RISCV_RUNTIME_ASM_JSON_ARRAY)
                 .append(NativeRiscvAsmRtB5.RISCV_RUNTIME_ASM_B_5)
                 .append(NativeRiscvAsmRtB6.RISCV_RUNTIME_ASM_B_6)
                 .append(NativeRiscvAsmRtB7.RISCV_RUNTIME_ASM_B_7)

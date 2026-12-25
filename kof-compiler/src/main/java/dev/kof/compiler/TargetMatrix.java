@@ -74,6 +74,9 @@ public final class TargetMatrix {
         return switch (t) {
             case JVM -> "jvm";
             case NATIVE -> "native";
+            // M-8 (#1135, D-NATIVE-MACOS): o alvo Mach-O x86-64 de primeira
+            // classe (o perfil macOS implícito).
+            case NATIVE_MACOS -> "native.mac";
             case NATIVE_RISCV64 -> "native.riscv64";
             case NATIVE_AARCH64 -> "native.aarch64";
             case NATIVE_RISCV32 -> "native.riscv32";
@@ -130,6 +133,9 @@ public final class TargetMatrix {
         return switch (value.trim().toLowerCase()) {
             case "jvm" -> Target.JVM;
             case "native" -> Target.NATIVE;
+            // M-8 (#1135, D-NATIVE-MACOS): o nome canônico é `native.mac`;
+            // `native.macos`/`macos` são o mesmo alvo (Mach-O x86-64).
+            case "native.mac", "native.macos", "macos" -> Target.NATIVE_MACOS;
             case "native.risc", "native.riscv64", "native.riscv" -> Target.NATIVE_RISCV64;
             case "native.arm", "native.aarch64", "native.aarch" -> Target.NATIVE_AARCH64;
             case "js", "kofjs" -> Target.JS;
@@ -150,6 +156,8 @@ public final class TargetMatrix {
         return List.of(
                 "jvm+kofjs", "jvm+script",
                 "native+kofjs", "native+script",
+                // M-8 (#1135): o alvo macOS (Mach-O x86-64) com os frontends.
+                "native.mac+kofjs", "native.mac+script",
                 "native.riscv64+kofjs", "native.riscv64+script",
                 "native.aarch64+kofjs", "native.aarch64+script",
                 "script+kofjs", "script+script");

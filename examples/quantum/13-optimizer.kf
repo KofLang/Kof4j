@@ -1,0 +1,58 @@
+// Kof Quantum — Example 13: circuit optimization (exact reductions).
+//
+// The optimizer works on the circuit IR and preserves semantics exactly:
+//
+//   X X = I          (self-inverse gate cancels in pairs)
+//   H H = I
+//   S Sdg = I        (an inverse pair cancels)
+//   RX(a) RX(b) = RX(a + b)   (same-axis rotations fuse)
+//
+// The reductions are proved by the tests (both circuits applied to every
+// basis state give the same state vector).  This example shows the op count
+// drop and the exact fusion.
+//
+// Expected output:
+//
+//   before: 6 ops
+//   after: 1 ops
+//   fused angle: 0.7
+//   semantic equivalence: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Optimizer
+
+main() {
+    var c = Circuit.qubitCircuit(1)
+    c.h(0)
+    c.h(0)
+    c.x(0)
+    c.x(0)
+    c.rotX(0, 0.3)
+    c.rotX(0, 0.4)
+    println("before: " + c.opCount() + " ops")
+
+    var o = optimizeCircuit(c)
+    println("after: " + o.opCount() + " ops")
+    println("fused angle: " + o.op(0).angle())
+
+    // semantic check: apply both circuits to |0> and compare amplitudes
+    var s1 = basisVector(2, 0)
+    var s2 = basisVector(2, 0)
+    var k = 0
+    while (k < c.opCount()) {
+        applyOp(s1, 1, 2, c.op(k))
+        k = k + 1
+    }
+    k = 0
+    while (k < o.opCount()) {
+        applyOp(s2, 1, 2, o.op(k))
+        k = k + 1
+    }
+    var same = cAbs(cSub(s1.amplitude(0), s2.amplitude(0))) < 1e-9
+        && cAbs(cSub(s1.amplitude(1), s2.amplitude(1))) < 1e-9
+    println("semantic equivalence: " + same)
+}

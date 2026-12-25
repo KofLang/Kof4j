@@ -6,6 +6,7 @@ import dev.kof.compiler.backend.Backend;
 import dev.kof.compiler.backend.Optimizer;
 import dev.kof.compiler.jvm.JvmBackend;
 import dev.kof.compiler.nat.NativeBackend;
+import dev.kof.compiler.nat.NativeProfile;
 import dev.kof.compiler.js.JsBackend;
 
 import java.io.IOException;
@@ -29,17 +30,31 @@ public final class CompilerPipeline {
         return CompilerPipeline.compileSources(driver, java.util.List.of(sourceFile), outputDir, target);
     }
 
-    static CompilationResult compileSources(CompilerDriver driver, java.util.List<Path> sources, Path outputDir, Target target) {
-        return CompilerPipeline.compileSources(driver, sources, outputDir, target, rootFor(sources));
-    }
-
     /**
      * Fase 1 (plataforma): se alguma fonte vive sob um projeto com
      * kof.toml, a raiz do projeto vira module root — imports como
      * `import shared.Validation` resolvem a partir da raiz. Sem
-     * manifesto, mantém o LCA atual (retrocompatível).
+     * manifesto, o LCA dos pais, SUBIDO acima do diretório da própria
+     * entrada (§1203): o arquivo de entrada mora num pacote
+     * (`app/Main.kf`) e importa um irmão (`enois/X` ao lado de `app/`); com
+     * o diretório do irmão como raiz, todo import morria em PKG006.
+     *
+     * A raiz COLETADA (todos os arquivos da unidade) não muda: só uma entrada
+     * SOLTA a considera entrada, e só ela sobe.
      */
+    static CompilationResult compileSources(CompilerDriver driver, java.util.List<Path> sources, Path outputDir,
+                                            Target target) {
+        // 4-arg: a raiz é o LCA das fontes (histórico); só a ENTRADA SOLTA (o
+        // `compile(um arquivo)` do harness) sobe acima do próprio pacote (§1203).
+        Path root = sources.size() == 1 ? rootFor(sources, sources) : rootFor(sources);
+        return compileSources(driver, sources, outputDir, target, root);
+    }
+
     static Path rootFor(java.util.List<Path> sources) {
+        return rootFor(sources, sources);
+    }
+
+    static Path rootFor(java.util.List<Path> sources, java.util.List<Path> collected) {
         // Fase 1: a descoberta de projeto sobe a partir de cada FONTE
         // (não do LCA). Fonte única em src/Main.kf com kof.toml em tmp/:
         // o LCA seria src/, mas o projeto é tmp/ — imports como
@@ -55,7 +70,16 @@ public final class CompilerPipeline {
                 return app != null && s.toAbsolutePath().normalize().startsWith(app) ? app : project;
             }
         }
-        return ModuleRoots.moduleRootFor(sources);
+        Path root = ModuleRoots.moduleRootFor(sources);
+        if (root == null) return null;
+        // §1203: com UMA fonte a raiz "LCA" é o diretório dela — sobe quando
+        // ele é um PACOTE de verdade (o `app/` só com o `Main.kf`, ao lado do
+        // irmão `enois/`). Com várias fontes a chamada é do MÓDULO e o LCA é a
+        // raiz (histórico). §1207: o arquivo já compilado como fonte não volta
+        // a ser lido por import de diretório (`CompilerImports`), então a
+        // unidade coletada segue o mesmo predicado.
+        if (sources.size() != 1) return root;
+        return ImportRoots.structuralEntryDirectory(sources, root) ? root.getParent() : root;
     }
 
     static CompilationResult compileSources(CompilerDriver driver, java.util.List<Path> sources, Path outputDir, Target target,
@@ -179,6 +203,10 @@ public final class CompilerPipeline {
         return switch (target) {
             case JVM -> CompilerPipeline.backendWithClasspath(driver, new JvmBackend());
             case NATIVE -> new NativeBackend(Target.NATIVE).profile(driver.nativeProfile);
+            // M-8 (#1135, D-NATIVE-MACOS): o alvo Mach-O x86-64 — o MESMO
+            // emissor e a MESMA costura do `native`, com o perfil macOS
+            // IMPLÍCITO (o target carrega o formato: Mach-O + libSystem).
+            case NATIVE_MACOS -> new NativeBackend(Target.NATIVE_MACOS).profile(NativeProfile.MACOS);
             case NATIVE_RISCV64 -> new NativeBackend(Target.NATIVE_RISCV64).profile(driver.nativeProfile);
             case NATIVE_AARCH64 -> new NativeBackend(Target.NATIVE_AARCH64).profile(driver.nativeProfile);
             case NATIVE_RISCV32 -> new NativeBackend(Target.NATIVE_RISCV32).profile(driver.nativeProfile);
@@ -243,6 +271,22 @@ public final class CompilerPipeline {
         UiTargetDiagnostics.warnIfNative(driver, irModule, diagnostics);
         Files.createDirectories(outputDir);
         Backend backend = CompilerPipeline.selectBackend(driver, target);
+        // #1191: os dirs de libs DISTRIBUÍDAS do módulo alcançam o backend
+        // (o linker de um `extern "libX.so"` por NOME SIMPLES procura aqui —
+        // o ld sozinho não vê o dir do app).
+        if (backend instanceof dev.kof.compiler.nat.NativeBackend nbe) {
+            java.util.List<Path> libDirs = new java.util.ArrayList<>();
+            if (driver.moduleRoot != null) {
+                Path mr = driver.moduleRoot.toAbsolutePath().normalize();
+                libDirs.add(mr);
+                libDirs.add(mr.resolve("libs"));
+            }
+            if (driver.currentSourceName != null) {
+                Path srcDir = Path.of(driver.currentSourceName).toAbsolutePath().getParent();
+                if (srcDir != null) libDirs.add(srcDir);
+            }
+            nbe.moduleLibResolver.setDirs(libDirs);
+        }
         try {
             backend.emit(irModule, outputDir, driver.debugInfoEnabled);
         } catch (dev.kof.compiler.wasm.WasmUnsupportedException e) {
@@ -406,7 +450,12 @@ public final class CompilerPipeline {
         java.util.List<String> unitPkgs = new ArrayList<>();
         for (int i = 0; i < parsedUnits.size(); i++) {
             String declared = parsedUnits.get(i).packageName();
-            String derivedPkg = ModuleRoots.derivedPackageOf(sources.get(i), rootAbs);
+            // §1203: com a entrada num pacote (`app/Main.kf` e a raiz sobe a
+            // `proj/`), o pacote DELA é a raiz (`""`), como o LCA dava — só as
+            // fontes das outras pastas ganham o caminho relativo.
+            boolean entry = rootAbs != null
+                    && rootAbs.equals(sources.get(i).toAbsolutePath().normalize().getParent());
+            String derivedPkg = entry ? "" : ModuleRoots.derivedPackageOf(sources.get(i), rootAbs);
             if (!declared.isEmpty() && !declared.equals(derivedPkg)) {
                 diagnostics.error(sources.get(i).toString(), 0, 0, 0,
                         "package '" + declared

@@ -45,7 +45,7 @@ final class NativeBaremetalStartEmitter {
             sb.append("    call kof_array_alloc\n");
             sb.append("    movq %rax, %rdi\n");
         }
-        NativeMethodEmitter.emitClinitCalls(nb, sb);
+        NativeEntryEmitter.emitClinitCalls(nb, sb);
         sb.append("    call ").append(nb.sanitizeName(clazz.name())).append("_main\n");
         // Saída pela costura: no UEFI o corpo DEVOLVE o status em RAX
         // (retorno ao StartImage) — o _start termina com ret, nunca cai fora.
@@ -91,7 +91,7 @@ final class NativeBaremetalStartEmitter {
             sb.append("    call kof_array_alloc\n");
             sb.append("    movq %rax, %rdi\n");
         }
-        NativeMethodEmitter.emitClinitCalls(nb, sb);
+        NativeEntryEmitter.emitClinitCalls(nb, sb);
         sb.append("    call ").append(nb.sanitizeName(clazz.name())).append("_main\n");
         // B-3b-3: a saída cruza a costura kof_plat_exit_group (corpo BIOS:
         // cli;hlt — nunca retorna ao boot).

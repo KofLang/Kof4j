@@ -26,6 +26,8 @@ public final class JvmRuntimeCore {
                     // BufferedReader compartilhado: criar um por chamada
                     // perdia o buffer entre leituras (OBS: readLine repetido
                     // retornava null após a primeira linha).
+                    // #1232: flush do prompt impresso antes de bloquear na leitura
+                    System.out.flush();
                     try {
                         return KOF_STDIN.readLine();
                     } catch (java.io.IOException e) {

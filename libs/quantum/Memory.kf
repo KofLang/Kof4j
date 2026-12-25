@@ -1,0 +1,167 @@
+package quantum
+
+// kof.quantum — Scalability, memory estimation and limits
+// (Quantum 2.0, Phase 9).
+//
+// The limits are PER BACKEND, not one global constant. `MemoryEstimate`
+// reports the projected memory of a run BEFORE allocating, and
+// `checkMemoryBudget` refuses with a specific diagnostic (QNT049) when the
+// estimate exceeds the backend's configured budget — no silent OOM.
+//
+// The numbers (honest, measured from the representation):
+//   - a `StateVector` holds 2 x d^n Doubles (real + imaginary), ~16 bytes
+//     per amplitude (two Java doubles);
+//   - a `DensityMatrix` holds d^n x d^n complex = 2 x d^{2n} Doubles,
+//     ~16 bytes per entry;
+//   - a full-matrix lift of a k-wire gate (`opFullMatrix`) is d^{2n} entries
+//     (temporary, 2 x that in Doubles);
+//   - a Kraus channel on the full register is (number of Kraus) x d^{2n}.
+//
+// Configurable limits:
+//   `MemoryBudget` has per-backend max entries (state-vector amplitude
+//   count and density-matrix dimension) and a max bytes. The defaults are
+//   the V1 `Register.MAX_AMPLITUDES` (2^24) for state vectors and a much
+//   smaller density default (10 qubits = 1024 dimension -> 1M matrix entries;
+//   the density matrix's O(d^{2n}) is the reason it caps lower).
+//
+// `estimateStateVectorMemory(n, d)` and `estimateDensityMemory(n, d)`
+// return a `MemoryEstimate`; `checkMemoryBudget(estimate)` throws QNT049.
+
+import quantum.CMatrix
+
+// MemoryEstimate — the projected memory of a run, in bytes (16 bytes per
+// complex value = two IEEE doubles) and in complex entries.
+record MemoryEstimate(
+    Int entries,        // number of complex numbers
+    Long bytes,         // entries * 16
+    Int wires,          // n
+    Int levels,         // d
+    String backend
+)
+
+// BUDGET_BYTES_PER_COMPLEX — 2 doubles (re + im) = 16 bytes.
+Long bytesPerComplex() {
+    return 16
+}
+
+// estimateStateVectorMemory — the state-vector backend's memory for `wires`
+// systems of `levels` levels: 2^n (or 3^n) complex amplitudes.
+MemoryEstimate estimateStateVectorMemory(Int wires, Int levels) {
+    var dimension = powLevels(wires, levels)
+    var bytes = dimension.toLong() * 16
+    return MemoryEstimate(dimension, bytes, wires, levels, "state-vector")
+}
+
+// estimateDensityMemory — the density-matrix backend's memory for `wires`
+// systems: d^n x d^n complex entries.
+MemoryEstimate estimateDensityMemory(Int wires, Int levels) {
+    var dimension = powLevels(wires, levels)
+    var entries = dimension * dimension
+    var bytes = entries.toLong() * 16
+    return MemoryEstimate(entries, bytes, wires, levels, "density-matrix")
+}
+
+// estimateDensityWithAux — the density-matrix backend's memory INCLUDING
+// the temporary full-matrix lift of one k-wire gate and one Kraus set of
+// `krausCount` operators (each d^{2n} entries): the peak working set.
+MemoryEstimate estimateDensityWithAux(Int wires, Int levels, Int krausCount) {
+    var dimension = powLevels(wires, levels)
+    var oneMatrix = dimension * dimension
+    var entries = oneMatrix * (1 + 1 + krausCount)
+    var bytes = entries.toLong() * 16
+    return MemoryEstimate(entries, bytes, wires, levels, "density-matrix+aux")
+}
+
+// estimateNoisyMemory — the noisy backend's peak working set: the density
+// matrix + one lifted Kraus set (depolarizing qubit = 4 Kraus operators, each
+// the full d^{2n} lift) + the full unitary lift.
+MemoryEstimate estimateNoisyMemory(Int wires, Int levels) {
+    return estimateDensityWithAux(wires, levels, 4)
+}
+
+// powLevels — d^wires (with a safety cap so a huge exponent does not wrap).
+Int powLevels(Int wires, Int levels) {
+    if (wires < 0 || (levels != 2 && levels != 3)) {
+        throw "QNT049: invalid register shape for a memory estimate"
+    }
+    var v = 1
+    var k = 0
+    while (k < wires) {
+        v = v * levels
+        if (v > 100000000) {
+            // saturate: beyond 1e8 the estimate is "definitely too large"
+            return 100000000
+        }
+        k = k + 1
+    }
+    return v
+}
+
+// MemoryBudget — the configurable per-backend limits.
+class MemoryBudget {
+    private Int maxStateVectorAmplitudes
+    private Int maxDensityEntries
+    private Long maxBytes
+
+    // constructor — the explicit limits (see `defaultBudget()` for the
+    // defaults: state-vector 2^24 amplitudes, density 2^20 entries, 256 MiB).
+    constructor(Int maxStateVectorAmplitudes, Int maxDensityEntries, Long maxBytes) {
+        this.maxStateVectorAmplitudes = maxStateVectorAmplitudes
+        this.maxDensityEntries = maxDensityEntries
+        this.maxBytes = maxBytes
+    }
+
+    public maxStateVectorAmplitudes(): Int { return this.maxStateVectorAmplitudes }
+
+    public maxDensityEntries(): Int { return this.maxDensityEntries }
+
+    public maxBytes(): Long { return this.maxBytes }
+
+    // check — refuse QNT049 when the estimate exceeds this budget.
+    public check(MemoryEstimate e) {
+        if (e.bytes() > this.maxBytes) {
+            throw "QNT049: memory budget exceeded — " + e.backend()
+                + " would need " + e.bytes() + " bytes (budget " + this.maxBytes + ")"
+        }
+        if (e.backend() == "state-vector" && e.entries() > this.maxStateVectorAmplitudes) {
+            throw "QNT049: state-vector amplitude count " + e.entries()
+                + " exceeds the budget " + this.maxStateVectorAmplitudes
+        }
+        if ((e.backend() == "density-matrix" || e.backend() == "density-matrix+aux")
+                && e.entries() > this.maxDensityEntries) {
+            throw "QNT049: density-matrix entry count " + e.entries()
+                + " exceeds the budget " + this.maxDensityEntries
+        }
+    }
+}
+
+// defaultBudget — the default MemoryBudget.
+MemoryBudget defaultBudget() {
+    return MemoryBudget(16777216, 1048576, 268435456)
+}
+
+// checkMemoryBudget — validate an estimate against a budget (QNT049).
+void checkMemoryBudget(MemoryEstimate e, MemoryBudget budget) {
+    budget.check(e)
+}
+
+// safeWiresFor — the largest number of `levels`-level systems that fits the
+// state-vector budget (a planning helper).
+Int safeStateVectorWires(MemoryBudget budget, Int levels) {
+    var w = 0
+    var v = 1
+    while (true) {
+        if (v * levels > budget.maxStateVectorAmplitudes()) {
+            return w
+        }
+        v = v * levels
+        w = w + 1
+    }
+    return w
+}
+
+// memorySummary — a human-readable line for diagnostics.
+String memorySummary(MemoryEstimate e) {
+    return e.backend() + ": " + e.entries() + " complex entries, "
+        + e.bytes() + " bytes, " + e.wires() + " wires x " + e.levels() + " levels"
+}

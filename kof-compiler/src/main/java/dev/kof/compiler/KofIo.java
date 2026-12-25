@@ -57,6 +57,10 @@ public final class KofIo {
             case "readRange" -> argCount == 2
                     ? new IoCall("kof_io_read_range", INT_ARRAY, List.of(LONG, LONG)) : null;
             case "writeBytes" -> argCount == 1 ? new IoCall("kof_io_write_bytes", BOOL, List.of(INT_ARRAY)) : null;
+            // §1273: the TEXT arm of the same face (kofString), written byte
+            // per character — the Int[] arm keeps its 4-byte slot layout.
+            case "writeTextBytes" -> argCount == 1
+                    ? new IoCall("kof_io_write_text_bytes", BOOL, List.of(STR)) : null;
             case "appendBytes" -> argCount == 1 ? new IoCall("kof_io_append_bytes", BOOL, List.of(INT_ARRAY)) : null;
             // delete de instância é 0-args (File.delete()/Directory.delete()).
             // Sem a guarda de aridade, `app.delete("/x") {…}` (2 args) colidia
@@ -83,6 +87,15 @@ public final class KofIo {
             // ("já existe" é resultado esperado e checável, não excepcional
             // como readBytes/#848).
             case "createNew" -> argCount == 0 ? new IoCall("kof_io_file_create_new", BOOL, List.of()) : null;
+            // #1239 item 5: durable/secure io faces (JVM runtime).
+            // writeTextDurable: temp (CREATE_NEW, no-follow) + fsync + atomic
+            // rename + parent-dir fsync; fsync: fsync the file (no-follow);
+            // readTextNoFollow: read with NOFOLLOW (null if missing or a symlink).
+            case "writeTextDurable" -> argCount == 1
+                    ? new IoCall("kof_io_write_text_durable", BOOL, List.of(STR)) : null;
+            case "fsync" -> argCount == 0 ? new IoCall("kof_io_file_fsync", BOOL, List.of()) : null;
+            case "readTextNoFollow" -> argCount == 0
+                    ? new IoCall("kof_io_read_text_no_follow", STR_NULL, List.of()) : null;
             case "resolve" -> argCount == 1 ? new IoCall("kof_io_path_resolve", PATH, List.of(STR)) : null;
             case "parent" -> argCount == 0 ? new IoCall("kof_io_path_parent", PATH, List.of()) : null;
             case "fileName" -> argCount == 0 ? new IoCall("kof_io_path_file_name", STR, List.of()) : null;
@@ -121,6 +134,8 @@ public final class KofIo {
                 case "readRange" -> argCount == 3
                         ? new IoCall("kof_io_read_range_path", INT_ARRAY, List.of(STR, LONG, INT)) : null;
                 case "writeBytes" -> argCount == 2 ? new IoCall("kof_io_write_bytes", BOOL, List.of(STR, INT_ARRAY)) : null;
+                case "writeTextBytes" -> argCount == 2
+                        ? new IoCall("kof_io_write_text_bytes", BOOL, List.of(STR, STR)) : null;
                 case "delete" -> argCount == 1 ? new IoCall("kof_io_delete", BOOL, List.of(STR)) : null;
                 case "mkdir" -> argCount == 1 ? new IoCall("kof_io_dir_create", BOOL, List.of(STR)) : null;
                 case "mkdirs" -> argCount == 1 ? new IoCall("kof_io_dir_create_dirs", BOOL, List.of(STR)) : null;

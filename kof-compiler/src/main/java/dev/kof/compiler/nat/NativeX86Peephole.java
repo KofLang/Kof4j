@@ -151,7 +151,7 @@ final class NativeX86Peephole {
                 String load = lines.get(i).trim();
                 if (!load.startsWith("movq ") || !load.endsWith(", %rcx")) continue;
                 String y = load.substring("movq ".length(), load.length() - ", %rcx".length()).trim();
-                if (!y.startsWith("%") || y.equals("%rax") || y.equals("%rcx")) continue;
+                if (!REG32.containsKey(y) || y.equals("%rax") || y.equals("%rcx")) continue;
                 int j = indexOfFoldableOp(lines, i + 1);
                 if (j < 0) continue;
                 String op = lines.get(j).trim();
@@ -220,7 +220,7 @@ final class NativeX86Peephole {
                 String mv = lines.get(i).trim();
                 if (!mv.startsWith("movq ") || !mv.endsWith(", %rax")) continue;
                 String x = mv.substring("movq ".length(), mv.length() - ", %rax".length()).trim();
-                if (!x.startsWith("%") || x.equals("%rax")) continue;
+                if (!REG32.containsKey(x) || x.equals("%rax")) continue;
                 int j = i + 1;
                 while (j < lines.size() && lines.get(j).trim().startsWith(".loc ")) j++;
                 if (j >= lines.size()) continue;

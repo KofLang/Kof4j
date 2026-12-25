@@ -1,0 +1,153 @@
+package quantum
+
+// kof.quantum — Determinism and reproducibility (Quantum 2.0, Phase 11).
+//
+// The simulators NEVER hold a hidden random source: measurement draws come
+// from the caller (the V1 contract, preserved). This module provides the
+// standard reproducible ways to supply them:
+//
+//   - `seededDraws(count, seed)` — a deterministic sequence in [0,1) from
+//     the seedable `rng` (xorshift128; same seed => same sequence on every
+//     backend). Generates `count` draws per call from a fresh seed.
+//   - `DrawStream` — a stateful seeded stream: `next()` yields the next draw;
+//     `reset()` rewinds to the initial seed; two streams with the same seed
+//     produce identical sequences. Use one stream per experiment to make the
+//     whole shot loop reproducible.
+//   - `ExperimentRecord` — the parameters of a run (seed, shots, circuit
+//     name/depth) recorded alongside the result for the audit trail.
+//   - `statisticalCompare` — a chi-square-style comparison of an observed
+//     histogram against the theoretical Born distribution (a reproducible
+//     statistical test with a documented threshold, not an exact ==).
+//
+// `rng.seed`/`rng.double` are the OS-independent deterministic primitives
+// (KofRng, xorshift128). `random.double` is the OS-entropy primitive for
+// real (non-reproducible) runs.
+
+import quantum.Circuit
+import quantum.Measurement
+
+// seededDraws — `count` draws in [0,1) from a fresh seed (deterministic).
+List<Double> seededDraws(Int count, Int seed) {
+    rng.seed(seed)
+    var out = listOf<Double>()
+    var i = 0
+    while (i < count) {
+        out.add(rng.double())
+        i = i + 1
+    }
+    return out
+}
+
+// DrawStream — a stateful deterministic draw stream (rewindable).
+class DrawStream {
+    private Int initialSeed
+    private Int drawn
+
+    constructor(seed: Int) {
+        this.initialSeed = seed
+        this.drawn = 0
+        rng.seed(seed)
+    }
+
+    // next — the next draw in [0,1).
+    public next(): Double {
+        this.drawn = this.drawn + 1
+        return rng.double()
+    }
+
+    // count — how many draws were consumed since the last reset.
+    public count(): Int { return this.drawn }
+
+    // reset — re-seed the stream to the initial seed (consistent with any
+    // other stream that started from the same seed).
+    public reset() {
+        this.drawn = 0
+        rng.seed(this.initialSeed)
+    }
+}
+
+// ExperimentRecord — the parameters of a reproducible run.
+record ExperimentRecord(String circuitName, Int wires, Int depth, Int seed, Int shots)
+
+// recordExperiment — build the record for running `c` with `shots` from
+// `seed`.
+ExperimentRecord recordExperiment(String name, Circuit c, Int seed, Int shots) {
+    return ExperimentRecord(name, c.wires(), c.depth(), seed, shots)
+}
+
+// experimentSignature — a stable textual signature of a record (for logging
+// and equality checks across runs/backends).
+String experimentSignature(ExperimentRecord r) {
+    return r.circuitName() + "|w=" + r.wires() + "|d=" + r.depth()
+        + "|seed=" + r.seed() + "|shots=" + r.shots()
+}
+
+// chiSquare — the chi-square statistic of observed counts `observed`
+// against the theoretical probabilities `expected` (sum to 1), with
+// `total` shots: sum_i (o_i - total*e_i)^2 / (total*e_i) (skipping e_i = 0).
+Double chiSquare(List<Int> observed, List<Double> expected, Int total) {
+    if (observed.size() != expected.size()) {
+        throw "QNT050: observed and expected histograms must have the same length"
+    }
+    var chi = 0.0
+    var i = 0
+    while (i < observed.size()) {
+        var e = expected.get(i)
+        if (e > 0.0) {
+            var expCount = e * total.toDouble()
+            var diff = observed.get(i).toDouble() - expCount
+            chi = chi + diff * diff / expCount
+        }
+        i = i + 1
+    }
+    return chi
+}
+
+// statisticalClose — a reproducible statistical test: the chi-square is
+// below `threshold` X the degrees of freedom (dof = bins - 1). A generous
+// threshold (e.g. 4.0) gives essentially zero false rejections in normal
+// runs; the caller picks it. NOT an exact equality assertion.
+Bool statisticalClose(List<Int> observed, List<Double> expected, Int total, Double threshold) {
+    var dof = 0
+    var i = 0
+    while (i < expected.size()) {
+        if (expected.get(i) > 0.0) {
+            dof = dof + 1
+        }
+        i = i + 1
+    }
+    dof = dof - 1
+    if (dof <= 0) {
+        return true
+    }
+    return chiSquare(observed, expected, total) <= threshold * dof.toDouble()
+}
+
+// histogramCounts — the counts of a Histogram as a dense list indexed by
+// outcome 0..dimension-1.
+List<Int> histogramCounts(Histogram hist, Int dimension) {
+    var out = listOf<Int>()
+    var i = 0
+    while (i < dimension) {
+        out.add(hist.count(i))
+        i = i + 1
+    }
+    return out
+}
+
+// listEqualsDouble — content equality of two Double lists within eps (Kof
+// `==` on lists is reference identity, not structural). Used to assert the
+// determinism of a seeded sequence across runs/backends.
+Bool listEqualsDouble(List<Double> a, List<Double> b, Double eps) {
+    if (a.size() != b.size()) {
+        return false
+    }
+    var i = 0
+    while (i < a.size()) {
+        if (math.abs(a.get(i) - b.get(i)) > eps) {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}

@@ -227,13 +227,35 @@ final class NativeOpHelpers {
     static String resolveCalleeName(NativeBackend nb, KofCall kc) {        // builtins de coleção são símbolos globais do runtime — nunca
         // mangle com o dono (Map_kof_map_put etc.)
         String mn = kc.methodName();
-        if (mn.startsWith("kof_map_") || mn.startsWith("kof_set_")) {
+        if (mn.startsWith("kof_map_") || mn.startsWith("kof_set_")
+                || mn.startsWith("kof_list_") || mn.startsWith("kof_string_")) {
+            // #1229: kof_list_join/* — symbolic runtime helpers (emitted via a
+            // KofCall with owner String, kind STATIC); never mangle with the
+            // owner (java_lang_String_kof_list_join was an undefined reference).
             return mn;
         }
         if (kc.kind() == KofCallKind.FUNCTION) {
             String key = NativeSymbolMangling.fnKey(NativeSymbolMangling.internalOwner(kc.ownerType()),
                     kc.methodName(), kc.parameterTypes(), nb.allClassesMap);
             return nb.functionMangleMap.getOrDefault(key, nb.sanitizeName(kc.methodName()));
+        }
+        if (kc.kind() == KofCallKind.STATIC && kc.ownerType() instanceof Type.ClassType oct) {
+            // GITHUB (Énois §167): a chave CRUA (`membro`) é compartilhada por
+            // arquivos IRMÃOS do módulo — um membro HOMÔNIMO em outra classe
+            // vencia a busca (`B.height(3,4)` virava `A.height`). O dono decide
+            // primeiro: a chave com dono, depois o símbolo do prefixo, e só no
+            // fim a chave crua (compatibilidade com funções sem dono).
+            String ownedKey = NativeSymbolMangling.ownedKey(oct.packageName() == null || oct.packageName().isEmpty()
+                    ? oct.name() : oct.packageName().replace('.', '/') + "/" + oct.name(),
+                    kc.methodName(), kc.parameterTypes(), nb.allClassesMap);
+            String hit = nb.functionMangleMap.get(ownedKey);
+            if (hit != null) return hit;
+            String base = nb.classTypeManglePrefix(oct) + "_" + nb.sanitizeName(kc.methodName());
+            if (nb.functionMangleMap.containsValue(base)) return base;
+            for (String v : nb.functionMangleMap.values()) {
+                if (v.startsWith(base + "#")) return v;
+            }
+            return nb.functionMangleMap.getOrDefault(kc.methodName(), base);
         }
         if (kc.kind() == KofCallKind.CONSTRUCTOR) {
             if (kc.ownerType() instanceof Type.ClassType ct) {
@@ -249,9 +271,23 @@ final class NativeOpHelpers {
             }
         }
         if (kc.ownerType() instanceof Type.ClassType ct) {
-            String key = ct.name() + "." + kc.methodName();
-            return nb.functionMangleMap.getOrDefault(key,
-                    nb.classTypeManglePrefix(ct) + "_" + nb.sanitizeName(kc.methodName()));
+            // #1248 (o triage 28/11): o key-space do CALL SITE divergia do
+            // registry — os defs registram o fnKey (`soma` OU `soma#I_I`
+            // quando a classe tem overloads de MESMA aridade), mas o branch de
+            // instância consultava `Duas.soma` (nunca presente) e caía no
+            // fallback NÃO-tagged → `undefined reference` no ld. O lookup usa
+            // o MESMO fnKey dos defs.
+            // GITHUB (Énois §167): a chave CRUA é compartilhada por IRMÃOS —
+            // um homônimo de OUTRA classe a vencia. O símbolo do DONO vem
+            // primeiro; a chave crua só na ausência dele.
+            String ownerBase = nb.classTypeManglePrefix(ct) + "_" + nb.sanitizeName(kc.methodName());
+            if (nb.functionMangleMap.containsValue(ownerBase)) return ownerBase;
+            for (String v : nb.functionMangleMap.values()) {
+                if (v.startsWith(ownerBase + "#")) return v;
+            }
+            String key = NativeSymbolMangling.fnKey(ct.name(), kc.methodName(),
+                    kc.parameterTypes(), nb.allClassesMap);
+            return nb.functionMangleMap.getOrDefault(key, ownerBase);
         }
         return nb.sanitizeName(kc.methodName());
     }

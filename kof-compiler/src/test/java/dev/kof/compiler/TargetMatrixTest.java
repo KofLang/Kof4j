@@ -148,6 +148,8 @@ class TargetMatrixTest {
         return switch (s) {
             case "jvm" -> Target.JVM;
             case "native" -> Target.NATIVE;
+            // M-8 (#1135): o alvo Mach-O x86-64 entra na matriz de combinações.
+            case "native.mac" -> Target.NATIVE_MACOS;
             case "native.riscv64" -> Target.NATIVE_RISCV64;
             case "native.aarch64" -> Target.NATIVE_AARCH64;
             case "kofjs" -> Target.JS;

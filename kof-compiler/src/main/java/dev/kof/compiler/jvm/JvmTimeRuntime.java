@@ -31,6 +31,37 @@ public final class JvmTimeRuntime {
                     return System.currentTimeMillis();
                 }
 
+                // #1239 item 4: cooperative deadline/cancellation tokens — a
+                // monotonic-clock deadline per token (System.nanoTime), so a
+                // tool loop can poll time.deadlineExpired(token) and yield on
+                // its own without being interrupted by another thread.
+                private static final java.util.concurrent.ConcurrentHashMap<String, Long> KOF_TIME_DEADLINES =
+                        new java.util.concurrent.ConcurrentHashMap<>();
+
+                public static String kof_time_deadline(int ms) {
+                    long deadlineNanos = System.nanoTime() + Math.max(0, ms) * 1_000_000L;
+                    String id = "dl-" + KOF_TIME_SEQ.incrementAndGet();
+                    KOF_TIME_DEADLINES.put(id, deadlineNanos);
+                    return id;
+                }
+
+                public static boolean kof_time_deadline_expired(String token) {
+                    Long deadlineNanos = token == null ? null : KOF_TIME_DEADLINES.get(token);
+                    if (deadlineNanos == null) return true;  // unknown or cancelled
+                    return System.nanoTime() - deadlineNanos >= 0;
+                }
+
+                public static long kof_time_deadline_remaining(String token) {
+                    Long deadlineNanos = token == null ? null : KOF_TIME_DEADLINES.get(token);
+                    if (deadlineNanos == null) return 0L;
+                    long left = deadlineNanos - System.nanoTime();
+                    return left > 0 ? left / 1_000_000L : 0L;
+                }
+
+                public static boolean kof_time_cancel_deadline(String token) {
+                    return token != null && KOF_TIME_DEADLINES.remove(token) != null;
+                }
+
                 public static void kof_gc_collect_now() {
                     System.gc();
                 }

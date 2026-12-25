@@ -62,10 +62,16 @@ public final class RuntimeMemory {
             .balign 8
             kof_main_tid: .quad 0              # tid do main thread p/ o GC (conservador lê a stack)
             kof_main_stack_bottom: .quad 0     # rsp do _start: topo da pilha main; o mark varre rsp..ate_isto (G-6b)
+            kof_stack_limit: .quad 0           # §1274: o piso da pilha (bottom - 8MB) — o prólogo de toda função compara rsp contra isto e salta para STACK001 ao cruzar
             .section .data
             .Lstr_alloc_fail: .asciz "Runtime error: out of memory"
+            .Lstr_stack_overflow: .asciz "STACK001: stack overflow - recursion too deep"
+
             .section .rodata
             .Lkof_alloc_dbg: .ascii "."
+
+
+
             .section .text
             .globl kof_alloc
             .type kof_alloc, @function
@@ -364,8 +370,7 @@ public final class RuntimeMemory {
                 movq $0x4022, %r10           # MAP_PRIVATE|ANONYMOUS|NORESERVE
                 movq $-1, %r8
                 movq $0, %r9
-                movq $9, %rax                # mmap
-                syscall
+                call kof_plat_mmap                # mmap
                 cmpq $-4095, %rax            # erro mmap = [-4095,-1]
                 jae .Lgrow_smaller
                 movq %rax, %r13              # bitmap ptr (temporário)
@@ -376,8 +381,7 @@ public final class RuntimeMemory {
                 movq $0x4022, %r10
                 movq $-1, %r8
                 movq $0, %r9
-                movq $9, %rax
-                syscall
+                call kof_plat_mmap
                 cmpq $-4095, %rax
                 jb .Lgrow_arena_ok
                 # arena falhou: devolve o bitmap (< cap) antes de tentar menor,
@@ -385,8 +389,7 @@ public final class RuntimeMemory {
                 movq %r13, %rdi
                 movq %r12, %rsi
                 shrq $7, %rsi
-                movq $11, %rax               # munmap
-                syscall
+                call kof_plat_munmap               # munmap
                 jmp .Lgrow_smaller
             .Lgrow_arena_ok:
                 movq %rax, kof_arena_base(%rip)
@@ -395,8 +398,8 @@ public final class RuntimeMemory {
                 movq %r13, _kof_bm_ptr(%rip)
                 jmp .Lgrow_have
             .Lgrow_smaller:
-                shrq $1, %r12                # 4G->2G->...->64M
-                movabsq $0x4000000, %rax     # 64 MiB piso
+                shrq $1, %r12                # 4G->2G->...->16M (§1227: o piso 64M
+                movabsq $0x1000000, %rax     # 16 MiB piso — falhava sob -v 256M
                 cmpq %rax, %r12
                 jae .Lgrow_try
                 jmp .Lgrow_fail
@@ -423,6 +426,47 @@ public final class RuntimeMemory {
                 ret
             """);
         }
+    }
+
+    /** §1274: o handler de stack-overflow — o corpo é CONDICIONAL ao perfil:
+     *  o Linux usa o syscall cru (write+exit), o macOS usa o `exit` da
+     *  libSystem (a costura M-2 — o syscall cru acorda o gate NATIVE005 que
+     *  recusa o perfil inteiro). TEM QUE SER .text (a primeira versão nasceu
+     *  no meio do .data e o assembler o marcou como DATA — o salto do
+     *  prólogo dava SIGSEGV de execução-proibida). A pilha está exausta:
+     *  nada de call, nada de write que dependa de stack. SINGLE-PARAM: o
+     *  prune dos slices (RuntimeSlices) resolve cada chamada `X.Y(sb)` por
+     *  reflexão com UM StringBuilder — um segundo parâmetro quebra a
+     *  resolução (NativeRuntimeSliceRegistryTest). O perfil lê-se de
+     *  NativeProfile.active DENTRO (o caller passa a chamada single-param). */
+    public static void emitStackOverflowHandler(StringBuilder sb) {
+        boolean macos = dev.kof.compiler.nat.NativeProfile.active != null
+                && dev.kof.compiler.nat.NativeProfile.active.isMacos();
+        sb.append("            .section .text\n");
+        sb.append("            .globl kof_stack_overflow_handler\n");
+        sb.append("            .type kof_stack_overflow_handler, @function\n");
+        sb.append("            kof_stack_overflow_handler:\n");
+        sb.append("                leaq .Lstr_stack_overflow(%rip), %rsi\n");
+        sb.append("                movq $2, %rdi          # stderr (Linux)\n");
+        sb.append("                movq $45, %rdx         # o texto (medido: 45)\n");
+        if (macos) {
+            sb.append("                xorl %eax, %eax\n");
+            sb.append("                call _write\n");
+        } else {
+            sb.append("                movq $1, %rax          # SYS_write\n");
+            sb.append("                syscall\n");
+        }
+        sb.append("                movq $1, %rdi          # exit(1)\n");
+        if (macos) {
+            sb.append("                call _exit\n");
+        } else {
+            // #1219: exit_group (231) e não exit (60): um STACK001 real dentro
+            // de um worker `spawn` não pode virar uma thread morta em silêncio
+            // (a main seguia, o await lia 0 e o processo saía com rc=0).
+            sb.append("                movq $231, %rax        # SYS_exit_group\n");
+            sb.append("                syscall\n");
+        }
+        sb.append("                hlt\n");
     }
 
     public static void emitFree(StringBuilder sb) {

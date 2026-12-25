@@ -782,6 +782,443 @@ compiles and runs **identical** on `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` 
   is what NATIVE004 refuses without. **THE NEXT ROWS:** the "stat" family of
   the seam (the Darwin `struct stat`), the M-7 runner, the arm64 face (the
   cross aarch64 emitter + its Mach-O proof); then #1159 keep-alive HTTP/1.1.
+  **ARM64 TRANSLATION FACE LANDED 04/12 — the aarch64 text translates and
+  ASSEMBLES as Mach-O arm64.** The cross target's REAL 196 KB text (runtime +
+  hello) is accepted whole by the real Mach-O arm64 assembler
+  (`zig cc -target aarch64-macos-none -c`), object MH_MAGIC_64 with cputype
+  ARM64. Four measured gaps closed in the translator: (1) the aarch64
+  REGISTERS (x0..x30/w0..w30, the vector/FP v/d/s/q/h/b 0..31, sp/xzr/wzr/fp/lr/pc)
+  and the CONDITION CODES (eq..nv) are never prefixed (they were: "sub _sp,
+  _sp, #16"); (2) `adrp Xd, sym` → `sym@PAGE`; (3) `add Xd, Xn, :lo12:sym` →
+  `sym@PAGEOFF`; (4) `.arch`/debug `.loc` are dropped. PROOF: 
+  `NativeMachOAarch64E2ETest` 1/1 + the x86 translator battery green (14/14
+  with the macOS assembly/link/target tests). **NOT PROVEN (honest):** the
+  LINK/RUN of the arm64 binary — the runtime still speaks `svc` (the arm64
+  seam bodies are the next row) and the run needs the macos-14 runner (M-7).
+
+  **M-8 TARGET ENTRY LANDED 03/12 — `native.mac` (MACOS_X64) is a TARGET of the
+  matrix.** `D-NATIVE-MACOS` names the x86-64 stage as in scope, not optional;
+  until now only the `--profile macos` flag reached the Mach-O path. The target
+  maps to the SAME x86-64 emitter + `kof_plat_*` seam with the macOS profile
+  IMPLICIT (the target carries the format: Mach-O + libSystem). The CLI parses
+  `native.mac` (aliases `native.macos`/`macos`), lists it in the `build`/`run`
+  usage, refuses `--profile host|freestanding` on it by NAME (never a silent
+  no-op), and `kof run --target native.mac` on a non-Apple host refuses naming
+  the reason (it runs on macOS, the M-7 runner) instead of an "exec format
+  error"; `bench`/`profile` list it as a REAL target (never "unknown target").
+  **PROOF (executed):** `NativeMacOSTargetE2ETest` 2/2 — the matrix
+  (parse/name/backend/arch/combinations) plus the same hello compiled by the
+  TARGET into MH_MAGIC_64 `0xFEEDFACF`, linked against
+  `/usr/lib/libSystem.B.dylib` and carrying `_kof_plat_exit_group`;
+  `CmdBuildProfileTest` 6/6 (the target implies `macos`; contradictions are
+  named) and the CLI artifact test through `kof build --target native.mac`;
+  `CliUsageTargetsTest` 8/8; the target battery **91 tests 0F**. **WHAT IT
+  DOES NOT PROVE (honest):** the RUN — the macOS host (M-7) still owns it;
+  the arm64 face remains the next row.
+
+  **M-7 FACE 2 LANDED 03/12 — a WHOLE Kof program compiles into a real Mach-O
+  executable on THIS host.** The two link gaps the first cross-link measured
+  are closed. `_end` (the GC's static-root top) is a real symbol at the end of
+  `__DATA,__bss` followed by 8 zeroed sentinel bytes — the Mach-O assembler
+  refuses a label at the exact end of a section ("symbol _end not attached to
+  any (sub)section", measured), so `_end` marks the end of the REAL bss and
+  the sentinel is never scanned. The entry is `main` (LC_MAIN: the dyld calls
+  it with the C ABI — `%edi=argc`, `%rsi=argv`), never the raw ELF `_start`
+  ("undefined symbol: _main", measured); the Kof method keeps its own
+  `<Class>_main` symbol, so there is no collision, and `andq $-16` restores
+  the Linux entry's alignment invariant (dyld enters with rsp ≡ 8 mod 16) so
+  every entry `call` keeps the same contract. `NativeMachoToolchain` picks the
+  route: `zig cc -target x86_64-macos-none` assembles AND links in one step
+  on a non-Apple host (the artifact imports `_write`/`_mmap` from
+  `/usr/lib/libSystem.B.dylib`); the Apple `as`/`ld` remains the Apple route;
+  no toolchain keeps the honest NATIVE004. The translated text goes to its own
+  `.macho.s`, so the `KOF_KEEP_ASM` `.s` stays the GNU text the seam tests
+  measure. **PROOF (executed):** `NativeMacOSProgramLinkE2ETest` 1/1 —
+  RED-first (the old tree dies in NATIVE004 with no artifact); the artifact is
+  MH_MAGIC_64 `0xFEEDFACF`, linked against libSystem and carrying
+  `_kof_plat_exit_group`; the macOS battery **80 tests 0F**. **WHAT IT DOES
+  NOT PROVE (honest):** the RUN — the macos-14 runner (M-7) still owns it;
+  this host proves translate → assemble → link → format. **THE NEXT ROWS:**
+  the M-7 RUN, the arm64 face (the cross aarch64 emitter + its Mach-O proof),
+  then #1159 keep-alive HTTP/1.1.
+
+  **M-6 SLICE 24 LANDED 28/11 — the Mach-O translation dropped the ELF
+  DWARF block (known-bugs §1259).** The Mach-O debug sections carry NO
+  symbols, so the assembler refused the translated text with "symbol
+  .Lkof_info_end not attached to any (sub)section" — and the sub-section
+  name the translator emitted (`__DWARF,_info`) does not exist (it is
+  `__DWARF,__debug_info`). The translator now DROPS the DWARF block (the
+  marker is stable in the emitter) and names the debug sub-section the
+  Mach-O way; the debug info is a nicety, not part of the program's
+  contract. **PROOF (executed):** the macOS battery **118 tests 0F** — the
+  whole translated runtime still ASSEMBLES and LINKS in the real Mach-O
+  toolchain. **WHAT THE NEXT MEASUREMENT SAID (named):** with the runtime
+  at ZERO raw syscalls the profile's NATIVE005 refusal no longer fires —
+  the macOS profile now emits a program whose text is clean, and the only
+  blocker left for a binary on a non-Apple host is the LINK: the zig
+  toolchain has a Mach-O linker (a C hello links into a Mach-O executable
+  here), and the first cross-link attempt measured the two remaining gaps —
+  the ELF linker-script marker `_end` and the entry symbol (`_main`).
+
+  **M-6 SLICE 23 LANDED 28/11 — THE SEAM RATCHET REACHES ZERO (known-bugs
+  §1257).** The last 12 raw syscalls of the x86-64 face were the `nat/`
+  package — the web listen/responses (`NativeWebListen`,
+  `NativeWebResponses`) and the net front/UDP (`NativeNetFront`,
+  `NativeNetFrontUdp`): `socket` (41), `bind` (49), `listen` (50),
+  `accept` (43), `sendto` (44), `recvfrom` (45), `setsockopt` (54),
+  `write`/`read`/`close`. All 12 sites call the seam; two faces are NEW
+  (`kof_plat_net_recv`, `kof_plat_setsockopt` — the 4th argument goes in
+  `%rcx` on the Darwin, as measured for the other socket faces). The Linux
+  NET family moved out of `RuntimePlat` (which was at the `check_500`
+  limit, 596 lines) into `RuntimePlatNet`, mirroring
+  `RuntimePlatEnv`/`Proc`/`IoAt`. **PROOF (executed):** `NetNativeE2ETest`
+  9/9 + `KofWebNativeE2ETest` 11/11 + the whole runtime still ASSEMBLING
+  and LINKING in the real Mach-O toolchain; the gate prints
+  **`x86-64: total=52 seam=52 fora-da-costura=0`**. **WHAT ZERO MEANS
+  (honest):** every system access of the x86-64 runtime now goes through
+  the seam — the per-platform bodies are the only place a syscall or a
+  libSystem call exists. What remains for the macOS target is the program's
+  own text (the M-4 TLS face), the M-7 runner (the RUN) and the arm64 face.
+  **THE SEQUENCE:** 148 → 127 → 103 → 78 → 49 → 39 → 27 → 23 → 20 → 16 →
+  12 → 0.
+
+  **M-6 SLICE 22 LANDED 24/11 — the LAST raw syscalls of the `runtime/`
+  package left the seam (known-bugs §1255).** The timezone/file faces
+  (`RuntimeTime`: the `read` of a line, the `openat` and the `fstat`), the
+  `getcwd` (79) of the absolute-path face (`RuntimeIo1`), the `rename` (82)
+  of the move face (`RuntimeIoMove`), the `write` (1) of the number printer
+  (`RuntimePrintNum`) and of the log writer (`RuntimeLog2`) — the 8 sites now
+  call the seam; the two new faces (`kof_plat_getcwd`, `kof_plat_rename`) are
+  1:1 in the libSystem (`getcwd`, `rename`). **THE MILESTONE (measured by
+  the seam gate):** the `runtime/` package has **no raw syscall left** — the
+  whole inventory outside the seam is now **12 sites, all in the `nat/`
+  package** (`NativeWebListen` 7, `NativeNetFrontUdp` 2,
+  `NativeWebResponses` 2, `NativeNetFront` 1). The sequence is 148 → 127 →
+  103 → 78 → 49 → 39 → 27 → 23 → 20 → 16 → 12. **PROOF (executed):** the
+  io + log batteries and the whole runtime still ASSEMBLES and LINKS in the
+  real Mach-O toolchain; the RED measured (with the old bodies the gate
+  printed `fora-da-costura=23`/`20`, now `12`).
+
+  **M-6 SLICE 21 LANDED 24/11 — the HOST body of the allocator's seam finally
+  speaks the seam too (known-bugs §1254).** `kof_plat_heap_grow` lives in
+  `RuntimeMemory`, and its host body still did the `mmap` (9) and the
+  `munmap` (11) as raw syscalls — while its macOS twin (the M-3 slice)
+  already spoke the libSystem. The 3 sites now call the seam's
+  `kof_plat_mmap`/`kof_plat_munmap`, so the host and the Darwin bodies are
+  the SAME contract. **THE THREE MEASURED DIFFERENCES** (the ones the M-3
+  slice already measured): the 4th flag goes in `%rcx` on the Darwin
+  (SysV) instead of `%r10`; the flags are OTHER — `MAP_PRIVATE|MAP_ANON|
+  MAP_NORESERVE` is `0x1042` on the Darwin (the site sends the Linux
+  `0x4022` and the body translates it); and the failure is `MAP_FAILED`
+  (`(void*)-1` exact). **PROOF (executed):** the memory battery 55 tests 0F
+  (`MemorySafetyE2ETest` 48, `MemorySafetyMatrixE2ETest` 5,
+  `MemoryClearE2ETest` 2); the whole runtime still ASSEMBLES and LINKS in
+  the real Mach-O toolchain; the seam ratchet **FALLS 23 → 20** (the RED
+  measured: with the old body the gate prints `fora-da-costura=23`).
+
+  **M-6 SLICE 20 LANDED 24/11 — the READ faces joined the seam (known-bugs
+  §1252).** `kof_io_read_bytes` and `kof_io_read_range` used raw syscalls
+  (`openat` 257, `fstat` 5, `pread64` 17). The 4 sites now call the seam,
+  and the seam gained `kof_plat_pread` and `kof_plat_fstat_fd`. **THE
+  MEASURED DIFFERENCES:** the Darwin's `pread` takes the offset in `%rcx`
+  (the syscall puts it in `%r10`); and the Darwin's `fstat` writes the
+  `struct stat` with ANOTHER layout — the body reads it into a scratch and
+  NORMALIZES it to the HOST layout (the same offsets measured for
+  `kof_plat_stat`: mode@4, nlink@6, mtimespec@48, size@96), so NO caller
+  changes. **PROOF (executed):** `NativeIoCopySeamE2ETest` 3/3 — RED-first
+  (the raw syscall is back on the old tree); `IoE2ETest` 26/26 with the
+  whole runtime still ASSEMBLING and LINKING in the real Mach-O toolchain;
+  the seam ratchet **FALLS 27 → 23**. **THE RATCHET NUMBER (a correction,
+  measured):** the triage measured `x86_out_seam=39` and flagged the
+  `39 → 27` as not reproducible; re-measured on this tree the gate prints
+  `fora-da-costura=23` and the baseline file says `23`, and at the commit
+  the triage measured (`6d5d7a3fb`) the baseline ALREADY said `27` — so
+  the `39` came from a state with the io3 slice still in flight. The
+  sequence is 148 → 127 → 103 → 78 → 49 → 39 → 27 → 23.
+
+  **M-6 SLICE 19 LANDED 24/11 — the io3 family joined the seam (known-bugs
+  §1250).** The byte writers, the directory create/createDirectories/delete and
+  the directory listing used raw syscalls (`openat` 257, `getdents64` 217,
+  `mkdir` 83, `rmdir` 84, `unlink` 87). The 12 sites now call the seam, and
+  the seam gained the two missing faces (`kof_plat_mkdir`,
+  `kof_plat_getdents`). **THE MEASURED DIFFERENCE:** the Darwin has no
+  `getdents64` — the body calls `getdirentries` (whose `dirent` layout
+  DIFFERS from the Linux one; the Kof runtime parses its own block, so the
+  body only delivers the raw block); the `mkdir`/`rmdir`/`unlink` are 1:1
+  in the libSystem. **PROOF (executed):** `NativeIoCopySeamE2ETest` 2/2 —
+  RED-first (the raw syscall is back on the old tree); `IoE2ETest` 26/26
+  with the whole runtime still ASSEMBLING and LINKING in the real Mach-O
+  toolchain; the seam ratchet **FALLS 39 → 27**. **WHAT REMAINS OUT OF THE
+  SEAM (named):** `RuntimeIo2` (4 sites), `RuntimeIo1`/`RuntimeIoMove`/
+  `RuntimeLog2`/`RuntimePrintNum` (1 each), `RuntimeTime`/`RuntimeMemory`
+  (4/3) — and the `stat` family, whose Darwin layout needs its own body.
+
+  **M-6 SLICE 18 LANDED 24/11 — the FILE COPY joined the seam, and the seam's io
+  family gained the `*at` faces (known-bugs §1248).** The copy used raw
+  syscalls — `openat` (257), `read`, `write`, `fchmod` (91), `unlinkat` (280)
+  and `close`. The 10 sites now call the seam, and the seam gained
+  `kof_plat_openat`, `kof_plat_mkdirat`, `kof_plat_unlinkat`,
+  `kof_plat_symlinkat`, `kof_plat_readlinkat`, `kof_plat_renameat` and
+  `kof_plat_fchmod`. **THE MEASURED DIFFERENCES:** the Darwin has no
+  `openat` nor `unlinkat` — the body uses `open` (with the `AT_FDCWD`) and
+  chooses between `unlink` and `rmdir` by the `AT_REMOVEDIR` flag; the
+  `mkdirat`/`symlinkat`/`readlinkat`/`renameat` are `mkdir`/`symlink`/
+  `readlink`/`rename` there. **PROOF (executed):**
+  `NativeIoCopySeamE2ETest` 1/1 — RED-first (the raw syscall is back on
+  the old tree); `IoE2ETest` 26/26 with the whole runtime still ASSEMBLING
+  and LINKING in the real Mach-O toolchain; the seam ratchet **FALLS
+  49 → 39**. **WHAT REMAINS OUT OF THE SEAM (named):** `RuntimeIo3` (12
+  sites), `RuntimeIo2` (4), `RuntimeIo1`/`RuntimeIoMove`/`RuntimeLog2`/
+  `RuntimePrintNum` (1 each), `RuntimeTime`/`RuntimeMemory` (4/3) — and the
+  `stat` family, whose Darwin layout needs its own body.
+
+  **M-6 SLICE 17 LANDED 24/11 — the SHELL pipeline left the raw syscall ABI:
+  the M-2 PROCESS ROW IS DONE AS A FAMILY (known-bugs §1245).** The third and
+  last raw file of the family (`RuntimeShellPipeline`, 30 sites: pipe2, fork,
+  dup2, execveat, wait4, poll, FD_CLOEXEC, open/read/write/close, exit) now
+  calls the seam family landed with the spawn — the Linux bodies keep the
+  syscalls of always (the semantics do not change), the Darwin bodies are the
+  libSystem. **PROOF (executed):** `NativeMacOSProcessSeamE2ETest` 3/3 —
+  RED-first (the raw syscall INSTRUCTION is back on the old tree) and now
+  covering ALL THREE faces (`kof_process_spawn`, `kof_process_run`,
+  `kof_shell_pipeline`); `PipelineE2ETest` 2/2; the process battery 17/17
+  with the whole runtime still ASSEMBLING and LINKING in the real Mach-O
+  toolchain; the seam ratchet **FALLS 78 → 49**. **WHAT REMAINS OUT OF THE
+  SEAM (named):** the io2/io3/io-copy set, the web listen/responses and the
+  net front — plus, for the macOS target, the program's own text (the M-4
+  TLS), the M-7 runner and the arm64 face.
+
+  **M-6 SLICE 16 LANDED 24/11 — the OTHER half of the process family
+  (`kof_process_run`) left the raw Linux syscall ABI (known-bugs §1237).** The
+  `process.run(...)` API opened its pipes, forked, dup2'd, executed
+  (`execveat`), waited (`wait4`), killed, polled, marked `FD_CLOEXEC` and
+  opened/read/wrote/closed/exited with raw syscalls. The 30 sites now call
+  the seam family landed with the spawn — the Linux bodies keep the syscalls
+  of always (the semantics do not change), the Darwin bodies are the
+  libSystem. **PROOF (executed):** `NativeMacOSProcessSeamE2ETest` 3/3 —
+  RED-first (the raw syscall INSTRUCTION is back on the old tree; the
+  assertion looks at the instruction, not the word — the label
+  `.Lkof_proc_run_fail_syscall` carries it) and now covering BOTH faces; the
+  process battery 20/20 with the whole runtime still ASSEMBLING and LINKING
+  in the real Mach-O toolchain; the seam ratchet **FALLS 103 → 78**. **THE
+  LAST RAW FILE OF THE FAMILY:** the SHELL pipeline
+  (`RuntimeShellPipeline`, 29 sites) — then the M-2 row is done and what
+  remains for the macOS target is the program's own text (the ELF-only faces
+  the program carries: M-4's TLS), the M-7 runner and the arm64 face.
+
+  **M-6 SLICE 15 LANDED 24/11 — the SPAWN of the runtime left the raw Linux
+  syscall ABI (known-bugs §1235).** `kof_process_spawn` opened the pipes,
+  forked, wired the child's stdin/stdout, marked `FD_CLOEXEC`, executed
+  (`execveat`) and waited (`wait4`) with raw syscalls — a face that does not
+  exist on the Darwin, where there is no syscall at all. The 25 sites now
+  call the seam family (`kof_plat_pipe2`, `kof_plat_fork`, `kof_plat_dup2`,
+  `kof_plat_exec`, `kof_plat_wait`, `kof_plat_kill`, `kof_plat_cloexec`):
+  the Linux bodies are the syscalls of always (the semantics do not change),
+  the Darwin bodies are the libSystem with the failure normalized to
+  `-errno`. **THE TWO MEASURED DIFFERENCES:** the Linux `pipe2` does not
+  exist on the Darwin — the body does `pipe` and then `fcntl(F_SETFD,
+  FD_CLOEXEC)` on both descriptors when the site asked for `O_CLOEXEC`; and
+  the Linux `execveat` does not either — with the `AT_FDCWD` it is the same
+  `execve`. **PROOF (executed):** `NativeMacOSProcessSeamE2ETest` 3/3
+  (RED-first — the raw syscall is back on the old tree); the process battery
+  15/15 (`ProcessResultContentE2ETest`, `ProcessResultNameE2ETest`,
+  `ProcessResultWholePrintE2ETest`, `ProcessRunCrossE2ETest`); the whole
+  runtime still ASSEMBLES and LINKS in the real Mach-O toolchain
+  (`NativeMacOSRuntimeAssemblyE2ETest` + `NativeMacOSLinkE2ETest`); the
+  seam ratchet **FALLS 127 → 103**. **THE NEXT ROWS:** the `kof_process_run`
+  face (the other half of the family, still raw), the SHELL pipeline, the
+  TLS ELF-only that the program carries (M-4), the M-7 runner and the
+  arm64 face.
+
+  **M-6 SLICE 14 / M-7 FACE 1 LANDED 24/11 — the macOS runtime LINKS into a
+  real Mach-O executable, proven on THIS host.** The zig toolchain ships a
+  Mach-O linker, so the toolchain chain no longer needs the Apple host —
+  only the RUN does. Three translator gaps the real LINK measured (known-bugs
+  §1231): the GNU `.lcomm` had no Mach-O form (the `vk64_scratch` table was
+  referenced but never DEFINED) — it becomes `.zerofill __DATA,__bss,_SYM,
+  SIZE,ALIGN`; `__error` (the Darwin errno accessor, a C name already
+  starting with `_`) got no prefix ("undefined symbol: __error") — it
+  becomes `___error`; and a displacement with a symbol
+  (`128+vk64_scratch(%rip)`) was eaten as ONE NUMBER by the operand scanner,
+  so the symbol inside was never prefixed. **PROOF (executed):**
+  `NativeMacOSLinkE2ETest` 1/1 — the whole runtime (with the
+  ELF-only faces removed and the PROGRAM-side data stubbed and NAMED — the
+  profile does not emit the program yet: NATIVE005) is assembled and linked
+  by the real Mach-O toolchain into an executable, and the test asserts the
+  MH_MAGIC_64 `0xFEEDFACF`; RED-first measured (on the old translator the
+  link fails with exactly `__error` and `vk64_scratch`); the macOS battery
+  70 tests 0F. **WHAT IT PROVES AND WHAT IT DOES NOT (honest):** the
+  assemble + link + artifact-format chain is proven on THIS host; the RUN
+  still needs the M-7 macos-14 host, and the arm64 face is the next row.
+
+  **M-6 SLICE 13 LANDED 24/11 — THE TRANSLATOR'S LAST BLOCKER FALLS: the WHOLE
+  runtime assembles end-to-end in the real Mach-O assembler.** The Vulkan face
+  (the `vk64_*` tables, 7 files) reached them with the ELF
+  ABSOLUTE-with-base form (`leaq 4608+vk64_scratch(%rcx), %rdx`, `cmpq
+  vk64_wcaps(%rcx), %rax`), which the Mach-O (x86-64) refuses with "32-bit
+  absolute addressing is not supported in 64-bit mode" (measured). The 85
+  sites now use the form valid on BOTH targets: a RIP-relative base plus the
+  register (`leaq vk64_scratch(%rip), %r11` + `leaq 132(%r11,%rcx), %rdx`);
+  the scratch is `%r11`, free in all the seven files (measured: zero
+  occurrences). **PROOF (executed):** `NativeMacOSRuntimeAssemblyE2ETest`
+  1/1 — the test now REQUIRES `rc=0` and the whole translated runtime is
+  assembled by the REAL Mach-O assembler (RED-first measured: on the old tree
+  it fails on the Vk sites); `VkRuntimeAsmLanguageTest` 1/1; the macOS
+  battery 66 tests 0F. **WHAT THIS MEANS (honest):** the translator is no
+  longer the blocker — what remains for the macOS target is the M-7 runner
+  (a real macos-14 host: the link and the RUN) and the arm64 face; the
+  ELF-only faces (the raw syscall, the TLS local-exec) stay named by the
+  NATIVE005 refusal until the M-2/M-4 migration reaches them.
+
+  **M-6 SLICE 12 LANDED 24/11 (the runtime families lost the ELF
+  absolute-indexed addressing — and the WHOLE runtime now assembles in the
+  real Mach-O assembler).** The DB slot tables (`RuntimeDb2`/`RuntimeDb3`),
+  the MySQL column names (`RuntimeDb5`/`NativeDbPrepared`), the
+  decimal-power table (`RuntimeStringParseFp`) and the WAV frame size
+  (`RuntimeMediaWav`) reached their globals with `sym(,%reg,8)` /
+  `leal 0(,%rcx,2)` — the ELF absolute-indexed form, which the Mach-O
+  (x86-64) refuses with "32-bit absolute addressing is not supported in
+  64-bit mode" (measured). The 12 sites now use the form valid on BOTH
+  targets: a RIP-relative base plus the index (`leaq sym(%rip), %r11` +
+  `movq (%r11,%rcx,8), %rax`); the WAV frame size became `leal (%rcx,%rcx),
+  %edx` (2*channels, no absolute base at all). **PROOF (executed):**
+  `NativeMacOSRuntimeAssemblyE2ETest` 1/1 — the whole translated runtime is
+  assembled by the REAL Mach-O assembler, and the only remaining failure is
+  the NAMED Vulkan face (the `vk64_*` family, still on the
+  absolute-with-base form `sym+off(%reg)`); on the old tree the same test
+  fails naming the dtoa table. The DB/media/macOS battery: 171 run / 3F (the
+  three are the riscv64 cross tests — this sandbox has no riscv64 sysroot:
+  `/lib/ld-linux-riscv64-lp64d.so.1` is absent, an environmental condition)
+  / 11 skipped. **THE LAST NAMED FAMILY:** the Vulkan chain64 (12 files) —
+  its `sym+off(%reg)` form needs the same RIP-relative base plus the
+  register; after it, the whole runtime assembles end-to-end and the macOS
+  profile's remaining blocker is the M-7 runner (the real macos-14 host).
+
+  **M-6 SLICE 11 LANDED 24/11 (the runtime CACHE lost the ELF absolute-indexed
+  addressing — the last blocker measured in the cache family).** The cache
+  accessed its global tables with `kof_cache_keys(,%r12,8)`: the ELF
+  absolute-indexed form. The Mach-O (x86-64) does not have it — the real
+  assembler refuses it with "32-bit absolute addressing is not supported in
+  64-bit mode" (measured). The 26 cache sites now use the form valid on BOTH
+  targets: a RIP-relative base plus the index (`leaq kof_cache_keys(%rip),
+  %r11` + `movq (%r11,%r12,8), %rax`). **THE REWRITE IS IN THE EMITTER, not
+  in the translator:** the translator works line by line and cannot know
+  which registers are live, while the cache does not use `%r11` at all
+  (measured: zero occurrences) — so `%r11` is the scratch register.
+  **PROOF (executed):** `NativeCacheRipRelativeE2ETest` 3/3 — RED-first 2
+  failures on the old tree, one of them the REAL Mach-O assembler rejecting
+  the old text with the measured error — and the native behaviour
+  (round-trip, overwrite, missing key, TTL, delete) is unchanged.
+
+  **M-6 SLICE 10 LANDED 24/11 (the `io` write/delete faces joined the seam — and
+  the append descriptor was living in a register the libSystem destroys).**
+  `kof_io_append_text` kept the descriptor in `%rdi` and reused it AFTER the
+  write (`movq %rdi, %rdi; call kof_plat_close`): the Linux syscall happens
+  to preserve `%rdi`, but the Darwin libSystem call DESTROYS it — the close
+  would close an arbitrary descriptor (known-bugs §1214). The descriptor now
+  lives in a callee-saved register, and the `io` write/delete faces moved to
+  the seam (`kof_plat_open`, `kof_plat_unlink`, `kof_plat_rmdir` — the Darwin
+  `unlink`/`rmdir` with the failure normalized to `-errno`).
+  **THE TRANSLATOR LEARNED SIX FACES (known-bugs §1215):** assembling the
+  real runtime in Mach-O showed that a comment whose first word is a
+  directive keyword (`# if V & 1: …`) is a PREPROCESSOR directive for the
+  Mach-O assembler ("unterminated conditional directive") — the marker
+  becomes `//` (an ordinary comment stays verbatim, the M-1 contract);
+  `.hword`/`.4byte`/`.8byte`/`.balign` are GNU ("unknown directive");
+  `.pushsection`/`.popsection` are ELF ("unexpected token"); the Mach-O
+  `.align` accepts at most 16; and a GNU numeric label (`1:`) is LOCAL —
+  prefixing it collided with the other label numbered 1. **PROOF
+  (executed):** `NativeMacOSIoWriteSeamE2ETest` 5/5 (the real Mach-O
+  assembler accepts the changed fragment) and `NativeMachOTranslatorE2ETest`
+  7/7 — RED-first 6 failures on the old translator; `NativeMacOSProfileE2ETest`
+  12/12 (the whole hello program still assembles); the io battery 26 tests
+  0F. **STILL OPEN (named):** the ELF absolute-indexed addressing
+  (`movq _sym(,%r12,8), %rax`) has no Mach-O equivalent — it needs the
+  instruction rewritten — so the WHOLE runtime does not assemble end-to-end
+  yet; the io faces are proved by their fragment.
+
+  **M-6 SLICE 9 LANDED 24/11 (the two sibling environ sites joined the seam —
+  the log level and the secret lookup).** `.Llog_parse_level` (the
+  `KOF_LOG_LEVEL` threshold) and `kof_sec_secret_get` (the
+  `secrets.get(...)` lookup) opened `/proc/self/environ` themselves — the
+  same face that cannot exist on the Darwin. Both now delegate to
+  `kof_plat_env_get`: the log site takes the value as a `KofString`
+  (len@16, data@24) and keeps its length-based dispatch untouched; the
+  secret site copies the name into a C string (the seam's contract) and
+  returns the seam's `KofString*` — the same value the old scan produced.
+  The Linux procfs path no longer survives anywhere in the macOS profile.
+  **PROOF (executed):** `NativeMacOSEnvSeamE2ETest` 7/7 (RED-first 2
+  failures on the old tree) with the log/security/config battery 151 tests
+  0F (`NativeLogE2ETest` 7, `KofLogE2ETest` 12, `NativeLogCrossTest` 7,
+  `KofSecurityTest` 42); the seam ratchet **FALLS 136 → 130**; the zig
+  `x86_64-macos-none` assembler accepts the whole translated runtime. **A
+  NOTE ON THE MEASUREMENT (honest):** the first landing attempt crashed the
+  native binary (exit 139) because the migrated site's exit still restored
+  the old 16 KB buffer — the frame was unbalanced; the log battery caught it
+  and the fix is in the same commit.
+
+  **M-6 SLICE 8 LANDED 24/11 (the ENV/CONFIG family of the seam — and the
+  Darwin has no `/proc`).** The environment lookup read
+  `/proc/self/environ` itself, with raw `open`/`read`/`close` — a face that
+  cannot exist on the Darwin, where the procfs does not. The lookup site is
+  now a delegation to `kof_plat_env_get`, whose bodies carry the SAME
+  contract (`rdi` = the name as a C string, `rax` = `KofString* | 0`): on
+  Linux the procfs scan, now INSIDE the seam (`kof_plat_open`/`kof_plat_read`/
+  `kof_plat_close`); on Darwin the libSystem `getenv` plus the `KofString`
+  construction. The seam also gained `kof_plat_open` — the Linux syscall 2,
+  and on the Darwin the variadic `open` (so `%al=0`) with the failure
+  normalized to `-errno` through `int *__error(void)`. **A SECOND DESCRIPTOR
+  LEAK, FIXED AT THE ROOT IN THE SAME SLICE:** the config-file descriptor
+  lived in `%rcx`, and the syscall DESTROYS `%rcx` (x86-64 Linux syscall
+  ABI) — the `close` that followed the read received garbage, failed with
+  EBADF, and the descriptor leaked on every config-file read (known-bugs
+  §1211). The fd now lives in a frame slot (`16384(%rsp)`), never in a
+  register the syscall destroys. **PROOF (executed):**
+  `NativeMacOSEnvSeamE2ETest` 5/5 (RED-first 4 failures on the old tree) and
+  `NativeConfigEnvFdLeakE2ETest` 3/3 (RED measured on the old tree: the
+  native binary under `ulimit -n 64` dies at read **139** with `leak at
+  139`); the native/config battery 84 tests 0F; the seam ratchet **FALLS
+  141 → 136**; the zig `x86_64-macos-none` assembler accepts the whole
+  translated runtime. **WHAT IS STILL MISSING (honest):** the two sibling
+  environ sites (`kof_sec_secret_get` in `RuntimeSecurity11` and
+  `.Llog_parse_level` in `RuntimeLog1`) still read the procfs themselves —
+  they are the next row of this family; the RUN still needs the M-7 macos-14
+  runner.
+
+  **M-6 SLICE 6 LANDED 23/11 (the HTTP/socket family of the seam — and the
+  Darwin `setsockopt`/`getsockopt` are NOT the syscall with other numbers).**
+  The `kof.http` core opened, configured and waited on its socket with FIVE
+  raw syscalls (`fcntl=72` with `O_NONBLOCK=2048`, `connect=42`, `poll=7`,
+  `setsockopt=54`/`getsockopt=55` with `SOL_SOCKET=1` and
+  `SO_RCVTIMEO=20`/`SO_SNDTIMEO=21`/`SO_ERROR=4`). It now goes through the
+  seam family `kof_plat_connect`/`kof_plat_nonblock`/`kof_plat_poll`/
+  `kof_plat_sock_timeout`/`kof_plat_sock_error` — the sites only swapped
+  "movq $N, %rax; syscall" for "call". **THE MEASURED DARWIN CONTRACT (SDK
+  headers, not guessed):** `O_NONBLOCK` **4** (2048 on Linux), `SOL_SOCKET`
+  **0xffff** (1), `SO_RCVTIMEO` **0x1006** (20), `SO_SNDTIMEO` **0x1005**
+  (21), `SO_ERROR` **0x1007** (4); the 4th argument travels in `%rcx` (SysV)
+  instead of `%r10` (the syscall register); the errno comes from
+  `int *__error(void)` with `-1` as the failure — the body returns `-errno`,
+  like the kernel, and translates the Darwin `EINPROGRESS=36` into the
+  contract value **115** so the port-neutral site keeps ONE comparison.
+  **THE DEFECTS FOUND AND FIXED BEFORE THE LANDING (each one is a test now):**
+  the 0/1 selector was tested AFTER `%esi` had already been overwritten with
+  `F_SETFL`/`SOL_SOCKET` (the branch went the wrong way, unreachable); the
+  `struct timeval` was filled BEFORE `%rsp` was aligned, so the address
+  handed to `setsockopt` no longer pointed at it (and a stray `addq $16`
+  after the frame restore would have corrupted it); the Darwin `getsockopt`
+  wants a POINTER to the `socklen_t`, not the value; the variadic `fcntl`
+  needs `%al=0`; and the LINUX body tested the seconds instead of the
+  selector (the `SO_SNDTIMEO` path was dead). **PROOF (executed):**
+  `NativeMacOSHttpSocketE2ETest` 6/6 — RED on the old tree (5 of 6 fail: the
+  seam symbols do not exist), green on the new one, and the zig
+  `x86_64-macos-none` assembler accepts the whole translated runtime; the
+  HTTP/native battery 103 tests 0F (the Linux bodies keep the syscall
+  contract — `KofHttpNativeTimeoutE2ETest` really connects); the seam ratchet
+  **FALLS 148 → 141** (the seven sites are inside the seam now). **WHAT IS
+  STILL MISSING (honest):** the RUN needs a real macos-14 host (M-7), and the
+  arm64 face needs the cross aarch64 emitter.
+
   **M-6 SLICE 5 LANDED 22/11 — THE GATE'S OWN BLIND SPOT CLOSED: the x86
   ratchet was watching half the surface.** The seam gate counts the system
   access that still bypasses the seam — the promise is "the seam cannot
@@ -809,7 +1246,7 @@ compiles and runs **identical** on `x86_64`, `aarch64 (qemu)`, `riscv64 (qemu)` 
   socket family — its libSystem equivalents (`socket`, `connect`, `fcntl`,
   `poll`, `setsockopt`) keep the SAME SysV registers, and the option
   constants are the thing to measure next (`SO_RCVTIMEO` is 20 on Linux and
-  0x1002 on Darwin).
+  0x1006 on Darwin — measured in slice 6).
 
   **M-6 SLICE 4 LANDED 22/11 (the `kof.http` clock through the seam) — the
   circuit-breaker's clock asked the Darwin for the LINUX clock id.** The

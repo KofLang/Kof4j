@@ -1,0 +1,531 @@
+package quantum
+
+// kof.quantum — Density matrices (Quantum 2.0, Phase 2).
+//
+// The density operator rho represents BOTH pure states (rho = |psi><psi|) and
+// MIXED states (statistical ensembles rho = sum p_i |psi_i><psi_i|, plus the
+// post-noise states of a channel). It is a d x d complex matrix with three
+// defining properties, ALL checked numerically:
+//
+//   (1) HERMITIAN:   rho = rho-dagger
+//   (2) UNIT TRACE:  Tr(rho) = 1
+//   (3) POSITIVE SEMIDEFINITE: every eigenvalue >= 0 (within eps)
+//
+// A state is PURE when purity Tr(rho^2) = 1 (rank 1) and MIXED when
+// Tr(rho^2) < 1. The maximally mixed state is I/d (purity 1/d).
+//
+// This type COEXISTS with the state vector (`StateVector`): a pure state has
+// an exact conversion `pureDensity(psi)` and a density matrix of rank 1
+// converts back (`densityToVector`, refusing a mixed state with QNT034). The
+// state-vector simulator is untouched; the density matrix is the natural
+// representation for NOISE (a channel maps rho -> sum K_i rho K_i-dagger),
+// reduced subsystems (partial trace) and the quantum metrics.
+//
+// The representation is a raw CMatrix (square d x d). The class is mutable
+// only in the sense the existing `StateVector` is (the simulator writes back);
+// the invariants are re-checked by the constructors and probes.
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.VectorMatrix
+import quantum.Register
+import quantum.SimulatorCore
+
+// DensityMatrix — a d x d density operator (Hermitian, unit trace, PSD).
+class DensityMatrix {
+    private Int dimensionSize
+    private CMatrix data
+
+    // constructor — from a d x d CMatrix, checking Hermiticity + unit trace
+    // (+ PSD via eigenvalues). Refuses:
+    //   QNT033 — not Hermitian
+    //   QNT034 — trace is not 1
+    //   QNT035 — a negative eigenvalue (not positive semidefinite)
+    constructor(matrix: CMatrix, eps: Double) {
+        if (matrix.rows() != matrix.cols()) {
+            throw "QNT030: a density matrix is square"
+        }
+        if (!cmIsHermitian(matrix, eps)) {
+            throw "QNT033: density matrix is not Hermitian"
+        }
+        var tr = cmTrace(matrix)
+        if (math.abs(tr.re - 1.0) > eps || math.abs(tr.im) > eps) {
+            throw "QNT034: density matrix trace must be 1"
+        }
+        var e = hermitianEigen(matrix, 1e-12)
+        var k = 0
+        while (k < e.count()) {
+            if (e.values().get(k) < -eps) {
+                throw "QNT035: density matrix has a negative eigenvalue (" + e.values().get(k) + ")"
+            }
+            k = k + 1
+        }
+        this.dimensionSize = matrix.rows()
+        this.data = matrix
+    }
+
+    // fromRaw — build WITHOUT the eigenvalue check (fast path when the
+    // caller PROMISES the matrix is a valid state, e.g. internal evolution
+    // of an already-validated density matrix). Still checks shape/Hermitian/
+    // trace via the normal constructor when `validate` is true.
+    public static fromRaw(matrix: CMatrix, eps: Double): DensityMatrix {
+        return DensityMatrix(matrix, eps)
+    }
+
+    // dimension — d (the Hilbert-space dimension).
+    public dimension(): Int { return this.dimensionSize }
+
+    // matrix — the underlying d x d complex matrix.
+    public matrix(): CMatrix { return this.data }
+
+    // at(row, col) — one entry.
+    public at(Int row, Int col): Complex { return this.data.at(row, col) }
+
+    // reAt / imAt — flat accessors.
+    public reAt(Int row, Int col): Double { return this.data.reAt(row, col) }
+
+    public imAt(Int row, Int col): Double { return this.data.imAt(row, col) }
+
+    // setAt — write one entry (mutates; the caller owns the invariant).
+    public setAt(Int row, Int col, Complex value) { this.data.setAt(row, col, value) }
+
+    // replaceMatrix — swap the underlying matrix (the simulator's write-back).
+    public replaceMatrix(matrix: CMatrix) {
+        this.data = matrix
+        this.dimensionSize = matrix.rows()
+    }
+
+    // copy — an independent copy.
+    public copy(): DensityMatrix {
+        return DensityMatrix.fromRaw(this.data.copy(), 1e-9)
+    }
+
+    // toString — diagnostics.
+    public toString(): String {
+        return "DensityMatrix(" + this.dimensionSize + "x" + this.dimensionSize + ")"
+    }
+}
+
+// ── constructors ──────────────────────────────────────────────────────────
+
+// pureDensity — rho = |psi><psi| for a pure state vector. Refuses QNT020
+// when psi is not normalized (a density matrix must have trace 1).
+DensityMatrix pureDensity(StateVector psi) {
+    var d = psi.dimension()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < d * d) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < d) {
+        var col = 0
+        while (col < d) {
+            // psi_i * conj(psi_j)
+            var ai = psi.amplitude(row)
+            var aj = psi.amplitude(col)
+            r.set(row * d + col, ai.re * aj.re + ai.im * aj.im)
+            i.set(row * d + col, ai.im * aj.re - ai.re * aj.im)
+            col = col + 1
+        }
+        row = row + 1
+    }
+    var m = CMatrix(d, d, r, i)
+    // check trace == 1 (== normalized psi)
+    var tr = cmTrace(m)
+    if (math.abs(tr.re - 1.0) > 1e-9) {
+        throw "QNT020: the pure-state density matrix is not normalized"
+    }
+    return DensityMatrix.fromRaw(m, 1e-9)
+}
+
+// mixedDensity — a statistical mixture sum_i weight_i |psi_i><psi_i|.
+// `states` and `weights` are parallel lists; the weights must be
+// non-negative and sum to 1 (refuses QNT034), the states normalized (QNT020).
+DensityMatrix mixedDensity(List<StateVector> states, List<Double> weights) {
+    if (states.size() != weights.size() || states.size() == 0) {
+        throw "QNT034: mixedDensity needs one weight per state"
+    }
+    var d = states.get(0).dimension()
+    var r = listOf<Double>()
+    var i = listOf<Double>()
+    var k = 0
+    while (k < d * d) {
+        r.add(0.0)
+        i.add(0.0)
+        k = k + 1
+    }
+    var total = 0.0
+    var s = 0
+    while (s < states.size()) {
+        var psi = states.get(s)
+        if (psi.dimension() != d) {
+            throw "QNT034: all mixed states must have the same dimension"
+        }
+        var w = weights.get(s)
+        if (w < 0.0) {
+            throw "QNT034: mixed-state weights must be non-negative"
+        }
+        total = total + w
+        // accumulate w * |psi><psi|
+        var row = 0
+        while (row < d) {
+            var col = 0
+            while (col < d) {
+                var ai = psi.amplitude(row)
+                var aj = psi.amplitude(col)
+                var idx = row * d + col
+                var rr = ai.re * aj.re + ai.im * aj.im
+                var ii = ai.im * aj.re - ai.re * aj.im
+                r.set(idx, r.get(idx) + w * rr)
+                i.set(idx, i.get(idx) + w * ii)
+                col = col + 1
+            }
+            row = row + 1
+        }
+        s = s + 1
+    }
+    if (math.abs(total - 1.0) > 1e-9) {
+        throw "QNT034: mixed-state weights must sum to 1"
+    }
+    return DensityMatrix(CMatrix(d, d, r, i), 1e-9)
+}
+
+// maximallyMixed — I/d (the completely depolarized state).
+DensityMatrix maximallyMixed(Int d) {
+    if (d <= 0) {
+        throw "QNT030: density matrix dimension must be positive"
+    }
+    var m = cmScaleReal(cmIdentity(d), 1.0 / d.toDouble())
+    return DensityMatrix(m, 1e-9)
+}
+
+// densityFromSquare — build from the existing square ComplexMatrix (must be
+// a valid density matrix).
+DensityMatrix densityFromSquare(ComplexMatrix m, Double eps) {
+    return DensityMatrix(cmFromSquare(m), eps)
+}
+
+// densityToSquare — convert back to a square ComplexMatrix (for the existing
+// matrix API: gates, `mIsUnitary` etc.).
+ComplexMatrix densityToSquare(DensityMatrix dm) {
+    return cmToSquare(dm.matrix())
+}
+
+// ── pure/mixed predicates ─────────────────────────────────────────────────
+
+// dmTrace — Tr(rho) (a Complex; its real part is 1 for a valid state).
+Complex dmTrace(DensityMatrix dm) {
+    return cmTrace(dm.matrix())
+}
+
+// dmPurity — Tr(rho^2) = sum_{ij} |rho_ij|^2 (1 for a pure state, 1/d for
+// the maximally mixed state). A real scalar.
+Double dmPurity(DensityMatrix dm) {
+    var m = dm.matrix()
+    var n = m.rows()
+    var total = 0.0
+    var row = 0
+    while (row < n) {
+        var col = 0
+        while (col < n) {
+            var v = m.at(row, col)
+            total = total + v.re * v.re + v.im * v.im
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return total
+}
+
+// dmIsPure — purity within eps of 1.
+Bool dmIsPure(DensityMatrix dm, Double eps) {
+    return math.abs(dmPurity(dm) - 1.0) <= eps
+}
+
+// dmIsMixed — not pure (purity < 1 - eps).
+Bool dmIsMixed(DensityMatrix dm, Double eps) {
+    return !dmIsPure(dm, eps)
+}
+
+// dmIsValid — re-checks Hermitian + unit trace + PSD within eps (a probe
+// for callers that built a matrix by hand).
+Bool dmIsValid(DensityMatrix dm, Double eps) {
+    return cmIsHermitian(dm.matrix(), eps)
+        && math.abs(cmTrace(dm.matrix()).re - 1.0) <= eps
+        && math.abs(cmTrace(dm.matrix()).im) <= eps
+        && dmMinEigenvalue(dm, eps) >= -eps
+}
+
+// dmMinEigenvalue — the smallest eigenvalue of rho (via hermitianEigen).
+Double dmMinEigenvalue(DensityMatrix dm, Double eps) {
+    var e = hermitianEigen(dm.matrix(), 1e-12)
+    return e.values().get(0)
+}
+
+// dmEigenvalues — the eigenvalues of rho (sorted ascending: Tr(rho^2) =
+// sum lambda^2 is the purity check).
+List<Double> dmEigenvalues(DensityMatrix dm) {
+    return hermitianEigen(dm.matrix(), 1e-12).values()
+}
+
+// densityToVector — recover the pure state |psi> from a rank-1 density
+// matrix: the eigenvector of the largest eigenvalue, up to a phase chosen so
+// the largest-modulus amplitude is real positive (a deterministic gauge).
+// Refuses QNT036 when the state is mixed (rank > 1).
+StateVector densityToVector(DensityMatrix dm, Double eps) {
+    var e = hermitianEigen(dm.matrix(), 1e-12)
+    var vals = e.values()
+    // count non-zero eigenvalues
+    var nonZero = 0
+    var k = 0
+    while (k < vals.size()) {
+        if (vals.get(k) > eps) {
+            nonZero = nonZero + 1
+        }
+        k = k + 1
+    }
+    if (nonZero != 1) {
+        throw "QNT036: a mixed state has no single state-vector representation"
+    }
+    // the eigenvector of the (single) non-zero eigenvalue is the LAST column
+    var v = e.vectors()
+    var n = dm.dimension()
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var row = 0
+    while (row < n) {
+        rr.add(v.at(row, n - 1).re)
+        ii.add(v.at(row, n - 1).im)
+        row = row + 1
+    }
+    var psi = stateVector(rr, ii)
+    // deterministic phase: make the largest-modulus amplitude real positive
+    var best = 0
+    var bestMag = 0.0
+    k = 0
+    while (k < n) {
+        var a = psi.amplitude(k)
+        var mag = math.sqrt(a.re * a.re + a.im * a.im)
+        if (mag > bestMag) {
+            bestMag = mag
+            best = k
+        }
+        k = k + 1
+    }
+    var lead = psi.amplitude(best)
+    var leadMag = math.sqrt(lead.re * lead.re + lead.im * lead.im)
+    if (leadMag > 0.0) {
+        // multiply by conj(lead)/|lead| to rotate lead to a positive real
+        var ar = lead.re / leadMag
+        var ai = -lead.im / leadMag
+        k = 0
+        while (k < n) {
+            var a = psi.amplitude(k)
+            psi.setParts(k, a.re * ar - a.im * ai, a.re * ai + a.im * ar)
+            k = k + 1
+        }
+    }
+    return psi
+}
+
+// ── evolution ─────────────────────────────────────────────────────────────
+
+// dmApplyUnitary — the unitary evolution rho' = U rho U-dagger of a d x d
+// unitary gate matrix (square ComplexMatrix, or CMatrix).
+DensityMatrix dmApplyUnitary(DensityMatrix dm, CMatrix u, Double eps) {
+    if (u.rows() != dm.dimension() || u.cols() != dm.dimension()) {
+        throw "QNT031: the unitary does not match the density matrix dimension"
+    }
+    var m = cmMul(cmMul(u, dm.matrix()), cmConjugateTranspose(u))
+    // the evolution preserves Hermiticity/trace/PSD (exactly, up to float)
+    return DensityMatrix(m, eps)
+}
+
+// ── tensor product ────────────────────────────────────────────────────────
+
+// dmTensor — the tensor product rho_A (x) rho_B (dimension d_A*d_B).
+DensityMatrix dmTensor(DensityMatrix a, DensityMatrix b, Double eps) {
+    return DensityMatrix(cmTensor(a.matrix(), b.matrix()), eps)
+}
+
+// dmCombineVector — tensor product of density matrices built from two state
+// vectors (the pure-product shortcut: rho_AB = rho_A (x) rho_B).
+DensityMatrix dmCombinePure(StateVector a, StateVector b) {
+    return pureDensity(vTensor(a, b))
+}
+
+// ── partial trace and reduced subsystems ──────────────────────────────────
+
+// partialTraceKeep — the reduced density matrix of the subsystems listed in
+// `keep` (in the order given), tracing out the rest. `count` is the number
+// of d-level systems (d = levels). The composite is d^count dimensional;
+// the kept subsystem has dimension d^keep.size().
+//
+// Index convention: big-endian — system 0 is the most significant digit.
+// For a bipartite AB, `partialTraceKeep(rho_AB, 2, 2, [0])` gives rho_A and
+// `[... [1]]` gives rho_B.
+DensityMatrix partialTraceKeep(DensityMatrix rho, Int count, Int d, List<Int> keep, Double eps) {
+    var dim = rho.dimension()
+    var full = registerDimension(count, d)
+    if (dim != full) {
+        throw "QNT037: the density matrix dimension does not match count x levels"
+    }
+    // the kept subspace dimension
+    var keepDim = 1
+    var k = 0
+    while (k < keep.size()) {
+        keepDim = keepDim * d
+        k = k + 1
+    }
+    // the traced (environment) systems
+    var traced = listOf<Int>()
+    var sys = 0
+    while (sys < count) {
+        if (!keep.contains(sys)) {
+            traced.add(sys)
+        }
+        sys = sys + 1
+    }
+    var traceDim = 1
+    k = 0
+    while (k < traced.size()) {
+        traceDim = traceDim * d
+        k = k + 1
+    }
+    // build the (keep x keep) reduced matrix
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    k = 0
+    while (k < keepDim * keepDim) {
+        rr.add(0.0)
+        ii.add(0.0)
+        k = k + 1
+    }
+    // iterate over the traced-digit combinations (the diagonal sum)
+    var tr = 0
+    while (tr < traceDim) {
+        // kept indices: for each pair (i, j) of kept basis indices, add
+        // rho[fullIndex(i, tr)][fullIndex(j, tr)].
+        var i = 0
+        while (i < keepDim) {
+            var j = 0
+            while (j < keepDim) {
+                var rowFull = combineIndex(i, tr, count, d, keep, traced)
+                var colFull = combineIndex(j, tr, count, d, keep, traced)
+                var v = rho.at(rowFull, colFull)
+                var idx = i * keepDim + j
+                rr.set(idx, rr.get(idx) + v.re)
+                ii.set(idx, ii.get(idx) + v.im)
+                j = j + 1
+            }
+            i = i + 1
+        }
+        tr = tr + 1
+    }
+    var m = CMatrix(keepDim, keepDim, rr, ii)
+    return DensityMatrix(m, eps)
+}
+
+// combineIndex — the full basis index of `keptIndex` (digits for `keep`)
+// and `tracedIndex` (digits for `traced`) in the big-endian register.
+Int combineIndex(Int keptIndex, Int tracedIndex, Int count, Int d, List<Int> keep, List<Int> traced) {
+    // unpack the kept digits (MSB = keep[0]) and traced digits (MSB = traced[0])
+    var keepDigits = indexDigits(keptIndex, keep.size(), d)
+    var traceDigits = indexDigits(tracedIndex, traced.size(), d)
+    var full = 0
+    var system = 0
+    var ki = 0
+    var ti = 0
+    while (system < count) {
+        if (ki < keep.size() && keep.get(ki) == system) {
+            full = full * d + keepDigits.get(ki)
+            ki = ki + 1
+        } else {
+            full = full * d + traceDigits.get(ti)
+            ti = ti + 1
+        }
+        system = system + 1
+    }
+    return full
+}
+
+// partialTraceSystem — the reduced density matrix after tracing out the
+// single system `pos` (the complement is kept, in its natural order).
+DensityMatrix partialTraceSystem(DensityMatrix rho, Int count, Int d, Int pos, Double eps) {
+    var keep = listOf<Int>()
+    var sys = 0
+    while (sys < count) {
+        if (sys != pos) {
+            keep.add(sys)
+        }
+        sys = sys + 1
+    }
+    return partialTraceKeep(rho, count, d, keep, eps)
+}
+
+// partialTranspose — the partial transpose on the subsystem `pos` (the
+// Peres-Horodecki criterion's ingredient: negativity is computed from its
+// eigenvalues). For a bipartite A(0) B(1) state, partial transpose on A
+// swaps A's indices: rho^{T_A}[a b, a' b'] = rho[a' b, a b'].
+// NOTE: the partial transpose of an ENTANGLED state is NOT positive — it is
+// a Hermitian matrix, not a state, so the result is a bare CMatrix (the
+// DensityMatrix constructor would refuse the negative eigenvalue, QNT035).
+CMatrix partialTranspose(DensityMatrix rho, Int count, Int d, Int pos, Double eps) {
+    var dim = rho.dimension()
+    var full = registerDimension(count, d)
+    if (dim != full) {
+        throw "QNT037: the density matrix dimension does not match count x levels"
+    }
+    var stride = wireStride(count, d, pos)
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var k = 0
+    while (k < dim * dim) {
+        rr.add(0.0)
+        ii.add(0.0)
+        k = k + 1
+    }
+    var row = 0
+    while (row < dim) {
+        var rowDigit = (row / stride) % d
+        var col = 0
+        while (col < dim) {
+            var colDigit = (col / stride) % d
+            // swap the subsystem digit between row and col
+            var newRow = row + (colDigit - rowDigit) * stride
+            var newCol = col + (rowDigit - colDigit) * stride
+            var v = rho.at(newRow, newCol)
+            rr.set(row * dim + col, v.re)
+            ii.set(row * dim + col, v.im)
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(dim, dim, rr, ii)
+}
+
+// ── channel application (Kraus) ───────────────────────────────────────────
+
+// dmApplyKraus — apply the quantum channel with Kraus operators
+// K_i: rho' = sum_i K_i rho K_i-dagger. Each K_i is a d x d CMatrix (the
+// channel acts on the whole d-dimensional system). Refuses QNT038 when a
+// Kraus operator does not match the dimension.
+DensityMatrix dmApplyKraus(DensityMatrix rho, List<CMatrix> operators, Double eps) {
+    var d = rho.dimension()
+    var acc = cmZero(d, d)
+    var i = 0
+    while (i < operators.size()) {
+        var k = operators.get(i)
+        if (k.rows() != d || k.cols() != d) {
+            throw "QNT038: Kraus operator dimension does not match the density matrix"
+        }
+        var term = cmMul(cmMul(k, rho.matrix()), cmConjugateTranspose(k))
+        acc = cmAdd(acc, term)
+        i = i + 1
+    }
+    return DensityMatrix(acc, eps)
+}
