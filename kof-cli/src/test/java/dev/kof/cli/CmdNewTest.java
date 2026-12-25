@@ -35,10 +35,11 @@ class CmdNewTest {
     }
 
     @Test
-    void frontendSkeletonHasKofjsTarget(@TempDir Path dir) throws IOException {
+    void frontendSkeletonHasWasiTarget(@TempDir Path dir) throws IOException {
+        // 15.4 (D-WASI-FLIP-SCOPE, 25/12): the web frontend default is WASI.
         assertEquals(0, CmdNew.run(with(dir, "--type", "frontend")));
         var cfg = dev.kof.compiler.KofProjectConfig.parse(Files.readString(dir.resolve("kof.toml")));
-        assertEquals("kofjs", cfg.frontendTarget());
+        assertEquals("wasi", cfg.frontendTarget());
         assertTrue(Files.exists(dir.resolve("src/web/Index.kf")));
     }
 
@@ -47,7 +48,7 @@ class CmdNewTest {
         assertEquals(0, CmdNew.run(with(dir, "--type", "full-stack")));
         var cfg = dev.kof.compiler.KofProjectConfig.parse(Files.readString(dir.resolve("kof.toml")));
         assertEquals("jvm", cfg.backendTarget());
-        assertEquals("kofjs", cfg.frontendTarget());
+        assertEquals("wasi", cfg.frontendTarget(), "15.4: the web frontend default is wasi");
         assertTrue(Files.exists(dir.resolve("src/web/Index.kf")));
         assertTrue(Files.exists(dir.resolve("src/static/app.css")));
         assertEquals("/* app styles */\n", Files.readString(dir.resolve("src/static/app.css")),

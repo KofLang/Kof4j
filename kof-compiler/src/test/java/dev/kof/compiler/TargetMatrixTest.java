@@ -109,8 +109,8 @@ class TargetMatrixTest {
                 "o alvo wasm EXISTE (emite módulos); não repetir a mentira: " + msg);
         assertTrue(msg.contains("canonical names are `wasm` and `wasi`"),
                 "deve nomear a grafia canônica que funciona: " + msg);
-        assertTrue(msg.contains("FRONTEND role"),
-                "deve dizer que o que falta é o papel de FRONTEND: " + msg);
+        assertTrue(msg.contains("frontend"),
+                "deve nomear o papel de FRONTEND (15.4 flipou o wasi): " + msg);
         // caminho relativo ao repo root (cwd do teste é o módulo)
         java.util.List<String> candidates = java.util.List.of(
                 "docs/development/DECISIONS.md");
@@ -154,6 +154,7 @@ class TargetMatrixTest {
             case "native.aarch64" -> Target.NATIVE_AARCH64;
             case "kofjs" -> Target.JS;
             case "script" -> Target.SCRIPT;
+            case "wasi" -> Target.WASI;
             default -> throw new IllegalArgumentException(s);
         };
     }
