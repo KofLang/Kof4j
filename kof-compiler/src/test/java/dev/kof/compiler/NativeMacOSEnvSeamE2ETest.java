@@ -46,8 +46,10 @@ class NativeMacOSEnvSeamE2ETest {
                 dev.kof.compiler.nat.NativeProfile.active;
         try {
             CompilerDriver driver = new CompilerDriver();
+            // null = the HOST profile explicitly (not whatever static was
+            // left by a previous test in the same JVM).
             driver.setNativeProfile(profile == null
-                    ? dev.kof.compiler.nat.NativeProfile.active
+                    ? dev.kof.compiler.nat.NativeProfile.of("host")
                     : dev.kof.compiler.nat.NativeProfile.of(profile));
             driver.compile(src, tmp.resolve("out-" + (profile == null ? "host" : profile)),
                     Target.NATIVE);

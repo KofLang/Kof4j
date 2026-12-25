@@ -77,9 +77,18 @@ class NativeMacOSProgramLinkE2ETest {
                 }
                 """);
         CompilerDriver driver = new CompilerDriver();
+        // Restore the static profile after the compile (it leaks to the next
+        // test in the same JVM otherwise — the host-profile tests read it).
+        dev.kof.compiler.nat.NativeProfile previous =
+                dev.kof.compiler.nat.NativeProfile.active;
         driver.setNativeProfile(dev.kof.compiler.nat.NativeProfile.of("macos"));
         Path out = tmp.resolve("out");
-        CompilationResult r = driver.compile(src, out, Target.NATIVE);
+        CompilationResult r;
+        try {
+            r = driver.compile(src, out, Target.NATIVE);
+        } finally {
+            dev.kof.compiler.nat.NativeProfile.active = previous;
+        }
         assertTrue(r.success(), () -> "the macOS profile must compile end-to-end:\n" + diags(r));
         Path bin = out.resolve("Default").resolve("Main");
         assertTrue(Files.isRegularFile(bin), "the artifact is written: " + bin);
