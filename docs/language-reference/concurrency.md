@@ -197,6 +197,18 @@ interleaved async functions in the embedded GraalJS).
 
 ---
 
+On riscv64/aarch64, an `extern` call made directly inside a `spawn` body is
+refused at compile time with **CONC0xx**: the raw-clone worker TCBs corrupt the
+glibc heap when the extern path touches stdio/IO concurrently (measured,
+known-bugs §1282-§1286, issue #1172). Call the extern from `main`, or keep the
+worker IO-free. The refusal is currently **direct-only**: an extern reached
+through a helper called from a worker is still accepted — a named limit
+(issue #1221, the transitive analysis is the open decision), never a silent
+claim. No other target has this restriction (JVM, JS and Native x86-64 spawn
+are thread-safe).
+
+---
+
 ## 4.5 Supervisor (kof.supervisor — issue #83, 11/09, experimental)
 
 OTP supervision core written **in Kof** (host injected by

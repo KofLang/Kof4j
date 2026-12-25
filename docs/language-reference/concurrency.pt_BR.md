@@ -197,6 +197,18 @@ async functions intercaladas no GraalJS embutido).
 
 ---
 
+No riscv64/aarch64, uma chamada `extern` feita DIRETO num corpo `spawn` é
+recusada em compile-time com **CONC0xx**: os TCBs de workers de clone cru
+corrompem o heap do glibc quando o caminho do extern toca stdio/IO
+concorrentemente (medido, known-bugs §1282-§1286, issue #1172). Chame o extern
+do `main` ou mantenha o worker livre de IO. A recusa hoje é **só direta**: um
+extern alcançado por um helper chamado de um worker ainda é aceito — limite
+nomeado (issue #1221, a análise transitiva é a decisão em aberto), nunca
+alegação silenciosa. Nenhum outro alvo tem essa restrição (o spawn do JVM, JS
+e Native x86-64 é thread-safe).
+
+---
+
 ## 4.5 Supervisor (kof.supervisor — issue #83, 11/09, experimental)
 
 Núcleo de supervisão OTP escrito **em Kof** (host injetado pelo
