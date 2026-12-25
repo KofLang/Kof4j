@@ -52,6 +52,21 @@ class NativeRiscv64E2ETest implements NativeToolchainAssumptions {
         return has(arch + "-linux-gnu-as", arch + "-linux-gnu-ld", "qemu-" + arch);
     }
 
+    /** Whether a NATIVE target's artifact can be EXECUTED on THIS host:
+     *  NATIVE (Linux ELF) needs Linux; the cross targets need toolchain+qemu;
+     *  NATIVE_MACOS is a Mach-O artifact — it only runs on macOS (on Linux the
+     *  face is skipped: the compile/link proof on Linux is covered by the
+     *  macOS-specific suites, not by execution of a Mach-O binary). */
+    static boolean nativeRunnableOnThisHost(Target target) {
+        String os = System.getProperty("os.name", "").toLowerCase();
+        return switch (target) {
+            case NATIVE -> os.contains("linux");
+            case NATIVE_MACOS -> os.contains("mac");
+            case NATIVE_RISCV64, NATIVE_AARCH64 -> hasToolchain(target.nativeArch());
+            default -> hasToolchain(target.nativeArch());
+        };
+    }
+
     /** Como {@link #hasToolchain} mas exige TAMBÉM o compilador C cross
      *  (`<arch>-linux-gnu-gcc`). #714: testes que compilam um shim C
      *  (`compileCrossLib`) precisam do `gcc`; sem ele o `hasToolchain` (só

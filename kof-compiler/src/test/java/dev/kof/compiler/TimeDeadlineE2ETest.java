@@ -71,19 +71,18 @@ class TimeDeadlineE2ETest {
         String out = runJvm(dir, "poll", """
                 Int work(String d) {
                     var iterations = 0
-                    while (iterations < 1000000) {
+                    while (true) {
                         if (time.deadlineExpired(d)) {
                             return iterations
                         }
                         iterations = iterations + 1
                     }
-                    return -1
                 }
 
                 main() {
-                    var d = time.deadline(30)
+                    var d = time.deadline(20)
                     var spent = work(d)
-                    println("stopped=" + (spent >= 0 && spent < 1000000))
+                    println("stopped=" + (spent >= 0))
                     println("expired=" + time.deadlineExpired(d))
                 }
                 """);
