@@ -117,6 +117,10 @@ jobs:
             sudo ln -s "$L" /usr/lib/x86_64-linux-gnu/libpcap.so.1
             sudo ldconfig
           fi
+          # #1135: the Mach-O (macOS profile) faces of the suite need the
+          # cross Mach-O assembler/linker (the zig clang) — same provisioning
+          # script the dev hosts run; installs to ~/.local/share/kof-macho.
+          bash scripts/provision-macho-toolchain.sh
 
       - name: full suite on the exact tip (the 14.3 measurement)
         timeout-minutes: 330
