@@ -201,11 +201,11 @@ On riscv64/aarch64, an `extern` call made directly inside a `spawn` body is
 refused at compile time with **CONC0xx**: the raw-clone worker TCBs corrupt the
 glibc heap when the extern path touches stdio/IO concurrently (measured,
 known-bugs §1282-§1286, issue #1172). Call the extern from `main`, or keep the
-worker IO-free. The refusal is currently **direct-only**: an extern reached
-through a helper called from a worker is still accepted — a named limit
-(issue #1221, the transitive analysis is the open decision), never a silent
-claim. No other target has this restriction (JVM, JS and Native x86-64 spawn
-are thread-safe).
+worker IO-free. The refusal is **transitive** (issue #1221, option 1): an extern reached
+through a helper called from a worker is refused on the worker→callee edge as
+well (the same analysis over the resolved call graph), so a `main` call to the
+same helper stays allowed. No other target has this restriction (JVM, JS and
+Native x86-64 spawn are thread-safe).
 
 ---
 

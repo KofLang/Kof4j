@@ -201,11 +201,11 @@ No riscv64/aarch64, uma chamada `extern` feita DIRETO num corpo `spawn` é
 recusada em compile-time com **CONC0xx**: os TCBs de workers de clone cru
 corrompem o heap do glibc quando o caminho do extern toca stdio/IO
 concorrentemente (medido, known-bugs §1282-§1286, issue #1172). Chame o extern
-do `main` ou mantenha o worker livre de IO. A recusa hoje é **só direta**: um
-extern alcançado por um helper chamado de um worker ainda é aceito — limite
-nomeado (issue #1221, a análise transitiva é a decisão em aberto), nunca
-alegação silenciosa. Nenhum outro alvo tem essa restrição (o spawn do JVM, JS
-e Native x86-64 é thread-safe).
+do `main` ou mantenha o worker livre de IO. A recusa é **transitiva** (issue #1221, opção 1): um extern alcançado
+por um helper chamado de um worker também é recusado na aresta
+worker→callee (a mesma análise sobre o grafo de chamadas resolvido), então uma
+chamada do `main` ao mesmo helper continua permitida. Nenhum outro alvo tem
+essa restrição (o spawn do JVM, JS e Native x86-64 é thread-safe).
 
 ---
 
