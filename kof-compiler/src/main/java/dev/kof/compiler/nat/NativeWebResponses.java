@@ -13,6 +13,20 @@ public final class NativeWebResponses {
     static String source() {
         return """
             # ------------------------------------------------------------------
+            # §1159 keep-alive: os literais/flag da conexão persistente
+            # ------------------------------------------------------------------
+            .section .data
+            .Lweb_hck: .asciz "Connection: keep-alive\\r\\n"
+            .Lweb_n_http11: .asciz "HTTP/1.1"
+            .Lweb_n_http10: .asciz "HTTP/1.0"
+            .Lweb_n_conn: .asciz "connection:"
+            .Lweb_n_close: .asciz "close"
+            .Lweb_n_keepalive: .asciz "keep-alive"
+            .section .bss
+            .balign 8
+            .Lweb_keepalive:  .quad 0
+            .section .text
+            # ------------------------------------------------------------------
             # helpers send (rdi = client_fd)
             # ------------------------------------------------------------------
             # grava CRLF e retorna cursor+2 (além de rdi)
@@ -52,6 +66,10 @@ public final class NativeWebResponses {
                 call kof_web_append_cstr
                 movq %rax, %rdi
                 leaq .Lweb_hcc(%rip), %rsi
+                cmpq $0, .Lweb_keepalive(%rip)
+                je .Lwsm_conn_ok
+                leaq .Lweb_hck(%rip), %rsi
+            .Lwsm_conn_ok:
                 call kof_web_append_cstr
                 movq %rax, %rdi
                 leaq .Lweb_hnl(%rip), %rsi
@@ -89,6 +107,10 @@ public final class NativeWebResponses {
                 call kof_web_append_cstr
                 movq %rax, %rdi
                 leaq .Lweb_hcc(%rip), %rsi
+                cmpq $0, .Lweb_keepalive(%rip)
+                je .Lw404_conn_ok
+                leaq .Lweb_hck(%rip), %rsi
+            .Lw404_conn_ok:
                 call kof_web_append_cstr
                 movq %rax, %rdi
                 leaq .Lweb_hnl(%rip), %rsi

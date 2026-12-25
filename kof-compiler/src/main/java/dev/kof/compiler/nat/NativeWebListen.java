@@ -68,6 +68,19 @@ public final class NativeWebListen {
                 testq %rax, %rax
                 js .Lwl_accept
                 movq %rax, %r12                  # client_fd
+                # §1159 keep-alive: timeout de leitura de 5s no cliente (struct
+                # timeval 16B: tv_sec=5, tv_usec=0) — a conexão persistente não
+                # pode pendurar o loop de accept; o JVM usa KEEP_ALIVE_IDLE_MS=5s.
+                subq $16, %rsp
+                movq $5, (%rsp)
+                movq $0, 8(%rsp)
+                movq %r12, %rdi
+                movl $1, %esi                    # SOL_SOCKET
+                movl $20, %edx                   # SO_RCVTIMEO (Linux)
+                movq %rsp, %r10
+                movl $16, %r8d
+                call kof_plat_setsockopt
+                addq $16, %rsp
                 movq %r12, %rdi                  # passa para handle_client
                 call kof_web_handle_client
                 movq %r12, %rdi
@@ -96,6 +109,14 @@ public final class NativeWebListen {
                 pushq %r14
                 pushq %r15
                 movq %rdi, %rbx                  # fd
+            .Lwh_read_loop:
+                # §1159 keep-alive: reset per-request state (status, headers,
+                # params) before each request on the persistent connection
+                movq $0, .Lweb_status_code(%rip)
+                movq $0, .Lweb_status_text(%rip)
+                movq $0, .Lweb_hdrq_n(%rip)
+                movq $0, .Lweb_params_n(%rip)
+                movq $0, .Lweb_keepalive(%rip)
 
                 # read
                 movq %rbx, %rdi
@@ -103,8 +124,45 @@ public final class NativeWebListen {
                 movl $16384, %edx
                 call kof_plat_read
                 testq %rax, %rax
-                jle .Lwh_404
+                jle .Lwh_done                    # EOF / timeout / error -> close
                 movq %rax, %r15                  # len total
+
+                # §1159 keep-alive (RFC 9112 §9.3, the JVM/JS contract):
+                # HTTP/1.1 persistente a nao ser "Connection: close"; HTTP/1.0
+                # so com "Connection: keep-alive".
+                leaq .Lweb_reqbuf(%rip), %rdi
+                movq %r15, %rsi
+                leaq .Lweb_n_http11(%rip), %rdx
+                call kof_web_has_ci
+                testl %eax, %eax
+                jz .Lwh_ka_http10
+                # HTTP/1.1: keep-alive unless "Connection: close"
+                leaq .Lweb_reqbuf(%rip), %rdi
+                movq %r15, %rsi
+                leaq .Lweb_n_conn(%rip), %rdx
+                call kof_web_has_ci
+                testl %eax, %eax
+                jz .Lwh_ka_yes
+                leaq .Lweb_reqbuf(%rip), %rdi
+                movq %r15, %rsi
+                leaq .Lweb_n_close(%rip), %rdx
+                call kof_web_has_ci
+                testl %eax, %eax
+                jnz .Lwh_ka_no
+                jmp .Lwh_ka_yes
+            .Lwh_ka_http10:
+                leaq .Lweb_reqbuf(%rip), %rdi
+                movq %r15, %rsi
+                leaq .Lweb_n_keepalive(%rip), %rdx
+                call kof_web_has_ci
+                testl %eax, %eax
+                jz .Lwh_ka_no
+            .Lwh_ka_yes:
+                movq $1, .Lweb_keepalive(%rip)
+                jmp .Lwh_ka_done
+            .Lwh_ka_no:
+                movq $0, .Lweb_keepalive(%rip)
+            .Lwh_ka_done:
 
                 # ------- T4: detecta body (apos CRLF CRLF) -------
                 leaq .Lweb_reqbuf(%rip), %r8     # cursor
@@ -389,6 +447,15 @@ public final class NativeWebListen {
                 incq %r14
                 jmp .Lwb_hdrs
             .Lwb_hdrs_done:
+                # §1159 keep-alive: a Connection da resposta espelha a request
+                leaq .Lweb_hcc(%rip), %rsi
+                cmpq $0, .Lweb_keepalive(%rip)
+                je .Lwb_conn_ok
+                leaq .Lweb_hck(%rip), %rsi
+            .Lwb_conn_ok:
+                movq %r13, %rdi
+                call kof_web_append_cstr
+                movq %rax, %r13
                 leaq .Lweb_hct(%rip), %rsi
                 movq %r13, %rdi
                 call kof_web_append_cstr
@@ -446,6 +513,72 @@ public final class NativeWebListen {
                 movq %rbx, %rdi
                 call kof_web_send_404
             .Lwh_done:
+                cmpq $0, .Lweb_keepalive(%rip)
+                je .Lwh_close
+                jmp .Lwh_read_loop
+            .Lwh_close:
+                popq %r15
+                popq %r14
+                popq %r13
+                popq %r12
+                popq %rbx
+                ret
+
+            # ------------------------------------------------------------------
+            # §1159: kof_web_has_ci(rdi=buf, rsi=len, rdx=needle_cstr) -> eax
+            # busca substring SEM distincao de caixa ASCII (o contrato do JVM:
+            # headers comparados em minusculas). 1 = achou, 0 = nao.
+            # ------------------------------------------------------------------
+            .globl kof_web_has_ci
+            .type kof_web_has_ci, @function
+            kof_web_has_ci:
+                pushq %rbx
+                pushq %r12
+                pushq %r13
+                pushq %r14
+                pushq %r15
+                movq %rdi, %rbx                  # buf
+                movq %rsi, %r12                  # len
+                movq %rdx, %r13                  # needle
+                xorq %r14, %r14                  # nlen
+            .Lhci_nlen:
+                cmpb $0, (%r13,%r14)
+                je .Lhci_nlen_done
+                incq %r14
+                jmp .Lhci_nlen
+            .Lhci_nlen_done:
+                testq %r14, %r14
+                jz .Lhci_no
+                cmpq %r12, %r14
+                ja .Lhci_no
+                xorq %r15, %r15                  # i
+            .Lhci_scan:
+                movq %r12, %rax
+                subq %r14, %rax                  # len - nlen
+                cmpq %rax, %r15
+                ja .Lhci_no
+                xorq %rcx, %rcx                  # j
+            .Lhci_cmp:
+                cmpq %r14, %rcx
+                jae .Lhci_yes
+                leaq (%rbx,%r15), %r8
+                movzbl (%r8,%rcx), %eax
+                orl $0x20, %eax                  # ASCII lower
+                movzbl (%r13,%rcx), %edx
+                orl $0x20, %edx
+                cmpl %edx, %eax
+                jne .Lhci_next
+                incq %rcx
+                jmp .Lhci_cmp
+            .Lhci_next:
+                incq %r15
+                jmp .Lhci_scan
+            .Lhci_yes:
+                movl $1, %eax
+                jmp .Lhci_ret
+            .Lhci_no:
+                xorl %eax, %eax
+            .Lhci_ret:
                 popq %r15
                 popq %r14
                 popq %r13
