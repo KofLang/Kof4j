@@ -141,12 +141,17 @@ final class ExpressionBuiltinInstanceCalls {
             boolean nativeWebT1 = driver.target == Target.NATIVE && webT1Fn;
             // WEB001-T1 JS (13/09): routes HTTP + listen liberados no JS — o
             // runtime JsRuntimeUiWeb emite kofWebAppNew/Route/Listen (server
-            // GraalJS HttpServer real); ws/TLS seguem WEB004/002. SSE ✅ 16/09
-            // handler-scoped (push pós-return do handler = WEB003 residual —
-            // o pump JS é single-thread).
+            // GraalJS HttpServer real); SSE ✅ 16/09 handler-scoped (push
+            // pós-return do handler = WEB003 residual — o pump JS é single-thread);
+            // TLS ✅ 25/12 (D-JS-WEB-TLS-WS, #1158): HttpsServer + KofJsWebTls
+            // (self-signed e PEM próprio; SNI/mTLS seguem WEB002). ws = WEB004.
             boolean jsWebT1 = driver.target == Target.JS
                     && (webCall.function().equals("kof_web_listen")
                         || webCall.function().equals("kof_web_listen_host")
+                        || webCall.function().equals("kof_web_listen_secure")
+                        || webCall.function().equals("kof_web_listen_secure_host")
+                        || webCall.function().equals("kof_web_listen_secure_pem")
+                        || webCall.function().equals("kof_web_listen_secure_pem_host")
                         || webCall.function().equals("kof_web_route")
                         || webCall.function().equals("kof_web_sse_route")
                         || webCall.function().equals("kof_web_app_new"));

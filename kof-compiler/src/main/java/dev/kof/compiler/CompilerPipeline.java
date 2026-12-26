@@ -347,6 +347,9 @@ public final class CompilerPipeline {
         driver.currentModule = new IRModule("", List.of(), List.of());
         driver.currentUnit = unit;
         IRModule irModule = driver.applySuperBridges(CompilerUnitLowering.lowerToIR(driver, unit, diagnostics));
+        if (!diagnostics.hasErrors()) {
+            TransitiveConc0xxCheck.run(irModule, diagnostics, driver.target);
+        }
         if (diagnostics.hasErrors()) {
             return null;
         }

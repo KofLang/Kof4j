@@ -141,6 +141,26 @@ final class CmdServe {
         if (serveTarget == Target.JVM) {
             KofCliSupport.Layout layout = KofCliSupport.detectLayout(serveDir);
             if (layout.fullStack()) {
+                // 15.4 (D-WASI-FLIP-SCOPE, 25/12): the web frontend default is
+                // WASI; serve runs the JVM-served bundle, so a WASI frontend is
+                // a named refusal (the browser host glue is phase 5) and
+                // --frontend=kofjs serves the JS bundle.
+                Target feTarget;
+                if (frontendFlag != null) {
+                    feTarget = TargetMatrix.parse(frontendFlag, null);
+                } else {
+                    Path root = driver.resolveModuleRoot(serveSources);
+                    if (root == null) root = serveDir;
+                    feTarget = KofCliSupport.selectTargets(null, null, root).frontend();
+                }
+                if (feTarget == Target.WASI) {
+                    System.err.println("serve: frontend 'wasi' is not served by 'kof serve' yet —"
+                            + " the browser WASM host glue is phase 5 (wasm-wasi-plan §32);"
+                            + " pass '--frontend=kofjs' or use 'kof build'");
+                    KofCliSupport.cleanup(tempDir);
+                    System.exit(1);
+                    return;
+                }
                 KofCliSupport.buildFrontend(driver, layout, Target.JS, tempDir);
                 webOut = tempDir.resolve("frontend");
                 staticOut = layout.staticDir() != null ? tempDir.resolve("static") : null;

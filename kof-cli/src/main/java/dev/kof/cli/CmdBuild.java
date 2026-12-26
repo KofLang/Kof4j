@@ -215,7 +215,13 @@ final class CmdBuild {
         // honesto, nunca fallback silencioso).
         if (!targetFlagged) {
             try {
-                KofCliSupport.Targets sel = KofCliSupport.selectTargets(backendFlag, frontendFlag, src);
+                // The project manifest (kof.toml) sits at the PROJECT root; a
+                // positional `kof build src` passes `src`, so walk up to it —
+                // otherwise the declared [frontend] target (kofjs) is ignored
+                // and 15.4's wasi default wins (measured on examples/fullstack).
+                Path cfgRoot = dev.kof.compiler.ProjectLocator.locate(src);
+                KofCliSupport.Targets sel = KofCliSupport.selectTargets(backendFlag, frontendFlag,
+                        cfgRoot != null ? cfgRoot : src);
                 if (sel.backend() != null) target = sel.backend();
                 frontendTarget = sel.frontend();
             } catch (IllegalArgumentException e) {
@@ -388,7 +394,9 @@ final class CmdBuild {
             }
         }
         if (layout.fullStack()) {
-            if (frontendTarget == null) frontendTarget = Target.JS;
+            // 15.4 (D-WASI-FLIP-SCOPE, 25/12): the web/desktop frontend default
+            // is WASI; kofjs stays explicit (`--frontend=kofjs`/kof.toml).
+            if (frontendTarget == null) frontendTarget = Target.WASI;
             KofCliSupport.buildFrontend(driver, layout, frontendTarget, outFlagged ? out : Path.of("build"));
             System.out.println("backend (" + TargetMatrix.name(target) + ") → " + backendOut);
         }

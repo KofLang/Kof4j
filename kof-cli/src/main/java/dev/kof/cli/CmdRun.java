@@ -264,7 +264,19 @@ final class CmdRun {
         if (target == Target.JVM && siblingDir != null) {
             KofCliSupport.Layout layout = KofCliSupport.detectLayout(siblingDir);
             if (layout.fullStack()) {
-                Target feTarget = frontendTarget != null ? frontendTarget : Target.JS;
+                // 15.4 (D-WASI-FLIP-SCOPE, 25/12): the web frontend default is
+                // WASI; the JVM-served dev loop still needs the JS bundle — a
+                // WASI frontend cannot be served without the browser host glue
+                // (phase 5), so it is a named refusal, never a silent fallback.
+                Target feTarget = frontendTarget != null ? frontendTarget : Target.WASI;
+                if (feTarget == Target.WASI) {
+                    System.err.println("run: frontend 'wasi' does not run under 'kof run' yet —"
+                            + " the browser WASM host glue is phase 5 (wasm-wasi-plan §32);"
+                            + " build it with 'kof build' or pass '--frontend=kofjs' to run the JS bundle");
+                    KofCliSupport.cleanup(tempDir);
+                    System.exit(1);
+                    return;
+                }
                 if (feTarget != Target.JS) {
                     System.err.println("run: frontend '" + TargetMatrix.name(feTarget)
                             + "' does not run under 'kof run' yet (kofjs only; script-SSR = Phase 8)");
