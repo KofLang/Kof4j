@@ -16,6 +16,33 @@ import static org.junit.jupiter.api.Assertions.*;
  *  (R6) — sem host, o CLI tem que NOMEAR o host que falta. */
 class WasiRunnerSeamTest {
 
+    /** O seam seleciona o host pelo NOME ("wasmtime"/"node") — antes um
+     *  `kof.wasi.host=node` fazia o wasmtime() devolver o binario do node e o
+     *  runner executava `node run --dir . Main.wasm` (medido no #1155). */
+    @Test
+    void theSeamSelectsTheHostByName() {
+        String prior = System.getProperty("kof.wasi.host");
+        try {
+            System.setProperty("kof.wasi.host", "node");
+            assertNull(WasiRunner.wasmtime(), "seam=node must not select wasmtime");
+            assertEquals("node".equals(WasiRunner.hostName()) || WasiRunner.node() == null,
+                    true, "seam=node selects the node host: " + WasiRunner.hostName());
+
+            System.setProperty("kof.wasi.host", "wasmtime");
+            assertNull(WasiRunner.node(), "seam=wasmtime must not select node");
+            assertEquals(WasiRunner.wasmtime() == null ? null : "wasmtime", WasiRunner.hostName(),
+                    "seam=wasmtime selects wasmtime (or none when absent)");
+
+            System.setProperty("kof.wasi.host", "");
+            assertNull(WasiRunner.wasmtime(), "blank seam disables wasmtime");
+            assertNull(WasiRunner.node(), "blank seam disables node");
+            assertNull(WasiRunner.hostName(), "blank seam -> no host");
+        } finally {
+            if (prior == null) System.clearProperty("kof.wasi.host");
+            else System.setProperty("kof.wasi.host", prior);
+        }
+    }
+
     @Test
     void withoutAHostTheRunnerRefusesHonestly(@TempDir Path dir) throws Exception {
         Path src = dir.resolve("Main.kf");

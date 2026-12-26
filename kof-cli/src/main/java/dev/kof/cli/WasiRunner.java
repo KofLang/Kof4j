@@ -46,13 +46,22 @@ final class WasiRunner {
     static Path wasmtime() {
         String seam = System.getProperty("kof.wasi.host");
         if (seam != null) {
-            // seam de teste: o valor e' o NOME do host procurado; um valor
-            // vazio desliga a busca (o caminho da recusa honesta)
+            // seam de teste: o valor e' o NOME do host procurado ("wasmtime"
+            // ou "node"); um valor vazio desliga a busca (o caminho da recusa
+            // honesta). Um valor que NAO seja um nome de host e' um caminho
+            // de executavel (compatibilidade: o seam sempre aceitou caminho).
             if (seam.isBlank()) return null;
+            if ("node".equals(seam)) return null;   // o seam escolheu o node
+            if ("wasmtime".equals(seam)) return wasmtimeOnHost();
             Path p = Path.of(seam);
             if (Files.isExecutable(p)) return p;
-            return onPath(seam);
+            return null;
         }
+        return wasmtimeOnHost();
+    }
+
+    /** The wasmtime binary on this host, or null. */
+    private static Path wasmtimeOnHost() {
         String home = System.getenv("KOF_WASM_HOME");
         if (home != null && !home.isBlank()) {
             Path p = Path.of(home, "bin", "wasmtime");
@@ -71,11 +80,17 @@ final class WasiRunner {
     static Path node() {
         String seam = System.getProperty("kof.wasi.host");
         if (seam != null) {
-            // o seam aponta para UM host (o wasmtime); o node e' o segundo
-            // oraculo e so e procurado quando o seam nao desliga a busca
             if (seam.isBlank()) return null;
-            return null;
+            // o seam escolhe UM host pelo nome; "node" usa o node normalmente,
+            // qualquer outro valor (um wasmtime por caminho/nome) desliga.
+            if (!"node".equals(seam)) return null;
+            return nodeOnHost();
         }
+        return nodeOnHost();
+    }
+
+    /** The node binary on this host, or null. */
+    private static Path nodeOnHost() {
         String home = System.getenv("KOF_NODE_HOME");
         if (home != null && !home.isBlank()) {
             Path p = Path.of(home, "node");
