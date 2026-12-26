@@ -5362,3 +5362,61 @@ total-pushdown order; recorded here before the flip).
   stays the re-open reason if a defect is ever measured.
 - **Relationships:** `Related: #1173, KofStdio.java (the flag), kof run (the
   launcher), D-SEC`.
+
+## D-WASI-FLIP-SCOPE — unit 15.4 flip scope: the CLI/template frontend default switches to WASI now; the browser WASM host glue (phase 5) stays a separate face (maintainer decision 25/12/2026, multiple choice in the chat, option "Flip the CLI/template default now")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #776 / #1155).
+
+- **The decision:** unit 15.4 lands the flip on the surfaces that exist
+  today: `TargetMatrix.isFrontend` admits WASI (the web/desktop default
+  frontend), `kof new`/`kof build` web projects default their frontend to
+  `wasi`, and `kofjs` stays an explicit target. The browser WASM host
+  glue (phase 5: DOM, events, fetch, storage, canvas, console) is NOT
+  part of this flip — it stays a documented PLANNED face.
+- **Why:** total parity + the browser host glue is not reachable in one
+  step; the CLI/template default is the smallest honest flip that changes
+  the default a Kof developer sees while JS keeps working when named.
+- **Scope guard:** an explicit `--frontend=kofjs` (or `[frontend]
+  target = "kofjs"`) keeps satisfying the JS frontend; existing tests
+  that pinned the WASM001 frontend refusal are updated to the new default
+  with a control that JS stays reachable.
+- **Relationships:** `Related: #776, #1155, D-WEB-WASI-DEFAULT-0710,
+  D-WASM-GO, wasm-wasi-plan.md §32 (phase 5 stays PLANNED)`.
+
+## D-WASI-T3-SEM011 — WASI T-3 typed non-String catch is covered by the frontend SEM011 rule, not a backend face (maintainer decision 25/12/2026, multiple choice option "Close T-3 as frontend SEM011")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #1155).
+
+- **The decision:** a `catch` whose type is a non-String (e.g. a JDK
+  throwable) is refused by the JVM-frontend semantic rule (SEM011) on
+  every target; on WASI there is no JDK Throwable, so the line is closed
+  as a frontend contract, not a WASI backend refusal. The WASM002 record
+  for T-3 becomes a documentation note.
+- **Why:** measured (15.2-STRSIG 02/11): the typed catches are
+  JVM-frontend refusals (SEM011), not backend faces — the §243 Kof
+  exception is String.
+- **Relationships:** `Related: #1155, T-3, §243, CatchTypeCheck.java,
+  wasm-wasi-plan.md (T-3 line)`.
+
+## D-JS-WEB-TLS-WS — KofJS web residuals: implement WebSocket and TLS on the JS server (maintainer decision 25/12/2026, multiple choice "Do both now")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #1158).
+
+- **The decision:** implement `ws` (RFC 6455 frame codec + upgrade) and
+  `listenSecure` (TLS) on the KofJS server. TLS needs the GraalJS server
+  switched from `com.sun.net.httpserver.HttpServer` to `HttpsServer`
+  (or an equivalent TLS socket wrapper); the JVM TLS helpers
+  (`JvmRuntimeTlsServer.kof_web_ssl_context_pem`) are the reference.
+- **Relationships:** `Related: #1158, KofWeb.gapCode (WEB002/WEB004),
+  JsRuntimeUiWeb.java, JvmRuntimeTlsServer.java`.
+
+## D-NATIVE-WEB-SSE-WS-NEXT — next large front: native web SSE (WEB003) + WS (WEB004) on x86-64 (maintainer choice 25/12/2026, multiple choice "Native web SSE (WEB003) + WS (WEB004) on x86-64")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #1159).
+
+- **The decision:** the next implementation front after keep-alive +
+  pipelining is the handler-scoped SSE route and the WebSocket route on
+  the x86-64 native `kof.web` server, closing the WEB003/WEB004 residuals
+  of #1159.
+- **Relationships:** `Related: #1159, KofWeb.sseConnectionMethod,
+  NativeWeb*.java`.

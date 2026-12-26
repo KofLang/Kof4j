@@ -19,10 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * parse + nomes + validação da matriz) com backend de emissao limitado ao
  * subset escalar (unidade 15.2): programas fora do subset recusam
  * {@code WASM002}, e {@code WASI} ainda {@code WASM001} ate a unidade
- * 15.3 — NUNCA fallback silencioso (R6/Q7). O
- * flip de padrão (web/desktop → WASI) é a unidade 15.4 e só acontece com
- * paridade total; nada do que funciona hoje muda (as asserções de alvo
- * existentes cobrem isso).
+ * 15.3 — NUNCA fallback silencioso (R6/Q7). A unidade 15.4 (D-WASI-FLIP-SCOPE,
+ * 25/12) flipou o frontend padrão de web/desktop para WASI; kofjs segue
+ * explícito (a glue de host do navegador, fase 5, segue PLANNED).
  */
 class WasmTargetGateE2ETest {
 
@@ -70,13 +69,15 @@ class WasmTargetGateE2ETest {
         assertTrue(TargetMatrix.isBackend(Target.WASM), "wasm emite desde 15.2");
         assertFalse(TargetMatrix.isFrontend(Target.WASM));
         assertTrue(TargetMatrix.isBackend(Target.WASI), "wasi emite desde 15.3 fatia 1");
-        assertFalse(TargetMatrix.isFrontend(Target.WASI), "flip de frontend e 15.4");
+        // 15.4 (D-WASI-FLIP-SCOPE, 25/12): WASI is the web/desktop FRONTEND
+        // default now; WASM (reactactor, no _start) stays backend-only.
+        assertTrue(TargetMatrix.isFrontend(Target.WASI), "flip 15.4: wasi e frontend");
+        assertFalse(TargetMatrix.isFrontend(Target.WASM), "wasm puro exige embedder");
         assertNull(TargetMatrix.validate(Target.WASM, null), "backend wasm aceito");
         assertNull(TargetMatrix.validate(Target.WASI, null), "backend wasi aceito");
-        String fe = TargetMatrix.validate(null, Target.WASI);
-        assertTrue(fe != null && fe.contains("WASM001"), "frontend wasi recusa honesta: " + fe);
+        assertNull(TargetMatrix.validate(null, Target.WASI), "frontend wasi aceito (15.4)");
         String feWasm = TargetMatrix.validate(null, Target.WASM);
-        assertTrue(feWasm != null && feWasm.contains("WASM001"), "frontend wasm ainda nao: " + feWasm);
+        assertTrue(feWasm != null && feWasm.contains("#776"), "frontend wasm ainda nao: " + feWasm);
     }
 
     @Test

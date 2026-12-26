@@ -41,6 +41,19 @@ public final class CatchTypeCheck {
         String name = cc.exceptionType();
         if (name == null || name.isEmpty() || sa == null || sa.diagnostics() == null) return true;
         if ("String".equals(name) && sa.getClass("String") == null) return true;
+        // D-WASI-T3-SEM011 (maintainer 25/12): on the WASI target the typed
+        // non-String catch is a FRONTEND rule, not a backend subset face —
+        // there is no JDK Throwable there, and the §243 Kof exception is
+        // String. Refuse it here as SEM011 (the contract error), never as a
+        // WASM002 backend message.
+        if (sa.target() == Target.WASI) {
+            sa.diagnostics().error(cc,
+                    "catch type '" + name + "' is not supported on the WASI target —"
+                            + " a typed catch is a JVM throwable interop face and WASI has"
+                            + " none; Kof exceptions are Strings (use `catch (String e)`)",
+                    "SEM011");
+            return false;
+        }
         if (name.indexOf('.') >= 0 || name.indexOf('/') >= 0) return true;
         if (CompilerTypes.JAVA_LANG_THROWABLES.contains(name)) return true;
         // D-INTEROP-ERR-TYPE: builtin do idioma, throwable por construcao — mas
