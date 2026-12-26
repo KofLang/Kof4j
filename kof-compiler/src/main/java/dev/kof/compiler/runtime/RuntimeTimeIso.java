@@ -574,6 +574,7 @@ public final class RuntimeTimeIso {
                 popq %r12
                 popq %rbx
                 ret
+
             """);
     }
 }

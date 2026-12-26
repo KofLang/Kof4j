@@ -201,8 +201,35 @@ public final class CompilerTypeSupport {
 
     static boolean fieldOk(CompilerDriver driver, String typeName, String className, java.util.Set<String> visiting) {
         Type t = CompilerTypes.toType(typeName, driver.currentUnit);
+        // #1181 (a fatia 1 — o campo NULLABLE): `String?` no record do decode
+        // nativo era recusado com o JSN002 do ENCODER (a mensagem falava do
+        // encoder para um problema do DECODER). O nullable é um wrapper: o
+        // campo existe ou é ausente — o decoder nativo (o find_value + o
+        // escalar + o ctor) aceita o VALOR OU O AUSENTE; o nullable só muda o
+        // default do campo ausente (null). A decisão do gate: o inner decide.
+        if (t instanceof Type.NullableType nt) {
+            return fieldOk(driver, nt.inner() instanceof Type.ClassType ic
+                    ? (ic.packageName().isEmpty() ? ic.name()
+                      : ic.packageName() + "." + ic.name())
+                    : typeName, className, visiting);
+        }
         if (t instanceof Type.PrimitiveType) return true;
         if (BuiltinTypes.isString(t)) return true;
+        // #1181 (a fatia 3 — o record ANINHADO): o gate aceita quando o
+        // record aninhado tem campos suportados (o mesmo critério do
+        // nativeRecordWalkerOk — o decoder desce pelo find_value + o ctor do
+        // sub-objeto; o keyspace do #1249 consertou o call-site nativo).
+        if (t instanceof Type.ClassType ct && !BuiltinTypes.isList(t)
+                && !BuiltinTypes.isMap(t) && !BuiltinTypes.isSet(t)) {
+            String cn2 = ct.packageName().isEmpty() ? ct.name()
+                    : ct.packageName() + "." + ct.name();
+            var sub = driver.classFieldsOrdered(cn2);
+            if (!sub.isEmpty()
+                    && sub.stream().allMatch(f2 -> fieldOk(driver, f2[1], cn2,
+                            visiting))) {
+                return true;
+            }
+        }
         if (driver.currentDiagnostics != null) {
             driver.currentDiagnostics.error("", 0, 0, 0,
                     "json: class " + className + " has field of type " + typeName

@@ -32,6 +32,12 @@ class NativeCrossMultidistroE2ETest implements LibraryInstallSupport {
 
     public String libraryName() { return "game"; }
 
+    // A lib `game` importa `image.Raster` (o Sdl3Backend desenha pela face
+    // image) — a instalação da fixture tem que carregar a DEPENDÊNCIA REAL,
+    // senão o compile falha com PKG006 "import 'image.Raster' not found"
+    // (medido no tip; reparo só da fixture, nenhuma semântica mudou).
+    public List<String> libraryNames() { return List.of("game", "image"); }
+
     public List<String> libraryMarkers() { return List.of("Window.kf", "Draw.kf"); }
 
     @Test

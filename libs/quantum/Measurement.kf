@@ -1,0 +1,380 @@
+package quantum
+
+// kof.quantum — Measurement (Phase 6, part 2).
+//
+// The Born rule, honestly implemented:
+//
+//   1. probabilities p_i = |a_i|^2, checked to sum to 1 (within eps);
+//   2. a draw u in [0, 1) selects an outcome i with P(i) = p_i (cumulative
+//      scanning — NOT "read the biggest amplitude");
+//   3. the state COLLAPSES: the post-measurement state is the basis vector
+//      |i> (a full projective measurement of the register) or, for a partial
+//      measurement of one wire, every amplitude whose measured wire does not
+//      hold the outcome becomes 0 and the survivors are renormalized.
+//
+// Randomness: two sources, both explicit —
+//   - `rng.seed(n)` + `rng.double()` (the seedable xorshift128 primitive):
+//     DETERMINISTIC, reproducible across backends — the test/oracle path;
+//   - `random.double()` (the OS-entropy primitive): the non-deterministic path.
+// The `Measurement.outcome(state, count, d, seeded)` face takes the caller's
+// draw (a `Double` in [0,1)) so an algorithm can supply its own randomness.
+//
+// An UNMEASURED state is not "unknown" in the Troolean sense: a Troolean's
+// UNKNOWN says "this classical predicate has no determined truth value". A
+// superposition has exact amplitudes that interfere. The bridge between the
+// two is explicit (`TrooleanBridge`), never implicit.
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Register
+import quantum.Circuit
+import quantum.SimulatorCore
+
+// ── probability distribution and Born-rule draw ───────────────────────────
+
+// probabilities — the Born probabilities of a state vector: p_i = |a_i|^2.
+List<Double> probabilities(StateVector state) {
+    var out = listOf<Double>()
+    var k = 0
+    while (k < state.dimension()) {
+        out.add(cNormSq(state.amplitude(k)))
+        k = k + 1
+    }
+    return out
+}
+
+// probabilitySum — the total of the Born probabilities (1.0 for a valid
+// state; the check `probabilitySum` refuses a state that is not normalized
+// by more than eps — QNT020).
+Double probabilitySum(StateVector state) {
+    var s = 0.0
+    var k = 0
+    while (k < state.dimension()) {
+        s = s + cNormSq(state.amplitude(k))
+        k = k + 1
+    }
+    return s
+}
+
+// refuseIfNotNormalized — QNT020 when |sum p_i - 1| > eps. Every measurement
+// calls this first: a measurement on a non-state is a bug, not a result.
+void refuseIfNotNormalized(StateVector state, Double eps) {
+    var d = probabilitySum(state) - 1.0
+    if (d < 0.0) {
+        d = -d
+    }
+    if (d > eps) {
+        throw "QNT020: state is not normalized (probability sum " + probabilitySum(state) + ")"
+    }
+}
+
+// drawOutcome — the Born-rule outcome for a draw u in [0, 1): the smallest i
+// whose cumulative probability exceeds u. Refuses QNT020 on an invalid state
+// and QNT021 on a u outside [0, 1).
+Int drawOutcome(StateVector state, Double eps, Double u) {
+    if (u < 0.0 || u >= 1.0) {
+        throw "QNT021: measurement draw must be in [0, 1)"
+    }
+    refuseIfNotNormalized(state, eps)
+    var cumulative = 0.0
+    var k = 0
+    while (k < state.dimension()) {
+        cumulative = cumulative + cNormSq(state.amplitude(k))
+        if (u < cumulative) {
+            return k
+        }
+        k = k + 1
+    }
+    // floating-point edge: u equal to the last cumulative sum lands on the
+    // last basis state with non-zero probability.
+    return lastNonZero(state)
+}
+
+// lastNonZero — the highest index with a non-zero amplitude (the fallback
+// for the floating-point edge of the cumulative scan).
+Int lastNonZero(StateVector state) {
+    var k = state.dimension() - 1
+    while (k >= 0) {
+        if (!cIsZero(state.amplitude(k))) {
+            return k
+        }
+        k = k - 1
+    }
+    throw "QNT020: state is zero everywhere"
+}
+
+// ── collapse ──────────────────────────────────────────────────────────────
+
+// collapseTo — the post-measurement state after measuring `outcome`: the
+// register collapses onto the basis state |outcome> (a fresh vector).
+StateVector collapseTo(Int dimension, Int outcome) {
+    return basisVector(dimension, outcome)
+}
+
+// collapsePartial — the post-measurement state after measuring wire `pos`
+// to `outcome` (in a register of `count` systems, level family `d`). Every
+// amplitude whose wire-pos digit is not `outcome` becomes 0; the survivors
+// are renormalized to unit norm. Refuses QNT022 when the outcome has zero
+// probability (the draw could not have selected it).
+StateVector collapsePartial(StateVector state, Int count, Int d, Int pos, Int outcome) {
+    var stride = wireStride(count, d, pos)
+    var dims = state.dimension()
+    var out = state.copy()
+    var surviving = 0.0
+    var k = 0
+    while (k < dims) {
+        var digit = (k / stride) % d
+        if (digit == outcome) {
+            surviving = surviving + cNormSq(out.amplitude(k))
+        } else {
+            out.setParts(k, 0.0, 0.0)
+        }
+        k = k + 1
+    }
+    if (surviving == 0.0) {
+        throw "QNT022: measured outcome has zero probability"
+    }
+    var norm = math.sqrt(surviving)
+    k = 0
+    while (k < dims) {
+        out.setParts(k, out.reAt(k) / norm, out.imAt(k) / norm)
+        k = k + 1
+    }
+    return out
+}
+
+// partialProbability — the probability of measuring `outcome` on wire `pos`
+// (the marginal distribution of that wire).
+Double partialProbability(StateVector state, Int count, Int d, Int pos, Int outcome) {
+    var stride = wireStride(count, d, pos)
+    var dims = state.dimension()
+    var total = 0.0
+    var k = 0
+    while (k < dims) {
+        var digit = (k / stride) % d
+        if (digit == outcome) {
+            total = total + cNormSq(state.amplitude(k))
+        }
+        k = k + 1
+    }
+    return total
+}
+
+// partialDistribution — the marginal probabilities of wire `pos`: one entry
+// per level.
+List<Double> partialDistribution(StateVector state, Int count, Int d, Int pos) {
+    var out = listOf<Double>()
+    var level = 0
+    while (level < d) {
+        out.add(partialProbability(state, count, d, pos, level))
+        level = level + 1
+    }
+    return out
+}
+
+// ── measure a register (one shot, with collapse) ──────────────────────────
+
+// measurementOutcome — the Born outcome AND the collapsed state, given the
+// caller's draw u. (The deterministic oracle face: the test supplies u.)
+Int measurementOutcome(StateVector state, Double eps, Double u) {
+    return drawOutcome(state, eps, u)
+}
+
+// measureRegister — one full projective measurement of the register:
+// returns the outcome index and collapses `register` in place onto that
+// basis state. `u` is the caller's draw in [0, 1).
+Int measureRegister(Register register, Double eps, Double u) {
+    var state = register.state()
+    var outcome = drawOutcome(state, eps, u)
+    var collapsed = collapseTo(state.dimension(), outcome)
+    register.replaceState(collapsed)
+    return outcome
+}
+
+// measureWire — one partial measurement of wire `pos` of the register:
+// returns the measured digit and collapses the register in place to the
+// matching subspace (renormalized). `u` is the caller's draw.
+Int measureWire(Register register, Int pos, Double eps, Double u) {
+    var state = register.state()
+    var count = register.size()
+    var d = register.levels()
+    var dist = partialDistribution(state, count, d, pos)
+    var cumulative = 0.0
+    var outcome = -1
+    var level = 0
+    while (level < d) {
+        cumulative = cumulative + dist.get(level)
+        if (outcome < 0 && u < cumulative) {
+            outcome = level
+        }
+        level = level + 1
+    }
+    if (outcome < 0) {
+        // edge: pick the last level with non-zero probability
+        level = d - 1
+        while (level >= 0) {
+            if (outcome < 0 && dist.get(level) > 0.0) {
+                outcome = level
+            }
+            level = level - 1
+        }
+    }
+    if (outcome < 0) {
+        throw "QNT020: state is zero everywhere"
+    }
+    var collapsed = collapsePartial(state, count, d, pos, outcome)
+    register.replaceState(collapsed)
+    return outcome
+}
+
+// ── sampling: multiple shots and histograms ───────────────────────────────
+
+// Histogram — a tally of measurement outcomes (index -> count).
+class Histogram {
+    private Map<Int, Int> counts
+    private Int total
+
+    constructor() {
+        this.counts = mapOf(0, 0)
+        // remove the seed key so an empty histogram reports total 0 honestly
+        this.counts.clear()
+        this.total = 0
+    }
+
+    // observe — add one observed outcome.
+    public observe(Int outcome) {
+        var prev = this.counts.get(outcome)
+        if (prev == null) {
+            this.counts.put(outcome, 1)
+        } else {
+            this.counts.put(outcome, prev + 1)
+        }
+        this.total = this.total + 1
+    }
+
+    // count — the number of times `outcome` was observed (0 when absent).
+    public count(Int outcome): Int {
+        var v = this.counts.get(outcome)
+        if (v == null) {
+            return 0
+        }
+        return v
+    }
+
+    // total — the number of recorded outcomes.
+    public total(): Int {
+        return this.total
+    }
+
+    // frequency — the relative frequency count/total (0 when empty).
+    public frequency(Int outcome): Double {
+        if (this.total == 0) {
+            return 0.0
+        }
+        return this.count(outcome).toDouble() / this.total.toDouble()
+    }
+
+    // outcomes — the observed outcome indices, sorted ascending.
+    public outcomes(): List<Int> {
+        var keys = listOf<Int>()
+        for (var k in this.counts.keys()) {
+            keys.add(k)
+        }
+        keys.sort()
+        return keys
+    }
+
+    // toString — "outcome:count ..." (diagnostics).
+    public toString(): String {
+        var s = "{"
+        var keys = this.outcomes()
+        var i = 0
+        while (i < keys.size()) {
+            if (i > 0) {
+                s = s + ", "
+            }
+            s = s + keys.get(i) + ":" + this.count(keys.get(i))
+            i = i + 1
+        }
+        return s + "}"
+    }
+}
+
+// sample — run the circuit `shots` times, measuring ALL wires at the end of
+// each run, and return the outcome histogram. The randomness is the caller's
+// draw sequence `draws`: `draws.get(shot)` for shot index — a deterministic
+// seedable source in tests, or `random.double()` in production.
+//
+// Each shot starts from |0..0>, executes every op of the circuit in order
+// (measurement ops in the circuit collapse as they are reached), and the
+// final state is measured fully. This is the honest state-vector shot loop.
+Histogram sample(Circuit circuit, Int shots, Double eps, List<Double> draws) {
+    if (shots <= 0) {
+        throw "QNT023: shots must be positive"
+    }
+    if (draws.size() < shots) {
+        throw "QNT023: draws must supply one value per shot"
+    }
+    var d = circuit.wireFamily()
+    var count = circuit.wires()
+    var dims = registerDimension(count, d)
+    var hist = Histogram()
+    var shot = 0
+    while (shot < shots) {
+        var reg = Register(count, d)
+        var u = draws.get(shot)
+        var k = 0
+        while (k < circuit.opCount()) {
+            var o = circuit.op(k)
+            if (o.kind() == "measure") {
+                var pos = o.targets().get(0)
+                measureWire(reg, pos, eps, u)
+            } else if (o.kind() == "reset") {
+                resetWire(reg, o.targets().get(0), eps)
+            } else {
+                applyCircuitIndex(circuit, k, reg.state(), count, d)
+            }
+            k = k + 1
+        }
+        // final measurement of the whole register
+        var outcome = measureRegister(reg, eps, u)
+        hist.observe(outcome)
+        shot = shot + 1
+    }
+    return hist
+}
+
+// resetWire — reset wire `pos` to |0>: measure it and flip every outcome
+// back to 0 by zeroing the other subspaces and renormalizing (the non-
+// unitary reset a real machine implements as a projective measurement +
+// conditional X). Implemented as projective: collapse to |0>.
+void resetWire(Register register, Int pos, Double eps) {
+    var state = register.state()
+    var count = register.size()
+    var d = register.levels()
+    var stride = wireStride(count, d, pos)
+    var dims = state.dimension()
+    var surviving = 0.0
+    var k = 0
+    while (k < dims) {
+        var digit = (k / stride) % d
+        if (digit == 0) {
+            surviving = surviving + cNormSq(state.amplitude(k))
+        }
+        k = k + 1
+    }
+    if (surviving == 0.0) {
+        throw "QNT022: reset has no amplitude on the |0> subspace"
+    }
+    var norm = math.sqrt(surviving)
+    k = 0
+    while (k < dims) {
+        var digit = (k / stride) % d
+        if (digit == 0) {
+            state.setParts(k, state.reAt(k) / norm, state.imAt(k) / norm)
+        } else {
+            state.setParts(k, 0.0, 0.0)
+        }
+        k = k + 1
+    }
+}

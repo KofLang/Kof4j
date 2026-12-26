@@ -25,9 +25,14 @@ public final class TargetMatrix {
         return t == Target.JVM || t.isNative() || t == Target.SCRIPT || t == Target.WASM || t == Target.WASI;
     }
 
-    /** Targets que podem servir de frontend. */
+    /**
+     * Targets que podem servir de frontend.
+     *
+     * <p>15.4 (D-WASI-FLIP-SCOPE, 25/12): WASI is a FRONTEND target too — it
+     * is the web/desktop default; kofjs stays explicit.
+     */
     public static boolean isFrontend(Target t) {
-        return t == Target.JS || t == Target.SCRIPT;
+        return t == Target.JS || t == Target.SCRIPT || t == Target.WASI;
     }
 
     /** ANDROID empacota o app inteiro (não é um lado da matriz). */
@@ -46,15 +51,15 @@ public final class TargetMatrix {
                     + backendGapHint(backend);
         }
         if (frontend != null && !isFrontend(frontend)) {
-            if (frontend == Target.WASM || frontend == Target.WASI) {
-                return "target '" + name(frontend) + "' cannot be a frontend yet"
-                        + " — emission exists (units 15.2/15.3) but the frontend/deploy"
-                        + " surface and the default flip arrive with unit 15.4 (WASM001): see"
-                        + " docs/wasm-wasi-plan.md (TIER 15,"
-                        + " issue #776); frontend: kofjs, script";
+            if (frontend == Target.WASM) {
+                return "target '" + name(frontend) + "' cannot be a frontend"
+                        + " — it emits a reactactor module (no _start, needs an embedder);"
+                        + " the web/desktop frontend default is `wasi` (unit 15.4): see"
+                        + " docs/wasm-wasi-plan.md (TIER 15, issue #776);"
+                        + " frontend: wasi, kofjs, script";
             }
             return "target '" + name(frontend) + "' cannot be a frontend"
-                    + " (frontend: kofjs, script)";
+                    + " (frontend: wasi, kofjs, script)";
         }
         return null;
     }
@@ -74,6 +79,9 @@ public final class TargetMatrix {
         return switch (t) {
             case JVM -> "jvm";
             case NATIVE -> "native";
+            // M-8 (#1135, D-NATIVE-MACOS): o alvo Mach-O x86-64 de primeira
+            // classe (o perfil macOS implícito).
+            case NATIVE_MACOS -> "native.mac";
             case NATIVE_RISCV64 -> "native.riscv64";
             case NATIVE_AARCH64 -> "native.aarch64";
             case NATIVE_RISCV32 -> "native.riscv32";
@@ -120,8 +128,8 @@ public final class TargetMatrix {
             if (outError != null) outError.add(
                     "target '" + value + "' is not a Kof target spelling — the"
                             + " canonical names are `wasm` and `wasi`, which ARE real"
-                            + " targets and emit modules today (`kof build --target=wasm`)."
-                            + " What is still pending is the FRONTEND role (unit 15.4):"
+                            + " targets and emit modules today (`kof build --target=wasm`);"
+                            + " `wasi` is also a frontend target (unit 15.4):"
                             + " docs/wasm-wasi-plan.md, issue #776,"
                             + " D-WEB-WASI-DEFAULT-0710, docs/development/DECISIONS.md"
                             + " [" + gap + "]");
@@ -130,6 +138,9 @@ public final class TargetMatrix {
         return switch (value.trim().toLowerCase()) {
             case "jvm" -> Target.JVM;
             case "native" -> Target.NATIVE;
+            // M-8 (#1135, D-NATIVE-MACOS): o nome canônico é `native.mac`;
+            // `native.macos`/`macos` são o mesmo alvo (Mach-O x86-64).
+            case "native.mac", "native.macos", "macos" -> Target.NATIVE_MACOS;
             case "native.risc", "native.riscv64", "native.riscv" -> Target.NATIVE_RISCV64;
             case "native.arm", "native.aarch64", "native.aarch" -> Target.NATIVE_AARCH64;
             case "js", "kofjs" -> Target.JS;
@@ -148,10 +159,13 @@ public final class TargetMatrix {
     /** Combinações backend×frontend suportadas (para docs/info/CLI). */
     public static List<String> supportedCombinations() {
         return List.of(
-                "jvm+kofjs", "jvm+script",
-                "native+kofjs", "native+script",
-                "native.riscv64+kofjs", "native.riscv64+script",
-                "native.aarch64+kofjs", "native.aarch64+script",
-                "script+kofjs", "script+script");
+                // 15.4 (25/12): wasi é o frontend padrão de web/desktop.
+                "jvm+wasi", "jvm+kofjs", "jvm+script",
+                "native+wasi", "native+kofjs", "native+script",
+                // M-8 (#1135): o alvo macOS (Mach-O x86-64) com os frontends.
+                "native.mac+wasi", "native.mac+kofjs", "native.mac+script",
+                "native.riscv64+wasi", "native.riscv64+kofjs", "native.riscv64+script",
+                "native.aarch64+wasi", "native.aarch64+kofjs", "native.aarch64+script",
+                "script+wasi", "script+kofjs", "script+script");
     }
 }

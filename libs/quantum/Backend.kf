@@ -1,0 +1,308 @@
+package quantum
+
+// kof.quantum — Quantum backend architecture (Quantum 2.0, Phase 8).
+//
+// The backends all consume the SAME circuit IR (`Circuit` / `CircuitOp`).
+// Each backend declares its CAPABILITIES and a compatibility check runs
+// before execution; a mismatch refuses with a named diagnostic (QNT047)
+// instead of silently mis-executing.
+//
+// Three software backends (all exact, all shared IR):
+//
+//   StateVectorBackend  — pure-state simulation (StateVector + `applyCircuit`
+//                         + `Measurement.sample`). Fast, O(2^n) memory; can
+//                         only represent PURE states and noise-free evolution.
+//   DensityMatrixBackend — mixed-state simulation (rho, `applyCircuitDensity`
+//                         for unitaries + noise channels). O(4^n) memory; the
+//                         backend for noisy / mixed states.
+//   NoisyBackend        — the DensityMatrixBackend with a fault list: each
+//                         circuit gate is followed by its associated noise
+//                         channel (a simple depolarizing-noise model). Honest:
+//                         the noise model is the documented depolarizing
+//                         channel, not a physical-device simulation.
+//
+// A FUTURE HARDWARE BACKEND is NOT implemented (no physical connection
+// exists). The `HardwareBackend` name is NOT declared as supported: the API
+// reserves the contract only (a `BackendKind` enum value `hardware` that
+// `backendSupported` rejects with QNT047 until a real implementation lands).
+// This avoids claiming physical support that does not exist.
+//
+// `BackendCapabilities` declares: maxWires, supportsDensityMatrix,
+// supportsNoise, supportsQutrit, supportsMeasurement, exact (true for the
+// software backends; false would be a hardware/noisy-approximate one).
+//
+// `backendCompatible(capabilities, circuit, needsNoise)` checks a circuit
+// against a backend's declared limits before running it.
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.DensityMatrix
+import quantum.VectorMatrix
+import quantum.Register
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Measurement
+import quantum.Noise
+
+// BackendKind — the supported backend families.
+enum BackendKind { StateVector, DensityMatrix, Noisy, Hardware }
+
+// BackendCapabilities — what a backend declares it can do.
+record BackendCapabilities(
+    BackendKind kind,
+    Int maxWires,
+    Bool supportsMixedStates,
+    Bool supportsNoise,
+    Bool supportsQutrit,
+    Bool supportsMeasurement
+)
+
+// backendCapabilities — the capability declaration of a backend kind.
+// `Hardware` declares nothing supported (no implementation exists; a future
+// backend must replace this declaration with a real capability record).
+BackendCapabilities backendCapabilities(BackendKind kind) {
+    if (kind == BackendKind.StateVector) {
+        return BackendCapabilities(BackendKind.StateVector, 20, false, false, true, true)
+    }
+    if (kind == BackendKind.DensityMatrix) {
+        return BackendCapabilities(BackendKind.DensityMatrix, 10, true, false, true, true)
+    }
+    if (kind == BackendKind.Noisy) {
+        return BackendCapabilities(BackendKind.Noisy, 10, true, true, true, true)
+    }
+    // Hardware: NOT supported. Capabilities all false; the compatibility
+    // check below refuses it (QNT047).
+    return BackendCapabilities(BackendKind.Hardware, 0, false, false, false, false)
+}
+
+// backendSupported — false for the unimplemented hardware backend (the
+// contract exists; the physical implementation does not).
+Bool backendSupported(BackendKind kind) {
+    return kind != BackendKind.Hardware
+}
+
+// backendCompatible — check the circuit against the backend's capabilities:
+// wire count within `maxWires`, level family supported (qubit always; qutrit
+// needs `supportsQutrit`), measurement needed only if it supports it, and
+// `needsNoise` requires `supportsNoise`. Throws QNT047 with the reason.
+void backendCompatible(BackendCapabilities caps, Circuit c, Bool needsNoise) {
+    if (!backendSupported(caps.kind())) {
+        throw "QNT047: backend '" + caps.kind() + "' is not implemented (no physical hardware connection)"
+    }
+    if (c.wires() > caps.maxWires()) {
+        throw "QNT047: circuit has " + c.wires() + " wires, backend supports at most " + caps.maxWires()
+    }
+    if (c.wireFamily() == 3 && !caps.supportsQutrit()) {
+        throw "QNT047: the backend does not support qutrit circuits"
+    }
+    if (needsNoise && !caps.supportsNoise()) {
+        throw "QNT047: the backend does not support noise channels"
+    }
+    if (containsMeasure(c) && !caps.supportsMeasurement()) {
+        throw "QNT047: the backend does not support measurement"
+    }
+}
+
+// containsMeasure — does the circuit contain a measure op?
+Bool containsMeasure(Circuit c) {
+    var k = 0
+    while (k < c.opCount()) {
+        if (c.op(k).kind() == "measure") {
+            return true
+        }
+        k = k + 1
+    }
+    return false
+}
+
+// containsNonUnitary — does the circuit contain a measure/reset? Those
+// cannot be evolved as a pure unitary matrix on a density matrix without
+// choosing an outcome (the density backend refuses them).
+Bool containsNonUnitary(Circuit c) {
+    var k = 0
+    while (k < c.opCount()) {
+        var kind = c.op(k).kind()
+        if (kind == "measure" || kind == "reset") {
+            return true
+        }
+        k = k + 1
+    }
+    return false
+}
+
+// ── density-matrix circuit execution ──────────────────────────────────────
+
+// applyCircuitDensity — apply every UNITARY op of the circuit to a density
+// matrix (rho' = U rho U-dagger) in place-effect (returns the evolved
+// state). Refuses QNT048 when the circuit contains a measure/reset (those
+// are handled by `sampleDensity`).
+DensityMatrix applyCircuitDensity(Circuit c, DensityMatrix rho, Double eps) {
+    if (containsNonUnitary(c)) {
+        throw "QNT048: applyCircuitDensity needs a unitary-only circuit (no measure/reset)"
+    }
+    var count = c.wires()
+    var d = c.wireFamily()
+    if (rho.dimension() != registerDimension(count, d)) {
+        throw "QNT031: the density matrix dimension does not match the circuit"
+    }
+    var current = rho
+    var k = 0
+    while (k < c.opCount()) {
+        var o = c.op(k)
+        if (o.kind() == "barrier") {
+            k = k + 1
+        } else {
+            var u = opFullMatrix(c, k, count, d)
+            current = dmApplyUnitary(current, u, eps)
+            k = k + 1
+        }
+    }
+    return current
+}
+
+// opFullMatrix — the full d^count x d^count unitary of a single circuit op
+// (lifting the local gate matrix to the full register via the wire
+// permutation). This reuses the same local matrices the state-vector
+// simulator uses, so both backends apply the exact same gates.
+CMatrix opFullMatrix(Circuit c, Int index, Int count, Int d) {
+    var o = c.op(index)
+    var local = opLocalMatrix(c, index, d)
+    var targets = o.targets()
+    var k = targets.size()
+    var localDim = 1
+    var i = 0
+    while (i < k) {
+        localDim = localDim * d
+        i = i + 1
+    }
+    var fullDim = registerDimension(count, d)
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < fullDim * fullDim) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    // for each basis index `row` and `col`, the full operator entry is the
+    // local entry when the FREE wires match, else 0.
+    var row = 0
+    while (row < fullDim) {
+        var col = 0
+        while (col < fullDim) {
+            // compare the free digits (those not in targets)
+            var freeMatch = true
+            var sys = 0
+            while (sys < count) {
+                if (!targets.contains(sys)) {
+                    if (indexDigit(row, count, d, sys) != indexDigit(col, count, d, sys)) {
+                        freeMatch = false
+                    }
+                }
+                sys = sys + 1
+            }
+            if (freeMatch) {
+                // local index of row/col = digits at the target wires in the
+                // op's target order (targets[0] most significant)
+                var lr = 0
+                var lc = 0
+                var tp = 0
+                while (tp < k) {
+                    lr = lr * d + indexDigit(row, count, d, targets.get(tp))
+                    lc = lc * d + indexDigit(col, count, d, targets.get(tp))
+                    tp = tp + 1
+                }
+                rr.set(row * fullDim + col, local.reAt(lr, lc))
+                ii.set(row * fullDim + col, local.imAt(lr, lc))
+            }
+            col = col + 1
+        }
+        row = row + 1
+    }
+    return CMatrix(fullDim, fullDim, rr, ii)
+}
+
+// opLocalMatrix — the local d^k x d^k matrix of a circuit op (the same one
+// `buildGateMatrix` returns for state vectors; for a fused `unitary` op the
+// stored matrix).
+CMatrix opLocalMatrix(Circuit c, Int index, Int d) {
+    var o = c.op(index)
+    if (o.kind() == "unitary") {
+        if (!c.hasFusedMatrix(index)) {
+            throw "QNT019: a unitary op has no fused matrix"
+        }
+        return c.fusedMatrix(index)
+    }
+    return cmFromSquare(buildGateMatrix(o, d))
+}
+
+// ── noisy backend (depolarizing-per-gate model) ──────────────────────────
+
+// applyNoisyCircuit — evolve a density matrix through the circuit, with the
+// documented noise model: after EACH gate, a depolarizing channel
+// `depolarizingQubit(p)` is applied to every wire the gate touched. This is
+// the simple "depolarizing noise per gate" model (documented; not a device
+// simulator). Refuses QNT048 for a circuit with measure/reset, and QNT047
+// when the circuit is not a qubit circuit (the noise channel is a qubit one).
+DensityMatrix applyNoisyCircuit(Circuit c, DensityMatrix rho, Double p, Double eps) {
+    if (containsNonUnitary(c)) {
+        throw "QNT048: applyNoisyCircuit needs a unitary-only circuit"
+    }
+    if (c.wireFamily() != 2) {
+        throw "QNT047: the depolarizing noise model is defined for qubit circuits"
+    }
+    var count = c.wires()
+    var current = rho
+    var chan = depolarizingQubit(p)
+    var k = 0
+    while (k < c.opCount()) {
+        var o = c.op(k)
+        if (o.kind() == "barrier") {
+            k = k + 1
+        } else {
+            var u = opFullMatrix(c, k, count, 2)
+            current = dmApplyUnitary(current, u, eps)
+            // apply the depolarizing channel to each touched wire
+            var wires = opWires(o)
+            var w = 0
+            while (w < wires.size()) {
+                current = applyNoiseToWire(current, chan, count, 2, wires.get(w), eps)
+                w = w + 1
+            }
+            k = k + 1
+        }
+    }
+    return current
+}
+
+// ── the unified run faces ────────────────────────────────────────────────
+
+// runStateVector — the StateVectorBackend's run: evolve |0..0> through the
+// circuit and return the final state vector. Checks compatibility first.
+StateVector runStateVector(Circuit c) {
+    var caps = backendCapabilities(BackendKind.StateVector)
+    backendCompatible(caps, c, false)
+    var reg = Register(c.wires(), c.wireFamily())
+    applyCircuit(c, reg.state(), c.wires(), c.wireFamily())
+    return reg.state()
+}
+
+// runDensityMatrix — the DensityMatrixBackend's run: evolve the pure |0..0>
+// density matrix through the unitary circuit and return it. Checks
+// compatibility first.
+DensityMatrix runDensityMatrix(Circuit c, Double eps) {
+    var caps = backendCapabilities(BackendKind.DensityMatrix)
+    backendCompatible(caps, c, false)
+    var rho = pureDensity(basisVector(registerDimension(c.wires(), c.wireFamily()), 0))
+    return applyCircuitDensity(c, rho, eps)
+}
+
+// runNoisy — the NoisyBackend's run: the density matrix evolved through the
+// circuit with the depolarizing-per-gate noise model. Checks compatibility
+// first.
+DensityMatrix runNoisy(Circuit c, Double p, Double eps) {
+    var caps = backendCapabilities(BackendKind.Noisy)
+    backendCompatible(caps, c, true)
+    var rho = pureDensity(basisVector(registerDimension(c.wires(), c.wireFamily()), 0))
+    return applyNoisyCircuit(c, rho, p, eps)
+}

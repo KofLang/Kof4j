@@ -11,7 +11,7 @@ import java.nio.file.Path;
  * <pre>
  *   kof new &lt;dir&gt;                     → monólito (igual a init)
  *   kof new &lt;dir&gt; --type backend      → API web (src/Main.kf + kof.toml [backend])
- *   kof new &lt;dir&gt; --type frontend     → KofJS (src/web/Index.kf + kof.toml [frontend])
+ *   kof new &lt;dir&gt; --type frontend     → WASI (src/web/Index.kf + kof.toml [frontend]; kofjs explicit)
  *   kof new &lt;dir&gt; --type full-stack   → backend + frontend + estático (D-SPRING F11)
  * </pre>
  *
@@ -147,7 +147,7 @@ public final class CmdNew {
                 name = "%s"
 
                 [frontend]
-                target = "kofjs"
+                target = "wasi"
                 """.formatted(dir.getFileName()));
         Files.writeString(dir.resolve("src/web/Index.kf"), """
                 main() {
@@ -169,7 +169,7 @@ public final class CmdNew {
                 target = "jvm"
 
                 [frontend]
-                target = "kofjs"
+                target = "wasi"
 
                 [server]
                 port = 8080

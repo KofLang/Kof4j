@@ -10,6 +10,10 @@ cd "$(git rev-parse --show-toplevel)"
 rc=0
 
 command -v gcc >/dev/null 2>&1 || { echo "PULO NOMEADO: gcc ausente — a face ASan fica para o host com toolchain (§10)"; exit 0; }
+# A varredura compila uma sonda contra kof-compiler/target/classes: sem a
+# arvore compilada o javac nao acha CompilationResult/Target. E' condicao de
+# host (nao defeito): pulo nomeado, a mesma convencao do gcc ausente acima.
+[ -d kof-compiler/target/classes ] || { echo "PULO NOMEADO: kof-compiler/target/classes ausente (arvore nao compilada) — a face ASan roda no host com o build (§10)"; exit 0; }
 printf 'int main(void) { return 0; }\n' | gcc -fsanitize=address -x c -o /tmp/asan-selftest-probe - 2>/dev/null \
     || { echo "PULO NOMEADO: gcc sem -fsanitize=address (a libasan ausente) — §10"; exit 0; }
 rm -f /tmp/asan-selftest-probe

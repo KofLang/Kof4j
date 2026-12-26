@@ -1,0 +1,181 @@
+package quantum
+
+// kof.quantum — Reproducible benchmarks (Quantum 2.0, Phase 10).
+//
+// Micro-benchmarks over the pure-Kof implementation, timed with
+// `time.now()` (milliseconds, the stdlib clock — JVM/Script/JS/Native).
+// Each `BenchResult` reports name, wires, iterations and total milliseconds;
+// `runBenchmarks` runs the fixed suite.
+//
+// The benchmarks are DETERMINISTIC in their inputs (no random / no wall-clock
+// in the computation) so two runs compare cleanly; the timing is the only
+// non-deterministic part.
+//
+// The reference implementation is pure Kof and is NOT replaced by any FFI.
+// This module only MEASURES the Kof implementation so a future SIMD/Rust
+// acceleration can be justified by numbers (the docs state the baseline).
+//
+// Scenarios:
+//   - `applyCircuit` of an n-qubit circuit (H^n + CNOT ring + rotations)
+//   - QFT circuit construction + application on n qubits
+//   - Grover search (n qubits, optimal iterations)
+//   - density-matrix unitary evolution on n qubits
+//   - noisy evolution (depolarizing per gate) on n qubits
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.DensityMatrix
+import quantum.Measurement
+import quantum.VectorMatrix
+import quantum.Register
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Backend
+import quantum.Noise
+import quantum.Algorithms
+
+// BenchResult — one benchmark measurement.
+record BenchResult(String name, Int wires, Int iterations, Long millis, Bool correct)
+
+// benchApplyCircuit — apply a fixed n-qubit circuit (H on all + a CNOT ring
+// + RX rotations) `iters` times to a fresh |0..0> state.
+BenchResult benchApplyCircuit(Int wires, Int iters) {
+    var c = Circuit.qubitCircuit(wires)
+    var k = 0
+    while (k < wires) {
+        c.h(k)
+        k = k + 1
+    }
+    k = 0
+    while (k < wires) {
+        c.cnot(k, (k + 1) % wires)
+        k = k + 1
+    }
+    k = 0
+    while (k < wires) {
+        c.rotX(k, 0.3)
+        k = k + 1
+    }
+    var t0 = time.now()
+    var lastNorm = 0.0
+    var i = 0
+    while (i < iters) {
+        var st = basisVector(registerDimension(wires, 2), 0)
+        applyCircuit(c, st, wires, 2)
+        lastNorm = vNormSq(st)
+        i = i + 1
+    }
+    var t1 = time.now()
+    return BenchResult("applyCircuit-H-cnot-rotX", wires, iters, t1 - t0,
+            math.abs(lastNorm - 1.0) < 1e-9)
+}
+
+// benchQft — build and apply the QFT circuit on `wires` qubits.
+BenchResult benchQft(Int wires, Int iters) {
+    var c = qftCircuit(wires)
+    var t0 = time.now()
+    var lastNorm = 0.0
+    var i = 0
+    while (i < iters) {
+        var st = basisVector(registerDimension(wires, 2), 0)
+        applyCircuit(c, st, wires, 2)
+        lastNorm = vNormSq(st)
+        i = i + 1
+    }
+    var t1 = time.now()
+    return BenchResult("qft", wires, iters, t1 - t0, math.abs(lastNorm - 1.0) < 1e-9)
+}
+
+// benchGrover — run the Grover search circuit on `wires` qubits (marked 0,
+// optimal iterations).
+BenchResult benchGrover(Int wires, Int iters) {
+    var c = groverCircuit(wires, 0, groverIterations(wires))
+    var t0 = time.now()
+    var lastP = 0.0
+    var i = 0
+    while (i < iters) {
+        var st = basisVector(registerDimension(wires, 2), 0)
+        applyCircuit(c, st, wires, 2)
+        lastP = cNormSq(st.amplitude(0))
+        i = i + 1
+    }
+    var t1 = time.now()
+    return BenchResult("grover", wires, iters, t1 - t0, lastP > 0.5)
+}
+
+// benchDensity — evolve the density matrix of |0..0> through a fixed
+// n-qubit circuit (H + CNOT ring) using the density-matrix backend.
+BenchResult benchDensity(Int wires, Int iters) {
+    var c = Circuit.qubitCircuit(wires)
+    var k = 0
+    while (k < wires) {
+        c.h(k)
+        k = k + 1
+    }
+    k = 0
+    while (k < wires) {
+        c.cnot(k, (k + 1) % wires)
+        k = k + 1
+    }
+    var dim = registerDimension(wires, 2)
+    var t0 = time.now()
+    var lastTrace = 0.0
+    var i = 0
+    while (i < iters) {
+        var rho = pureDensity(basisVector(dim, 0))
+        var out = applyCircuitDensity(c, rho, 1e-9)
+        lastTrace = cmTrace(out.matrix()).re
+        i = i + 1
+    }
+    var t1 = time.now()
+    return BenchResult("density-evolve", wires, iters, t1 - t0, math.abs(lastTrace - 1.0) < 1e-9)
+}
+
+// benchNoisy — evolve |0..0> through the noisy (depolarizing) backend.
+BenchResult benchNoisy(Int wires, Int iters) {
+    var c = Circuit.qubitCircuit(wires)
+    var k = 0
+    while (k < wires) {
+        c.h(k)
+        k = k + 1
+    }
+    var dim = registerDimension(wires, 2)
+    var t0 = time.now()
+    var lastTrace = 0.0
+    var i = 0
+    while (i < iters) {
+        var rho = pureDensity(basisVector(dim, 0))
+        var out = applyNoisyCircuit(c, rho, 0.01, 1e-9)
+        lastTrace = cmTrace(out.matrix()).re
+        i = i + 1
+    }
+    var t1 = time.now()
+    return BenchResult("noisy-evolve", wires, iters, t1 - t0, math.abs(lastTrace - 1.0) < 1e-9)
+}
+
+// runBenchmarks — the fixed suite (small n for the pure-Kof reference).
+List<BenchResult> runBenchmarks() {
+    var out = listOf<BenchResult>()
+    out.add(benchApplyCircuit(6, 200))
+    out.add(benchQft(6, 50))
+    out.add(benchGrover(6, 50))
+    out.add(benchDensity(4, 50))
+    out.add(benchNoisy(3, 20))
+    return out
+}
+
+// benchReport — the human-readable report of a suite run.
+String benchReport(List<BenchResult> results) {
+    var s = ""
+    var i = 0
+    while (i < results.size()) {
+        var r = results.get(i)
+        s = s + r.name() + " (n=" + r.wires() + ", iters=" + r.iterations() + "): "
+            + r.millis() + " ms, correct=" + r.correct()
+        if (i + 1 < results.size()) {
+            s = s + "\n"
+        }
+        i = i + 1
+    }
+    return s
+}

@@ -1,0 +1,42 @@
+// Kof Quantum — Example 3: the Bell state (maximal entanglement).
+//
+// The circuit: H on qubit 0, then CNOT(0, 1).  Starting from |00>:
+//
+//   |00>  --H(0)-->  (|00> + |10>)/sqrt(2)  --CNOT-->  (|00> + |11>)/sqrt(2)
+//
+// The result is the Bell state  |Phi+> = (|00> + |11>)/sqrt(2):  qubit 0 and
+// qubit 1 are perfectly correlated — measuring one tells you the other.
+//
+// Expected output:
+//
+//   amplitude |00> = 0.7071067811865475
+//   amplitude |11> = 0.7071067811865475
+//   amplitude |01> = 0.0
+//   amplitude |10> = 0.0
+//   normalized: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.MultiGates
+import quantum.Circuit
+import quantum.SimulatorCore
+
+main() {
+    var c = Circuit.qubitCircuit(2)
+    c.h(0)
+    c.cnot(0, 1)
+
+    var st = basisVector(4, 0)
+    var k = 0
+    while (k < c.opCount()) {
+        applyOp(st, 2, 2, c.op(k))
+        k = k + 1
+    }
+
+    println("amplitude |00> = " + st.amplitude(0).re)
+    println("amplitude |11> = " + st.amplitude(3).re)
+    println("amplitude |01> = " + st.amplitude(1).re)
+    println("amplitude |10> = " + st.amplitude(2).re)
+    println("normalized: " + vIsNormalized(st, 1e-9))
+}

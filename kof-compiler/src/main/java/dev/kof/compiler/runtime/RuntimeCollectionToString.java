@@ -30,6 +30,7 @@ public final class RuntimeCollectionToString {
         emitRodata(sb);
         emitElemToString(sb);
         emitListToString(sb);
+        emitListJoin(sb);
         emitMapToString(sb);
         emitArrayToString(sb);
     }
@@ -51,6 +52,7 @@ public final class RuntimeCollectionToString {
             .Lc2s_rcur: .ascii "}"
             .Lc2s_comma: .ascii ", "
             .Lc2s_eq:   .ascii "="
+            .Lc2s_empty: .ascii ""
             .section .text
             """);
     }
@@ -476,4 +478,68 @@ public final class RuntimeCollectionToString {
             """);
     }
 
+    /**
+     * #1229: kof_list_join(rdi = list, rsi = sep String) -> rax String*.
+     * Espelha o JVM: elementos via kof_box_to_string (String passa cru,
+     * primitivo/caixa vira texto, null -> "null"), unidos por sep; lista
+     * vazia -> "" (contrato do java.util.String.join). A lista e o sep ficam
+     * enraizados no frame (GC conservador).
+     */
+    static void emitListJoin(StringBuilder sb) {
+        sb.append("""
+            .globl kof_list_join
+            .type kof_list_join, @function
+            kof_list_join:
+                pushq %rbp
+                pushq %rbx
+                pushq %r12
+                pushq %r13
+                pushq %r14
+                pushq %r15
+                movq %rsp, %rbp
+                subq $64, %rsp
+                movq %rdi, -32(%rbp)        # lista (raiz p/ GC)
+                movq %rsi, -40(%rbp)        # sep (raiz p/ GC)
+                movl 16(%rdi), %r12d        # size
+                movq 24(%rdi), %r13         # data (ponteiro dos elementos)
+                leaq .Lc2s_empty(%rip), %rdi
+                movl $0, %esi
+                call kof_string_from_literal
+                movq %rax, -8(%rbp)         # acc = ""
+                xorl %ebx, %ebx             # i
+                testl %r12d, %r12d
+                jz .Llj_fin
+            .Llj_loop:
+                # if (i > 0) acc = acc + sep
+                testl %ebx, %ebx
+                jz .Llj_nosep
+                movq -8(%rbp), %rdi
+                movq -40(%rbp), %rsi
+                call kof_string_concat
+                movq %rax, -8(%rbp)
+            .Llj_nosep:
+                movslq %ebx, %rax
+                movq (%r13,%rax,8), %rax
+                movq %rax, -24(%rbp)        # elem (raiz p/ GC)
+                movq %rax, %rdi
+                call kof_box_to_string
+                movq %rax, %rsi
+                movq -8(%rbp), %rdi
+                call kof_string_concat      # acc + elem
+                movq %rax, -8(%rbp)
+                incl %ebx
+                cmpl %r12d, %ebx
+                jl .Llj_loop
+            .Llj_fin:
+                movq -8(%rbp), %rax
+                movq %rbp, %rsp
+                popq %r15
+                popq %r14
+                popq %r13
+                popq %r12
+                popq %rbx
+                popq %rbp
+                ret
+            """);
+    }
 }

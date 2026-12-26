@@ -42,6 +42,24 @@ class CmdBuildProfileTest {
                 "valor fora de host|freestanding deve ser recusado");
     }
 
+    /**
+     * M-8 (#1135): o alvo {@code native.mac} carrega o perfil macOS
+     * IMPLÍCITO — confirmar `macos` é aceito, e um perfil contraditório
+     * (`host`/`freestanding`) é recusado pelo nome (nunca no-op silencioso).
+     */
+    @Test
+    void macTargetImpliesTheMacosProfile() {
+        assertEquals(NativeProfile.MACOS, BuildProfileFlag.parse("macos"));
+        assertNull(BuildProfileFlag.error("build", Target.NATIVE_MACOS, "macos"),
+                "o perfil explícito que CONFIRMA o alvo é aceito");
+        String host = BuildProfileFlag.error("build", Target.NATIVE_MACOS, "host");
+        assertTrue(host != null && host.contains("implies --profile macos"),
+                "host no native.mac é contraditório — recusa nomeada: " + host);
+        String free = BuildProfileFlag.error("build", Target.NATIVE_MACOS, "freestanding");
+        assertTrue(free != null && free.contains("implies --profile macos"),
+                "freestanding no native.mac é contraditório — recusa nomeada: " + free);
+    }
+
     @Test
     void buildFreestandingReachesLinkerProfile(@TempDir Path dir) throws Exception {
         assumeTrue(hasTool("as") && hasTool("ld") && hasTool("readelf"),
@@ -81,6 +99,44 @@ class CmdBuildProfileTest {
                 .replace("\r\n", "\n").trim();
         assertEquals(0, p.waitFor(), "saida: " + outText);
         assertEquals("7", outText, "hello host deve imprimir 7");
+    }
+
+    /**
+     * M-8 (#1135): o CLI aceita {@code --target native.mac} e o artefato é um
+     * Mach-O 64-bit de verdade (o perfil macOS é implícito no alvo).
+     */
+    @Test
+    void nativeMacTargetEmitsAMachOArtifact(@TempDir Path dir) throws Exception {
+        assumeTrue(machoToolchain() != null,
+                "the Mach-O toolchain is absent (scripts/provision-macho-toolchain.sh)");
+        Path src = Files.createDirectories(dir.resolve("src"));
+        Files.writeString(src.resolve("Main.kf"), "main() { println(\"hi mac\") }\n");
+        Path out = dir.resolve("out");
+        CmdBuild.run(new String[] { "build", src.toString(),
+                "--target", "native.mac", "--output", out.toString() });
+        Path bin = out.resolve("Default/Main");
+        assertTrue(Files.exists(bin), "binario native.mac nao gerado em " + out);
+        byte[] b = Files.readAllBytes(bin);
+        // MH_MAGIC_64 = FE ED FA CF (little-endian: cf fa ed fe)
+        assertEquals(0xCF, b[0] & 0xFF, "native.mac produz um Mach-O 64-bit");
+        assertEquals(0xFA, b[1] & 0xFF, "native.mac produz um Mach-O 64-bit");
+        assertEquals(0xED, b[2] & 0xFF, "native.mac produz um Mach-O 64-bit");
+        assertEquals(0xFE, b[3] & 0xFF, "native.mac produz um Mach-O 64-bit");
+    }
+
+    /** O zig do cross-toolchain (KOF_MACHO_HOME ou o default do provision). */
+    private static Path machoToolchain() {
+        String home = System.getenv("KOF_MACHO_HOME");
+        java.util.List<Path> candidates = new java.util.ArrayList<>();
+        if (home != null && !home.isBlank()) {
+            candidates.add(Path.of(home, "bin", "zig"));
+        }
+        candidates.add(Path.of(System.getProperty("user.home", ""),
+                ".local", "share", "kof-macho", "bin", "zig"));
+        for (Path p : candidates) {
+            if (Files.isExecutable(p)) return p;
+        }
+        return null;
     }
 
     private static boolean hasTool(String tool) {

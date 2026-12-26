@@ -5315,3 +5315,108 @@ total-pushdown order; recorded here before the flip).
 - **Relationships:** `Related: §715 (the divergence this closes),
   classes.md (the documented `p.x()` accessor / `p.x` direct-read duality),
   D-SPLIT-LITERAL (the same delegated minimal-change method)`.
+
+## D-FULLSTACK-SOURCES-GO — the `[sources] app` of kof.toml governs the POSITIONAL build mode too: `kof build <dir>` on a multi-package full-stack project resolves the backend unit from the declared root, never from the positional directory alone (maintainer decision 10/12/2026, chat: "sources app no modo posicional (Recomendado)" — answering issue #1211)
+
+**Date:** 2026-12-10 · **State:** `DECIDED` (closes #1211).
+
+- **The decision:** when a `kof.toml` with `[sources] app` exists, the
+  positional mode `kof build <dir>` uses the DECLARED root to decide what
+  composes the backend unit (the same recursive collection and layout the
+  declared mode already implements) — `src/web/` (or any other declared
+  frontend root) stays OUT of the backend unit, and the SEM047
+  duplicate-main abort never fires.
+- **Why:** the kof.toml ALREADY declares the root; making the positional
+  mode ignore it created two different backends for the same project
+  depending on how the command was spelled — a contract split with no
+  purpose. The declared path is already implemented (`declaredRoot = true`
+  → `collectRecursive` on the right dir); this decision simply routes the
+  positional spelling through it.
+- **The fix shape:** `CmdBuild` resolves the project root from the
+  positional dir as it already does for the declared mode; `detectLayout`
+  no longer reports the positional dir as `backendDir` when the project
+  declares `[sources] app`. RED-first: the #1211 repro (`kof build src`
+  over the full-stack fixture) rc=1 SEM047 before, rc=0 with both outputs
+  after.
+- **Relationships:** `Related: #1211, KofCliSupport.detectLayout, CmdBuild,
+  FullStackE2ETest.buildFullStack_frontendResolvesCrossDirectoryImport`.
+
+## D-B64-MITIGATION-PERMANENT — the Base64 AVX-512 intrinsic mitigation is a PERMANENT default: `-XX:-UseBASE64Intrinsics` stays in the JVM launch surface (`kof run`/the generated flags), `KOF_B64_INTRINSICS=1` is the documented opt-out, and the issue closes as MITIGATED (maintainer decision 10/12/2026, chat: "Manter a flag e fechar como mitigado (Recomendado)" — closing #1173)
+
+**Date:** 2026-12-10 · **State:** `DECIDED` (closes #1173).
+
+- **The decision:** the mitigation (`-XX:-UseBASE64Intrinsics` by default in
+  `KofStdio.java`, inherited by the `kof run` launcher and the generated JVM
+  flags) is the PERMANENT posture — the flag is never retired, the opt-out
+  (`KOF_B64_INTRINSICS=1`) stays documented, and the issue closes as
+  MITIGATED (not fixed-by-JDK-floor).
+- **Why:** the CVE-2026-114938 vector is an UNAUTHENTICATED-RCE through the
+  HotSpot AVX-512 Base64 decode intrinsic on hosts that run untrusted Kof
+  payloads; the disable costs a measurable-but-small throughput on the
+  encode path and removes the vector entirely on EVERY JDK — depending on a
+  JDK floor for a security boundary would leave the old-JDK hosts exposed.
+- **Verification residual (named, not blocking):** measuring the mitigation
+  end-to-end needs an AVX-512 host; the verification host stays Zen 2 (the
+  23/11 record). The criterion (a program that Base64-decodes attacker data
+  on an AVX-512 host does NOT reach the intrinsic with the default flags)
+  stays the re-open reason if a defect is ever measured.
+- **Relationships:** `Related: #1173, KofStdio.java (the flag), kof run (the
+  launcher), D-SEC`.
+
+## D-WASI-FLIP-SCOPE — unit 15.4 flip scope: the CLI/template frontend default switches to WASI now; the browser WASM host glue (phase 5) stays a separate face (maintainer decision 25/12/2026, multiple choice in the chat, option "Flip the CLI/template default now")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #776 / #1155).
+
+- **The decision:** unit 15.4 lands the flip on the surfaces that exist
+  today: `TargetMatrix.isFrontend` admits WASI (the web/desktop default
+  frontend), `kof new`/`kof build` web projects default their frontend to
+  `wasi`, and `kofjs` stays an explicit target. The browser WASM host
+  glue (phase 5: DOM, events, fetch, storage, canvas, console) is NOT
+  part of this flip — it stays a documented PLANNED face.
+- **Why:** total parity + the browser host glue is not reachable in one
+  step; the CLI/template default is the smallest honest flip that changes
+  the default a Kof developer sees while JS keeps working when named.
+- **Scope guard:** an explicit `--frontend=kofjs` (or `[frontend]
+  target = "kofjs"`) keeps satisfying the JS frontend; existing tests
+  that pinned the WASM001 frontend refusal are updated to the new default
+  with a control that JS stays reachable.
+- **Relationships:** `Related: #776, #1155, D-WEB-WASI-DEFAULT-0710,
+  D-WASM-GO, wasm-wasi-plan.md §32 (phase 5 stays PLANNED)`.
+
+## D-WASI-T3-SEM011 — WASI T-3 typed non-String catch is covered by the frontend SEM011 rule, not a backend face (maintainer decision 25/12/2026, multiple choice option "Close T-3 as frontend SEM011")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #1155).
+
+- **The decision:** a `catch` whose type is a non-String (e.g. a JDK
+  throwable) is refused by the JVM-frontend semantic rule (SEM011) on
+  every target; on WASI there is no JDK Throwable, so the line is closed
+  as a frontend contract, not a WASI backend refusal. The WASM002 record
+  for T-3 becomes a documentation note.
+- **Why:** measured (15.2-STRSIG 02/11): the typed catches are
+  JVM-frontend refusals (SEM011), not backend faces — the §243 Kof
+  exception is String.
+- **Relationships:** `Related: #1155, T-3, §243, CatchTypeCheck.java,
+  wasm-wasi-plan.md (T-3 line)`.
+
+## D-JS-WEB-TLS-WS — KofJS web residuals: implement WebSocket and TLS on the JS server (maintainer decision 25/12/2026, multiple choice "Do both now")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #1158).
+
+- **The decision:** implement `ws` (RFC 6455 frame codec + upgrade) and
+  `listenSecure` (TLS) on the KofJS server. TLS needs the GraalJS server
+  switched from `com.sun.net.httpserver.HttpServer` to `HttpsServer`
+  (or an equivalent TLS socket wrapper); the JVM TLS helpers
+  (`JvmRuntimeTlsServer.kof_web_ssl_context_pem`) are the reference.
+- **Relationships:** `Related: #1158, KofWeb.gapCode (WEB002/WEB004),
+  JsRuntimeUiWeb.java, JvmRuntimeTlsServer.java`.
+
+## D-NATIVE-WEB-SSE-WS-NEXT — next large front: native web SSE (WEB003) + WS (WEB004) on x86-64 (maintainer choice 25/12/2026, multiple choice "Native web SSE (WEB003) + WS (WEB004) on x86-64")
+
+**Date:** 2026-12-25 · **State:** `DECIDED` (issue #1159).
+
+- **The decision:** the next implementation front after keep-alive +
+  pipelining is the handler-scoped SSE route and the WebSocket route on
+  the x86-64 native `kof.web` server, closing the WEB003/WEB004 residuals
+  of #1159.
+- **Relationships:** `Related: #1159, KofWeb.sseConnectionMethod,
+  NativeWeb*.java`.

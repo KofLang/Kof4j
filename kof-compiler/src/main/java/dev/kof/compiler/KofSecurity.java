@@ -365,7 +365,7 @@ public final class KofSecurity {
             // mesmo da String). JS (host bridge não traz byte[]) e os cross
             // (SECN000) seguem gap honesto nomeado, nunca silencioso.
             case "kof_sec_sha256_bytes", "kof_sec_hmac_sha256_bytes" ->
-                    jvmLike(target) || target == Target.NATIVE;
+                    jvmLike(target) || target == Target.NATIVE || target == Target.NATIVE_MACOS;
             case "kof_sec_jwt_create", "kof_sec_jwt_create_ttl", "kof_sec_jwt_verify",
                     "kof_sec_jwt_verify_iss_aud", "kof_sec_jwt_secret" ->
                     jvmLike(target) || target == Target.JS || target.isNative();

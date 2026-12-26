@@ -114,11 +114,12 @@ final class CompilerFfiBinding {
                 // (arch-aware na emissão, medidas divergem). Consome 1 registrador
                 // INTEGER no riscv64 (ver crossBindable abaixo).
                 crossMemRet = true;
-            } else if (FfiStructLayout.crossHomogeneousFloat(retStruct)) {
+            } else if (FfiStructLayout.crossHomogeneousFloat(driver.target, retStruct)) {
                 // D-MEMORY-SAFETY M1 unidade-2 (09/10): retorno HFA no register
                 // path FP — LP64D devolve ≤ 2 campos em fa0/fa1, AAPCS64 em
-                // v0..v3 (mesmo ordinal por campo). Não consome INTEGER (o
-                // retorno FP não desloca os args). Misto float+int segue FFI001.
+                // v0..v3 até 4 membros (mesmo ordinal por campo; #1156). Não
+                // consome INTEGER (o retorno FP não desloca os args). Misto
+                // float+int segue FFI001.
             } else if (!FfiStructLayout.crossIntRegisterOnly(driver.target, retStruct)) {
                 // register path (≤ 16 B, INTEGER-only); HFA/registradores
                 // insuficientes segue FFI001 honesto (R6).
@@ -189,7 +190,7 @@ final class CompilerFfiBinding {
             // Misto float+int segue FFI001 honesto (as ABIs divergem; R6).
             if (!x86 && !FfiStructLayout.crossIntRegisterOnly(driver.target, st)
                     && !FfiStructLayout.crossByMemory(driver.target, st)
-                    && !FfiStructLayout.crossHomogeneousFloat(st)) {
+                    && !FfiStructLayout.crossHomogeneousFloat(driver.target, st)) {
                 return false;
             }
             paramTypes.add(st);
@@ -198,6 +199,6 @@ final class CompilerFfiBinding {
         // aplica). sret consome 1 registrador INTEGER (o ponteiro escondido) —
         // os parâmetros deslocam uma posição (rdi vira rsi…).
         if (x86) return FfiStructLayout.x86Bindable(paramTypes, sret ? 1 : 0);
-        return FfiStructLayout.crossBindable(paramTypes, crossMemRet ? 1 : 0);
+        return FfiStructLayout.crossBindable(driver.target, paramTypes, crossMemRet ? 1 : 0);
     }
 }

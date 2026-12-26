@@ -116,7 +116,7 @@ public final class KofBuffer {
         // #651 fatia A1; the cross riscv64/aarch64 surface + FFI B token landed in
         // fatia B (29/09, NativeRiscvAsmBuffer). riscv32/MCU stay honest FFI001.
         return target == Target.JVM || target == Target.JS
-                || target == Target.NATIVE
+                || target == Target.NATIVE || target == Target.NATIVE_MACOS
                 || target == Target.NATIVE_RISCV64 || target == Target.NATIVE_AARCH64;
     }
 
@@ -128,7 +128,7 @@ public final class KofBuffer {
     static boolean supportedOn(String function, Target target) {
         if (function.contains("peek") || function.contains("poke")) {
             return target == Target.JVM
-                    || target == Target.NATIVE
+                    || target == Target.NATIVE || target == Target.NATIVE_MACOS
                     || target == Target.NATIVE_RISCV64 || target == Target.NATIVE_AARCH64;
         }
         return supportedOn(target);

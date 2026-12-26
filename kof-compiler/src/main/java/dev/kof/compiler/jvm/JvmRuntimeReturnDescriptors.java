@@ -22,7 +22,8 @@ public final class JvmRuntimeReturnDescriptors {
             case "kof_json_decode_int_list", "kof_json_decode_string_list", "kof_json_decode_list"
                     -> "Ljava/util/ArrayList;";
             case "kof_json_decode_object_list" -> "Ljava/util/ArrayList;";
-            case "kof_json_decode_map", "kof_json_decode_object_map", "kof_json_decode_typed" -> "Ljava/util/Map;";
+            case "kof_json_decode_map", "kof_json_decode_object_map" -> "Ljava/util/Map;";
+            case "kof_json_decode_typed" -> "Ljava/lang/Object;"; // #1177
             case "kof_json_decode_int_array" -> "[I";
             case "kof_json_decode_bool_array" -> "[Z";
             case "kof_json_decode_long_array" -> "[J";
@@ -34,8 +35,9 @@ public final class JvmRuntimeReturnDescriptors {
                     "kof_io_write_text", "kof_io_append_text", "kof_io_write_bytes", "kof_io_append_bytes",
                     "kof_io_delete", "kof_io_dir_create", "kof_io_dir_create_dirs", "kof_io_dir_delete",
                     "kof_io_path_is_absolute", "kof_io_file_create_new",
-                    "kof_io_file_copy_to", "kof_io_file_move_to", "kof_io_file_is_symlink" -> "I";
-            case "kof_io_read_text", "kof_io_file_name", "kof_io_path_parent", "kof_io_path_file_name",
+                    "kof_io_file_copy_to", "kof_io_file_move_to", "kof_io_file_is_symlink",
+                    "kof_io_write_text_durable", "kof_io_file_fsync" -> "I";
+            case "kof_io_read_text", "kof_io_read_text_no_follow", "kof_io_file_name", "kof_io_path_parent", "kof_io_path_file_name",
                     "kof_io_path_extension", "kof_io_path_normalize", "kof_io_path_resolve",
                     "kof_io_path_to_absolute", "kof_io_path_real_path" -> "Ljava/lang/String;";
             case "kof_process_run" -> "Ldev/kof/runtime/KofRuntime$ProcessResult;";
@@ -87,10 +89,10 @@ public final class JvmRuntimeReturnDescriptors {
                     "kof_http_retry_set", "kof_http_circuit_set", "kof_http_insecure_set",
                     "kof_mq_publish", "kof_mq_subscribe", "kof_mq_unsubscribe",
                     "kof_mq_push", "kof_time_sleep", "kof_time_cancel", "kof_scheduler_cancel" -> "V";
-            case "kof_time_now" -> "J";
+            case "kof_time_now", "kof_time_deadline_remaining" -> "J";
             case "kof_gc_collect_now" -> "V";
-            case "kof_time_isLeapYear", "kof_time_daysInMonth", "kof_time_dayOfWeek", "kof_time_daysBetween", "kof_time_age", "kof_time_isWeekend", "kof_time_diffDays" -> "I";
-            case "kof_time_interval", "kof_time_addDays", "kof_time_addMonths", "kof_time_addYears", "kof_time_startOf", "kof_time_endOf" -> "Ljava/lang/String;";
+            case "kof_time_isLeapYear", "kof_time_daysInMonth", "kof_time_dayOfWeek", "kof_time_daysBetween", "kof_time_age", "kof_time_isWeekend", "kof_time_diffDays", "kof_time_deadline_expired", "kof_time_cancel_deadline" -> "I";
+            case "kof_time_interval", "kof_time_addDays", "kof_time_addMonths", "kof_time_addYears", "kof_time_startOf", "kof_time_endOf", "kof_time_deadline" -> "Ljava/lang/String;";
             case "kof_config_int", "kof_config_bool", "kof_config_has" -> "I";
             case "kof_config_long" -> "J";
             case "kof_web_configure" -> "V";

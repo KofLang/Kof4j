@@ -1,0 +1,145 @@
+package quantum
+
+// kof.quantum — General multi-controlled gates (Quantum 2.0, Phase 6).
+//
+// A multi-controlled gate applies a single-qubit gate U to a target wire
+// when a list of control wires all hold their required value (1 for a
+// positive control, 0 for a negative control). With `controls` of length k
+// it acts on k+1 wires and is (2^k * 2) x (2^k * 2) = 2^(k+1) unitary.
+//
+// The implementation builds the FULL matrix (via `multiControlledMatrix`) —
+// this is the exact definition: the block for the basis states where every
+// control matches is U on the target, the identity elsewhere. For small k
+// this is what the simulator applies through `applyMultiWire`; the circuit
+// builder stores the matrix as a fused `unitary` op (the Optimizer 2.0
+// machinery), so NO new IR instruction is needed and every backend that
+// understands `unitary` supports it.
+//
+// Wires ordering (big-endian local index): `controls` are the k most
+// significant local digits in the order given, then the target is the least
+// significant. The polarities are a parallel list: polarity[i]=1 for a
+// positive control (requires |1>), 0 for negative (requires |0>).
+//
+// Provided faces:
+//   multiControlledX(controls, target)            — Toffoli generalization
+//   multiControlledZ(controls, target)            — phase flip if all controls 1
+//   multiControlledU(controls, target, gate, ang) — any one-qubit gate
+//   multiControlledNegU(...)                      — with negative polarities
+//   controlledPhase(controls, angle)              — the phase rotation used
+//                                                   in QFT
+//   circuitMultiControlledX/Z/U(circuit, ...)     — the circuit builders
+//
+// This removes the DJ (n <= 2) and Grover (n <= 3) oracle scope limits:
+// `djOracle` and `groverOracle` in Algorithms.kf are rebuilt on these.
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Register
+
+// ── circuit builders (emit a fused `unitary` op on the involved wires) ───
+
+// targetsFor — the order of wires for a multi-controlled op: the controls
+// in the given order then the target (matching the local index convention).
+List<Int> targetsFor(List<Int> controls, Int target) {
+    var out = listOf<Int>()
+    var i = 0
+    while (i < controls.size()) {
+        out.add(controls.get(i))
+        i = i + 1
+    }
+    out.add(target)
+    return out
+}
+
+// checkDistinct — refuse a multi-controlled op whose wires are not distinct
+// (QNT045).
+void checkDistinct(List<Int> targets) {
+    var i = 0
+    while (i < targets.size()) {
+        var j = i + 1
+        while (j < targets.size()) {
+            if (targets.get(i) == targets.get(j)) {
+                throw "QNT045: multi-controlled gate has duplicate wires"
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+}
+
+// multicontrolOpName — the IR name encoding "<gate>|<polarities>".
+String multicontrolOpName(String gateName, List<Int> polarities) {
+    var s = gateName + "|"
+    var i = 0
+    while (i < polarities.size()) {
+        s = s + polarities.get(i)
+        i = i + 1
+    }
+    return s
+}
+
+// appendMulticontrol — append the plain IR `multicontrol` op (so `applyOp`
+// and every backend can rebuild its matrix from the op alone).
+void appendMulticontrol(Circuit c, List<Int> controls, List<Int> polarities,
+                        Int target, String gateName, Double angle) {
+    var t = targetsFor(controls, target)
+    checkDistinct(t)
+    c.append(CircuitOp("multicontrol", multicontrolOpName(gateName, polarities), t, angle))
+}
+
+// circuitMultiControlledU — append a multi-controlled one-qubit gate to the
+// circuit: `controls` (positive), `target`, `gateName`/`angle`.
+void circuitMultiControlledU(Circuit c, List<Int> controls, Int target, String gateName, Double angle) {
+    var pol = listOf<Int>()
+    var i = 0
+    while (i < controls.size()) {
+        pol.add(1)
+        i = i + 1
+    }
+    appendMulticontrol(c, controls, pol, target, gateName, angle)
+}
+
+// circuitMultiControlledX — the multi-controlled X (Toffoli generalized):
+// flips the target when all controls are |1>.
+void circuitMultiControlledX(Circuit c, List<Int> controls, Int target) {
+    circuitMultiControlledU(c, controls, target, "x", 0.0)
+}
+
+// circuitMultiControlledZ — the multi-controlled Z (phase flip the target
+// when all controls are |1>).
+void circuitMultiControlledZ(Circuit c, List<Int> controls, Int target) {
+    // the multi-controlled Z is the multi-controlled gate "z" on the target
+    // with positive controls: when all controls are |1> it applies Z (a
+    // phase -1 on the |1> target) — exactly the diagonal multi-controlled Z.
+    circuitMultiControlledU(c, controls, target, "z", 0.0)
+}
+
+// circuitMultiControlledNegU — a multi-controlled gate with mixed
+// polarities: `polarities[i]` = 1 (require |1>) or 0 (require |0>) for
+// controls[i]; applies `gateName`/`angle` to the target when all match.
+void circuitMultiControlledNegU(Circuit c, List<Int> controls, List<Int> polarities,
+                            Int target, String gateName, Double angle) {
+    if (controls.size() != polarities.size()) {
+        throw "QNT045: controls and polarities must have the same length"
+    }
+    appendMulticontrol(c, controls, polarities, target, gateName, angle)
+}
+
+// circuitControlledPhase — the controlled phase rotation P(angle) on the
+// target when the single control is |1> (the QFT ingredient).
+void circuitControlledPhase(Circuit c, Int control, Int target, Double angle) {
+    circuitMultiControlledU(c, listOf<Int>(control), target, "phase", angle)
+}
+
+// ── direct application (no circuit) ──────────────────────────────────────
+
+// applyMultiControlledUnity — apply the full multi-controlled matrix in
+// place on a state vector of `count` qubits; `targets` lists the controls
+// then the target.
+void applyMultiControlledUnity(StateVector state, Int count, List<Int> targets, CMatrix matrix) {
+    applyMultiWire(state, count, 2, targets, cmToSquare(matrix))
+}

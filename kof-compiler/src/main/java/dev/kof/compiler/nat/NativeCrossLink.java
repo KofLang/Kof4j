@@ -165,7 +165,7 @@ public final class NativeCrossLink {
     /** Prefixo para `QEMU_LD_PREFIX` ao rodar o binário dinâmico: o loader
      *  resolve-se em {@code <prefix>/lib/<loader>} (layout Debian). É a pasta
      *  {@code <arch>-linux-gnu} do sysroot, ou {@code null} se não há libc. */
-    static String qemuPrefixFor(String arch) {
+    public static String qemuPrefixFor(String arch) {
         String sysroot = sysrootFor(arch);
         if (sysroot == null) return null;
         // o prefixo do QEMU_LD_PREFIX = a pasta D tal que D/lib/<loader>
@@ -336,6 +336,14 @@ public final class NativeCrossLink {
             // DOIS layouts (Debian e SUSE) sem depender do prefixo do ld.
             String libDir = sysroot + "/usr/" + arch + "-linux-gnu/lib";
             if (new File(libDir).isDirectory()) a.add("-L" + libDir);
+        } else {
+            // #1216: o instalado no SISTEMA (sysroot "") fica na mão do
+            // SEARCH_DIR default do ld — no ubuntu resolute o `ld.bfd` 2.43
+            // não carrega `/usr/<arch>-linux-gnu/lib` e o `-lc` aborta
+            // "cannot find". O `-L` explícito entra sempre: o ld ignora um
+            // -L de diretório inexistente, e quem já resolve pelo
+            // SEARCH_DIR continua resolvendo.
+            a.add("-L/usr/" + arch + "-linux-gnu/lib");
         }
         a.add("-dynamic-linker");
         a.add(ldPathFor(arch));

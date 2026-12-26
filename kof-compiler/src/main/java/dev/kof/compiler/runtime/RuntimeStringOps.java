@@ -28,6 +28,35 @@ public final class RuntimeStringOps {
                 leaq 24(%rdi), %r11       # chars base
                 testl %esi, %esi
                 jl .Lkof_strcharAt_bounds
+                # #1237: cache de ASCII no campo reservado 20(%rdi) (0=desconhecido,
+                # 1=ASCII, 2=não-ASCII). String ASCII → charAt O(1) direto no
+                # byte; sem isto a varredura completa era O(n²) (o walk decodifica
+                # do início até o índice). O campo nasce 0 (kof_alloc zera) e
+                # só muda 0→1/2 (idempotente, benigno em corrida de threads).
+                movl 20(%rdi), %eax
+                cmpl $1, %eax
+                je .Lkof_strcharAt_ascii
+                cmpl $2, %eax
+                je .Lkof_strcharAt_walk_start
+                xorl %ebx, %ebx
+            .Lkof_strcharAt_scan:
+                cmpl %r10d, %ebx
+                jge .Lkof_strcharAt_set_ascii
+                movzbl (%r11,%rbx), %eax
+                testb $0x80, %al
+                jnz .Lkof_strcharAt_set_nonascii
+                incl %ebx
+                jmp .Lkof_strcharAt_scan
+            .Lkof_strcharAt_set_ascii:
+                movl $1, 20(%rdi)
+            .Lkof_strcharAt_ascii:
+                cmpl %r10d, %esi
+                jge .Lkof_strcharAt_bounds
+                movzbl (%r11,%rsi), %eax
+                jmp .Lkof_strcharAt_ret
+            .Lkof_strcharAt_set_nonascii:
+                movl $2, 20(%rdi)
+            .Lkof_strcharAt_walk_start:
                 xorl %ebx, %ebx           # byteOff = 0
                 xorl %r12d, %r12d         # units consumidos
             .Lkof_strcharAt_walk:
@@ -297,9 +326,18 @@ public final class RuntimeStringOps {
                 movq %rdi, %rbx
                 movl 16(%rbx), %r12d
                 xorl %r13d, %r13d
+                # §1230: `%r14` carrega o índice da cauda. A string VAZIA (ou
+                # só de espaços) sai pelo `.Lkof_trim_done` ANTES do
+                # `.Lkof_trim_trail` — sem esta linha o `len` do trim virava o
+                # `%r14` que o chamador deixou (um endereço), `lea 25(%r12)`
+                # pedia ~4 GiB e o binário abortava ("out of memory").
+                xorl %r14d, %r14d
             .Lkof_trim_lead:
                 cmpl %r12d, %r13d
-                jge .Lkof_trim_done
+                jge .Lkof_trim_all_blank      # §1230: TODOS os bytes <= ' ' — a
+                                              # cauda vale 0 (o JDK devolve ""),
+                                              # nunca `0 - r13` (len negativo)
+
                 movzbl 24(%rbx,%r13), %eax
                 cmpb $32, %al                # JDK String.trim(): todo char <= ' '
                 jbe .Lkof_trim_skip
@@ -317,6 +355,10 @@ public final class RuntimeStringOps {
                 cmpb $32, %al                # JDK: todo char <= ' '
                 jbe .Lkof_trim_trail_loop
                 incl %r14d
+                jmp .Lkof_trim_done
+            .Lkof_trim_all_blank:
+                xorl %r13d, %r13d              # cabeça = 0
+                xorl %r14d, %r14d              # cauda = 0 -> len 0 (JDK: "")
             .Lkof_trim_done:
                 movl %r14d, %eax
                 subl %r13d, %eax

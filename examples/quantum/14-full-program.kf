@@ -1,0 +1,64 @@
+// Kof Quantum — Example 14: a complete program — entangled pair, measurement
+// statistics and the result read through Troolean.
+//
+// A program that ties the pieces together:
+//   1. build a Bell circuit (H + CNOT),
+//   2. run 100 shots with a SEEDED random source (deterministic, reproducible),
+//   3. print the histogram of the two correlated outcomes (|00> and |11>),
+//   4. read the classical question "was the first qubit measured 1?" through
+//      the Troolean bridge: the Born probability of outcome 1 on a Bell state
+//      is 0.5, so the classical certainty of a single outcome is UNKNOWN —
+//      and a circuit gate that needs a definite condition REFUSES it
+//      (QNT024) instead of silently skipping.
+//
+// Expected output (stable across runs — the seed is fixed):
+//
+//   shots recorded: 100
+//   outcomes observed: [0, 3]
+//   first-qubit |1> probability is 0.5 -> unknown: true
+//   gate with an UNKNOWN condition refused: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.Circuit
+import quantum.Register
+import quantum.Measurement
+import quantum.SimulatorCore
+import quantum.TrooleanBridge
+
+List<Double> seededDraws(Int n, Int seed) {
+    rng.seed(seed)
+    var out = listOf<Double>()
+    var i = 0
+    while (i < n) {
+        out.add(rng.double())
+        i = i + 1
+    }
+    return out
+}
+
+main() {
+    var c = Circuit.qubitCircuit(2)
+    c.h(0)
+    c.cnot(0, 1)
+
+    var hist = sample(c, 100, 1e-9, seededDraws(100, 42))
+    println("shots recorded: " + hist.total())
+    println("outcomes observed: " + hist.outcomes())
+
+    // the Bell state's first qubit is 1 with probability 0.5
+    var reg = Register(2, 2)
+    applyOp(reg.state(), 2, 2, c.op(0))
+    applyOp(reg.state(), 2, 2, c.op(1))
+    var t = wireTroolean(reg, 0, 1, 1e-9)
+    println("first-qubit |1> probability is 0.5 -> unknown: " + (t == null))
+
+    var refused = false
+    try {
+        trooleanGate(t)
+    } catch (String e) {
+        refused = e.startsWith("QNT024")
+    }
+    println("gate with an UNKNOWN condition refused: " + refused)
+}

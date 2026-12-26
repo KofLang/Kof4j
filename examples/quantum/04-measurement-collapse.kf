@@ -1,0 +1,49 @@
+// Kof Quantum — Example 4: measurement and state collapse.
+//
+// A measurement follows the Born rule: outcome i is chosen with probability
+// |a_i|^2, and the state COLLAPSES onto |i>.  On the Bell state
+// (|00> + |11>)/sqrt(2) a full measurement yields ONLY |00> (index 0) or
+// |11> (index 3), each with probability 1/2 — never |01> or |10>.
+//
+// Here the random draws are supplied explicitly (u in [0, 1)) so the example
+// is deterministic: u < 0.5 selects |00>, u >= 0.5 selects |11>.  (In a real
+// program the draws come from `random.double()` or a seeded `rng`.)
+//
+// Expected output:
+//
+//   draw 0.1 -> outcome 0
+//   draw 0.9 -> outcome 3
+//   two draws: |00> x2, |11> x2
+//   after collapse the state is |11>: true
+
+import quantum.Complex
+import quantum.VectorMatrix
+import quantum.Gates
+import quantum.Circuit
+import quantum.Register
+import quantum.Measurement
+import quantum.SimulatorCore
+
+main() {
+    var c = Circuit.qubitCircuit(2)
+    c.h(0)
+    c.cnot(0, 1)
+
+    var reg = Register(2, 2)
+    applyOp(reg.state(), 2, 2, c.op(0))
+    applyOp(reg.state(), 2, 2, c.op(1))
+
+    println("draw 0.1 -> outcome " + measureRegister(reg, 1e-9, 0.1))
+
+    var reg2 = Register(2, 2)
+    applyOp(reg2.state(), 2, 2, c.op(0))
+    applyOp(reg2.state(), 2, 2, c.op(1))
+    println("draw 0.9 -> outcome " + measureRegister(reg2, 1e-9, 0.9))
+
+    var hist = sample(c, 4, 1e-9, listOf(0.1, 0.2, 0.8, 0.9))
+    println("two draws: |00> x" + hist.count(0) + ", |11> x" + hist.count(3))
+
+    // after measuring 0.9 the register `reg2` collapsed onto |11> (index 3)
+    var collapsed = reg2.probability(3) > 0.99 && cIsZero(reg2.amplitude(0))
+    println("after collapse the state is |11>: " + collapsed)
+}

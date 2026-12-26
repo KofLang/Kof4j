@@ -1,0 +1,373 @@
+package quantum
+
+// kof.quantum — Quantum state tomography (Quantum 2.0, Phase 7).
+//
+// Reconstructs a density matrix from MEASUREMENT RESULTS. The basic
+// single-qubit tomo uses the three Pauli bases (X, Y, Z): measuring each
+// basis gives the expectation values tr(rho X), tr(rho Y), tr(rho Z) from
+// the count frequencies, and linear inversion reconstructs
+//
+//     rho = (I + <X> X + <Y> Y + <Z> Z) / 2
+//
+// where <P> = (n_+ - n_-) / (n_+ + n_-) for the P basis outcome +1/-1.
+//
+// For a TWO-qubit state the same linear inversion over the 9 settings
+// (each qubit measured in X, Y or Z) gives the 15 coefficients in the Pauli
+// basis {I,X,Y,Z} (x) {I,X,Y,Z}:
+//
+//     rho = (1/4) sum_{a,b} = sum_{a,b} c_{ab} P_a (x) P_b
+//     with c_{ab} = <P_a (x) P_b> measured from the corresponding setting.
+//
+// The reconstruction is NOT guaranteed positive in finite statistics; the
+// `tomographyValidate` reports validity and the closest physical state is
+// obtained by projecting the negative eigenvalues to 0 and renormalizing
+// (`tomographyProject`). The statistical error is reported from the count
+// variance (sqrt(N)/N per setting).
+//
+// IMPORTANT: these are SIMULATED measurement counts (the counts come from
+// the state-vector simulator's Born draws). There is NO hardware
+// measurement here; real-hardware tomography would feed the same count
+// structures from a device backend.
+//
+// Tornography of qutrits: NOT implemented (the docs state the limit — the
+// qubit Pauli basis generalizes to the Gell-Mann basis, a future slice).
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.DensityMatrix
+import quantum.VectorMatrix
+import quantum.Register
+import quantum.Measurement
+import quantum.Circuit
+import quantum.SimulatorCore
+import quantum.Gates
+
+// MeasurementSetting — a choice of measurement basis per qubit: a list of
+// "x", "y" or "z" (length = number of qubits).
+record MeasurementSetting(List<String> bases)
+
+// TomographyCounts — the observed counts for one setting: the outcome
+// frequencies over the 2^n basis outcomes.
+record TomographyCounts(List<String> bases, List<Int> counts)
+
+// singleQubitExpectation — from one setting's counts (2 outcomes: index 0 is
+// the +1 eigenstate of the basis operator, index 1 is -1), the expectation
+// <P> = (n0 - n1)/(n0 + n1). Throws QNT046 on empty counts.
+Double singleQubitExpectation(List<Int> counts) {
+    if (counts.size() != 2) {
+        throw "QNT046: a single-qubit setting has 2 outcomes"
+    }
+    var total = counts.get(0) + counts.get(1)
+    if (total == 0) {
+        throw "QNT046: tomography setting has no counts"
+    }
+    return (counts.get(0).toDouble() - counts.get(1).toDouble()) / total.toDouble()
+}
+
+// pauliMatrix — the 2x2 CMatrix of "x", "y", "z" (or "i" for identity).
+CMatrix pauliMatrix(String name) {
+    if (name == "i") { return cmIdentity(2) }
+    if (name == "x") { return cmFromSquare(gateX()) }
+    if (name == "y") { return cmFromSquare(gateY()) }
+    if (name == "z") { return cmFromSquare(gateZ()) }
+    throw "QNT046: unknown Pauli basis '" + name + "'"
+}
+
+// ── single-qubit tomography from the 3 counts ─────────────────────────────
+
+// singleQubitTomography — reconstruct rho from the counts of the X, Y, Z
+// settings (each a 2-element list: index 0 = +1 outcome, 1 = -1 outcome).
+// Returns the reconstructed (possibly slightly non-physical in finite
+// statistics) density matrix via linear inversion.
+DensityMatrix singleQubitTomography(List<Int> xCounts, List<Int> yCounts, List<Int> zCounts, Double eps) {
+    var ex = singleQubitExpectation(xCounts)
+    var ey = singleQubitExpectation(yCounts)
+    var ez = singleQubitExpectation(zCounts)
+    // rho = (I + ex X + ey Y + ez Z)/2
+    return tomographyProject(singleQubitRaw(xCounts, yCounts, zCounts), eps)
+}
+
+// singleQubitRaw — the raw linear-inversion matrix (CMatrix, before PSD
+// projection) for diagnostics / error analysis.
+CMatrix singleQubitRaw(List<Int> xCounts, List<Int> yCounts, List<Int> zCounts) {
+    var ex = singleQubitExpectation(xCounts)
+    var ey = singleQubitExpectation(yCounts)
+    var ez = singleQubitExpectation(zCounts)
+    var m = cmAdd(cmAdd(cmAdd(cmIdentity(2), cmScaleReal(pauliMatrix("x"), ex)),
+                            cmScaleReal(pauliMatrix("y"), ey)),
+                     cmScaleReal(pauliMatrix("z"), ez))
+    return cmScaleReal(m, 0.5)
+}
+
+// ── two-qubit tomography from the 9 count settings ────────────────────────
+
+// twoQubitTomography — reconstruct a 2-qubit density matrix from the 9
+// setting counts (bases = [a, b] with a,b in {x,y,z}, each counts a 4-list).
+// `countsBySetting.get(k)` is the 4-outcome count list for
+// `settings.get(k)`.
+DensityMatrix twoQubitTomography(List<MeasurementSetting> settings, List<TomographyCounts> data, Double eps) {
+    if (settings.size() != 9 || data.size() != 9) {
+        throw "QNT046: two-qubit tomography needs 9 settings"
+    }
+    // build the 16 Pauli coefficients c_{ab} = <P_a (x) P_b>
+    // c_{ab} comes from the setting (a, b) if a,b in {x,y,z}; when both are
+    // "z" it's from (z,z); coefficients with an identity component come from
+    // the single-qubit marginals of the (a,b) settings: <I (x) P_b> = the
+    // marginal of qubit 1 in the b basis averaged over settings — simplest
+    // consistent choice: use setting (b on qubit 1 with qubit 0 any) and
+    // marginalize. We use the standard construction where the identity
+    // coefficients come from the (z,·) and (·,z) settings:
+    //   <I (x) P_b> = marginal of qubit 1 in the (x,b) setting (average over
+    //                 qubit 0 outcomes) — independent of the qubit-0 basis.
+    //   <P_a (x) I> = marginal of qubit 0 in the (a,z) setting.
+    //   <I (x) I> = 1.
+    var c = twoQubitCoefficients(settings, data)
+    // rho = (1/4) sum_{a,b} c_ab P_a (x) P_b
+    var n = 4
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < n * n) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    var acc = CMatrix(4, 4, rr, ii)
+    var names = listOf<String>("i", "x", "y", "z")
+    var a = 0
+    while (a < 4) {
+        var b = 0
+        while (b < 4) {
+            var coef = c.get(a * 4 + b)
+            var term = cmTensor(pauliMatrix(names.get(a)), pauliMatrix(names.get(b)))
+            acc = cmAdd(acc, cmScaleReal(term, coef))
+            b = b + 1
+        }
+        a = a + 1
+    }
+    acc = cmScaleReal(acc, 0.25)
+    return tomographyProject(acc, eps)
+}
+
+// twoQubitCoefficients — the 16 coefficients c_{ab} = <P_a (x) P_b> from the
+// 9 setting counts.
+List<Double> twoQubitCoefficients(List<MeasurementSetting> settings, List<TomographyCounts> data) {
+    var c = listOf<Double>()
+    var k = 0
+    while (k < 16) {
+        c.add(0.0)
+        k = k + 1
+    }
+    // c[i][i] (identity (x) identity) = 1
+    // index ordering: a in {i,x,y,z}, b in {i,x,y,z}; flat index a*4+b
+    // helper closure-free: find a setting by its two basis strings
+    // c[0] = <I x I> = 1
+    // The 9 settings give the 9 non-identity-pair coefficients directly:
+    // (a,b) with a,b in {x,y,z} from the matching setting.
+    // The identity-row/column come from marginals.
+    var s = 0
+    while (s < settings.size()) {
+        var bases = settings.get(s).bases()
+        var d = data.get(s)
+        var ra = basisIndexOf(bases.get(0))
+        var rb = basisIndexOf(bases.get(1))
+        // expectation of P_ra (x) P_rb: outcome index = (i0*2 + i1) where
+        // digit 0 -> +1, digit 1 -> -1 for the measured Pauli.
+        // <P_a x P_b> = sum sign(outcome) * count / total
+        var counts = d.counts()
+        var total = 0
+        var acc = 0
+        var idx = 0
+        while (idx < counts.size()) {
+            var d0 = indexDigit(idx, 2, 2, 0)
+            var d1 = indexDigit(idx, 2, 2, 1)
+            var s0 = if (d0 == 0) 1 else -1
+            var s1 = if (d1 == 0) 1 else -1
+            acc = acc + s0 * s1 * counts.get(idx)
+            total = total + counts.get(idx)
+            idx = idx + 1
+        }
+        if (total > 0) {
+            c.set(ra * 4 + rb, acc.toDouble() / total.toDouble())
+        }
+        // marginals for identity components: <I x P_b> from the qubit-1
+        // marginal of this setting, <P_a x I> from the qubit-0 marginal.
+        // only accumulate when the other qubit is measured in z (to avoid
+        // averaging duplicates inconsistently) — choose the setting with the
+        // other basis = z as the canonical one.
+        if (bases.get(0) == "z") {
+            // qubit-1 marginal -> <I x P_b>
+            var m1 = 0
+            var tot1 = 0
+            idx = 0
+            while (idx < counts.size()) {
+                var d1 = indexDigit(idx, 2, 2, 1)
+                var s1 = if (d1 == 0) 1 else -1
+                m1 = m1 + s1 * counts.get(idx)
+                tot1 = tot1 + counts.get(idx)
+                idx = idx + 1
+            }
+            if (tot1 > 0) {
+                c.set(0 * 4 + rb, m1.toDouble() / tot1.toDouble())
+            }
+        }
+        if (bases.get(1) == "z") {
+            // qubit-0 marginal -> <P_a x I>
+            var m0 = 0
+            var tot0 = 0
+            idx = 0
+            while (idx < counts.size()) {
+                var d0 = indexDigit(idx, 2, 2, 0)
+                var s0 = if (d0 == 0) 1 else -1
+                m0 = m0 + s0 * counts.get(idx)
+                tot0 = tot0 + counts.get(idx)
+                idx = idx + 1
+            }
+            if (tot0 > 0) {
+                c.set(ra * 4 + 0, m0.toDouble() / tot0.toDouble())
+            }
+        }
+        s = s + 1
+    }
+    c.set(0, 1.0)
+    return c
+}
+
+// basisIndexOf — the Pauli index (1=x, 2=y, 3=z) for the flat coefficient
+// indexing (0=i).
+Int basisIndexOf(String basis) {
+    if (basis == "x") { return 1 }
+    if (basis == "y") { return 2 }
+    if (basis == "z") { return 3 }
+    if (basis == "i") { return 0 }
+    throw "QNT046: unknown Pauli basis '" + basis + "'"
+}
+
+// ── validity and projection ───────────────────────────────────────────────
+
+// tomographyProject — project a (possibly slightly non-PSD) Hermitian
+// matrix onto the nearest physical density matrix: diagonalize, clamp
+// negative eigenvalues to 0, renormalize to unit trace, reconstruct. This is
+// the standard "raw + project" state tomography estimator.
+DensityMatrix tomographyProject(CMatrix m, Double eps) {
+    var e = hermitianEigen(m, 1e-12)
+    var vals = e.values()
+    var v = e.vectors()
+    var n = m.rows()
+    // clamp to non-negative and sum
+    var sum = 0.0
+    var k = 0
+    while (k < n) {
+        if (vals.get(k) > 0.0) {
+            sum = sum + vals.get(k)
+        }
+        k = k + 1
+    }
+    if (sum <= 0.0) {
+        throw "QNT046: tomography reconstruction produced a non-positive matrix"
+    }
+    // rebuild rho = sum (max(l,0)/sum) v_k v_k-dagger
+    var rr = listOf<Double>()
+    var ii = listOf<Double>()
+    var z = 0
+    while (z < n * n) {
+        rr.add(0.0)
+        ii.add(0.0)
+        z = z + 1
+    }
+    k = 0
+    while (k < n) {
+        var l = vals.get(k)
+        if (l > 0.0) {
+            var w = l / sum
+            var row = 0
+            while (row < n) {
+                var col = 0
+                while (col < n) {
+                    var ar = v.reAt(row, k)
+                    var ai = v.imAt(row, k)
+                    var br = v.reAt(col, k)
+                    var bi = -v.imAt(col, k)
+                    var idx = row * n + col
+                    rr.set(idx, rr.get(idx) + w * (ar * br - ai * bi))
+                    ii.set(idx, ii.get(idx) + w * (ar * bi + ai * br))
+                    col = col + 1
+                }
+                row = row + 1
+            }
+        }
+        k = k + 1
+    }
+    return DensityMatrix(CMatrix(n, n, rr, ii), eps)
+}
+
+// tomographyErrorSigma — the 1-sigma statistical error of a Pauli
+// expectation <P> estimated from `total` shots: sqrt(1 - <P>^2)/sqrt(total)
+// (the binomial shot-noise formula). Reported in `tomographyDiagnostics`.
+Double tomographyErrorSigma(Double expectation, Int total) {
+    if (total <= 0) {
+        return 0.0
+    }
+    var v = 1.0 - expectation * expectation
+    if (v < 0.0) {
+        v = 0.0
+    }
+    var totalD: Double = total
+    return math.sqrt(v / totalD)
+}
+
+// countTomographySetting — run a circuit whose output state is measured in
+// the given basis `bases` (the caller supplies a circuit that prepares the
+// state, ending with no measurement). Returns the counts over the 2^n
+// outcomes. `draws` is the caller's draw sequence (one per shot); the basis
+// rotation is appended (H for X, Sdg+H for Y, nothing for Z).
+TomographyCounts tomographyBasisCounts(Circuit prepare, List<String> bases, Int shots, Double eps, List<Double> draws) {
+    var n = bases.size()
+    var c = Circuit.qubitCircuit(n)
+    c.compose(prepare)
+    // rotate the measurement basis to Z: X basis -> H ; Y basis -> H S? 
+    // the Y eigenstate |+y> = (|0>+i|1>)/sqrt2: rotate with Sdg then H maps
+    // Y basis to Z basis: H S-dagger (|+y>) = |0>? use the standard: apply
+    // Sdag then H (measure in Y = measure Z after H then Sdag? we use the
+    // inverse rotation: to measure in Y, apply S-dagger then H).
+    var i = 0
+    while (i < n) {
+        var b = bases.get(i)
+        if (b == "x") {
+            c.h(i)
+        } else if (b == "y") {
+            c.gate(GateName.Sdg, i)
+            c.h(i)
+        } else if (b == "z") {
+            // nothing
+        } else {
+            throw "QNT046: unknown measurement basis '" + b + "'"
+        }
+        i = i + 1
+    }
+    var hist = sample(c, shots, eps, draws)
+    var counts = listOf<Int>()
+    var k = 0
+    while (k < registerDimension(n, 2)) {
+        counts.add(hist.count(k))
+        k = k + 1
+    }
+    return TomographyCounts(bases, counts)
+}
+
+// tomographyFidelity — the fidelity between the reconstructed state and the
+// true state (a quality estimate of the tomography).
+Double tomographyFidelity(DensityMatrix reconstructed, DensityMatrix truth, Double eps) {
+    return fidelity(reconstructed, truth, eps)
+}
+
+// tomographyDiagnostics — a compact human-readable report of a tomography
+// reconstruction: purity, entropy, trace and the min/max eigenvalues.
+String tomographyDiagnostics(DensityMatrix rho) {
+    var vals = dmEigenvalues(rho)
+    return "purity=" + dmPurity(rho)
+        + " S=" + vonNeumannEntropy(rho)
+        + " trace=" + cmTrace(rho.matrix()).re
+        + " minEig=" + vals.get(0)
+        + " maxEig=" + vals.get(vals.size() - 1)
+}

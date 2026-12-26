@@ -1,0 +1,34 @@
+// Kof Quantum 2.0 — Example 20: Quantum Phase Estimation and
+// Bernstein-Vazirani.
+//
+// QPE estimates the phase phi of U|psi> = e^{2 pi i phi}|psi>. For the
+// phase gate U = P(phi) and eigenstate |1>, with 3 counting qubits, an exact
+// dyadic phase k/8 is recovered as the integer k.
+//
+// Bernstein-Vazirani recovers the secret string s of an inner-product oracle
+// f(x) = s.x in ONE query.
+//
+// Expected output:
+//
+//   QPE k=1 -> 1
+//   QPE k=3 -> 3
+//   QPE k=6 -> 6
+//   BV secret [1,0,1] -> 5
+
+import quantum.Complex
+import quantum.CMatrix
+import quantum.VectorMatrix
+import quantum.States
+import quantum.Gates
+import quantum.Algorithms2
+
+main() {
+    var est1 = qpeEstimate(3, gatePhase(math.pi() / 4.0), basisVector(2, 1), 1e-9, 0.5)
+    println("QPE k=1 -> " + est1)
+    var est3 = qpeEstimate(3, gatePhase(3.0 * math.pi() / 4.0), basisVector(2, 1), 1e-9, 0.5)
+    println("QPE k=3 -> " + est3)
+    var est6 = qpeEstimate(3, gatePhase(3.0 * math.pi() / 2.0), basisVector(2, 1), 1e-9, 0.5)
+    println("QPE k=6 -> " + est6)
+
+    println("BV secret [1,0,1] -> " + bernsteinVaziraniSecret(listOf(1, 0, 1), 1e-9, 0.5))
+}

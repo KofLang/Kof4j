@@ -233,6 +233,24 @@ public final class JvmRuntimeJson {
                     return kof_json_bind(type, kof_json_parse(json));
                 }
 
+                // #1176: um slot numérico recebeu não-número (uma string) —
+                // o JSN006 lança; o ternário dos seis ramos chama isto.
+                private static Object kof_json_number_expected(Object value) {
+                    throw new RuntimeException("JSN006: json.decode expected a number value, got "
+                            + jsonKindOf(value) + " (" + value + ")");
+                }
+
+                // #1176: o nome do tipo JSON do valor para as mensagens
+                // JSN006 (o mesmo vocabulário do #1103/#1128).
+                private static String jsonKindOf(Object value) {
+                    if (value instanceof String) return "a string";
+                    if (value instanceof Boolean) return "a boolean";
+                    if (value instanceof Number) return "a number";
+                    if (value instanceof java.util.List) return "an array";
+                    if (value instanceof java.util.Map) return "an object";
+                    return value == null ? "null" : value.getClass().getSimpleName();
+                }
+
                 private static Object kof_json_bind(Class<?> type, Object value) throws Exception {
                     return kof_json_bind(type, type, value);
                 }
@@ -243,33 +261,58 @@ public final class JvmRuntimeJson {
                 // crus → ClassCastException no acesso (GitHub #34 / bug 58).
                 private static Object kof_json_bind(Class<?> type, java.lang.reflect.Type generic, Object value) throws Exception {
                     if (value == null) return null;
-                    if (type == String.class) return value instanceof String s ? s : String.valueOf(value);
-                    // Numéricos: COERGE ao tipo do alvo (H2 `identity` → Long
-                    // num record `Int` dava "argument type mismatch" na
-                    // reflexão do record — read path do blog E2E F12).
+                    // #1217: um slot Object aceita qualquer valor JSON como veio
+                    // (o "sem tipo" de proposito). Sem este guard, Object.class
+                    // e' assignableFrom(ArrayList.class) e o valor caia no ramo
+                    // de List -> JSN006 "expected an array" para number/string/
+                    // object (regressao desde 0.8.0; o 0.7.0 lia como Object).
+                    if (type == Object.class) return value;
+                    // #1176: um NÚMERO/BOOL num slot String era String.valueOf
+                    // — "nome=123" como DADO. O slot tipado não é fronteira de
+                    // parse: JSON string liga; o resto é JSN006 (a decisão do
+                    // #1103/#1128 a qualquer profundidade).
+                    if (type == String.class) {
+                        if (value instanceof String s) return s;
+                        throw new RuntimeException("JSN006: json.decode expected a String value, got "
+                                + jsonKindOf(value) + " (" + value + ")");
+                    }
+                    // Numéricos: COERGE entre larguras (o JSON não tem
+                    // int/long/float — só número; H2 `identity` → Long num
+                    // record `Int` dava "argument type mismatch" na reflexão do
+                    // record — read path do blog E2E F12).
+                    // #1176: UMA STRING num slot numérico era parse* —
+                    // "idade=\"30\"" virava 30 como dado; o slot tipado não é
+                    // fronteira de parse (toInt é o caminho explícito), então
+                    // vira JSN006 pelo guard comum logo abaixo.
                     if (type == int.class || type == Integer.class)
-                        return value instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(value));
+                        return value instanceof Number n ? n.intValue() : kof_json_number_expected(value);
                     if (type == long.class || type == Long.class)
-                        return value instanceof Number n ? n.longValue() : Long.parseLong(String.valueOf(value));
+                        return value instanceof Number n ? n.longValue() : kof_json_number_expected(value);
                     if (type == byte.class || type == Byte.class)
-                        return value instanceof Number n ? n.byteValue() : Byte.parseByte(String.valueOf(value));
+                        return value instanceof Number n ? n.byteValue() : kof_json_number_expected(value);
                     if (type == short.class || type == Short.class)
-                        return value instanceof Number n ? n.shortValue() : Short.parseShort(String.valueOf(value));
+                        return value instanceof Number n ? n.shortValue() : kof_json_number_expected(value);
                     if (type == float.class || type == Float.class)
-                        return value instanceof Number n ? n.floatValue() : Float.parseFloat(String.valueOf(value));
+                        return value instanceof Number n ? n.floatValue() : kof_json_number_expected(value);
                     if (type == double.class || type == Double.class)
-                        return value instanceof Number n ? n.doubleValue() : Double.parseDouble(String.valueOf(value));
+                        return value instanceof Number n ? n.doubleValue() : kof_json_number_expected(value);
                     if (type == Number.class) return value;
                     if (type == boolean.class || type == Boolean.class) {
                         if (value instanceof Boolean b) return b;
                         // §397: drivers SQL devolvem Integer p/ Bool no
-                        // rs.getObject (SQLite int; H2) -- parseBoolean("1")
-                        // virava false em SILENCIO em todo binder compartilhado
-                        // (orm.find/all/where, db.query<T>, json.decode<T>).
-                        // Numero !=0 -> true (regra do bind); string segue
-                        // parseBoolean ("true"/"false" explicitos).
+                        // rs.getObject (SQLite int; H2) -- Numero !=0 -> true
+                        // (regra do bind, CONFIRMADA como contrato dos drivers
+                        // — o binder é compartilhado com orm.find/all/where e
+                        // db.query<T>).
+                        // #1176: uma STRING que não é "true"/"false" ("sim")
+                        // era parseBoolean -> false em silêncio — a pior face
+                        // (a recusa disfarçada de dado). Agora: JSN006.
                         if (value instanceof Number n) return n.intValue() != 0;
-                        return Boolean.parseBoolean(String.valueOf(value));
+                        String s = String.valueOf(value);
+                        if ("true".equals(s)) return Boolean.TRUE;
+                        if ("false".equals(s)) return Boolean.FALSE;
+                        throw new RuntimeException("JSN006: json.decode expected a boolean value, got "
+                                + jsonKindOf(value) + " (" + s + ")");
                     }
                     if (type == char.class || type == Character.class) {
                         return value.toString().charAt(0);
@@ -290,6 +333,15 @@ public final class JvmRuntimeJson {
                     if (type.isAssignableFrom(ArrayList.class) || type == List.class || type == java.util.Collection.class) {
                         if (value instanceof List<?> l) {
                             java.lang.reflect.Type elem = listElement(generic);
+                            // #1177: o chamador (o decode_typed do record
+                            // instanciado) passa o TIPO DO ELEMENTO direto no
+                            // slot genérico (o container sem forma na reflexão):
+                            // o elemento é o PRÓPRIO generic — nunca o Map cru.
+                            if (elem == null && generic instanceof Class<?> gc
+                                    && !gc.isArray() && !gc.isPrimitive()
+                                    && !gc.isAssignableFrom(java.util.List.class)) {
+                                elem = generic;
+                            }
                             if (elem == null) return new ArrayList<Object>(l);
                             ArrayList<Object> out = new ArrayList<>();
                             for (Object e : l) out.add(bindByType(elem, e));
@@ -343,7 +395,17 @@ public final class JvmRuntimeJson {
                                     throw new RuntimeException("JSN004: missing field '"
                                             + comps[i].getName() + "' for " + type.getSimpleName());
                                 }
-                                args[i] = kof_json_bind(comps[i].getType(), comps[i].getGenericType(), cv);
+                                // #1177: o componente TypeVariable (`List<T>` no
+                                // record genérico) resolve pelo ARG da assinatura
+                                // concreta do chamador (LPagina<Lcom/Item;>; — o
+                                // caminho kof_json_decode_typed), pela POSIÇÃO do
+                                // nome do tvar nos type-params DA CLASSE
+                                // (a ClassSignature ordena e getGenericType
+                                // devolve TypeVariable com o nome). Sem o arg
+                                // concreto, o tvar apaga (Object) — decode cru.
+                                java.lang.reflect.Type cg = substTypeVars(
+                                        comps[i].getGenericType(), generic);
+                                args[i] = kof_json_bind(comps[i].getType(), cg, cv);
                             }
                             return type.getDeclaredConstructor(argTypes).newInstance(args);
                         }
@@ -384,6 +446,43 @@ public final class JvmRuntimeJson {
                     return null;
                 }
 
+                // #1177: substitui os TypeVariable de um tipo reflexivo PELOS
+                // args da assinatura CONCRETA do chamador (LPagina<LItem;>;):
+                // o nome do tvar vem da ClassSignature do record (a ordem dos
+                // type-params). O tvar residual vira Object (o erasure).
+                private static java.lang.reflect.Type substTypeVars(java.lang.reflect.Type t, java.lang.reflect.Type concrete) {
+                    if (!(concrete instanceof java.lang.reflect.ParameterizedType ptg)
+                            || !(ptg.getRawType() instanceof Class<?> raw)) return t;
+                    java.lang.reflect.Type[] targs = ptg.getActualTypeArguments();
+                    java.lang.reflect.TypeVariable<?>[] cps = raw.getTypeParameters();
+                    if (t instanceof java.lang.reflect.TypeVariable<?> tv) {
+                        for (int k = 0; k < cps.length && k < targs.length; k++) {
+                            if (cps[k].getName().equals(tv.getName())) return targs[k];
+                        }
+                        return Object.class;
+                    }
+                    if (t instanceof java.lang.reflect.ParameterizedType pt) {
+                        java.lang.reflect.Type[] oa = pt.getActualTypeArguments();
+                        java.lang.reflect.Type[] na = new java.lang.reflect.Type[oa.length];
+                        boolean mudou = false;
+                        for (int i = 0; i < oa.length; i++) {
+                            na[i] = substTypeVars(oa[i], ptg);
+                            if (na[i] != oa[i]) mudou = true;
+                        }
+                        return mudou ? new TypeSubst(pt.getRawType(), na) : t;
+                    }
+                    return t;
+                }
+
+                /** ParameterizedType sintético (o type-args substituído). */
+                private static final class TypeSubst implements java.lang.reflect.ParameterizedType {
+                    private final java.lang.reflect.Type raw; private final java.lang.reflect.Type[] args;
+                    TypeSubst(java.lang.reflect.Type raw, java.lang.reflect.Type[] args) { this.raw = raw; this.args = args; }
+                    public java.lang.reflect.Type getRawType() { return raw; }
+                    public java.lang.reflect.Type[] getActualTypeArguments() { return args; }
+                    public java.lang.reflect.Type getOwnerType() { return null; }
+                }
+
                 // binda um elemento de lista cujo tipo só é conhecido via reflexão
                 // (Class, List<T> aninhado, ou Map<String,T>).
                 private static Object bindByType(java.lang.reflect.Type elem, Object value) throws Exception {
@@ -401,135 +500,6 @@ public final class JvmRuntimeJson {
                     if (p.pos < json.length()) throw new IllegalArgumentException("trailing JSON content at " + p.pos);
                     return v;
                 }
-
-                private static final class JsonParser {
-                    private final String s;
-                    private int pos;
-
-                    JsonParser(String s) {
-                        this.s = s;
-                    }
-
-                    void skipWs() {
-                        while (pos < s.length() && Character.isWhitespace(s.charAt(pos))) pos++;
-                    }
-
-                    Object parseValue() {
-                        skipWs();
-                        if (pos >= s.length()) throw new IllegalArgumentException("unexpected end of JSON");
-                        char c = s.charAt(pos);
-                        if (c == '{') return parseObject();
-                        if (c == '[') return parseArray();
-                        if (c == '"') return parseString();
-                        if (c == 't') { expect("true"); return Boolean.TRUE; }
-                        if (c == 'f') { expect("false"); return Boolean.FALSE; }
-                        if (c == 'n') { expect("null"); return null; }
-                        if (c == '-' || (c >= '0' && c <= '9')) return parseNumber();
-                        throw new IllegalArgumentException("unexpected JSON char '" + c + "' at " + pos);
-                    }
-
-                    private void expect(String word) {
-                        if (!s.startsWith(word, pos)) throw new IllegalArgumentException("invalid JSON literal at " + pos);
-                        pos += word.length();
-                    }
-
-                    private Map<String, Object> parseObject() {
-                        Map<String, Object> map = new LinkedHashMap<>();
-                        pos++;
-                        skipWs();
-                        if (pos < s.length() && s.charAt(pos) == '}') { pos++; return map; }
-                        while (true) {
-                            skipWs();
-                            String key = parseString();
-                            skipWs();
-                            if (pos >= s.length() || s.charAt(pos) != ':') throw new IllegalArgumentException("expected ':' at " + pos);
-                            pos++;
-                            map.put(key, parseValue());
-                            skipWs();
-                            if (pos >= s.length()) throw new IllegalArgumentException("unterminated JSON object");
-                            char c = s.charAt(pos);
-                            if (c == ',') { pos++; continue; }
-                            if (c == '}') { pos++; return map; }
-                            throw new IllegalArgumentException("expected ',' or '}' at " + pos);
-                        }
-                    }
-
-                    private List<Object> parseArray() {
-                        List<Object> list = new ArrayList<>();
-                        pos++;
-                        skipWs();
-                        if (pos < s.length() && s.charAt(pos) == ']') { pos++; return list; }
-                        while (true) {
-                            list.add(parseValue());
-                            skipWs();
-                            if (pos >= s.length()) throw new IllegalArgumentException("unterminated JSON array");
-                            char c = s.charAt(pos);
-                            if (c == ',') { pos++; continue; }
-                            if (c == ']') { pos++; return list; }
-                            throw new IllegalArgumentException("expected ',' or ']' at " + pos);
-                        }
-                    }
-
-                    private String parseString() {
-                        if (pos >= s.length() || s.charAt(pos) != '"') throw new IllegalArgumentException("expected string at " + pos);
-                        pos++;
-                        StringBuilder sb = new StringBuilder();
-                        while (true) {
-                            if (pos >= s.length()) throw new IllegalArgumentException("unterminated JSON string");
-                            char c = s.charAt(pos);
-                            if (c == '"') { pos++; return sb.toString(); }
-                            if (c == '\\\\') {
-                                pos++;
-                                if (pos >= s.length()) throw new IllegalArgumentException("unterminated escape");
-                                char e = s.charAt(pos);
-                                switch (e) {
-                                    case '"' -> sb.append('"');
-                                    case '\\\\' -> sb.append('\\\\');
-                                    case '/' -> sb.append('/');
-                                    case 'n' -> sb.append('\\n');
-                                    case 't' -> sb.append('\\t');
-                                    case 'r' -> sb.append('\\r');
-                                    case 'b' -> sb.append('\\b');
-                                    case 'f' -> sb.append('\\f');
-                                    case 'u' -> {
-                                        if (pos + 4 >= s.length()) throw new IllegalArgumentException("bad \\\\u escape");
-                                        sb.append((char) Integer.parseInt(s.substring(pos + 1, pos + 5), 16));
-                                        pos += 4;
-                                    }
-                                    default -> throw new IllegalArgumentException("bad escape '\\\\" + e + "'");
-                                }
-                                pos++;
-                            } else {
-                                sb.append(c);
-                                pos++;
-                            }
-                        }
-                    }
-
-                    private Object parseNumber() {
-                        int start = pos;
-                        if (pos < s.length() && s.charAt(pos) == '-') pos++;
-                        while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
-                        boolean isDouble = false;
-                        if (pos < s.length() && s.charAt(pos) == '.') {
-                            isDouble = true;
-                            pos++;
-                            while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
-                        }
-                        if (pos < s.length() && (s.charAt(pos) == 'e' || s.charAt(pos) == 'E')) {
-                            isDouble = true;
-                            pos++;
-                            if (pos < s.length() && (s.charAt(pos) == '+' || s.charAt(pos) == '-')) pos++;
-                            while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
-                        }
-                        String num = s.substring(start, pos);
-                        if (isDouble) return Double.parseDouble(num);
-                        long l = Long.parseLong(num);
-                        if (l >= Integer.MIN_VALUE && l <= Integer.MAX_VALUE) return (int) l;
-                        return l;
-                    }
-                }
-
             %s
 """.formatted(decoders);
     }
