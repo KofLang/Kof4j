@@ -46,15 +46,11 @@ public final class CompilerPipeline {
                                             Target target) {
         // 4-arg: a raiz é o LCA das fontes (histórico); só a ENTRADA SOLTA (o
         // `compile(um arquivo)` do harness) sobe acima do próprio pacote (§1203).
-        Path root = sources.size() == 1 ? rootFor(sources, sources) : rootFor(sources);
+        Path root = rootFor(sources);
         return compileSources(driver, sources, outputDir, target, root);
     }
 
     static Path rootFor(java.util.List<Path> sources) {
-        return rootFor(sources, sources);
-    }
-
-    static Path rootFor(java.util.List<Path> sources, java.util.List<Path> collected) {
         // Fase 1: a descoberta de projeto sobe a partir de cada FONTE
         // (não do LCA). Fonte única em src/Main.kf com kof.toml em tmp/:
         // o LCA seria src/, mas o projeto é tmp/ — imports como
