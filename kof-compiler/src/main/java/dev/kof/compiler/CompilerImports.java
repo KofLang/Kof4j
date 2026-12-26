@@ -167,6 +167,7 @@ public final class CompilerImports {
                             // na fila mesmo quando a cópia do módulo vence — as
                             // declarações NÃO são re-lidas (o dedup cuida).
                             for (Path libRoot : libraryRoots) {
+                                if (moduleRoot == null) continue;
                                 Path twin = libRoot.resolve(
                                         moduleRoot.toAbsolutePath().normalize()
                                                 .relativize(kf.toAbsolutePath().normalize()));

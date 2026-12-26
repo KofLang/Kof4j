@@ -374,8 +374,8 @@ if (mc.receiver() instanceof IdentifierExpr rid && !driver.isLocalVarName(rid.na
     if (sCall != null) {
         if (!KofStd.supportedOn(sCall, driver.target)) {
             gapError(driver, mc, rid.name() + "." + mc.methodName() + ": not available on the "
-                    + driver.target + " target yet (" + KofStd.gapCode(sCall, driver.target) + ")",
-                    KofStd.gapCode(sCall, driver.target));
+                    + driver.target + " target yet (" + KofStd.gapCode(sCall) + ")",
+                    KofStd.gapCode(sCall));
             return localIdx;
         }
         // The math constants are compile-time doubles: fold to a literal rather

@@ -20,7 +20,10 @@ public final class KofJsWebTls {
     public static Object selfSigned() {
         try {
             String ksPath = System.getProperty("java.io.tmpdir") + "/kof-js-tls-" + System.nanoTime() + ".jks";
-            Process p = new ProcessBuilder("keytool", "-genkeypair", "-alias", "kof", "-keyalg", "RSA",
+            // Absolute keytool from the running JDK (java.home), never a
+            // PATH-resolved bare name (CodeQL #1229 java/relative-path-command).
+            String keytool = java.nio.file.Path.of(System.getProperty("java.home"), "bin", "keytool").toString();
+            Process p = new ProcessBuilder(keytool, "-genkeypair", "-alias", "kof", "-keyalg", "RSA",
                     "-keysize", "2048", "-validity", "365",
                     "-dname", "CN=localhost, OU=Kof, O=Kof, L=Test, ST=Test, C=US",
                     "-ext", "SAN=IP:127.0.0.1,DNS:localhost", "-keystore", ksPath,

@@ -85,10 +85,6 @@ public final class KofStd {
     }
 
     static String gapCode(StdCall call) {
-        return gapCode(call, null);
-    }
-
-    static String gapCode(StdCall call, Target target) {
         if ("kof.math".equals(call.ownerPackage())) return KofMath.gapCode();
         if ("kof.strings".equals(call.ownerPackage())) return KofStrings.gapCode(call.function());
         if ("kof.encoding".equals(call.ownerPackage())) return KofEncoding.gapCode(call.function());

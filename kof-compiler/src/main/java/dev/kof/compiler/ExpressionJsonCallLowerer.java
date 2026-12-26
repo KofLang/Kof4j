@@ -361,9 +361,6 @@ public final class ExpressionJsonCallLowerer {
                 && !BuiltinTypes.isList(targetType) && !BuiltinTypes.isMap(targetType)) {
             // JSN002: decode composto — find_value por campo +
             // decoders escalares + construtor canonico
-            String cn3 = dct.packageName().isEmpty()
-                    ? dct.name() : dct.packageName() + "." + dct.name();
-            java.util.List<String[]> flds = driver.classFieldsOrdered(cn3);
             // json em local temporario
             ops.add(new KofStoreLocal(BuiltinTypes.STRING, localIdx));
             locals.add(new IRLocalVariable(localIdx, "#jsonsrc", BuiltinTypes.STRING));
@@ -420,7 +417,7 @@ public final class ExpressionJsonCallLowerer {
                         List.of(BuiltinTypes.STRING), BuiltinTypes.STRING, KofCallKind.FUNCTION));
                 ops.add(new KofCall(targetType, dec,
                         List.of(BuiltinTypes.STRING), ft, KofCallKind.FUNCTION));
-            } else if (ft instanceof Type.NullableType nt2) {
+            } else if (ft instanceof Type.NullableType) {
                 // #1181 fatia 2: o campo nullable vem CRU do find_value
                 // (o JSON null → null pela RuntimeJsonUtils); o String?
                 // fica como está (o valor OU null); nenhum decodificar.

@@ -134,7 +134,7 @@ final class ExprDeclarations {
     private static ExprNode parseWordUnit(ParseContext ctx, String code) {
         ContextualPosition where = contextualPosition(ctx);
         return switch (where) {
-            case QUANTIFIER -> parseQuantifier(ctx, code);
+            case QUANTIFIER -> parseQuantifier(ctx);
             case CAPTURE -> parseCapture(ctx);
             case ALTERNATION -> parseAlternation(ctx);
             case LIST_ATOM -> parseListAtom(ctx);
@@ -197,7 +197,7 @@ final class ExprDeclarations {
         return ContextualPosition.OTHER_WORD;
     }
 
-    private static ExprNode parseQuantifier(ParseContext ctx, String code) {
+    private static ExprNode parseQuantifier(ParseContext ctx) {
         SourcePosition p = ctx.pos();
         String kind = ctx.canonicalValue(ctx.advance().value());
         int min = 0;
