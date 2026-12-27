@@ -69,16 +69,29 @@ public class ExpressionParser {
             // NoClassDefFoundError em runtime). Agora o loop de precedência
             // recebe o operador de volta. O tipo-função (`() -> Int`) já é
             // coberto por parseTypeRef→parseFunctionTypeRef (bug 127).
-            ExpressionNode right = ("as".equals(op) || "instanceof".equals(op))
-                    ? new IdentifierExpr(ctx.pos(), TypeParser.parseTypeRef(ctx))
+            // `?:` (elvis) é direito-associativo: `a ?: b ?: c` = `a ?: (b ?: c)`,
+            // então o lado direito usa a mesma precedência (não prec + 1). Desguga
+            // para `if (a != null) a else b` — reusa o lowering de if-expression
+            // que ja lida com null-check corretamente nos 4 alvos.
+            ExpressionNode right = ("as".equals(op) || "instanceof".equals(op) || "?:".equals(op))
+                    ? ("as".equals(op) || "instanceof".equals(op))
+                            ? new IdentifierExpr(ctx.pos(), TypeParser.parseTypeRef(ctx))
+                            : ExpressionParser.parseBinary(ctx, prec)
                     : ExpressionParser.parseBinary(ctx, prec + 1);
-            left = new BinaryExpr(ctx.pos(), op, left, right);
+            if ("?:".equals(op)) {
+                BinaryExpr cond = new BinaryExpr(ctx.pos(), "!=", left,
+                        new LiteralExpr(ctx.pos(), ConcreteLiteralKind.NULL, "null"));
+                left = new IfExpr(ctx.pos(), cond, left, right);
+            } else {
+                left = new BinaryExpr(ctx.pos(), op, left, right);
+            }
         }
         return left;
     }
 
     static int precedence(ParseContext ctx, String op) {
         return switch (op) {
+            case "?:" -> 0;
             case "||" -> 1;
             case "&&" -> 2;
             case "|", "^" -> 3;
@@ -97,7 +110,7 @@ public class ExpressionParser {
                  EQUAL_EQUAL, BANG_EQUAL, LESS, LESS_EQUAL, GREATER, GREATER_EQUAL,
                  AMP_AMP, PIPE_PIPE, AMP, PIPE, CARET,
                  LESS_LESS, GREATER_GREATER, GREATER_GREATER_GREATER,
-                 INSTANCEOF, AS -> true;
+                 INSTANCEOF, AS, ELVIS -> true;
             default -> false;
         };
     }

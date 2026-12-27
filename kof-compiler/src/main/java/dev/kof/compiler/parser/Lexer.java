@@ -444,7 +444,10 @@ public class Lexer {
             case ',' -> TokenType.COMMA;
             case '.' -> TokenType.DOT;
             case ':' -> TokenType.COLON;
-            case '?' -> TokenType.QUESTION;
+            case '?' -> {
+                if (peek() == ':') { advance(); yield TokenType.ELVIS; }
+                yield TokenType.QUESTION;
+            }
             case '@' -> TokenType.AT;
             default -> {
                 diagnostics.error(file, startLine, startCol, 1,

@@ -129,6 +129,10 @@ public final class SemBinaryResultTyper {
             }
             return right;
         }
+        if ("?:".equals(operator)) {
+            // Elvis `a ?: b` — o resultado e o tipo da esquerda (nullable ou nao).
+            return left;
+        }
         if (Type.isString(left) || Type.isString(right)) {
             if ("+".equals(operator)) {
                 return BuiltinTypes.STRING;
