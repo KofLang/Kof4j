@@ -34,6 +34,14 @@ public final class RuntimeMemory {
             # corrupcao). Usado so quando ha arena (kof_arena_base != 0).
             .balign 8
             _kof_gc_last_off: .quad 0
+            # #1256/#1265: bytes ALOCADOS desde a ultima coleta (inclusive o
+            # reuso da free-list) — o pacing compara este contador, nao o
+            # crescimento da arena. O criterio antigo (arena avancou 1 MiB)
+            # deixava a arena crescer ~1 MiB por ciclo num programa so de
+            # temporarios: apos a coleta a free-list cheia era consumida sem
+            # a arena andar, e o proximo gatilho exigia +1 MiB de bump.
+            .balign 8
+            _kof_gc_alloc_since: .quad 0
             .globl kof_gc_head
             .balign 8
             kof_gc_head: .quad 0
@@ -144,6 +152,7 @@ public final class RuntimeMemory {
                 addq $32, %rax
                 incq .Lkof_alloc_count(%rip)
                 addq %r12, .Lkof_alloc_bytes(%rip)
+                addq %r12, _kof_gc_alloc_since(%rip)
                 movq %rax, (%rsp)                # preserva retorno
                 leaq kof_alloc_lock(%rip), %rdi
                 movl $0, (%rdi)
@@ -197,16 +206,14 @@ public final class RuntimeMemory {
                 movq kof_arena_base(%rip), %rax
                 testq %rax, %rax
                 je .Lkof_alloc_gc_run
-                movq kof_arena_ptr(%rip), %rcx
-                subq %rax, %rcx                  # offset atual na arena
-                movq _kof_gc_last_off(%rip), %rdx
-                subq %rdx, %rcx                  # bytes desde a ultima coleta
-                cmpq $1048576, %rcx
+                # #1256/#1265: pacing por BYTES ALOCADOS desde a ultima coleta
+                # (inclui o reuso da free-list) — o criterio antigo (arena
+                # avancou 1 MiB) crescia a arena 1 MiB por ciclo num programa
+                # so de temporarios.
+                cmpq $1048576, _kof_gc_alloc_since(%rip)
                 jb .Lkof_alloc_mmap
-                movq kof_arena_ptr(%rip), %rcx
-                subq %rax, %rcx
-                movq %rcx, _kof_gc_last_off(%rip)
             .Lkof_alloc_gc_run:
+                movq $0, _kof_gc_alloc_since(%rip)
                 movq $1, 8(%rsp)
                 call kof_gc_collect_now
                 movq kof_free_head(%rip), %r13
@@ -252,6 +259,7 @@ public final class RuntimeMemory {
                 addq $32, %rax
                 incq .Lkof_alloc_count(%rip)
                 addq %r12, .Lkof_alloc_bytes(%rip)
+                addq %r12, _kof_gc_alloc_since(%rip)
                 movq %rax, (%rsp)                # preserva retorno
                 leaq kof_alloc_lock(%rip), %rdi
                 movl $0, (%rdi)
@@ -278,6 +286,7 @@ public final class RuntimeMemory {
                 je .Lkof_alloc_fail_panic
                 cmpq $0, 8(%rsp)
                 jne .Lkof_alloc_fail_panic
+                movq $0, _kof_gc_alloc_since(%rip)
                 movq $1, 8(%rsp)
                 call kof_gc_collect_now
                 movq kof_free_head(%rip), %r13
