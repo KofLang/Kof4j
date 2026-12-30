@@ -29,8 +29,14 @@ public final class RuntimeStringSearch {
                 jg .Lkof_strcontains_no
                 xorq %rcx, %rcx
             .Lkof_strcontains_outer:
-                cmpl %r14d, %ecx
-                jge .Lkof_strcontains_no
+                # #1269: o laço vai até len(hay) - len(needle), não até o fim:
+                # com a agulha terminando em NUL (\\^@) a comparação lia o byte
+                # terminador do runtime DEPOIS do texto e respondia true
+                # (\"ab\".contains(\"b\\0\") = true; JVM false).
+                movl %r14d, %r8d
+                subl %r13d, %r8d
+                cmpl %r8d, %ecx
+                jg .Lkof_strcontains_no
                 leaq 24(%rbx,%rcx), %rax
                 xorq %rdx, %rdx
             .Lkof_strcontains_inner:
