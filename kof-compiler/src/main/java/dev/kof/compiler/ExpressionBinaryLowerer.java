@@ -102,7 +102,7 @@ public final class ExpressionBinaryLowerer {
         // retorna `a`, senao avalia e retorna `b`. Para tipos nao-nullable e`
         // `a` (curto-circuito, a direita nao e avaliada).
         if ("?:".equals(bin.operator())) {
-            return lowerElvis(driver, bin, ops, owner, localIdx, locals);
+            return ExpressionElvisLowerer.lower(driver, bin, ops, owner, localIdx, locals);
         }
         if ("instanceof".equals(bin.operator()) || "as".equals(bin.operator())) {
             return ExpressionBinaryInstanceOfLowerer.lower(driver, bin, ops, owner, localIdx, locals);
@@ -552,68 +552,6 @@ for (int ci = chain.size() - 1; ci >= 0; ci--) {
     }
 }
 return localIdx;
-    }
-
-    /**
-     * Elvis operator `a ?: b` — se `a` pode ser null: avalia `a`, se != null
-     * retorna `a` (curto-circuito), senao descarta `a`, avalia e retorna `b`.
-     * Para tipos nao-nullable (primitivo cru, nao-referencia): retorna `a`
-     * diretamente, a direita nunca e avaliada.
-     *
-     * Pilha (caso pode-ser-null):
-     *   emit(left)        -> [a]
-     *   DUP               -> [a, a]
-     *   LOAD_NULL         -> [a, a, null]
-     *   EQ(Object)        -> [a, bool]   ; bool = (a == null) ? 1 : 0
-     *   CJMP(NE, notNull, isNull)
-     * isNull:
-     *   POP               -> [a]        ; descarta bool
-     *   POP               -> []         ; descarta a
-     *   emit(right)       -> [b]
-     *   JUMP(end)
-     * notNull:
-     *   POP               -> [a]        ; descarta bool
-     *   JUMP(end)
-     * end:                -> [resultado]
-     */
-    static int lowerElvis(CompilerDriver driver, BinaryExpr bin, List<KofOperation> ops,
-                           String owner, int localIdx, List<IRLocalVariable> locals) {
-        Type leftType = ExpressionTyper.inferExprType(driver, bin.left(), locals);
-        boolean canBeNull = ExpressionBinaryPredicates.isMaybeNullType(leftType);
-
-        if (!canBeNull) {
-            // Tipo nao-nullable: a direita nunca e avaliada (curto-circuito).
-            localIdx = ExpressionLowerer.emitExpression(driver, bin.left(), ops, owner, localIdx, locals);
-            return localIdx;
-        }
-
-        LabelId labelNotNull = LabelId.create();
-        LabelId labelNull = LabelId.create();
-        LabelId labelEnd = LabelId.create();
-
-        // [a] -> [a, null] -> CJMP consome ambos e pula
-        //   a == null  -> labelNull  (avalia e retorna b)
-        //   a != null  -> labelNotNull (re-avalia e retorna a)
-        localIdx = ExpressionLowerer.emitExpression(driver, bin.left(), ops, owner, localIdx, locals);
-        localIdx = ExpressionLowerer.emitExpression(driver,
-                new LiteralExpr(bin.position(), ConcreteLiteralKind.NULL, "null"),
-                ops, owner, localIdx, locals);
-        // Compara `a` com null. Se `a != null` (NE=true), pula para labelNotNull
-        // (retorna a). Se `a == null` (NE=false), cai para labelNull (avalia b).
-        Type jumpType = leftType instanceof Type.NullableType nt ? nt.inner() : leftType;
-        ops.add(new KofConditionalJump(KofComparison.NE, jumpType, labelNotNull, labelNull));
-
-        // labelNotNull: pilha vazia -> re-avaliar left -> [a] -> JUMP(end)
-        ops.add(new KofLabel(labelNotNull));
-        localIdx = ExpressionLowerer.emitExpression(driver, bin.left(), ops, owner, localIdx, locals);
-        ops.add(new KofJump(labelEnd));
-
-        // labelNull: pilha vazia -> emit(right) -> [b]
-        ops.add(new KofLabel(labelNull));
-        localIdx = ExpressionLowerer.emitExpression(driver, bin.right(), ops, owner, localIdx, locals);
-
-        ops.add(new KofLabel(labelEnd));
-        return localIdx;
     }
 
     /** §1290 (#1182-face/§1276): `String?` conta como String para a escolha
