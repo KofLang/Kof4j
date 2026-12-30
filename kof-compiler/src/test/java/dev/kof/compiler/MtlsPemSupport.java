@@ -107,14 +107,8 @@ final class MtlsPemSupport {
                 javax.net.ssl.KeyManagerFactory.getInstance("SunX509");
         kmf.init(cliStore(cliKs, pass), pass.toCharArray());
         javax.net.ssl.SSLContext clientCtx = javax.net.ssl.SSLContext.getInstance("TLS");
-        clientCtx.init(kmf.getKeyManagers(), new javax.net.ssl.TrustManager[]{
-                new javax.net.ssl.X509TrustManager() {
-                    public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-                        return new java.security.cert.X509Certificate[0];
-                    }
-                    public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) {}
-                    public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) {}
-                }}, new java.security.SecureRandom());
+        clientCtx.init(kmf.getKeyManagers(), TlsTrustAllSupport.trustAllManagers(),
+                new java.security.SecureRandom());
 
         return new Mtls(chainPem.toString(), srvKeyPem, caPem, clientCtx);
     }

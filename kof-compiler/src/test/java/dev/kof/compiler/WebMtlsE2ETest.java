@@ -44,22 +44,6 @@ class WebMtlsE2ETest extends ServerProcessSupport {
         }
     }
 
-    private void awaitPort(int port) throws Exception {
-        long deadline = System.currentTimeMillis() + 30000;
-        while (System.currentTimeMillis() < deadline) {
-            try (Socket s = new Socket("127.0.0.1", port)) {
-                return;
-            } catch (IOException e) {
-                if (serverProcess != null && !serverProcess.isAlive()) {
-                    String err = new String(serverProcess.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-                    throw new IllegalStateException("server exited before binding " + port + ":\n" + err);
-                }
-                Thread.sleep(100);
-            }
-        }
-        throw new IllegalStateException("server did not bind " + port);
-    }
-
     @Test
     void mtlsServesClientsWithAValidCertificateAndRefusesTheRest(@TempDir Path tmp) throws Exception {
         MtlsPemSupport.Mtls m = MtlsPemSupport.build(tmp.resolve("pems"));
@@ -80,7 +64,7 @@ class WebMtlsE2ETest extends ServerProcessSupport {
         assertTrue(r.success(), "mTLS compile: " + r.diagnostics().getDiagnostics());
         serverProcess = new ProcessBuilder(JAVA_BIN, "-cp", out.toString(), "Default.Main")
                 .redirectErrorStream(true).start();
-        awaitPort(port);
+        TestServerFixture.awaitListening(serverProcess, port, 300, 100);
 
         String ok = get(m.clientContext().getSocketFactory(), port);
         assertTrue(ok.contains("200") && ok.contains("Hello mTLS"),
@@ -119,7 +103,7 @@ class WebMtlsE2ETest extends ServerProcessSupport {
         assertTrue(r.success(), "mTLS host compile: " + r.diagnostics().getDiagnostics());
         serverProcess = new ProcessBuilder(JAVA_BIN, "-cp", out.toString(), "Default.Main")
                 .redirectErrorStream(true).start();
-        awaitPort(port);
+        TestServerFixture.awaitListening(serverProcess, port, 300, 100);
         String ok = get(m.clientContext().getSocketFactory(), port);
         assertTrue(ok.contains("Hello mTLS host"), "loopback mTLS host server answers: " + ok);
     }

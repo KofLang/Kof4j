@@ -44,7 +44,7 @@ class CmdRunJvmOptionTest {
         return new Cli(p.exitValue(), out);
     }
 
-    private static void writeApp(Path dir) throws Exception {
+    private static void writeJvmOptionApp(Path dir) throws Exception {
         Files.writeString(dir.resolve("Main.kf"), """
                 main() { println("RODOU") }
                 """);
@@ -52,7 +52,7 @@ class CmdRunJvmOptionTest {
 
     @Test
     void validJvmOptionIsAcceptedAndTheProgramRuns(@TempDir Path dir) throws Exception {
-        writeApp(dir);
+        writeJvmOptionApp(dir);
         Cli c = cli(dir, "run", "Main.kf", "--jvm-option", "-Xmx64m");
         assertEquals(0, c.exit(), "--jvm-option valida nao pode quebrar a execucao:\n" + c.out());
         assertTrue(c.out().contains("RODOU"), "o programa roda:\n" + c.out());
@@ -60,7 +60,7 @@ class CmdRunJvmOptionTest {
 
     @Test
     void theOptionReallyReachesTheJvm(@TempDir Path dir) throws Exception {
-        writeApp(dir);
+        writeJvmOptionApp(dir);
         Cli c = cli(dir, "run", "Main.kf", "--jvm-option", "-XX:BogusOptionForTest");
         assertNotEquals(0, c.exit(), "a JVM tem de REJEITAR a opcao desconhecida:\n" + c.out());
         assertTrue(c.out().contains("Unrecognized VM option"),
@@ -69,7 +69,7 @@ class CmdRunJvmOptionTest {
 
     @Test
     void optionEqualsFormWorksToo(@TempDir Path dir) throws Exception {
-        writeApp(dir);
+        writeJvmOptionApp(dir);
         Cli c = cli(dir, "run", "Main.kf", "--jvm-option=-Xmx64m");
         assertEquals(0, c.exit(), "a forma --jvm-option=X tambem vale:\n" + c.out());
         assertTrue(c.out().contains("RODOU"), c.out());
@@ -77,7 +77,7 @@ class CmdRunJvmOptionTest {
 
     @Test
     void nativeTargetRefusesTheFlagHonestly(@TempDir Path dir) throws Exception {
-        writeApp(dir);
+        writeJvmOptionApp(dir);
         Cli c = cli(dir, "run", "Main.kf", "--target", "native", "--jvm-option", "-Xmx64m");
         assertNotEquals(0, c.exit(), "sem JVM nao ha como honrar a opcao:\n" + c.out());
         assertTrue(c.out().contains("--jvm-option only applies where a JVM runs"),

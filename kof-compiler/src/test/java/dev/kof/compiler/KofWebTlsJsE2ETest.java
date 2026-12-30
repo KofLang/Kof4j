@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static dev.kof.compiler.TlsTestSupport.*;
 
 /**
  * D-JS-WEB-TLS-WS (maintainer 25/12, issue #1158): TLS on the KofJS web
@@ -23,12 +24,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class KofWebTlsJsE2ETest {
 
     private final CompilerDriver driver = new CompilerDriver();
-
-    private int freePort() throws IOException {
-        try (ServerSocket probe = new ServerSocket(0)) {
-            return probe.getLocalPort();
-        }
-    }
 
     private static Path findJsEntry(Path dir) throws IOException {
         try (var s = Files.walk(dir)) {
@@ -53,17 +48,14 @@ class KofWebTlsJsE2ETest {
         }, threadName);
         serverThread.setDaemon(true);
         serverThread.start();
-        boolean listening = false;
-        for (int i = 0; i < 100 && !listening; i++) {
+        boolean listening = TestServerFixture.awaitTrue(100, 100, () -> {
             try (javax.net.ssl.SSLSocket probe = (javax.net.ssl.SSLSocket)
                     TlsTrustAllSupport.insecureFactory().createSocket("localhost", port)) {
                 probe.setSoTimeout(200);
                 probe.startHandshake();
-                listening = true;
-            } catch (Exception e) {
-                Thread.sleep(100);
+                return true;
             }
-        }
+        });
         assertTrue(listening, "server TLS JS não abriu a porta " + port
                 + " | stderr: " + serverErr.toString(StandardCharsets.UTF_8));
     }
@@ -125,40 +117,5 @@ class KofWebTlsJsE2ETest {
         String r = httpsRequest(port, "GET /hello HTTP/1.1\r\nHost: x\r\n\r\n");
         assertTrue(r.startsWith("HTTP/1.1 200"), r);
         assertEquals("Hello JS PEM", bodyOf(r).trim(), r);
-    }
-
-    private record PemPair(String certPem, String keyPem) {}
-
-    /** Generates a self-signed cert/key PEM pair (PKCS#8) via keytool+JDK. */
-    private static PemPair generatePem(Path dir) throws Exception {
-        Path ks = dir.resolve("test.p12");
-        Process p = new ProcessBuilder("keytool", "-genkeypair", "-alias", "kof",
-                "-keyalg", "RSA", "-keysize", "2048", "-validity", "365",
-                "-dname", "CN=localhost,OU=Kof,O=Kof,L=Test,ST=Test,C=US",
-                "-ext", "SAN=IP:127.0.0.1,DNS:localhost",
-                "-keystore", ks.toString(), "-storepass", "changeit",
-                "-keypass", "changeit", "-storetype", "PKCS12", "-noprompt")
-                .redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, p.waitFor(), "keytool falhou: " + out);
-        java.security.KeyStore store = java.security.KeyStore.getInstance("PKCS12");
-        try (var in = Files.newInputStream(ks)) {
-            store.load(in, "changeit".toCharArray());
-        }
-        java.security.PrivateKey key = (java.security.PrivateKey)
-                store.getKey("kof", "changeit".toCharArray());
-        java.security.cert.Certificate cert = store.getCertificate("kof");
-        return new PemPair(
-                "-----BEGIN CERTIFICATE-----\n" + mime(cert.getEncoded()) + "-----END CERTIFICATE-----\n",
-                "-----BEGIN PRIVATE KEY-----\n" + mime(key.getEncoded()) + "-----END PRIVATE KEY-----\n");
-    }
-
-    private static String mime(byte[] der) {
-        return java.util.Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII))
-                .encodeToString(der) + "\n";
-    }
-
-    private static String kofLiteral(String s) {
-        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
     }
 }
