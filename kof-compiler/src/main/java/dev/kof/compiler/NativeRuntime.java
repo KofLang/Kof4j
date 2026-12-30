@@ -217,6 +217,8 @@ public final class NativeRuntime {
         RuntimeStringSearch.emitStringContains(sb);
         RuntimeStringSearch.emitStringStartsWith(sb);
         RuntimeStringSearch.emitStringEndsWith(sb);
+        dev.kof.compiler.runtime.RuntimeStringFind.emitStrFind(sb);
+        dev.kof.compiler.runtime.RuntimeStringFind.emitStrRFind(sb);
         RuntimeStringSearch.emitStringIndexOf(sb);
         RuntimeStringSearch.emitStringLastIndexOf(sb);
         // §102: variantes com índice inicial (from) respeitado (UTF-16, JDK).
