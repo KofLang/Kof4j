@@ -248,10 +248,13 @@ public final class CompilerImports {
                 continue;
             }
             // File import (import a.b.C -> single file a/b/C.kf, .ptkf ou .kof)
+            // #1268: a single-segment import (`import lib`) is a FILE import of
+            // `lib.kf` at the root too — the PKG006 message always promised
+            // "lib/ or lib.kf under the root" and the EBNF admits a bare id.
             int lastDot = imp.lastIndexOf('.');
-            if (lastDot > 0) {
-                String pkgPart = imp.substring(0, lastDot);
-                String filePart = imp.substring(lastDot + 1);
+            String pkgPart = lastDot > 0 ? imp.substring(0, lastDot) : "";
+            String filePart = lastDot > 0 ? imp.substring(lastDot + 1) : imp;
+            {
                 Path pkgPath = moduleRoot != null ? moduleRoot.resolve(pkgPart.replace('.', '/')) : Path.of(pkgPart.replace('.', '/'));
                 Path kfFile = firstKofExtFile(pkgPath, filePart);
                 if (kfFile == null) {

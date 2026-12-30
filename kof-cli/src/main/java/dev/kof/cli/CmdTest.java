@@ -365,6 +365,17 @@ final class CmdTest {
                 }
             } else {
                 for (Diagnostic d : result.diagnostics().getDiagnostics()) output.append(d.format()).append('\n');
+                // #1268: in single-file mode the file is compiled ALONE — a
+                // sibling .kf in the same directory is not in scope; without
+                // this note the only symptom was a bare SEM011 with no path
+                // forward.
+                if (!dirMode && result.diagnostics().getDiagnostics().stream()
+                        .anyMatch(d -> "SEM011".equals(d.code()))) {
+                    output.append("note: `kof test <file.kf>` compiles that file alone — a sibling")
+                          .append(" .kf in the same directory is not in scope; add `package` +")
+                          .append(" `import` and pass --module-root <dir>, or put the files in a")
+                          .append(" package directory (a directory is a package)\n");
+                }
             }
             KofCliSupport.cleanup(tmp);
             if (ok && !tagMatch) {
