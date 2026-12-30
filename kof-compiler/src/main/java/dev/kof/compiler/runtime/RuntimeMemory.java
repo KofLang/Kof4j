@@ -26,7 +26,12 @@ public final class RuntimeMemory {
             .section .bss
             .balign 8
             kof_alloc_lock: .space 40          # pthread_mutex_t (zero-init = default)
-            kof_free_head: .quad 0
+            # #1257/#1258: heads da free-list por classe de tamanho (256B por
+            # classe, 64 classes; a 63 pega tudo >= 63*256). A busca comeca na
+            # classe do pedido e sobe — antes era UMA lista linear (first-fit)
+            # varrida do inicio a cada alloc (O(n) por alloc com a lista cheia).
+            .balign 8
+            kof_free_heads: .space 512
             # #781: offset (arena_ptr - arena_base) da ULTIMA coleta disparada
             # pelo pacing. Guardado como OFFSET (inteiro pequeno), nunca como
             # ponteiro: o mark varre .data.._end como raizes, entao um valor
@@ -114,12 +119,26 @@ public final class RuntimeMemory {
                 addq $7, %r12
                 andq $~7, %r12
                 addq $32, %r12
-                movq kof_free_head(%rip), %r13
+            .Lkof_alloc_restart:
+                # #1257/#1258: a busca comeca na classe de tamanho do pedido
+                # (min(63, size>>8)) e sobe; %rbx = classe corrente.
+                movq %r12, %rbx
+                shrq $8, %rbx
+                cmpq $63, %rbx
+                jbe .Lkof_alloc_b_ok
+                movq $63, %rbx
+            .Lkof_alloc_b_ok:
                 xorq %r14, %r14
                 movq $1048576, %r11
+            .Lkof_alloc_bucket:
+                cmpq $64, %rbx
+                jae .Lkof_alloc_maybe_gc
+                leaq kof_free_heads(%rip), %rax
+                movq (%rax,%rbx,8), %r13
+                xorq %r14, %r14
             .Lkof_alloc_search:
                 testq %r13, %r13
-                je .Lkof_alloc_maybe_gc
+                je .Lkof_alloc_next_bucket
                 decq %r11
                 je .Lkof_alloc_mmap
                 movq 0(%r13), %r15
@@ -132,7 +151,8 @@ public final class RuntimeMemory {
                 jmp .Lkof_alloc_found
             .Lkof_alloc_found_head:
                 movq 8(%r13), %rax
-                movq %rax, kof_free_head(%rip)
+                leaq kof_free_heads(%rip), %rcx
+                movq %rax, (%rcx,%rbx,8)
             .Lkof_alloc_found:
                 # §541: a memória devolvida da free-list é LIXO da vida anterior
                 # (o antigo mmap por alocação vinha zerado; a arena/free-list do
@@ -172,6 +192,9 @@ public final class RuntimeMemory {
                 movq %r13, %r14
                 movq 8(%r13), %r13
                 jmp .Lkof_alloc_search
+            .Lkof_alloc_next_bucket:
+                incq %rbx
+                jmp .Lkof_alloc_bucket
             .Lkof_alloc_maybe_gc:
                 # G-6(a) (native-multiarch, §260): free-list exausta -> UMA
                 # passada de collect_now antes do mmap (flag 8(%rsp), ja
@@ -216,10 +239,7 @@ public final class RuntimeMemory {
                 movq $0, _kof_gc_alloc_since(%rip)
                 movq $1, 8(%rsp)
                 call kof_gc_collect_now
-                movq kof_free_head(%rip), %r13
-                xorq %r14, %r14
-                movq $1048576, %r11
-                jmp .Lkof_alloc_search
+                jmp .Lkof_alloc_restart
             .Lkof_alloc_maybe_gc_skip:
                 jmp .Lkof_alloc_mmap
             .Lkof_alloc_mmap:
@@ -289,10 +309,7 @@ public final class RuntimeMemory {
                 movq $0, _kof_gc_alloc_since(%rip)
                 movq $1, 8(%rsp)
                 call kof_gc_collect_now
-                movq kof_free_head(%rip), %r13
-                xorq %r14, %r14
-                movq $1048576, %r11
-                jmp .Lkof_alloc_search
+                jmp .Lkof_alloc_restart
             .Lkof_alloc_fail_panic:
                 leaq kof_alloc_lock(%rip), %rdi
                 movl $0, (%rdi)
@@ -488,9 +505,17 @@ public final class RuntimeMemory {
                 movq -32(%rdi), %rsi
                 leaq -32(%rdi), %rdi
                 movb $2, 24(%rdi)           # bit1: esta na free list (sweep nao re-insere)
-                movq kof_free_head(%rip), %rax
-                movq %rax, 8(%rdi)
-                movq %rdi, kof_free_head(%rip)
+                # #1257/#1258: insere na classe de tamanho (min(63, size>>8))
+                movq %rsi, %rcx
+                shrq $8, %rcx
+                cmpq $63, %rcx
+                jbe .Lkof_free_bok
+                movq $63, %rcx
+            .Lkof_free_bok:
+                leaq kof_free_heads(%rip), %rax
+                movq (%rax,%rcx,8), %rdx
+                movq %rdx, 8(%rdi)
+                movq %rdi, (%rax,%rcx,8)
                 incq .Lkof_free_count(%rip)
                 addq %rsi, .Lkof_free_bytes(%rip)
             .Lkof_free_done:
