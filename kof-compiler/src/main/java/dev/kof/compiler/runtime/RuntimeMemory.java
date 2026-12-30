@@ -26,12 +26,14 @@ public final class RuntimeMemory {
             .section .bss
             .balign 8
             kof_alloc_lock: .space 40          # pthread_mutex_t (zero-init = default)
-            # #1257/#1258: heads da free-list por classe de tamanho (256B por
-            # classe, 64 classes; a 63 pega tudo >= 63*256). A busca comeca na
-            # classe do pedido e sobe — antes era UMA lista linear (first-fit)
-            # varrida do inicio a cada alloc (O(n) por alloc com a lista cheia).
+            # #1257/#1258: heads da free-list por classe de tamanho — 320
+            # classes: as 256 primeiras sao EXATAS por multiplo de 8 bytes
+            # (< 2048; o tamanho do bloco e' sempre alinhado a 8 -> a classe
+            # casa o tamanho exato e o pop e' O(1)); as 64 restantes sao
+            # faixas de 256 B (>= 2048, clampadas em 319). A busca comeca na
+            # classe do pedido e sobe. Antes era UMA lista linear (first-fit).
             .balign 8
-            kof_free_heads: .space 512
+            kof_free_heads: .space 2560
             # #781: offset (arena_ptr - arena_base) da ULTIMA coleta disparada
             # pelo pacing. Guardado como OFFSET (inteiro pequeno), nunca como
             # ponteiro: o mark varre .data.._end como raizes, entao um valor
@@ -120,18 +122,25 @@ public final class RuntimeMemory {
                 andq $~7, %r12
                 addq $32, %r12
             .Lkof_alloc_restart:
-                # #1257/#1258: a busca comeca na classe de tamanho do pedido
-                # (min(63, size>>8)) e sobe; %rbx = classe corrente.
+                # #1257/#1258: classe do pedido: exata (size>>3) abaixo de
+                # 2048; acima, 256 + (size-2048)>>8 clampada em 319.
                 movq %r12, %rbx
+                cmpq $2048, %rbx
+                jae .Lkof_alloc_b_large
+                shrq $3, %rbx
+                jmp .Lkof_alloc_b_ok
+            .Lkof_alloc_b_large:
+                subq $2048, %rbx
                 shrq $8, %rbx
-                cmpq $63, %rbx
+                addq $256, %rbx
+                cmpq $319, %rbx
                 jbe .Lkof_alloc_b_ok
-                movq $63, %rbx
+                movq $319, %rbx
             .Lkof_alloc_b_ok:
                 xorq %r14, %r14
                 movq $1048576, %r11
             .Lkof_alloc_bucket:
-                cmpq $64, %rbx
+                cmpq $320, %rbx
                 jae .Lkof_alloc_maybe_gc
                 leaq kof_free_heads(%rip), %rax
                 movq (%rax,%rbx,8), %r13
@@ -505,12 +514,19 @@ public final class RuntimeMemory {
                 movq -32(%rdi), %rsi
                 leaq -32(%rdi), %rdi
                 movb $2, 24(%rdi)           # bit1: esta na free list (sweep nao re-insere)
-                # #1257/#1258: insere na classe de tamanho (min(63, size>>8))
+                # #1257/#1258: classe do bloco (exata < 2048; 256 B acima)
                 movq %rsi, %rcx
+                cmpq $2048, %rcx
+                jae .Lkof_free_blarge
+                shrq $3, %rcx
+                jmp .Lkof_free_bok
+            .Lkof_free_blarge:
+                subq $2048, %rcx
                 shrq $8, %rcx
-                cmpq $63, %rcx
+                addq $256, %rcx
+                cmpq $319, %rcx
                 jbe .Lkof_free_bok
-                movq $63, %rcx
+                movq $319, %rcx
             .Lkof_free_bok:
                 leaq kof_free_heads(%rip), %rax
                 movq (%rax,%rcx,8), %rdx

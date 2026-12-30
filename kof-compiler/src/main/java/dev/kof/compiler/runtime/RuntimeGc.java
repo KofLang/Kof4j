@@ -272,13 +272,21 @@ public final class RuntimeGc {
             .Lgc_sweep_free_it:
                 testb $2, %al
                 jnz .Lgc_sweep_next         # ja esta na free list
-                # insere na free list por classe de tamanho (#1257/#1258)
+                # insere na free list por classe de tamanho (#1257/#1258):
+                # exata (< 2048, size>>3); 256 B acima (clamp 319).
                 movq 0(%rbx), %r12          # size (total)
                 movq %r12, %rcx
+                cmpq $2048, %rcx
+                jae .Lgc_sweep_blarge
+                shrq $3, %rcx
+                jmp .Lgc_sweep_bok
+            .Lgc_sweep_blarge:
+                subq $2048, %rcx
                 shrq $8, %rcx
-                cmpq $63, %rcx
+                addq $256, %rcx
+                cmpq $319, %rcx
                 jbe .Lgc_sweep_bok
-                movq $63, %rcx
+                movq $319, %rcx
             .Lgc_sweep_bok:
                 leaq kof_free_heads(%rip), %rax
                 movq (%rax,%rcx,8), %rdx
