@@ -477,7 +477,6 @@ for (int ci = chain.size() - 1; ci >= 0; ci--) {
         accType = Type.PrimitiveType.BOOL;
     } else if (("==".equals(be.operator()) || "!=".equals(be.operator()))
             && (isStringLike(accType) || isStringLike(rightType))) {
-        System.err.println("DBG1276 str-branch acc=" + accType + " right=" + rightType);
         localIdx = ExpressionLowerer.emitExpression(driver, be.right(), ops, owner, localIdx, locals);
         ops.add(new KofCall(BuiltinTypes.STRING, "kof_string_equals",
                 List.of(BuiltinTypes.STRING, BuiltinTypes.STRING),
