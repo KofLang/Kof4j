@@ -55,7 +55,12 @@ public final class Main {
                 }
                 System.out.println("kof " + KofVersion.version());
             }
-            default -> { System.err.println("unknown: " + args[0]); printUsage(); }
+            // #1266: os nomes que a gente tenta primeiro — `--version` e `--help`/`-h`.
+            case "--version" -> System.out.println("kof " + KofVersion.version());
+            case "--help", "-h" -> printUsage();
+            // R6: comando desconhecido e recusa, nao no-op — o codigo de saida
+            // precisa dizer que nada rodou.
+            default -> { System.err.println("unknown: " + args[0]); printUsage(); System.exit(1); }
         }
     }
 
