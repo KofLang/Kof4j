@@ -129,6 +129,15 @@ public final class RuntimeTime {
                 call kof_plat_read          # M-6 (#1135): a io pela costura (o macOS usa a libSystem)
                 movq %r12, %rdi
                 call kof_plat_close          # M-6 (#1135): a io pela costura (o macOS usa a libSystem)
+                # #1267: a JVM devolve null p/ arquivo que nao e' UTF-8 valido
+                # (Files.readString estrito) — valida com o decoder leniente:
+                # se o tamanho decodificado != lido, ha byte invalido -> null
+                # (paridade; antes o native devolvia a String com os bytes crus).
+                leaq 24(%r14), %rdi
+                movl %r13d, %esi
+                call kof_string_from_utf8
+                cmpl %r13d, 16(%rax)
+                jne .Lkof_read_file_err
                 movq %r14, %rax
                 popq %r14
                 popq %r13
