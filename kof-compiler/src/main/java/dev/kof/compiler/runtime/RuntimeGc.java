@@ -314,6 +314,14 @@ public final class RuntimeGc {
             .globl kof_gc_collect_now
             .type kof_gc_collect_now, @function
             kof_gc_collect_now:
+                # #1261: o coletor MANUAL (time.collect()) honra o MESMO gate do
+                # caminho automatico — com kof_spawn_count != 0 (qualquer spawn
+                # ja feito, contador cumulativo) as pilhas dos workers NAO sao
+                # raizes (C-04, memory-safety): coletar aqui libertaria dados
+                # que a tarefa ainda usa (medido: a lista da tarefa virava a do
+                # main, rc=0 sem erro).
+                cmpq $0, kof_spawn_count(%rip)
+                jne .Lgc_collect_now_skip
                 pushq %rax
                 pushq %rcx
                 pushq %rdx
@@ -346,6 +354,8 @@ public final class RuntimeGc {
                 popq %rdx
                 popq %rcx
                 popq %rax
+                ret
+            .Lgc_collect_now_skip:
                 ret
 
             .globl kof_gc_collect
