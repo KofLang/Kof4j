@@ -4,9 +4,11 @@
 # "a tag tem que corresponder à versão informada pelo compilador em si").
 #
 # Verifica (falha fechada, rc=1 em qualquer divergência):
-#   1. VERSION (raiz) == pom.xml <revision> == CADA componente de
-#      kof-compiler/src/main/resources/dev/kof/version.properties
-#      (kof.version, kof.compiler.version, kof.runtime.version, kof.stdlib.version).
+#   1. VERSION (raiz) == pom.xml <revision> == kof.version de
+#      kof-compiler/src/main/resources/dev/kof/version.properties; e os três
+#      componentes (kof.compiler/runtime/stdlib.version) == a BASE da VERSION
+#      sem a fase (antes do PRIMEIRO '-'): 0.5.0-beta -> 0.5.0, 1.0.0-RC-1 ->
+#      1.0.0 (o contrato do scripts/bump-version.sh e do KofVersionParityTest).
 #   2. Face de RUNTIME: se houver um kof-cli jar empacotado em target, `kof
 #      version` tem que imprimir "kof <VERSION>" — o que o compilador INFORMA
 #      tem que ser a versão da árvore. Jar ausente = pulo NOMEADO (a face
@@ -40,7 +42,22 @@ if [ "${1:-}" = "--selftest" ]; then
     if VERSION="$ST/VERSION" POM="$ST/pom.xml" PROPS="$ST/kof-compiler/src/main/resources/dev/kof/version.properties" ROOT="$ST" bash "$0" --planted >/dev/null 2>&1; then
         echo "SELFTEST FAIL: a DIVERGÊNCIA plantada não foi pega (falso verde)"; exit 2
     fi
-    echo "SELFTEST: ok — a divergente RED; a consistente GREEN"
+    # pré-release (fase com mais de um segmento): VERSION=1.0.0-RC-1, pom e
+    # kof.version cheios, componentes na BASE 1.0.0 — consistente, tem que PASSAR.
+    sed -i 's|<revision>0.9.8</revision>|<revision>1.0.0-RC-1</revision>|' "$ST/pom.xml"
+    printf '1.0.0-RC-1\n' > "$ST/VERSION"
+    printf 'kof.version=1.0.0-RC-1\nkof.compiler.version=1.0.0\nkof.runtime.version=1.0.0\nkof.stdlib.version=1.0.0\n' > "$ST/kof-compiler/src/main/resources/dev/kof/version.properties"
+    if VERSION="$ST/VERSION" POM="$ST/pom.xml" PROPS="$ST/kof-compiler/src/main/resources/dev/kof/version.properties" ROOT="$ST" bash "$0" --planted >/dev/null 2>&1; then
+        echo "SELFTEST: ok — a planta PRÉ-RELEASE consistente (1.0.0-RC-1 / componentes 1.0.0) passa"
+    else
+        echo "SELFTEST FAIL: a planta pré-release consistente foi reprovada (falso vermelho)"; exit 2
+    fi
+    # e o componente com a fase inteira (o bug do strip-no-último-dash) é RED.
+    printf 'kof.version=1.0.0-RC-1\nkof.compiler.version=1.0.0-RC\nkof.runtime.version=1.0.0-RC\nkof.stdlib.version=1.0.0-RC\n' > "$ST/kof-compiler/src/main/resources/dev/kof/version.properties"
+    if VERSION="$ST/VERSION" POM="$ST/pom.xml" PROPS="$ST/kof-compiler/src/main/resources/dev/kof/version.properties" ROOT="$ST" bash "$0" --planted >/dev/null 2>&1; then
+        echo "SELFTEST FAIL: componente com a fase (1.0.0-RC) não foi pego (falso verde)"; exit 2
+    fi
+    echo "SELFTEST: ok — a divergente RED; a consistente GREEN; a pré-release consistente GREEN e a fase-no-componente RED"
     exit 0
 fi
 
@@ -61,9 +78,11 @@ POM_REV="$(sed -n 's:.*<revision>\(.*\)</revision>.*:\1:p' "$SRC_POM" | head -1)
 
 PROPS="$SRC_PROPS"
 [ -f "$PROPS" ] || { die "version.properties ausente"; say "rc=1"; exit 1; }
+COMPONENT_VERSION="${VERSION%%-*}"
 for KEY in kof.version kof.compiler.version kof.runtime.version kof.stdlib.version; do
     VAL="$(sed -n "s:^$KEY=::p" "$PROPS" | head -1 | tr -d '[:space:]')"
-    [ "$VAL" = "$VERSION" ] || die "version.properties $KEY='$VAL' != VERSION='$VERSION'"
+    if [ "$KEY" = "kof.version" ]; then EXPECTED="$VERSION"; else EXPECTED="$COMPONENT_VERSION"; fi
+    [ "$VAL" = "$EXPECTED" ] || die "version.properties $KEY='$VAL' != '$EXPECTED' (VERSION='$VERSION')"
 done
 
 # face de runtime: o que o compilador INFORMA (KofVersion lê o

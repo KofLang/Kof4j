@@ -415,10 +415,13 @@ public final class Main {
         System.out.println("Install: " + installDir);
     }
 
-    private static String releaseChannel(String version) {
-        if (version.endsWith("-alpha")) return "alpha";
-        if (version.endsWith("-beta")) return "beta";
-        if (version.endsWith("-rc")) return "release-candidate";
+    static String releaseChannel(String version) {
+        String lower = version.toLowerCase(java.util.Locale.ROOT);
+        for (String part : lower.split("-")) {
+            if (part.equals("alpha")) return "alpha";
+            if (part.equals("beta")) return "beta";
+            if (part.equals("rc") || part.matches("rc\\d+")) return "release-candidate";
+        }
         return "stable";
     }
 
