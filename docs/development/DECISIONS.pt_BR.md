@@ -5415,3 +5415,23 @@ do total-pushdown; registrado aqui antes do flip).
   `kof.web` nativo x86-64, fechando os residuais WEB003/WEB004 da #1159.
 - **Relações:** `Relaciona: #1159, KofWeb.sseConnectionMethod,
   NativeWeb*.java`.
+
+## D-ELVIS — o operador elvis `a ?: b` entra na linguagem: `a` quando não-nulo, senão `b` (decisão da mantenedora D-ELVIS, 05/11/2026, citada pela issue #1108; landed `9e4de40dc`, 26/12/2026)
+
+**Data:** 2026-11-05 · **Estado:** `DECIDIDO` (issue #1108).
+
+- **A decisão:** `a ?: b` devolve `a` quando `a` não é `null`, senão `b` — o
+  valor padrão para um opcional. Supera o exemplo de `?:` do `D-NOT-JAVA`
+  (`?:` deixa de ser forma estrangeira).
+- **Semântica:** direito-associativo (`a ?: b ?: c` = `a ?: (b ?: c)`), na
+  menor precedência binária (abaixo de `||`; a atribuição é parseada fora do
+  laço binário, então `x = a ?: b` atribui o elvis inteiro). É baixado em
+  tempo de parse para a if-expression existente `if (a != null) a else b`,
+  então tipa e baixa nos quatro alvos (JVM, Script, JS, Native). O operando
+  direito só é avaliado quando `a` é `null`; com `a` não-nulável a expressão
+  é o próprio `a`.
+- **Não entra:** `x?.y` (safe call), `x!!`, `??` (null-coalesce) seguem
+  formas estrangeiras SG-002.
+- **Prova viva:** `ElvisOperatorE2ETest` 6/6 (paridade JVM + JS).
+- **Relações:** `Relaciona: #1108, D-NOT-JAVA, SG-002,
+  docs/language-reference/expressions.md §16, ExpressionElvisLowerer.java`.

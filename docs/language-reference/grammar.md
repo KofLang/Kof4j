@@ -233,7 +233,8 @@ binary-op  = "||" | "&&" | "|" | "^" | "&"
            | "==" | "!=" | "<" | "<=" | ">" | ">="
            | "instanceof" | "as"
            | "<<" | ">>" | ">>>"
-           | "+" | "-" | "*" | "/" | "%" ;
+           | "+" | "-" | "*" | "/" | "%"
+           | "?:" ;                                                 (* `a ?: b` — right-assoc, D-ELVIS *)
 
 unary      = ( "spawn" | "await" | "!" | "-" | "++" | "--" ) , unary
            | postfix ;                                              (* `ExpressionParser.parseUnary` *)
@@ -275,6 +276,7 @@ Higher precedence at the top. **All binaries are left-associative**
 | 3 | `\| ^` | left |
 | 2 | `&&` | left (short-circuit) |
 | 1 | `\|\|` | left (short-circuit) |
+| 0 | `?:` (elvis, D-ELVIS) | **right** |
 | 0 | `= +=` … | **right** |
 
 > `instanceof` and `as` have the **same** precedence (5) and are left-assoc in
@@ -300,9 +302,10 @@ in JVM/Native, via native operators in JS (SG-006 ✅ FIXED 09/09).
 
 ### 5.3 Operators that do NOT exist (SG-002, verified by probe)
 
-`~` (bitwise NOT), `?:` (elvis), `??` (null-coalesce), `..` (range), `in`
-(membership in an expression), `=>`, `::`, `|>`, `...`. All produce a parse
-error. For membership use `setOf(…).contains(x)` (the language idiom).
+`~` (bitwise NOT), `??` (null-coalesce), `..` (range), `in` (membership in an
+expression), `=>`, `::`, `|>`, `...`. All produce a parse error. For
+membership use `setOf(…).contains(x)` (the language idiom). The elvis `?:`
+exists since `D-ELVIS` (§16 of expressions.md).
 
 ---
 

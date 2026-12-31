@@ -5420,3 +5420,23 @@ total-pushdown order; recorded here before the flip).
   of #1159.
 - **Relationships:** `Related: #1159, KofWeb.sseConnectionMethod,
   NativeWeb*.java`.
+
+## D-ELVIS — the elvis operator `a ?: b` is added to the language: `a` when not null, else `b` (maintainer decision D-ELVIS, 05/11/2026, cited by issue #1108; landed `9e4de40dc`, 26/12/2026)
+
+**Date:** 2026-11-05 · **State:** `DECIDED` (issue #1108).
+
+- **The decision:** `a ?: b` yields `a` when `a` is not `null`, otherwise
+  `b` — the default for an optional value. It supersedes the `?:` example of
+  `D-NOT-JAVA` (`?:` is no longer a foreign form).
+- **Semantics:** right-associative (`a ?: b ?: c` = `a ?: (b ?: c)`), at the
+  lowest binary precedence (below `||`; assignment is parsed outside the
+  binary loop, so `x = a ?: b` assigns the whole elvis). It is lowered at
+  parse time to the existing if-expression `if (a != null) a else b`, so it
+  types and lowers on all four targets (JVM, Script, JS, Native). The right
+  operand is evaluated only when `a` is `null`; with a non-nullable `a` the
+  expression is `a` itself.
+- **Not added:** `x?.y` (safe call), `x!!`, `??` (null-coalesce) stay SG-002
+  foreign forms.
+- **Living proof:** `ElvisOperatorE2ETest` 6/6 (JVM + JS parity).
+- **Relationships:** `Related: #1108, D-NOT-JAVA, SG-002,
+  docs/language-reference/expressions.md §16, ExpressionElvisLowerer.java`.

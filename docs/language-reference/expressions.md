@@ -201,9 +201,28 @@ User.query(db) { where age > 18; orderBy name desc; limit 10 }
 
 ---
 
-## 16. Operations that are NOT expressions
+## 16. Elvis operator: `a ?: b`
+
+- `a ?: b` yields `a` when `a` is not `null`, otherwise `b` — the default for
+  an optional value (`#1108`, `D-ELVIS`).
+- **Right-associative** and the lowest binary precedence (below `||`):
+  `a ?: b ?: c` parses as `a ?: (b ?: c)`. Assignment is parsed outside the
+  binary loop, so `x = a ?: b` assigns the whole elvis.
+- **Short-circuit**: `b` is evaluated only when `a` is `null`. When `a` has a
+  non-nullable type the expression is `a` itself (the right side is never
+  evaluated: `41 ?: g(1)` → `41`).
+- It is **lowered at parse time to `if (a != null) a else b`** (`IfExpr`), so
+  it reuses the if-expression typing and lowering on **all four targets**
+  (JVM, Script, JS, Native). Proof: `ElvisOperatorE2ETest` 6/6 (JVM + JS
+  parity).
+- `??` (null-coalesce), `x?.y` (safe call) and `x!!` remain non-Kof
+  (SG-002).
+
+---
+
+## 17. Operations that are NOT expressions
 
 - `throw` is a statement (it does not produce a value).
 - `return`, `break`, `continue` are statements.
 - Assignment is not a value-expression (SEM027).
-- There is no `?:`, `??`, `..`, `in`, `=>`, `~` (SG-002).
+- There is no `??`, `..`, `in`, `=>`, `~` (SG-002).
