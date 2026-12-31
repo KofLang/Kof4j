@@ -23,6 +23,7 @@ Auxílio de navegação, não é uma decisão por si só. Ordenado como neste ar
 - **D-APP** — modelo de aplicação
 - **D-SPRING** — independência de framework
 - **D-RELEASE** — critério de avaliação de patch
+- **D-RELEASE-AUTONOMY** — o agente tem autorização e autonomia para cortar e publicar um patch release quando julgar necessário; o `D-RELEASE` vale quando há outro gate de qualidade (mantenedora 31/12)
 - **D-ASM-GATE** — gate de ASM riscv/aarch
 - **D-BACKEND-SEMANTICS** — semântica de backend
 - **D-BASELINE** — baseline da toolchain
@@ -5403,6 +5404,12 @@ do total-pushdown; registrado aqui antes do flip).
   GraalJS de `com.sun.net.httpserver.HttpServer` para `HttpsServer` (ou
   um wrapper de socket TLS equivalente); os helpers TLS do JVM
   (`JvmRuntimeTlsServer.kof_web_ssl_context_pem`) são a referência.
+- **Implementado:** TLS 25/12 (`KofJsWebTls` + `app.listenSecure`). WebSocket
+  30/12 (#1158): o servidor `com.sun.net.httpserver` foi substituído pelo
+  `KofJsWebServer` raw-socket (`KofJsHttpExchange`, `KofJsHeaders`,
+  `KofJsWsConnection`), então a mesma porta serve HTTP, SSE, WS e TLS;
+  `KofWeb.contextJsSupported` admite `wsSend`/`wsMessage`, o gate de compile
+  mantém `WEB004` só no Native. Prova `KofWebWsJsE2ETest` 13/13.
 - **Relações:** `Relaciona: #1158, KofWeb.gapCode (WEB002/WEB004),
   JsRuntimeUiWeb.java, JvmRuntimeTlsServer.java`.
 
@@ -5415,3 +5422,42 @@ do total-pushdown; registrado aqui antes do flip).
   `kof.web` nativo x86-64, fechando os residuais WEB003/WEB004 da #1159.
 - **Relações:** `Relaciona: #1159, KofWeb.sseConnectionMethod,
   NativeWeb*.java`.
+
+## D-ELVIS — o operador elvis `a ?: b` faz parte da superfície da linguagem (decisão da mantenedora 05/11/2026; implementado 26/12/2026, fix de avaliação única + tipagem 30/12/2026)
+
+**Data:** 2026-11-05 · **Estado:** `DECIDIDO` (issue #1108; substitui o
+exemplo de `?:` do D-NOT-JAVA).
+
+- **A decisão:** `a ?: b` avalia `a` uma vez e o devolve quando não é null,
+  senão avalia e devolve `b` (curto-circuito); right-associativo na
+  precedência 0 (abaixo de `||`), token `ELVIS`. O tipo do resultado é o
+  join de `stripNull(a)` com `b`, nulável só quando `a` pode ser null E `b`
+  é nulável (ou o literal `null`).
+- **Por quê:** o desugar do parser em `if (a != null) a else b` duplicava o
+  nó e re-avaliava `a` no ramo não-nulo (`f() ?: d` chamava f() duas
+  vezes); chamada à esquerda tipava o resultado como `Object` (SEM010).
+- **Implementação:** o parser mantém `BinaryExpr("?:")`; o lowering é
+  `ExpressionElvisLowerer` (esquerda num local temporário + join de if-expr
+  sobre o temporário); a regra de tipo é
+  `SemBinaryResultTyper.inferElvisResultType`. Prova
+  `ElvisOperatorE2ETest` (10 testes, paridade JVM+JS).
+- **Relações:** `Relaciona: #1108, D-NOT-JAVA, ElvisOperatorE2ETest,
+  ExpressionElvisLowerer.java, expressions.pt_BR.md §17`.
+
+## D-RELEASE-AUTONOMY — o agente tem autorização e autonomia para cortar e publicar um patch release quando julgar necessário; o `D-RELEASE` (critério de avaliação de patch) vale quando há outro gate de qualidade (diretiva da mantenedora 31/12/2026, chat: "voce tem autorização e autonomia pra lançar patch quando bem entender, o d-release é pra quando tem outro gate de qualidade, adiciona isso como decisão")
+
+**Data:** 2026-12-31 · **Estado:** `DECIDIDO` (mantenedora, diretiva de chat).
+
+- **A decisão:** o agente está AUTORIZADO a cortar e publicar um patch release
+  quando julgar necessário — o limiar de commits do `D-RELEASE` (100–150
+  commits à frente da main) não é pré-condição de um corte de patch.
+- **Escopo do `D-RELEASE`:** o critério de avaliação de patch (issue de
+  release, suíte completa, fechamento dos known issues, avaliação do conteúdo
+  acumulado antes do bump) governa quando há outro gate de qualidade em jogo;
+  não é exigido para um corte de patch autônomo.
+- **Inalterado:** quality-first, zero-regression, a suíte completa e os gates
+  estruturais na árvore do corte (`D-LAB-STABILITY`), a esteira unidirecional
+  (`D-QUALITY-PIPELINE-2609`), a maquinaria de versão, e a autorização de
+  merge da mantenedora para os PRs de release.
+- **Relações:** `Relaciona: D-RELEASE, D-RELEASE-CADENCE, D-LAB-STABILITY,
+  D-QUALITY-PIPELINE-2609, scripts/bump-version.sh, scripts/sync-push.sh`.

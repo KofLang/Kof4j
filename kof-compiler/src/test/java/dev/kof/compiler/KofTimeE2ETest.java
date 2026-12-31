@@ -1041,6 +1041,32 @@ class KofTimeE2ETest implements QemuRunSupport {
                 """, "collected");
     }
 
+    /**
+     * #1264: time.collect() on JVM compiled but died at runtime with
+     * NoClassDefFoundError: kof/time/Time. The function lives in
+     * JvmTimeRuntime (kof_gc_collect_now) and had descriptors, but
+     * JvmRuntime.hasRuntimeFn only matched the kof_time_ prefix, so the call
+     * fell through to the class-owner branch (invokestatic kof/time/Time...).
+     * JVM + Script + JS must all run the same program to completion.
+     */
+    @Test
+    void collectJvmRunsOnHost(@TempDir Path tempDir) throws IOException {
+        String src = """
+                main() {
+                    time.collect()
+                    println("collected")
+                }
+                """;
+        runJvm(tempDir, src, "collected");
+        runJs(tempDir, src, "collected");
+        Path sfile = tempDir.resolve("CollectScript-" + System.nanoTime() + ".kf");
+        Files.writeString(sfile, src);
+        dev.kof.compiler.KofInterpreter.Result ir = new CompilerDriver()
+                .interpret(java.util.List.of(sfile), sfile.getParent(), new String[0]);
+        assertEquals(0, ir.exitCode(), "Script exit/stderr: " + ir.stdout() + " " + ir.stderr());
+        assertEquals("collected", ir.stdout().trim(), "Script output");
+    }
+
     // ── STDLIB S7e (D-STDLIB ratificado 13/09): todayIso/formatDateIso/
     // isToday — UTC-only (D1), formato zero-DSL com invalidade => "" (D4),
     // isToday = igualdade com a data UTC de now() (D5). Vetores

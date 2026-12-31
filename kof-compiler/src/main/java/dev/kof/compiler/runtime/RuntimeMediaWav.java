@@ -63,7 +63,7 @@ public final class RuntimeMediaWav {
                 subq $64, %rsp
                 movq %rdi, %rbx                  # path
                 movq %rbx, %rdi
-                call kof_read_file
+                call .Lmed_read_raw
                 testq %rax, %rax
                 je .Lmed_ao_fail
                 movq %rax, %r12                  # data

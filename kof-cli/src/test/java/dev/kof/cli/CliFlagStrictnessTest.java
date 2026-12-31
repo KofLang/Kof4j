@@ -82,6 +82,32 @@ class CliFlagStrictnessTest {
         assertTrue(r.out().contains("kof "), r.out());
     }
 
+    /** #1266: um comando desconhecido precisa sair != 0 — o script confia no codigo. */
+    @Test
+    void unknownCommandExitsNonZero(@TempDir Path dir) throws Exception {
+        Cli r = cli(dir, "naoexiste");
+        assertNotEquals(0, r.exit(), "comando desconhecido deve recusar (R6):\n" + r.out());
+        assertTrue(r.out().contains("unknown: naoexiste"), r.out());
+        assertTrue(r.out().contains("usage: kof <command>"), r.out());
+    }
+
+    /** #1266: `--version` e o nome que muita gente tenta primeiro — aceito, com o mesmo texto. */
+    @Test
+    void dashDashVersionPrintsTheSameVersionAsVersion(@TempDir Path dir) throws Exception {
+        Cli v = cli(dir, "version");
+        Cli flag = cli(dir, "--version");
+        assertEquals(0, flag.exit(), flag.out());
+        assertEquals(v.out(), flag.out());
+        assertTrue(flag.out().contains("kof "), flag.out());
+    }
+
+    @Test
+    void dashDashHelpPrintsUsageAndExitsZero(@TempDir Path dir) throws Exception {
+        Cli r = cli(dir, "--help");
+        assertEquals(0, r.exit(), r.out());
+        assertTrue(r.out().contains("usage: kof <command>"), r.out());
+    }
+
     @Test
     void buildRejectsUnknownFlag(@TempDir Path dir) throws Exception {
         Path src = dir.resolve("src");

@@ -105,7 +105,7 @@ class LanguageCoreSurfaceTest {
             "MINUS_EQUAL", "STAR_EQUAL", "SLASH_EQUAL", "PERCENT_EQUAL", "AMP_EQUAL", "PIPE_EQUAL",
             "CARET_EQUAL", "LESS_LESS_EQUAL", "GREATER_GREATER_EQUAL", "GREATER_GREATER_GREATER_EQUAL",
             "ARROW", "LPAREN", "RPAREN", "LBRACE", "RBRACE", "LBRACKET", "RBRACKET", "SEMICOLON", "COMMA",
-            "DOT", "COLON", "QUESTION", "AT"), enumNames(TokenType.class),
+            "DOT", "COLON", "QUESTION", "ELVIS", "AT"), enumNames(TokenType.class),
                 "TokenType mudou (ordem incluida): token novo = sintaxe nova = rule 6");
     }
 

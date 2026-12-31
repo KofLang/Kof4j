@@ -38,7 +38,9 @@ extern "/lib/x86_64-linux-gnu/libc.so.6" getenv(String n): String // ok — "mel
 //   (R7, sem host); uma forma genuinamente nao-suportada (String[]/List/Handle) -> FFI002
 // Native (x86-64/riscv64/aarch64) -> MESMA ABI escalar binda DIRETA desde #431 20/09 (§61 FECHADO, §369):
 //   sem dlopen — link-by-use da library() + call sym@PLT; String<->char* = payload UTF-8 no offset 24
-//   (NULL->NULL); >=9 args da mesma classe derramam; retorno String = copia na fronteira (buffer C nunca free'd);
+//   (NULL->NULL); >=9 args da mesma classe derramam; retorno String = copia na fronteira (buffer C nunca free'd —
+//   certo para getenv; VAZA para funcoes que alocam, strdup/strndup: declare o retorno como
+//   Long, copie o texto voce mesmo e chame free);
 //   o glibc riscv64/aarch64 passa E devolve FP em fa0..fa7 (MEDIDO sob qemu — NAO ft0);
 //   o stdio da C e flushado no exit; struct/array/sem-library -> FFI001 na linha da declaracao
 //   (callbacks agora BINDAM no Native x86-64 + cross riscv64/aarch64 — M1 unidade-4, 11/10;

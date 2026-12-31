@@ -138,9 +138,11 @@ else
         PROPS="$1/kof-compiler/src/main/resources/dev/kof/version.properties"
         {
             printf 'kof.version=%s\n' "$2"
-            printf 'kof.compiler.version=%s\n' "$2"
-            printf 'kof.runtime.version=%s\n' "$2"
-            printf 'kof.stdlib.version=%s\n' "$2"
+            # os três componentes levam a BASE sem a fase (antes do primeiro
+            # '-'), como o bump-version.sh grava (0.5.0-beta -> 0.5.0).
+            printf 'kof.compiler.version=%s\n' "${2%%-*}"
+            printf 'kof.runtime.version=%s\n' "${2%%-*}"
+            printf 'kof.stdlib.version=%s\n' "${2%%-*}"
         } > "$PROPS"
         git -C "$1" add -A >/dev/null
         git -C "$1" commit -q -m "version $2" --allow-empty

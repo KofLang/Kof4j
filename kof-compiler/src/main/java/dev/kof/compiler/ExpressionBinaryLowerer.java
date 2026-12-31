@@ -98,6 +98,12 @@ public final class ExpressionBinaryLowerer {
             int kl = CompilerTroolean.lowerTrooleanAndOr(driver, bin, ops, owner, localIdx, locals);
             if (kl >= 0) return kl;
         }
+        // Elvis operator `a ?: b` — se `a` pode ser null: avalia `a`, se != null
+        // retorna `a`, senao avalia e retorna `b`. Para tipos nao-nullable e`
+        // `a` (curto-circuito, a direita nao e avaliada).
+        if ("?:".equals(bin.operator())) {
+            return ExpressionElvisLowerer.lower(driver, bin, ops, owner, localIdx, locals);
+        }
         if ("instanceof".equals(bin.operator()) || "as".equals(bin.operator())) {
             return ExpressionBinaryInstanceOfLowerer.lower(driver, bin, ops, owner, localIdx, locals);
         }
@@ -547,6 +553,7 @@ for (int ci = chain.size() - 1; ci >= 0; ci--) {
 }
 return localIdx;
     }
+
     /** §1290 (#1182-face/§1276): `String?` conta como String para a escolha
      *  do caminho de igualdade — o gate do branch `kof_string_equals`
      *  desembrulha o `NullableType` antes de testar (o caso medido: um

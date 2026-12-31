@@ -73,6 +73,11 @@ public static boolean hasRuntimeFn(String methodName) {
                 || methodName.startsWith("kof_acme_")
                 || methodName.startsWith("kof_mq_")
                 || methodName.startsWith("kof_time_")
+                // #1264: time.collect() -> kof_gc_collect_now vive no
+                // JvmTimeRuntime (prefixo kof_gc_, nao kof_time_) — sem esta
+                // linha a emissao JVM caia no braco de dono-classe e virava
+                // invokestatic kof/time/Time.kof_gc_collect_now (NCDFE).
+                || methodName.equals("kof_gc_collect_now")
                 || methodName.startsWith("kof_vk_")
                 || methodName.startsWith("kof_mv64_")
                 || methodName.startsWith("kof_scheduler_")

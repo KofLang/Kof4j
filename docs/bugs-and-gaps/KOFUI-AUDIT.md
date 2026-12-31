@@ -97,9 +97,10 @@ Grid, Center, Align, Scroll, Store, Canvas + namespace `Router`.
 **Phase 5 boundary (KofJS Web APIs — not kof.ui):** fetch/`WebSocket`/
 `EventSource`(SSE)/`localStorage`/`sessionStorage`/`navigator`/`location`/
 `history` in the browser = DOM/Fetch/Storage matrix with supportedOn+gapCode of
-the Phase 5 plan (today absent in the browser runtime; the current JS "web" is a
-GraalJS HttpServer server — residual ws/sse report `WEB004`/`WEB003` at
-compile-time since the 16/09 honesty slice).
+the Phase 5 plan (today absent in the browser runtime; the current JS "web" is
+the `KofJsWebServer` raw-socket host — ws/sse ✅ on JS since 30/12 (#1158) and
+16/09; the Native target has SSE + WS handler-scoped on x86-64 since 30/12
+(#1159) and keeps `WEB004` + `WEB003` on the cross targets at compile-time).
 
 ## 5. Recipe: new method in kof.ui = **6 points** (learned in practice 07/09)
 

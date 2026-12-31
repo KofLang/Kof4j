@@ -61,6 +61,12 @@ byte a byte com o JVM; o browser degrada com erro de runtime honesto.
 Retorno String no Native é cópia de fronteira (o buffer C nunca é liberado);
 char\* `NULL` vira `null` Kof.
 
+**Dono do retorno `String`:** o texto do C é COPIADO para a String do Kof e
+o ponteiro do C nunca é liberado. Isso está certo para `getenv` (o texto não
+é de quem chama) e vaza para funções que alocam um texto novo (`strdup`,
+`strndup`): declare essas como `Long`, copie o texto você mesmo e chame `free`.
+Veja `docs/ffi-abi-structs.md` (D6-5) e `docs/spec/memory-safety.md` §7.
+
 ## Perfis native — `--profile`
 
 ```bash

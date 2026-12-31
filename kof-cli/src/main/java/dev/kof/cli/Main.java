@@ -55,7 +55,12 @@ public final class Main {
                 }
                 System.out.println("kof " + KofVersion.version());
             }
-            default -> { System.err.println("unknown: " + args[0]); printUsage(); }
+            // #1266: os nomes que a gente tenta primeiro — `--version` e `--help`/`-h`.
+            case "--version" -> System.out.println("kof " + KofVersion.version());
+            case "--help", "-h" -> printUsage();
+            // R6: comando desconhecido e recusa, nao no-op — o codigo de saida
+            // precisa dizer que nada rodou.
+            default -> { System.err.println("unknown: " + args[0]); printUsage(); System.exit(1); }
         }
     }
 
@@ -410,10 +415,13 @@ public final class Main {
         System.out.println("Install: " + installDir);
     }
 
-    private static String releaseChannel(String version) {
-        if (version.endsWith("-alpha")) return "alpha";
-        if (version.endsWith("-beta")) return "beta";
-        if (version.endsWith("-rc")) return "release-candidate";
+    static String releaseChannel(String version) {
+        String lower = version.toLowerCase(java.util.Locale.ROOT);
+        for (String part : lower.split("-")) {
+            if (part.equals("alpha")) return "alpha";
+            if (part.equals("beta")) return "beta";
+            if (part.equals("rc") || part.matches("rc\\d+")) return "release-candidate";
+        }
         return "stable";
     }
 
