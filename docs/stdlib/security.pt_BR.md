@@ -54,8 +54,8 @@ NOT APPLICABLE   → não se aplica à arquitetura Kof
 | Web | spring-web | `kof.web` (`web.app()`) | **EXISTS** | Rotas, params, query, headers, body, middleware `app.use`, `status`/`headerSet` |
 | Web MVC | WebMVC | `kof.web` + handlers | PARTIAL | Só JVM hoje; JS embarcado (alpha) |
 | WebFlux | WebFlux | `spawn` + virtual threads | PARTIAL | Modelo concorrente próprio (JVM/Native/JS) |
-| WebSocket | WebSocket | `kof.web` (`app.ws`) | **EXISTS (JVM)** | RFC 6455: handshake + frame codec com máscara (Native/JS `WEB004` — gate `ExpressionBuiltinInstanceCalls`, 16/09) |
-| SSE | (Spring via `SseEmitter`) | `kof.web` (`app.sse`) | **EXISTS (JVM)** | `sse.send/event/close` (JVM + JS handler-scoped ✅ 16/09, `7cd69a7b`; Native `WEB003`, resíduo de push pós-return no JS `WEB003`) |
+| WebSocket | WebSocket | `kof.web` (`app.ws`) | **EXISTS (JVM+JS+Native x86-64)** | RFC 6455: handshake + frame codec com máscara (JS ✅ 30/12 #1158 via `KofJsWebServer`; Native x86-64 handler-scoped ✅ 30/12 #1159 via `NativeWebWs`, cross `WEB004` — gate `ExpressionBuiltinInstanceCalls`, 16/09) |
+| SSE | (Spring via `SseEmitter`) | `kof.web` (`app.sse`) | **EXISTS (JVM+JS+Native x86-64)** | `sse.send/event/close` (JVM + JS handler-scoped ✅ 16/09, `7cd69a7b`; Native x86-64 handler-scoped ✅ 30/12 #1159, cross `WEB003`; resíduo de push pós-return no JS `WEB003`) |
 | Messaging | spring-messaging | `kof.mq` (publish/subscribe/queue) | **EXISTS** | JVM+Native+JS (MQ001 fechado 01/09) |
 | Transactions | spring-tx | `kof.db` (`transaction {}`) | **EXISTS** | JVM (JDBC commit/rollback) + Native (SQLite) + JS (não-tipado 16/09) |
 | Scheduling | spring-context | `kof.scheduler` (`every`/`cancel` + `spawn`) | PARCIAL | JVM (ScheduledExecutor) + JS (setInterval) + Native (`SCHED001` fechado 31/08); `at(expr)` = cron real de 5 campos em UTC **ou duração idiomática** (`30m`, `90s`, `1d&30m`, `3a&6M...`; unidades `ms/s/m/h/d/M/a`, composição com `&`, clamp civil UTC para `M`/`a`, D-SCHED-DURATION 19/09; paridade JVM + JS, `kof_duration_next_delay_ms`); Native recusa em compile-time (`CRON001`) |

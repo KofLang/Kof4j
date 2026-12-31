@@ -74,7 +74,7 @@ Kof IR (backend-agnostic, KofOperation)
 | kof.http: `http.get/post/put/delete/patch/options/status` + `timeout/retry/circuit` | ✅ | HTTP002 | ✅ | JS via Java HttpClient 27/08; retry/circuit 30/08 |
 | kof.cache: `cache.get/set/set_ttl/ttl/delete/clear` | ✅ | ✅ | ✅ | ConcurrentHashMap/Js Map |
 | switch, instanceof, `as` | ✅ | ✅ | ✅ | |
-| Servidor web (`web.app()` rotas/middleware/`status`/`headerSet` + `listenSecure` TLS + `app.ws` + `app.sse`) | ✅ | base ✅ 03/09; TLS `WEB002`, ws `WEB004`, sse `WEB003` | ✅ base 16/09 | ws/sse 30/08; base JS (`web.app`/rotas/context-fns) 16/09, `app.ws`/`app.sse` = WEB004/WEB003 compile-time |
+| Servidor web (`web.app()` rotas/middleware/`status`/`headerSet` + `listenSecure` TLS + `app.ws` + `app.sse`) | ✅ | base ✅ 03/09; TLS `WEB002`, ws `WEB004`, sse `WEB003` | ✅ base 16/09; TLS 25/12, WS 30/12 (#1158), SSE handler-scoped 16/09 (`KofJsWebServer`) | ws/sse 30/08; base JS (`web.app`/rotas/context-fns) 16/09, `app.ws` 30/12 (#1158), `app.sse` handler-scoped 16/09; `stats()` JS = WEB001 |
 | kof.validation (13 predicados) | ✅ | ✅ | ✅ | |
 | kof.security (passwords/crypto/jwt/secrets/auth + rateLimit/sessions/apiKeys) | ✅ | ✅ | ✅ | |
 | kof.observability (health/readiness/liveness/counter/increment/gauge/requestId) | ✅ | ✅ | ✅ | |
@@ -93,7 +93,7 @@ Kof IR (backend-agnostic, KofOperation)
 | ~~Scheduler `every`/`at` no Native~~ | ✅ `SCHED001` fechado 31/08 (JVM/JS/Native — 3 targets) |
 | GC mark-sweep automático no Native | Pendente (free-list + `kof_gc_collect` manuais; auto-GC desligado) |
 | HTTP/2 no `kof.http` | Planned (HTTP002 no Native) |
-| Cauda da stack web no Native/JS (`web.app`) | base ✅ (Native 03/09, JS 16/09); residual por feature: TLS `WEB002`, ws `WEB004`, sse `WEB003` (JVM ✅) |
+| Cauda da stack web no Native/JS (`web.app`) | base ✅ (Native 03/09, JS 16/09); JS TLS ✅ 25/12, ws ✅ 30/12 (#1158), sse ✅ handler-scoped 16/09 (`KofJsWebServer`), residual `stats()` `WEB001`; residual Native: TLS `WEB002`, ws `WEB004`, sse `WEB003` (JVM ✅) |
 
 ## What Kof Is NOT
 

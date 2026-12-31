@@ -29,8 +29,14 @@ public final class RuntimeStringSearch {
                 jg .Lkof_strcontains_no
                 xorq %rcx, %rcx
             .Lkof_strcontains_outer:
-                cmpl %r14d, %ecx
-                jge .Lkof_strcontains_no
+                # #1269: o laço vai até len(hay) - len(needle), não até o fim:
+                # com a agulha terminando em NUL (\\^@) a comparação lia o byte
+                # terminador do runtime DEPOIS do texto e respondia true
+                # (\"ab\".contains(\"b\\0\") = true; JVM false).
+                movl %r14d, %r8d
+                subl %r13d, %r8d
+                cmpl %r8d, %ecx
+                jg .Lkof_strcontains_no
                 leaq 24(%rbx,%rcx), %rax
                 xorq %rdx, %rdx
             .Lkof_strcontains_inner:
@@ -153,169 +159,29 @@ public final class RuntimeStringSearch {
 
 
     public static void emitStringIndexOf(StringBuilder sb) {
-        // bug 43 (face indexOf, 10/09): devolve o índice em CODE UNITS UTF-16
-        // (contrato JVM/JS), não bytes UTF-8. Reusa o walk de code units
-        // (.Lkof_substr_walk, emitStringSubstring): alvo de corte de par
-        // astral é pulado — needles well-formed (tudo que o Kof permite em
-        // literal) não casam numa 2ª unit, então o skip é exato.
+        // #1263: varredura linear em kof_str_find (RuntimeStringFind): o po em
+        // bytes e' avancado pelo tamanho do char a cada passo (antes re-walkava
+        // a string do inicio a cada candidato -> O(n^2)).
         sb.append("""
             .globl kof_string_index_of
             .type kof_string_index_of, @function
             kof_string_index_of:
-                pushq %rbx
-                pushq %r12
-                pushq %r13
-                pushq %r14
-                pushq %r15
-                pushq %rbp
-                movq %rdi, %rbx
-                movq %rsi, %r12
-                # totais em code units (walk p/ target grande vai ao fim)
-                movq %rbx, %rdi
-                movl $0x7FFFFFFF, %esi
-                call .Lkof_substr_walk
-                movl %edx, %r13d                  # totalH
-                movq %r12, %rdi
-                movl $0x7FFFFFFF, %esi
-                call .Lkof_substr_walk
-                movl %edx, %r14d                  # totalN
-                movl %eax, %r15d                  # lenBytes da needle
-                testl %r14d, %r14d
-                jz .Lkof_idx_found0               # needle vazio -> 0 (JVM)
-                cmpl %r13d, %r14d
-                jg .Lkof_idx_notfound             # needle maior que o alvo
-                xorl %ebp, %ebp                   # i = 0 (unit)
-            .Lkof_idx_scan:
-                movl %r13d, %r8d
-                subl %r14d, %r8d
-                cmpl %r8d, %ebp
-                jg .Lkof_idx_notfound
-                movq %rbx, %rdi
-                movl %ebp, %esi
-                call .Lkof_substr_walk
-                testl %ecx, %ecx
-                jne .Lkof_idx_next                # corte de par: nao casa aqui
-                xorl %r9d, %r9d                   # j (byte da needle)
-            .Lkof_idx_cmp:
-                cmpl %r15d, %r9d
-                jge .Lkof_idx_found
-                movl %eax, %r10d
-                addl %r9d, %r10d
-                movzbl 24(%rbx,%r10), %r11d
-                movzbl 24(%r12,%r9), %edx
-                cmpl %edx, %r11d
-                jne .Lkof_idx_next
-                incl %r9d
-                jmp .Lkof_idx_cmp
-            .Lkof_idx_next:
-                incl %ebp
-                jmp .Lkof_idx_scan
-            .Lkof_idx_found0:
-                xorl %ebp, %ebp
-            .Lkof_idx_found:
-                movl %ebp, %eax
-                popq %rbp
-                popq %r15
-                popq %r14
-                popq %r13
-                popq %r12
-                popq %rbx
-                ret
-            .Lkof_idx_notfound:
-                movl $-1, %eax
-                popq %rbp
-                popq %r15
-                popq %r14
-                popq %r13
-                popq %r12
-                popq %rbx
-                ret
+                xorl %edx, %edx
+                jmp kof_str_find
             """);
     }
+
     public static void emitStringLastIndexOf(StringBuilder sb) {
-        // bug 43 (face lastIndexOf, 10/09): índice em CODE UNITS UTF-16
-        // (contrato JVM/JS); varre do fim. Corte de par astral pulado (idem
-        // indexOf). Needle vazio -> total de units (JVM: lastIndexOf("")=len).
+        // #1263: varredura linear em kof_str_rfind (RuntimeStringFind) —
+        // antes re-walk por candidato (O(n^2)).
         sb.append("""
             .globl kof_string_last_index_of
             .type kof_string_last_index_of, @function
             kof_string_last_index_of:
-                pushq %rbx
-                pushq %r12
-                pushq %r13
-                pushq %r14
-                pushq %r15
-                pushq %rbp
-                movq %rdi, %rbx
-                movq %rsi, %r12
-                movq %rbx, %rdi
-                movl $0x7FFFFFFF, %esi
-                call .Lkof_substr_walk
-                movl %edx, %r13d                  # totalH
-                movq %r12, %rdi
-                movl $0x7FFFFFFF, %esi
-                call .Lkof_substr_walk
-                movl %edx, %r14d                  # totalN
-                movl %eax, %r15d                  # lenBytes da needle
-                testl %r14d, %r14d
-                jz .Lkof_lidx_found_end           # vazio -> totalH
-                cmpl %r13d, %r14d
-                jg .Lkof_lidx_notfound            # needle maior que o alvo
-                movl %r13d, %ebp
-                subl %r14d, %ebp                  # i = totalH - totalN
-            .Lkof_lidx_scan:
-                testl %ebp, %ebp
-                js .Lkof_lidx_notfound
-                movq %rbx, %rdi
-                movl %ebp, %esi
-                call .Lkof_substr_walk
-                testl %ecx, %ecx
-                jne .Lkof_lidx_next               # corte de par: nao casa aqui
-                xorl %r9d, %r9d
-            .Lkof_lidx_cmp:
-                cmpl %r15d, %r9d
-                jge .Lkof_lidx_found
-                movl %eax, %r10d
-                addl %r9d, %r10d
-                movzbl 24(%rbx,%r10), %r11d
-                movzbl 24(%r12,%r9), %edx
-                cmpl %edx, %r11d
-                jne .Lkof_lidx_next
-                incl %r9d
-                jmp .Lkof_lidx_cmp
-            .Lkof_lidx_next:
-                decl %ebp
-                jmp .Lkof_lidx_scan
-            .Lkof_lidx_found:
-                movl %ebp, %eax
-                popq %rbp
-                popq %r15
-                popq %r14
-                popq %r13
-                popq %r12
-                popq %rbx
-                ret
-            .Lkof_lidx_found_end:
-                movl %r13d, %eax
-                popq %rbp
-                popq %r15
-                popq %r14
-                popq %r13
-                popq %r12
-                popq %rbx
-                ret
-            .Lkof_lidx_notfound:
-                movl $-1, %eax
-                popq %rbp
-                popq %r15
-                popq %r14
-                popq %r13
-                popq %r12
-                popq %rbx
-                ret
+                movl $0x7FFFFFFF, %edx
+                jmp kof_str_rfind
             """);
     }
-
 
     // ── §102 (paridade absoluta JVM=JS=X86=ARM=RISC): os helper _indexOf/
     // _lastIndexOf/_startsWith de 1 argumento IGNORAVAM o índice inicial —

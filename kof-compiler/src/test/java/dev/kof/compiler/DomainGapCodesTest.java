@@ -366,32 +366,6 @@ class DomainGapCodesTest extends DomainGapPrograms {
     }
 
     @Test
-    void webSseOnNativeIsWeb003(@TempDir Path tmp) throws Exception {
-        assertGap(tmp, Target.NATIVE, "WEB003", """
-            main() {
-                val app = web.app()
-                app.sse("/events") { return "x" }
-            }
-            """);
-    }
-
-    @Test
-    void webWsOnNonJvmIsWeb004(@TempDir Path tmp) throws Exception {
-        assertGap(tmp, Target.JS, "WEB004", """
-            main() {
-                val app = web.app()
-                app.ws("/chat") { return "x" }
-            }
-            """);
-        assertGap(tmp, Target.NATIVE, "WEB004", """
-            main() {
-                val app = web.app()
-                app.ws("/chat") { return "x" }
-            }
-            """);
-    }
-
-    @Test
     void webSecurityMiddlewareOnNonJvmIsWeb006(@TempDir Path tmp) throws Exception {
         assertGap(tmp, Target.JS, "WEB006", """
             main() {

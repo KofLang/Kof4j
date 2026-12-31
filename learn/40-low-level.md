@@ -58,6 +58,12 @@ byte-for-byte JVM parity; a browser degrades with an honest runtime error.
 String return on Native is a boundary copy (the C buffer is never freed);
 `NULL` char\* maps to Kof `null`.
 
+**Ownership of a `String` return:** the C text is COPIED into the Kof String
+and the C pointer is never freed. That is right for `getenv` (the text is not
+the caller's) and a leak for functions that allocate a new string (`strdup`,
+`strndup`): declare those as `Long`, copy the text yourself and call `free`.
+See `docs/ffi-abi-structs.md` (D6-5) and `docs/spec/memory-safety.md` §7.
+
 ## Native profiles — `--profile`
 
 ```bash

@@ -59,7 +59,7 @@ app.listenSecure(8443)               // TLS
 
 `web.app()` completo no JVM (rotas `get/post/put/delete/patch/options`, `status(201, body)`,
 `headerSet`, `app.use`, WebSocket `app.ws`, SSE `app.sse` com `sse.send/event/close`,
-`listenSecure` TLS) — 30/08. Base Native ✅ 03/09 (TLS `WEB002`, ws `WEB004`, sse `WEB003`); base JS (`web.app`/rotas/context-fns) ✅ 16/09, `app.ws`/`app.sse` = WEB004/WEB003 compile-time.
+`listenSecure` TLS) — 30/08. Base Native ✅ 03/09 (TLS `WEB002`, ws `WEB004`, sse `WEB003`); base JS (`web.app`/rotas/context-fns) ✅ 16/09, TLS ✅ 25/12, `app.ws` ✅ 30/12 (#1158, `KofJsWebServer`), `app.sse` ✅ handler-scoped 16/09; `stats()` JS = WEB001 compile-time.
 
 ## HTTP client (0.5.0-beta)
 

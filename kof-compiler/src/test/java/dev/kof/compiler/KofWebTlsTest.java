@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static dev.kof.compiler.TlsTestSupport.*;
 
 /**
  * E2E TLS tests for G12 — web.app().listenSecure(port) with self-signed cert.
@@ -59,49 +60,6 @@ class KofWebTlsTest extends ServerProcessSupport {
             }
         });
         return port;
-    }
-
-    private int freePort() throws IOException {
-        try (ServerSocket probe = new ServerSocket(0)) {
-            return probe.getLocalPort();
-        }
-    }
-
-
-    private String httpsRequest(int port, String raw) throws IOException {
-        return httpsRequestTo("localhost", port, raw);
-    }
-
-    private String httpsRequestTo(String host, int port, String raw) throws IOException {
-        javax.net.ssl.SSLSocketFactory factory = TlsTrustAllSupport.insecureFactory();
-        try (javax.net.ssl.SSLSocket socket = (javax.net.ssl.SSLSocket) factory.createSocket(host, port)) {
-            socket.setSoTimeout(5000);
-            socket.startHandshake();
-            OutputStream out = socket.getOutputStream();
-            out.write(raw.getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            return TestServerFixture.readResponse(socket.getInputStream());
-        }
-    }
-
-    /** A loopback-only server refuses a connection to any non-loopback IPv4 address of this host. */
-    private static void assertNotReachableFromOtherInterfaces(int port) throws IOException {
-        for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-            if (!nic.isUp() || nic.isLoopback()) continue;
-            for (InetAddress a : Collections.list(nic.getInetAddresses())) {
-                if (!(a instanceof Inet4Address)) continue;
-                assertThrows(IOException.class, () -> {
-                    try (Socket s = new Socket()) {
-                        s.connect(new InetSocketAddress(a, port), 2000);
-                    }
-                }, "the TLS server must not answer on " + a.getHostAddress());
-            }
-        }
-    }
-
-    private String bodyOf(String rawResponse) {
-        int idx = rawResponse.indexOf("\r\n\r\n");
-        return idx >= 0 ? rawResponse.substring(idx + 4) : rawResponse;
     }
 
     @Test
@@ -185,42 +143,6 @@ class KofWebTlsTest extends ServerProcessSupport {
 
     // ── D-SEC: TLS com certificado PRÓPRIO (PKCS#8 PEM): produção; Native/JS = WEB002 ──
 
-    private record PemPair(String certPem, String keyPem) {}
-
-    /** Gera um par cert/chave auto-assinado em PEM (PKCS#8) via keytool+JDK. */
-    private static PemPair generatePem(Path dir) throws Exception {
-        Path ks = dir.resolve("test.p12");
-        Process p = new ProcessBuilder("keytool", "-genkeypair", "-alias", "kof",
-                "-keyalg", "RSA", "-keysize", "2048", "-validity", "365",
-                "-dname", "CN=localhost,OU=Kof,O=Kof,L=Test,ST=Test,C=US",
-                "-ext", "SAN=IP:127.0.0.1,DNS:localhost",
-                "-keystore", ks.toString(), "-storepass", "changeit",
-                "-keypass", "changeit", "-storetype", "PKCS12", "-noprompt")
-                .redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, p.waitFor(), "keytool falhou: " + out);
-        java.security.KeyStore store = java.security.KeyStore.getInstance("PKCS12");
-        try (var in = Files.newInputStream(ks)) {
-            store.load(in, "changeit".toCharArray());
-        }
-        java.security.PrivateKey key = (java.security.PrivateKey)
-                store.getKey("kof", "changeit".toCharArray());
-        java.security.cert.Certificate cert = store.getCertificate("kof");
-        return new PemPair(
-                "-----BEGIN CERTIFICATE-----\n" + mime(cert.getEncoded()) + "-----END CERTIFICATE-----\n",
-                "-----BEGIN PRIVATE KEY-----\n" + mime(key.getEncoded()) + "-----END PRIVATE KEY-----\n");
-    }
-
-    private static String mime(byte[] der) {
-        return java.util.Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII))
-                .encodeToString(der) + "\n";
-    }
-
-    /** Escapa um PEM para um literal String do Kof (mesma linha, \n). */
-    private static String kofLiteral(String s) {
-        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
-    }
-
     @Test
     void tlsOwnCertificateServesHttps(@TempDir Path tempDir) throws Exception {
         PemPair pem = generatePem(tempDir);
@@ -270,58 +192,6 @@ class KofWebTlsTest extends ServerProcessSupport {
     }
 
     // ── TLS hardening slice 1: SNI — selected from the ClientHello; unknown SNI refused, never the default ──
-
-    /** Gera um par self-signed com CN/SAN do hostname dado (fingerprint distinto). */
-    private static PemPair generatePemFor(Path dir, String tag, String host) throws Exception {
-        Path ks = dir.resolve("test-" + tag + ".p12");
-        Process p = new ProcessBuilder("keytool", "-genkeypair", "-alias", "kof",
-                "-keyalg", "RSA", "-keysize", "2048", "-validity", "365",
-                "-dname", "CN=" + host + ",OU=Kof,O=Kof,L=Test,ST=Test,C=US",
-                "-ext", "SAN=DNS:" + host,
-                "-keystore", ks.toString(), "-storepass", "changeit",
-                "-keypass", "changeit", "-storetype", "PKCS12", "-noprompt")
-                .redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, p.waitFor(), "keytool falhou: " + out);
-        java.security.KeyStore store = java.security.KeyStore.getInstance("PKCS12");
-        try (var in = Files.newInputStream(ks)) {
-            store.load(in, "changeit".toCharArray());
-        }
-        java.security.PrivateKey key = (java.security.PrivateKey)
-                store.getKey("kof", "changeit".toCharArray());
-        java.security.cert.Certificate cert = store.getCertificate("kof");
-        return new PemPair(
-                "-----BEGIN CERTIFICATE-----\n" + mime(cert.getEncoded()) + "-----END CERTIFICATE-----\n",
-                "-----BEGIN PRIVATE KEY-----\n" + mime(key.getEncoded()) + "-----END PRIVATE KEY-----\n");
-    }
-
-    /** Abre um handshake com o SNI dado e devolve o SHA-256 do cert servido. */
-    private static String servedFingerprint(int port, String sniHost) throws Exception {
-        javax.net.ssl.SSLSocketFactory factory = TlsTrustAllSupport.insecureFactory();
-        try (java.net.Socket plain = new java.net.Socket("127.0.0.1", port);
-             javax.net.ssl.SSLSocket socket =
-                     (javax.net.ssl.SSLSocket) factory.createSocket(plain, "127.0.0.1", port, true)) {
-            socket.setSoTimeout(5000);
-            if (sniHost != null) {
-                javax.net.ssl.SNIHostName name = new javax.net.ssl.SNIHostName(sniHost);
-                javax.net.ssl.SSLParameters p = socket.getSSLParameters();
-                p.setServerNames(java.util.List.of(name));
-                socket.setSSLParameters(p); // getSSLParameters() returns a COPY — mutate the copy, set it back
-            }
-            socket.startHandshake();
-            java.security.cert.Certificate c = socket.getSession().getPeerCertificates()[0];
-            return java.util.HexFormat.of().formatHex(
-                    java.security.MessageDigest.getInstance("SHA-256").digest(c.getEncoded()));
-        }
-    }
-
-    private static String fingerprintOf(Path tempDir, PemPair pem) throws Exception {
-        byte[] der = java.util.Base64.getMimeDecoder().decode(
-                pem.certPem().replace("-----BEGIN CERTIFICATE-----", "")
-                        .replace("-----END CERTIFICATE-----", ""));
-        return java.util.HexFormat.of().formatHex(
-                java.security.MessageDigest.getInstance("SHA-256").digest(der));
-    }
 
     private int startSniServer(Path tempDir, String aHost, PemPair aPem,
                                String bHost, PemPair bPem) throws Exception {
@@ -492,139 +362,4 @@ class KofWebTlsTest extends ServerProcessSupport {
         assertThrows(Exception.class, () -> servedFingerprint(port, "charlie.test"));
     }
 
-    // ── #1239: host-bound listenSecure(host, port, ...) — additive loopback/interface bind ──
-
-    @Test
-    void listenSecureHostSelfSignedBindsLoopback(@TempDir Path tempDir) throws Exception {
-        int port = freePort();
-        Path source = tempDir.resolve("HostTls.kf");
-        Files.writeString(source, """
-                main() {
-                    var app = web.app()
-                    app.get("/hello") { return "Hello TLS host" }
-                    app.listenSecure("127.0.0.1", PORT)
-                }
-                """.replace("PORT", String.valueOf(port)));
-        Path outDir = tempDir.resolve("host_tls_classes");
-        CompilationResult result = driver.compile(source, outDir, Target.JVM);
-        assertTrue(result.success(), "host TLS compilation should succeed: "
-                + result.diagnostics().getDiagnostics());
-        ProcessBuilder pb = new ProcessBuilder(JAVA_BIN, "-cp", outDir.toString(), "Default.Main");
-        pb.redirectErrorStream(true);
-        serverProcess = pb.start();
-        TestServerFixture.await(serverProcess, port, 60, 100, () -> {
-            javax.net.ssl.SSLSocketFactory factory = TlsTrustAllSupport.insecureFactory();
-            try (javax.net.ssl.SSLSocket probe =
-                         (javax.net.ssl.SSLSocket) factory.createSocket("127.0.0.1", port)) {
-                probe.setSoTimeout(300);
-                probe.startHandshake();
-                return true;
-            }
-        });
-        String r = httpsRequestTo("127.0.0.1", port, "GET /hello HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
-        assertTrue(r.startsWith("HTTP/1.1 200 OK"), r);
-        assertEquals("Hello TLS host", bodyOf(r).trim(), r);
-        assertNotReachableFromOtherInterfaces(port);
-    }
-
-    @Test
-    void listenSecureHostPemBindsLoopback(@TempDir Path tempDir) throws Exception {
-        PemPair pem = generatePem(tempDir);
-        int port = freePort();
-        Path source = tempDir.resolve("HostPem.kf");
-        Files.writeString(source, "main() {\n"
-                + "    var app = web.app()\n"
-                + "    app.get(\"/hello\") { return \"Hello PEM host\" }\n"
-                + "    app.listenSecure(\"127.0.0.1\", " + port + ", \""
-                + kofLiteral(pem.certPem()) + "\", \"" + kofLiteral(pem.keyPem()) + "\")\n"
-                + "}\n");
-        Path outDir = tempDir.resolve("host_pem_classes");
-        CompilationResult result = driver.compile(source, outDir, Target.JVM);
-        assertTrue(result.success(), "host PEM TLS compilation should succeed: "
-                + result.diagnostics().getDiagnostics());
-        ProcessBuilder pb = new ProcessBuilder(JAVA_BIN, "-cp", outDir.toString(), "Default.Main");
-        pb.redirectErrorStream(true);
-        serverProcess = pb.start();
-        TestServerFixture.await(serverProcess, port, 60, 100, () -> {
-            try {
-                servedFingerprint(port, null);
-                return true;
-            } catch (Exception e) {
-                return false;
-            }
-        });
-        String r = httpsRequestTo("127.0.0.1", port, "GET /hello HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
-        assertTrue(r.startsWith("HTTP/1.1 200 OK"), r);
-        assertEquals("Hello PEM host", bodyOf(r).trim(), r);
-        assertNotReachableFromOtherInterfaces(port);
-    }
-
-    @Test
-    void listenSecureHostSniBindsLoopback(@TempDir Path tempDir) throws Exception {
-        PemPair a = generatePemFor(tempDir, "ha", "alpha.test");
-        PemPair b = generatePemFor(tempDir, "hb", "beta.test");
-        int port = freePort();
-        Path source = tempDir.resolve("HostSni.kf");
-        Files.writeString(source, "main() {\n"
-                + "    var app = web.app()\n"
-                + "    app.get(\"/hello\") { return \"Hello SNI host\" }\n"
-                + "    app.listenSecure(\"127.0.0.1\", " + port + ", listOf(\n"
-                + "        secureHost(\"alpha.test\", \"" + kofLiteral(a.certPem())
-                + "\", \"" + kofLiteral(a.keyPem()) + "\"),\n"
-                + "        secureHost(\"beta.test\", \"" + kofLiteral(b.certPem())
-                + "\", \"" + kofLiteral(b.keyPem()) + "\")\n"
-                + "    ))\n"
-                + "}\n");
-        Path outDir = tempDir.resolve("host_sni_classes");
-        CompilationResult result = driver.compile(source, outDir, Target.JVM);
-        assertTrue(result.success(), "host SNI TLS compilation should succeed: "
-                + result.diagnostics().getDiagnostics());
-        ProcessBuilder pb = new ProcessBuilder(JAVA_BIN, "-cp", outDir.toString(), "Default.Main");
-        pb.redirectErrorStream(true);
-        serverProcess = pb.start();
-        TestServerFixture.await(serverProcess, port, 60, 100, () -> {
-            try {
-                servedFingerprint(port, null);
-                return true;
-            } catch (Exception e) {
-                return false;
-            }
-        });
-        assertEquals(fingerprintOf(tempDir, a), servedFingerprint(port, "alpha.test"),
-                "host SNI must serve alpha's certificate");
-        assertEquals(fingerprintOf(tempDir, b), servedFingerprint(port, "beta.test"),
-                "host SNI must serve beta's certificate");
-        assertThrows(Exception.class, () -> servedFingerprint(port, "gamma.test"),
-                "host SNI must still refuse unknown hostnames");
-        assertNotReachableFromOtherInterfaces(port);
-    }
-
-    @Test
-    void listenSecureHostNativeRefusedAndWrongTypeSem025(@TempDir Path tempDir) throws Exception {
-        Path nativeSrc = tempDir.resolve("HostNative.kf");
-        Files.writeString(nativeSrc, """
-                main() {
-                    var app = web.app()
-                    app.listenSecure("127.0.0.1", 8443)
-                }
-                """);
-        CompilationResult nativeResult = driver.compile(nativeSrc, tempDir.resolve("out_native"), Target.NATIVE);
-        assertFalse(nativeResult.success(), "Native host TLS should report gap");
-        assertTrue(nativeResult.diagnostics().getDiagnostics().stream()
-                        .anyMatch(d -> d.code().equals("WEB002")),
-                "expected WEB002, got: " + nativeResult.diagnostics().getDiagnostics());
-
-        Path badSrc = tempDir.resolve("BadHost.kf");
-        Files.writeString(badSrc, """
-                main() {
-                    var app = web.app()
-                    app.listenSecure(8080, 8081)
-                }
-                """);
-        CompilationResult bad = driver.compile(badSrc, tempDir.resolve("out_bad"), Target.JVM);
-        assertFalse(bad.success(), "listenSecure(Int, Int) must not compile");
-        assertTrue(bad.diagnostics().getDiagnostics().stream()
-                        .anyMatch(d -> d.code().equals("SEM025")),
-                "expected SEM025, got: " + bad.diagnostics().getDiagnostics());
-    }
 }

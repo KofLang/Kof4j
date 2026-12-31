@@ -116,8 +116,14 @@ public final class JsRuntimeUiWeb {
                 // carrega o handler real + flag; matching ignora o método
                 // (idem JVM: SSE só responde GET).
                 let sseRoute = false;
+                let wsRoute = false;
                 if (handler && handler.__sse === true) {
                     sseRoute = true;
+                    handler = handler.handler;
+                } else if (handler && handler.__ws === true) {
+                    // #1158 (D-JS-WEB-TLS-WS): rota WS — o upgrade RFC 6455 é
+                    // feito pelo host Java (KofJsHttpExchange.wsUpgrade).
+                    wsRoute = true;
                     handler = handler.handler;
                 }
                 try {
@@ -180,6 +186,13 @@ public final class JsRuntimeUiWeb {
                     };
                     // WEB001-T1 (13/09): idem JVM (JvmRuntimeWebDispatch) — o
                     // RETORNO do handler é o body 200; null/undefined → 404.
+                    if (wsRoute) {
+                        // #1158: handshake WS no host Java. null = handshake
+                        // inválido (400 já escrito; o servidor fecha o socket).
+                        const conn = exchange.wsUpgrade(kofWebWsEvents);
+                        if (conn !== null) kofWebWsAttach(conn, handler, kofWebRequest);
+                        return;
+                    }
                     if (sseRoute) {
                         // WEB001 SSE (16/09): HANDLER-SCOPED. O pump JS é
                         // single-thread — o stream vive DURANTE o corpo do
@@ -323,39 +336,43 @@ public final class JsRuntimeUiWeb {
             export function kofWebListen(appId, port) {
                 return kofWebListenHost(appId, "0.0.0.0", port);
             }
+            // #1158/D-JS-WEB-TLS-WS: o transporte é o KofJsWebServer (socket cru
+            // Java: HTTP/1.1 + SSE + WS + TLS no mesmo porto) — o HttpServer do
+            // JDK não faz upgrade WebSocket. As filas são criadas LAZY aqui.
+            function kofWebPrepareQueues() {
+                if (kofWebPending === null) {
+                    kofWebPending = new (Java.type('java.util.concurrent.LinkedBlockingQueue'))();
+                }
+                if (kofWebWsEvents === null) {
+                    kofWebWsEvents = new (Java.type('java.util.concurrent.LinkedBlockingQueue'))();
+                }
+            }
             // #1114: liga UMA interface (`app.listen("127.0.0.1", p)`); o
             // wildcard delega com 0.0.0.0 (o comportamento de sempre).
             export function kofWebListenHost(appId, host, port) {
                 const app = kofWebApps.get(appId);
                 if (!app) throw new Error("Invalid app handle: " + appId);
-                if (kofWebPending === null) {
-                    kofWebPending = new (Java.type('java.util.concurrent.LinkedBlockingQueue'))();
-                }
+                kofWebPrepareQueues();
                 kofWebPort = port | 0 || 8080;
-                const HttpServer = Java.type('com.sun.net.httpserver.HttpServer');
-                const InetSocketAddress = Java.type('java.net.InetSocketAddress');
-                kofWebServer = HttpServer.create(new InetSocketAddress(host, kofWebPort), 0);
+                const Server = Java.type('dev.kof.runtime.KofJsWebServer');
+                kofWebServer = Server.start(String(host), kofWebPort, null, kofWebPending, kofWebWsEvents);
                 return kofWebServe(app);
             }
-            // D-JS-WEB-TLS-WS (maintainer 25/12, #1158): TLS on the KofJS server
-            // — the HttpsServer over the same pump (KofJsWebQueue + main-thread
-            // loop). The SSLContext builders live in KofJsWebTls (Java host).
+            // D-JS-WEB-TLS-WS (maintainer 25/12, #1158): TLS no servidor KofJS —
+            // o KofJsWebServer com o SSLContext de KofJsWebTls (self-signed ou
+            // PEM próprio); SNI/mTLS seguem WEB002.
             export function kofWebListenSecure(appId, port) {
                 return kofWebListenSecureHost(appId, "0.0.0.0", port);
             }
             export function kofWebListenSecureHost(appId, host, port) {
                 const app = kofWebApps.get(appId);
                 if (!app) throw new Error("Invalid app handle: " + appId);
-                if (kofWebPending === null) {
-                    kofWebPending = new (Java.type('java.util.concurrent.LinkedBlockingQueue'))();
-                }
+                kofWebPrepareQueues();
                 kofWebPort = port | 0 || 8443;
-                const HttpsServer = Java.type('com.sun.net.httpserver.HttpsServer');
-                const HttpsConfigurator = Java.type('com.sun.net.httpserver.HttpsConfigurator');
-                const InetSocketAddress = Java.type('java.net.InetSocketAddress');
+                const Server = Java.type('dev.kof.runtime.KofJsWebServer');
                 const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
-                kofWebServer = HttpsServer.create(new InetSocketAddress(host, kofWebPort), 0);
-                kofWebServer.setHttpsConfigurator(new HttpsConfigurator(Tls.selfSigned()));
+                kofWebServer = Server.start(String(host), kofWebPort, Tls.selfSigned(),
+                        kofWebPending, kofWebWsEvents);
                 return kofWebServe(app);
             }
             export function kofWebListenSecurePem(appId, port, certPem, keyPem) {
@@ -364,55 +381,34 @@ public final class JsRuntimeUiWeb {
             export function kofWebListenSecurePemHost(appId, host, port, certPem, keyPem) {
                 const app = kofWebApps.get(appId);
                 if (!app) throw new Error("Invalid app handle: " + appId);
-                if (kofWebPending === null) {
-                    kofWebPending = new (Java.type('java.util.concurrent.LinkedBlockingQueue'))();
-                }
+                kofWebPrepareQueues();
                 kofWebPort = port | 0 || 8443;
-                const HttpsServer = Java.type('com.sun.net.httpserver.HttpsServer');
-                const HttpsConfigurator = Java.type('com.sun.net.httpserver.HttpsConfigurator');
-                const InetSocketAddress = Java.type('java.net.InetSocketAddress');
+                const Server = Java.type('dev.kof.runtime.KofJsWebServer');
                 const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
-                kofWebServer = HttpsServer.create(new InetSocketAddress(host, kofWebPort), 0);
-                kofWebServer.setHttpsConfigurator(new HttpsConfigurator(Tls.pem(certPem, keyPem)));
+                kofWebServer = Server.start(String(host), kofWebPort, Tls.pem(certPem, keyPem),
+                        kofWebPending, kofWebWsEvents);
                 return kofWebServe(app);
             }
-            // Registers the app's routes as contexts on kofWebServer, starts it
-            // and runs the main-thread event loop (listen is blocking, like JVM).
+            // Runs the main-thread event loop (listen is blocking, like JVM): the
+            // connection threads only enqueue exchanges (KofJsWebServer), the
+            // pump processes them here (GraalJS context is thread-confined) and
+            // dispatches WS message/close events from kofWebWsEvents.
             function kofWebServe(app) {
-                // one context per static prefix: two :param routes can share one
-                // (`/:a/b/:c` and `/:a/:b/c`) and a second createContext throws.
-                const ctxPaths = new Set();
-                for (const [key, handler] of app.handlers) {
-                    const path = key.slice(key.indexOf(":") + 1);
-                    // WEB001-T1 (13/09): Context GraalJS é thread-confined — o callback do
-            // HttpServer roda na thread do dispatcher e NÃO pode executar JS.
-            // O dispatcher só ENFILEIRA o exchange (Java host-side); kofWebListen
-            // desfile e processa cada request na main thread (event-loop).
-                            // WEB001-T1: handler 100% Java (KofJsWebQueue) — callback JS rodaria
-                // na thread do dispatcher e o Context GraalJS é thread-confined.
-                // HttpServer não tem matching de :params — registra o PREFIXO
-                // estático (ex.: "/u/:id" → "/u/"); match real no kofWebHandleRequest.
-                const QueueHandler = Java.type('dev.kof.runtime.KofJsWebQueue');
-                let ctxPath = path;
-                if (ctxPath.includes(":")) {
-                    ctxPath = ctxPath.slice(0, ctxPath.indexOf(":"));
-                    if (!ctxPath.endsWith("/")) ctxPath = ctxPath + "/";
-                }
-                // two :param routes share a static prefix (`/:a/b/:c`, `/:a/:b/c`):
-                // one context per prefix, a second createContext would throw
-                if (!ctxPaths.has(ctxPath)) kofWebServer.createContext(ctxPath, new QueueHandler(kofWebPending));
-                ctxPaths.add(ctxPath);
-                }
-                kofWebServer.setExecutor(null);
-                kofWebServer.start();
-                // WEB001-T1 (13/09): idem JVM — listen é BLOQUEANTE. O contexto
-                // GraalJS é thread-confined: requests processados AQUI (main
-                // thread) a partir da fila que o dispatcher enche.
                 kofWebRunning = true;
                 while (kofWebRunning) {
+                    let ev = null;
+                    try {
+                        ev = kofWebWsEvents.poll();
+                    } catch (ie) {
+                        ev = null;
+                    }
+                    if (ev !== null) {
+                        kofWebWsDispatch(ev);
+                        continue;
+                    }
                     let ex = null;
                     try {
-                        ex = kofWebPending.poll(50, java.util.concurrent.TimeUnit.MILLISECONDS);
+                        ex = kofWebPending.poll(5, java.util.concurrent.TimeUnit.MILLISECONDS);
                     } catch (ie) {
                         continue;
                     }

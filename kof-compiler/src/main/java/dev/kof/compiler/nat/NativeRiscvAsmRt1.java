@@ -273,7 +273,10 @@ public final class NativeRiscvAsmRt1 {
                 bgt  s2, s3, .Lcn_no
                 li   t0, 0
             .Lcn_outer:
-                bge  t0, s3, .Lcn_no
+                # #1269: limit = hayLen - needleLen (agulha com NUL no fim não
+                # pode casar com o terminador depois do texto)
+                sub  t4, s3, s2
+                bgt  t0, t4, .Lcn_no
                 li   t1, 0
             .Lcn_inner:
                 bge  t1, s2, .Lcn_found

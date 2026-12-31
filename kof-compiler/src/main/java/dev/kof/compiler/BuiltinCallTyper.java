@@ -162,7 +162,11 @@ public final class BuiltinCallTyper {
             if (sleepCall != null) return sleepCall.returnType();
         }
         if (mc.receiver() == null && "readLine".equals(mc.methodName()) && mc.arguments().isEmpty()) {
-            return BuiltinTypes.STRING;
+            // #1262: readLine() devolve String? (EOF = null) — o contrato de
+            // docs/language-reference/type-system.md; o MethodCallTyper e o
+            // lowering (kof_read_line) já davam Nullable(String). Com STRING cru
+            // o SEM049 não disparava e s.length() estourava em runtime.
+            return new Type.NullableType(BuiltinTypes.STRING);
         }
         if (mc.receiver() == null && KofWeb.isContextFunction(mc.methodName())
                 && !isCallableLocal(scope, mc.methodName())) {
@@ -233,7 +237,10 @@ public final class BuiltinCallTyper {
         }
         if (mc.receiver() == null && "readFile".equals(mc.methodName()) && mc.arguments().size() == 1) {
             SemExpressionTyper.inferType(sa, mc.arguments().get(0), scope);
-            return BuiltinTypes.STRING;
+            // #1262: readFile() devolve String? (arquivo ausente = null) — o
+            // contrato de docs/stdlib/IO.md; o MethodCallTyper e o lowering
+            // (kof_read_file) já davam Nullable(String).
+            return new Type.NullableType(BuiltinTypes.STRING);
         }
         if (mc.receiver() == null && "writeFile".equals(mc.methodName()) && mc.arguments().size() == 2) {
             for (ExpressionNode arg : mc.arguments()) SemExpressionTyper.inferType(sa, arg, scope);

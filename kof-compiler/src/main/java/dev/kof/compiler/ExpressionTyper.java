@@ -121,6 +121,11 @@ public final class ExpressionTyper {
                         }
                         continue;
                     }
+                    if ("?:".equals(be.operator())) {
+                        leftType = SemBinaryResultTyper.inferElvisResultType(
+                                driver.semanticAnalyzer, leftType, rightType, be.right());
+                        continue;
+                    }
                     // #462: `&&`/`||` materializam `Bool` quando NENHUM lado é
                     // nulável. D-TROOL (19/09): com um `Troolean` num dos lados
                     // o resultado é tres-estado — o lowering Kleene deixa a

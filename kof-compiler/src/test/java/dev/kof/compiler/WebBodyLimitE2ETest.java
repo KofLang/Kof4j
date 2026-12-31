@@ -45,18 +45,6 @@ class WebBodyLimitE2ETest extends ServerProcessSupport {
         }
     }
 
-    private void awaitPort(int port) throws Exception {
-        long deadline = System.currentTimeMillis() + 30000;
-        while (System.currentTimeMillis() < deadline) {
-            try (Socket s = new Socket("127.0.0.1", port)) {
-                return;
-            } catch (java.io.IOException e) {
-                Thread.sleep(100);
-            }
-        }
-        throw new IllegalStateException("server did not bind " + port);
-    }
-
     private void start(Path tmp, String configureLine) throws Exception {
         int port = freePort();
         Path src = tmp.resolve("App.kf");
@@ -73,7 +61,7 @@ class WebBodyLimitE2ETest extends ServerProcessSupport {
         assertTrue(r.success(), "compile: " + r.diagnostics().getDiagnostics());
         serverProcess = new ProcessBuilder(JAVA_BIN, "-cp", out.toString(), "Default.Main")
                 .redirectErrorStream(true).start();
-        awaitPort(port);
+        TestServerFixture.awaitListening(serverProcess, port, 300, 100);
         currentPort = port;
     }
 
