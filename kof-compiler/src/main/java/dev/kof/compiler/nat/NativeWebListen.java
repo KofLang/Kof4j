@@ -274,6 +274,10 @@ public final class NativeWebListen {
                 movq %rcx, %rax
                 imulq $32, %rax, %rax
                 leaq (%r14,%rax), %r8            # route[i] (entry)
+                # §1159 SSE/WS: rota kind != 0 (SSE=1, WS=2) ignora o método no
+                # match (contrato JVM) — o slot method dessas rotas é 0.
+                cmpq $0, 24(%r8)
+                jne .Lwh_cmdone
                 # kof method
                 movq 0(%r8), %rdi                # method ptr (kof string)
                 # method string é (len14 %rdi, chars @ 24(%rdi))
@@ -341,6 +345,11 @@ public final class NativeWebListen {
                 imulq $32, %rax, %rax
                 leaq .Lweb_routes(%rip), %r11
                 addq %rax, %r11
+                # §1159 SSE/WS (kind 1/2) → serve; handler em 16(%r11)
+                cmpq $1, 24(%r11)
+                je .Lwh_sse
+                cmpq $2, 24(%r11)
+                je .Lwh_ws
                 movq 16(%r11), %rdi              # handler object
                 testq %rdi, %rdi
                 jz .Lwh_hello
@@ -369,6 +378,19 @@ public final class NativeWebListen {
                 leaq .Lweb_body_hello_lit(%rip), %rsi
                 call kof_web_write_body_response
                 jmp .Lwh_done
+
+            # ------- SSE/WS (#1159): handler em 16(%r11) → serve, fecha -------
+            .Lwh_sse:
+            .Lwh_ws:
+                movq %rbx, %rdi
+                movq 16(%r11), %rsi
+                cmpq $2, 24(%r11)
+                je .Lwh_wsc
+                call kof_web_sse_serve
+                jmp .Lwh_close
+            .Lwh_wsc:
+                call kof_web_ws_serve
+                jmp .Lwh_close
 
             # ---------------------------------------
             # write_body_response: rdi=client_fd, rsi=KofString(body)

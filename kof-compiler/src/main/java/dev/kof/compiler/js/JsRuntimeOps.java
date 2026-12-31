@@ -279,6 +279,28 @@ void handleRuntimeOp(MethodCtx ctx, List<Object> stack,
                 JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier("kofWebSseRoute"), args);
                 throw new StatementEnd(call);
             }
+            // #1158 (D-JS-WEB-TLS-WS): rota WS no host GraalJS — o handshake e o
+            // codec de frames vivem no KofJsWebServer (Java); o pump despacha
+            // os eventos TEXT da fila kofWebWsEvents.
+            if (name.equals("kof_web_ws_route")) {
+                p.lc.registerRuntime("kofWebWsRoute");
+                JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier("kofWebWsRoute"), args);
+                throw new StatementEnd(call);
+            }
+            if (name.equals("kof_web_ws_send") && args.size() == 1) {
+                p.lc.registerRuntime("kofWebWsSend");
+                JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier("kofWebWsSend"), args);
+                if (Type.isVoid(kc.returnType())) {
+                    throw new StatementEnd(call);
+                }
+                stack.add(call);
+                return;
+            }
+            if (name.equals("kof_web_ws_message") && args.isEmpty()) {
+                p.lc.registerRuntime("kofWebWsMessage");
+                stack.add(new JsIr.JsCall(new JsIr.JsIdentifier("kofWebWsMessage"), List.of()));
+                return;
+            }
             if (name.equals("kof_web_listen") || name.equals("kof_web_listen_host")) {
                 // #1114: o overload com host (`app.listen("127.0.0.1", p)`)
                 // roteia para o kofWebListenHost; o 1-arg mantém o wildcard.

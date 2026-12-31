@@ -349,6 +349,14 @@ public final class KofWeb {
             // programa Native com `import kof.web` de compilar (o inject de
             // pageRequest chama query()).
             case "kof_web_query" -> true;
+            // §1159 (30/12): SSE no x86-64 — o handler-scoped `sse(text)`
+            // escreve frames `data:` na conexão corrente (NativeWebSse:
+            // rota kind=1, kof_web_sse_send/kof_web_sse_event/closes).
+            case "kof_web_sse_send" -> true;
+            // §1159 (30/12): WS no x86-64 — wsSend/wsMessage (NativeWebWsFrames)
+            // handler-scoped: o laço de frames de kof_web_ws_serve despacha TEXT
+            // para o handler com a mensagem em .Lweb_ws_payload.
+            case "kof_web_ws_send", "kof_web_ws_message" -> true;
             // §1159 (20/11, fatia 3): headerSet segue recusado — o ASM da
             // fila de headers foi escrito mas o caminho de emissão tem um
             // bug de desreferenciamento não resolvido neste ciclo.
@@ -373,16 +381,20 @@ public final class KofWeb {
     /** #104 item (16/09): funções de contexto que o runtime WEB JS
      *  (JsRuntimeUiWeb + JsRuntimeOps ramo `kof_web_`) realmente emite.
      *  param/query/header/body/method/path/status/headerSet/setHeader são
-     *  reais (leem o request/response corrente); sse/wsSend/wsMessage/stats
-     *  NÃO têm símbolo — antes caíam no `kofWebStub` (return 0 SILENCIOSO,
-     *  R6). Agora viram gap em tempo de compilação, como o gate nativo. */
+     *  reais (leem o request/response corrente); sse (16/09) e
+     *  wsSend/wsMessage (#1158) têm runtime; stats NÃO tem símbolo — antes
+     *  caía no `kofWebStub` (return 0 SILENCIOSO, R6). Agora vira gap em
+     *  tempo de compilação, como o gate nativo. */
     static boolean contextJsSupported(String function) {
         return switch (function) {
             case "kof_web_param", "kof_web_query", "kof_web_header",
                  "kof_web_body", "kof_web_method", "kof_web_path", "kof_web_remote_addr",
                  "kof_web_status", "kof_web_header_set",
                  // WEB001 SSE (16/09): sse(text) handler-scoped no host JS.
-                 "kof_web_sse_send" -> true;
+                 "kof_web_sse_send",
+                 // #1158 (D-JS-WEB-TLS-WS): wsSend/wsMessage no host JS —
+                 // o KofJsWebServer faz handshake/codec, o pump despacha TEXT.
+                 "kof_web_ws_send", "kof_web_ws_message" -> true;
             default -> false;
         };
     }

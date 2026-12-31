@@ -78,8 +78,8 @@ domínio novo. **Este estágio fecha antes de qualquer Tier 6+ (R12).**
 | 1.1.1 | `WEB001` — base do servidor web no JS | ✅ 16/09 | lane web | `WEB001` fechado; JS GraalJS HttpServer |
 | 1.1.2 | `WEB005` — código de gap de `app.serveDir` em não-JVM | ✅ 17/09 | `.15` | `b4957c06`; `KofMediaE2ETest.serveDirOnNonJvmEmitsWeb005NotWeb001` (JS + 3 alvos nativos); emitia o fantasma `WEB001` (§275) |
 | 1.1.3 | `WEB002` — TLS no JS/Native | 🔵 | lane web | gap honesto em compile-time; pinado por `DomainGapCodesTest` |
-| 1.1.4 | `WEB003` — SSE no Native (JS handler-scoped ✅ 16/09) | 🔵 | lane web | gap honesto; pinado |
-| 1.1.5 | `WEB004` — WebSocket no Native | 🔵 | lane web | gap honesto; pinado |
+| 1.1.4 | `WEB003` — SSE no Native (JS handler-scoped ✅ 16/09; x86-64 ✅ 30/12 #1159 handler-scoped) | 🟡 | lane web | x86-64 `NativeWebSse` (`NativeWebSseE2ETest` 4/4); cross riscv64/aarch64 pinado por `DomainGapCodesTest` |
+| 1.1.5 | `WEB004` — WebSocket no Native (x86-64 ✅ 30/12 #1159 handler-scoped) | 🟡 | lane web | x86-64 `NativeWebWs` (`NativeWebWsE2ETest` 14/14); cross riscv64/aarch64 pinado por `DomainGapCodesTest` |
 | 1.1.6 | `WEB006` — middleware de segurança no JS/Native | 🔵 | lane web | gap honesto; pinado |
 | 1.1.7 | `HTTP002` — https + DNS real no Native | 🔵 | lane native | HTTP/1.1 asm landado 03/09; `timeout`/`retry`/`circuit` REAIS nos 4 alvos nativos desde 17/09 (§259 FECHADO). `HTTP002` é código **reservado** (ramo morto — `KofHttp.supportedOn` sempre true) |
 | 1.1.8 | `MEDIA001`/`MEDIA003` — handles de mídia / mic em não-JVM | 🔵 | trabalho de regra 6 adiado para 1.0 (`PARITY-GAPS` linha 4) | `Video`/`Audio` ✅ 26/09; `Image.open`/`Mic.record` = `MEDIA001` (não-JVM) / `MEDIA003` (JS); gap honesto em compile-time; documentado na matriz |

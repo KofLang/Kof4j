@@ -81,8 +81,11 @@ class StdlibE2ETest {
                 var rc = writeFile("%s", "kof io funciona")
                 println(rc)
                 var content = readFile("%s")
-                println(content)
-                println(content.length() > 0)
+                // #1262: readFile() devolve String? — o deref exige narrowing (SEM049).
+                if (content != null) {
+                    println(content)
+                    println(content.length() > 0)
+                }
             }
             """;
 

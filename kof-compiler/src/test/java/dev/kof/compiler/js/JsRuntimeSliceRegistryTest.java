@@ -29,6 +29,7 @@ class JsRuntimeSliceRegistryTest {
                 .append(JsRuntimeUiJsonMap.JSON_MAP_RUNTIME)
                 .append(JsRuntimeUiWeb.UI_WEB_RUNTIME)
                 .append(JsRuntimeUiWebSse.uiWebSseRuntime())
+                .append(JsRuntimeUiWebWs.uiWebWsRuntime())
                 .append(JsRuntimeUiConfig.CONFIG_RUNTIME)
                 .append(JsRuntimeUiSupport.UI_SUPPORT_RUNTIME)
                 .append(JsRuntimeGpuSupport.GPU_RUNTIME)  // e8d67f104: bloco "gpu" (linha 6 D-FULL-PARITY-050)

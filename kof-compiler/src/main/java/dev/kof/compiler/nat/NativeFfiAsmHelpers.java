@@ -30,21 +30,12 @@ final class NativeFfiAsmHelpers {
                     incq %rcx
                     jmp .Lffc_scan
                 .Lffc_got:
-                    movq %rcx, %r13
-                    leal 25(%r13), %edi
-                    call kof_alloc
-                    movq %rax, %r14
-                    movl $1, 0(%r14)
-                    movl $0, 4(%r14)
-                    movq $0, 8(%r14)
-                    movl %r13d, 16(%r14)
-                    movl $0, 20(%r14)
-                    leaq 24(%r14), %rdi
-                    movq %r12, %rsi
-                    movl %r13d, %edx
-                    call kof_memcpy
-                    movb $0, 24(%r14,%r13)
-                    movq %r14, %rax
+                    # #1267: a JVM decodifica o char* com UTF-8 REPLACE (byte
+                    # invalido -> U+FFFD: a\342bc vira length 4, indexOf 2); o
+                    # decode leniente (kof_string_from_utf8) da a mesma paridade.
+                    movq %r12, %rdi
+                    movl %ecx, %esi
+                    call kof_string_from_utf8
                     popq %r14
                     popq %r13
                     popq %r12

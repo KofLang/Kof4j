@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * <ul>
  *   <li>Context GraalJS é thread-confined — handler HTTP implementado em JS
  *       morre silenciosamente na thread do dispatcher; o dispatcher agora é
- *       Java puro ({@code KofJsWebQueue}) e o request é processado na main
+ *       Java puro ({@code KofJsWebServer}) e o request é processado na main
  *       thread (event-loop em kofWebListen).</li>
  *   <li>O RETORNO do handler é o body 200 (idem JVM JvmRuntimeWebDispatch);
  *       antes era descartado (empty reply).</li>
@@ -246,14 +246,14 @@ class KofWebJsE2ETest {
 
     // ── 16/09 (WEB001 fatia honestidade): context-fns web sem runtime no JS
     //    baixavam para kofWebStub e retornavam 0 em silêncio (R6). SSE ganhou
-    //    runtime handler-scoped no host JS (16/09) e saiu da lista; restam
-    //    wsSend/wsMessage/stats (WEB004/WEB001). ──
+    //    runtime handler-scoped no host JS (16/09), e wsSend/wsMessage com o
+    //    KofJsWebServer (#1158); resta stats (WEB001). ──
     @Test
     void jsUnsupportedContextFnsReportGapAtCompile(@TempDir Path tempDir) throws IOException {
         // aridade exata de cada context-fn (KofWeb.contextCall) — chamada
         // com aridade errada não chega ao gate (resolve null antes).
-        String[] fns = {"wsSend", "wsMessage", "stats"};
-        String[] calls = {"wsSend(\"hello\")", "wsMessage()", "stats(\"reqs\")"};
+        String[] fns = {"stats"};
+        String[] calls = {"stats(\"reqs\")"};
         for (int i = 0; i < fns.length; i++) {
             Path source = tempDir.resolve(fns[i] + ".kf");
             Files.writeString(source, """
@@ -267,8 +267,8 @@ class KofWebJsE2ETest {
                 """.replace("%s", calls[i]));
             CompilationResult r = driver.compile(source, tempDir.resolve(fns[i] + "-out"), Target.JS);
             assertFalse(r.success(), fns[i] + " no JS deve falhar em compile (gap), não compilar p/ kofWebStub");
-            assertTrue(r.diagnostics().getDiagnostics().toString().matches("(?s).*WEB00[134].*"),
-                    fns[i] + " deve reportar WEB00x: " + r.diagnostics().getDiagnostics());
+            assertTrue(r.diagnostics().getDiagnostics().toString().matches("(?s).*WEB00[1].*"),
+                    fns[i] + " deve reportar WEB001: " + r.diagnostics().getDiagnostics());
         }
     }
 

@@ -272,11 +272,26 @@ public final class RuntimeGc {
             .Lgc_sweep_free_it:
                 testb $2, %al
                 jnz .Lgc_sweep_next         # ja esta na free list
-                # insere na free list
+                # insere na free list por classe de tamanho (#1257/#1258):
+                # exata (< 2048, size>>3); 256 B acima (clamp 319).
                 movq 0(%rbx), %r12          # size (total)
-                movq kof_free_head(%rip), %rax
-                movq %rax, 8(%rbx)          # next_free = cabeca antiga
-                movq %rbx, kof_free_head(%rip)
+                movq %r12, %rcx
+                cmpq $2048, %rcx
+                jae .Lgc_sweep_blarge
+                shrq $3, %rcx
+                jmp .Lgc_sweep_bok
+            .Lgc_sweep_blarge:
+                subq $2048, %rcx
+                shrq $8, %rcx
+                addq $256, %rcx
+                cmpq $319, %rcx
+                jbe .Lgc_sweep_bok
+                movq $319, %rcx
+            .Lgc_sweep_bok:
+                leaq kof_free_heads(%rip), %rax
+                movq (%rax,%rcx,8), %rdx
+                movq %rdx, 8(%rbx)          # next_free = cabeca antiga da classe
+                movq %rbx, (%rax,%rcx,8)
                 orb $2, 24(%rbx)            # marca como liberado
                 incq .Lkof_free_count(%rip)
                 addq %r12, .Lkof_free_bytes(%rip)
@@ -307,6 +322,14 @@ public final class RuntimeGc {
             .globl kof_gc_collect_now
             .type kof_gc_collect_now, @function
             kof_gc_collect_now:
+                # #1261: o coletor MANUAL (time.collect()) honra o MESMO gate do
+                # caminho automatico — com kof_spawn_count != 0 (qualquer spawn
+                # ja feito, contador cumulativo) as pilhas dos workers NAO sao
+                # raizes (C-04, memory-safety): coletar aqui libertaria dados
+                # que a tarefa ainda usa (medido: a lista da tarefa virava a do
+                # main, rc=0 sem erro).
+                cmpq $0, kof_spawn_count(%rip)
+                jne .Lgc_collect_now_skip
                 pushq %rax
                 pushq %rcx
                 pushq %rdx
@@ -339,6 +362,8 @@ public final class RuntimeGc {
                 popq %rdx
                 popq %rcx
                 popq %rax
+                ret
+            .Lgc_collect_now_skip:
                 ret
 
             .globl kof_gc_collect

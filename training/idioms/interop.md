@@ -37,7 +37,9 @@ extern "/lib/x86_64-linux-gnu/libc.so.6" getenv(String n): String // ok — Stri
 //   error (R7, no host); a genuinely unsupported shape (String[]/List/Handle) -> FFI002
 // Native (x86-64/riscv64/aarch64) -> SAME scalar ABI binds DIRECT since #431 20/09 (§61 CLOSED, §369):
 //   no dlopen — link-by-use of library() + call sym@PLT; String<->char* = UTF-8 payload at offset 24
-//   (NULL->NULL); >=9 same-class args spill; String return = boundary copy (C buffer never freed);
+//   (NULL->NULL); >=9 same-class args spill; String return = boundary copy (C buffer never freed —
+//   right for getenv; a LEAK for functions that allocate, strdup/strndup: declare the return as
+//   Long, copy the text yourself and call free);
 //   riscv64/aarch64 glibc passes AND returns FP in fa0..fa7 (MEASURED under qemu — NOT ft0);
 //   C stdio is flushed at exit; struct/array/missing-library -> FFI001 at the decl line
 //   (callbacks now BIND on Native x86-64 + cross riscv64/aarch64 — M1 unidade-4, 11/10;

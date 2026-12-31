@@ -30,11 +30,11 @@ case "$VERSION" in
     *[!0-9a-zA-Z.-]*|""|"."|"-") echo "error: invalid version format in VERSION: '$VERSION'" >&2; exit 1 ;;
 esac
 
-COMPONENT_VERSION="$VERSION"
-RELEASE_PHASE="${VERSION##*-}"
-if [ "$RELEASE_PHASE" != "$VERSION" ]; then
-    COMPONENT_VERSION="${VERSION%-*}"
-fi
+# The three component keys carry the PHASE-STRIPPED base (before the FIRST
+# dash): 0.5.0-beta -> 0.5.0, 1.0.0-RC-1 -> 1.0.0 — kof.version keeps the FULL
+# VERSION (`KofVersionParityTest`'s contract). Stripping at the LAST dash broke
+# a multi-segment phase (1.0.0-RC-1 -> 1.0.0-RC).
+COMPONENT_VERSION="${VERSION%%-*}"
 
 echo "kof version: $VERSION"
 

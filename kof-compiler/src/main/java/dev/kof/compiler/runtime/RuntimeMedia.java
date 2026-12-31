@@ -348,6 +348,60 @@ public final class RuntimeMedia {
                 popq %rbx
                 ret
 
+            # .Lmed_read_raw(rdi=path KofStr) -> rax=KofStr bytes crus | 0
+            # O leitor de BYTES da midia: o MESMO caminho do kof_read_file
+            # (openat/fstat/read/close pela costura) SEM a validacao UTF-8 —
+            # #1267 fez readFile devolver null p/ arquivo binario (paridade
+            # JVM) e MP4/WAV sao binarios por definicao; o Video.open/Audio
+            # nativo lia os bytes por kof_read_file e passou a falhar.
+            .Lmed_read_raw:
+                pushq %rbx
+                pushq %r12
+                pushq %r13
+                pushq %r14
+                movq %rdi, %rbx
+                movq $-100, %rdi
+                leaq 24(%rbx), %rsi
+                movq $0, %rdx
+                call kof_plat_openat
+                testq %rax, %rax
+                js .Lmed_rr_err
+                movq %rax, %r12
+                subq $144, %rsp
+                movq %r12, %rdi
+                movq %rsp, %rsi
+                call kof_plat_fstat_fd
+                movq 48(%rsp), %r13
+                addq $144, %rsp
+                leal 25(%r13), %edi
+                call kof_alloc
+                movq %rax, %r14
+                movl $1, 0(%r14)
+                movl $0, 4(%r14)
+                movq $0, 8(%r14)
+                movl %r13d, 16(%r14)
+                movl $0, 20(%r14)
+                movq %r12, %rdi
+                movq %r14, %rsi
+                addq $24, %rsi
+                movl %r13d, %edx
+                call kof_plat_read
+                movq %r12, %rdi
+                call kof_plat_close
+                movq %r14, %rax
+                popq %r14
+                popq %r13
+                popq %r12
+                popq %rbx
+                ret
+            .Lmed_rr_err:
+                xorl %eax, %eax
+                popq %r14
+                popq %r13
+                popq %r12
+                popq %rbx
+                ret
+
             # ── faces Video ─────────────────────────────────────────
             .globl kof_media_video_open
             .type kof_media_video_open, @function
@@ -372,7 +426,7 @@ public final class RuntimeMedia {
                 jne .Lmed_vo_nf
                 addq $144, %rsp
                 movq %rbx, %rdi
-                call kof_read_file
+                call .Lmed_read_raw
                 testq %rax, %rax
                 je .Lmed_vo_fail
                 movq %rax, %r12                  # data
