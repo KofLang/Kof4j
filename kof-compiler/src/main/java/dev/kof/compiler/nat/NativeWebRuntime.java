@@ -32,6 +32,7 @@ public final class NativeWebRuntime {
         sb.append(NativeWebListen.source());
         sb.append(NativeWebResponses.source());
         sb.append(NativeWebQuery.source());
+        sb.append(NativeWebSse.source());
     }
 
     /**

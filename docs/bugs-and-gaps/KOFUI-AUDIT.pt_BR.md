@@ -99,7 +99,8 @@ Grid, Center, Align, Scroll, Store, Canvas + namespace `Router`.
 `history` no browser = matriz DOM/Fetch/Storage com supportedOn+gapCode do
 plano Fase 5 (hoje ausentes no runtime browser; o "web" JS atual é o host
 raw-socket `KofJsWebServer` — ws/sse ✅ no JS desde 30/12 (#1158) e 16/09; o
-target Native mantém `WEB004`/`WEB003` em compile-time).
+target Native tem SSE handler-scoped no x86-64 desde 30/12 (#1159) e mantém
+`WEB004` + `WEB003` cross em compile-time).
 
 ## 5. Receita: método novo em kof.ui = **6 pontos** (aprendida na prática 07/09)
 

@@ -55,7 +55,7 @@ NOT APPLICABLE   → does not apply to the Kof architecture
 | Web MVC | WebMVC | `kof.web` + handlers | PARTIAL | JVM only today; embedded JS (alpha) |
 | WebFlux | WebFlux | `spawn` + virtual threads | PARTIAL | Own concurrent model (JVM/Native/JS) |
 | WebSocket | WebSocket | `kof.web` (`app.ws`) | **EXISTS (JVM+JS)** | RFC 6455: handshake + masked frame codec (JS ✅ 30/12 #1158 via `KofJsWebServer`; Native `WEB004` — gate `ExpressionBuiltinInstanceCalls`, 16/09) |
-| SSE | (Spring via `SseEmitter`) | `kof.web` (`app.sse`) | **EXISTS (JVM)** | `sse.send/event/close` (JVM + JS handler-scoped ✅ 16/09, `7cd69a7b`; Native `WEB003`, JS post-return push `WEB003` residual) |
+| SSE | (Spring via `SseEmitter`) | `kof.web` (`app.sse`) | **EXISTS (JVM+JS+Native x86-64)** | `sse.send/event/close` (JVM + JS handler-scoped ✅ 16/09, `7cd69a7b`; Native x86-64 handler-scoped ✅ 30/12 #1159, cross `WEB003`; JS post-return push `WEB003` residual) |
 | Messaging | spring-messaging | `kof.mq` (publish/subscribe/queue) | **EXISTS** | JVM+Native+JS (MQ001 closed 01/09) |
 | Transactions | spring-tx | `kof.db` (`transaction {}`) | **EXISTS** | JVM (JDBC commit/rollback) + Native (SQLite) + JS (untyped 16/09) |
 | Scheduling | spring-context | `kof.scheduler` (`every`/`cancel` + `spawn`) | PARTIAL | JVM (ScheduledExecutor) + JS (setInterval) + Native (`SCHED001` closed 31/08); `at(expr)` = real 5-field UTC cron **or idiomatic duration** (`30m`, `90s`, `1d&30m`, `3a&6M...`; units `ms/s/m/h/d/M/a`, `&` composition, UTC calendar clamp for `M`/`a`, D-SCHED-DURATION 19/09; JVM + JS parity, `kof_duration_next_delay_ms`); Native refuses at compile time (`CRON001`) |

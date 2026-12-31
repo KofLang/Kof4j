@@ -212,12 +212,14 @@ class KofWebE2ETest extends KofWebPrograms {
 
     @Test
     void sseAndWsGapOnNative(@TempDir Path tempDir) throws IOException {
+        // §1159 (30/12): o SSE handler-scoped agora compila no x86-64
+        // (NativeWebSse: rota kind=1 + kof_web_sse_*); só o ws segue WEB004.
         Path source = tempDir.resolve("App.kf");
         Files.writeString(source, SRC_SSE_AND_WS_GAP_ON_NATIVE);
         CompilationResult result = driver.compile(source, tempDir.resolve("out"), Target.NATIVE);
         var diagnostics = result.diagnostics().getDiagnostics();
-        assertTrue(diagnostics.stream().anyMatch(d -> d.code().equals("WEB003")),
-                "Should have WEB003, got: " + diagnostics);
+        assertTrue(diagnostics.stream().noneMatch(d -> d.code().equals("WEB003")),
+                "SSE is implemented on Native x86-64 now, no WEB003: " + diagnostics);
         assertTrue(diagnostics.stream().anyMatch(d -> d.code().equals("WEB004")),
                 "Should have WEB004, got: " + diagnostics);
     }

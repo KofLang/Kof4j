@@ -349,6 +349,10 @@ public final class KofWeb {
             // programa Native com `import kof.web` de compilar (o inject de
             // pageRequest chama query()).
             case "kof_web_query" -> true;
+            // §1159 (30/12): SSE no x86-64 — o handler-scoped `sse(text)`
+            // escreve frames `data:` na conexão corrente (NativeWebSse:
+            // rota kind=1, kof_web_sse_send/kof_web_sse_event/closes).
+            case "kof_web_sse_send" -> true;
             // §1159 (20/11, fatia 3): headerSet segue recusado — o ASM da
             // fila de headers foi escrito mas o caminho de emissão tem um
             // bug de desreferenciamento não resolvido neste ciclo.

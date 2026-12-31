@@ -113,7 +113,7 @@ Documentation: `docs/stdlib/security.md`; tests: `KofSecurityTest` (22).
 - Targets: JVM ✅ (incl. ws/sse); Native ✅ base (Native web server in asm:
   `kof_web_*` — `NativeWebCore`/`Listen`/`Responses`/`Runtime`; proof
   `KofWebNativeE2ETest` 4/4 in the 09/12 gate; the tail remains per-feature
-  gaps — TLS `WEB002`, ws `WEB004`, sse `WEB003`); JS ✅ WEB001-T1
+  gaps — TLS `WEB002`, ws `WEB004`; sse ✅ 30/12 #1159 handler-scoped x86-64, cross `WEB003`); JS ✅ WEB001-T1
   (09/13: hostless GraalJS server — `kofWeb*` in `JsRuntimeUiWeb` + Java queue
   (Context thread-confined → event-loop in `kofWebListen`); since 30/12 (#1158,
   D-JS-WEB-TLS-WS) the transport is the raw-socket `KofJsWebServer` (HTTP/SSE/
@@ -195,7 +195,7 @@ Legend in the target columns: `y` = supported, `~` = partial, `–` = no.
 | content negotiation | `PLANNED` | — | — | — | — | — |
 | error handling | 404/500 + message | y | – | ✅ 03/09 (JS 404/500) | KofWebE2ETest | stdlib/stdlib-web.md |
 | WebSocket | ✅ `app.ws("/chat") { }` (JVM 30/08, JS 30/12 #1158 — RFC 6455 handshake + frame codec/masking) | y | – WEB004 | ✅ 30/12 (#1158 — `KofJsWebServer`/`KofJsWsConnection`: handshake + frames, 1 MiB cap, PING/PONG, close codes; `wsSend`/`wsMessage`) | KofWebWsE2ETest (11) + KofWebWsJsE2ETest (13) + KofWsFrameTest (7) | stdlib/stdlib-web.md |
-| SSE | ✅ `sse.send/event/close` (JVM, 08/30) | y | – WEB003 | ✅ handler-scoped 16/09 (`app.sse` + `send/event/close/isOpen` + `sse()`, framing/headers same as JVM; push after-return/multi-client = WEB003 residual) | KofWebSseE2ETest (7) · KofWebJsE2ETest sse (3) | stdlib/stdlib-web.md |
+| SSE | ✅ `sse.send/event/close` (JVM, 08/30; Native x86-64 ✅ 30/12 #1159 — route kind=1 any method, `data:`/`event:` frames + event-stream head, `send/event/close/isOpen`) | y | ✅ x86-64 30/12 #1159 (cross riscv64/aarch64 – WEB003) | ✅ handler-scoped 16/09 (`app.sse` + `send/event/close/isOpen` + `sse()`, framing/headers same as JVM; push after-return/multi-client = WEB003 residual) | KofWebSseE2ETest (7) · KofWebJsE2ETest sse (3) · NativeWebSseE2ETest (4) | stdlib/stdlib-web.md |
 | web limits/observability | ✅ `app.configure`/`app.stats` (JVM, 09/04) | y | – | – | KofWebHardeningTest (6) | stdlib/stdlib-web.md |
 | gRPC / GraphQL / SOAP | `EXTERNAL`/`PLANNED` (interop) | — | — | — | — | development/roadmap.md |
 | REST documentation (OpenAPI) | `PLANNED` | — | — | — | — | development/roadmap.md |

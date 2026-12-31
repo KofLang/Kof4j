@@ -107,6 +107,9 @@ final class ExpressionBuiltinInstanceCalls {
 
     static int lowerWeb(CompilerDriver driver, MethodCallExpr mc, List<KofOperation> ops,
                         String owner, int localIdx, List<IRLocalVariable> locals, Type recvType) {
+        if (KofWeb.isSseConnectionType(recvType)) {
+            return lowerNativeSse(driver, mc, ops, owner, localIdx, locals);
+        }
         List<Type> webArgTypes = new ArrayList<>();
         for (ExpressionNode arg : mc.arguments()) webArgTypes.add(ExpressionTyper.inferExprType(driver, arg, locals));
         KofWeb.WebCall webCall = KofWeb.instanceMethod(mc.methodName(), webArgTypes);
@@ -139,6 +142,11 @@ final class ExpressionBuiltinInstanceCalls {
                 return localIdx;
             }
             boolean nativeWebT1 = driver.target == Target.NATIVE && webT1Fn;
+            // §1159 (30/12): SSE no Native x86-64 (handler-scoped, como o JS):
+            // a rota kind=1 casa sem método e o handler escreve os frames com
+            // sse(text)/sse.send/sse.event. O cross segue WEB003 (sem runtime).
+            boolean nativeSseRoute = driver.target == Target.NATIVE
+                    && webCall.function().equals("kof_web_sse_route");
             // WEB001-T1 JS (13/09): routes HTTP + listen liberados no JS — o
             // runtime JsRuntimeUiWeb emite kofWebAppNew/Route/Listen (server
             // GraalJS real); SSE ✅ 16/09 handler-scoped (push pós-return do
@@ -157,7 +165,7 @@ final class ExpressionBuiltinInstanceCalls {
                         || webCall.function().equals("kof_web_ws_route")
                         || webCall.function().equals("kof_web_app_new"));
             if (driver.target != Target.JVM && driver.target != Target.ANDROID
-                    && !nativeWebT1 && !jsWebT1) {
+                    && !nativeWebT1 && !nativeSseRoute && !jsWebT1) {
                 String webCode = KofWeb.gapCode(webCall.function());
                 String webMsg = switch (webCode) {
                     case "WEB002" -> "web TLS: not available on the " + driver.target
@@ -528,6 +536,39 @@ final class ExpressionBuiltinInstanceCalls {
             ops.add(new KofCall(new Type.ClassType("dev.kof.runtime", "KofRuntime", List.of()),
                     call.function(), params, call.returnType(), KofCallKind.FUNCTION));
         }
+        return localIdx;
+    }
+
+    /**
+     * §1159 (30/12): chamadas no param sintético `sse` (SseConnection) no
+     * Native x86-64. O receptor já foi empilhado pelo lowerer — é descartado
+     * (pop) e a chamada vira a context-fn irmã (kof_web_sse_send/
+     * kof_web_sse_event) ou o estado open do runtime (close/isOpen). Modelo
+     * handler-scoped, como o host JS: os frames saem durante o handler.
+     */
+    static int lowerNativeSse(CompilerDriver driver, MethodCallExpr mc, List<KofOperation> ops,
+                              String owner, int localIdx, List<IRLocalVariable> locals) {
+        List<Type> argTypes = new ArrayList<>();
+        for (ExpressionNode arg : mc.arguments()) {
+            argTypes.add(ExpressionTyper.inferExprType(driver, arg, locals));
+        }
+        KofWeb.WebCall sseCall = KofWeb.sseConnectionMethod(mc.methodName(), argTypes);
+        if (sseCall == null) return localIdx;
+        String fn = switch (mc.methodName()) {
+            case "send" -> "kof_web_sse_send";
+            case "event" -> "kof_web_sse_event";
+            case "close" -> "kof_web_sse_close";
+            case "isOpen" -> "kof_web_sse_is_open";
+            default -> null;
+        };
+        if (fn == null) return localIdx;
+        ops.add(new KofPop());                       // receiver (sse) já empilhado
+        List<Type> paramTypes = new ArrayList<>();
+        for (ExpressionNode arg : mc.arguments()) {
+            paramTypes.add(ExpressionTyper.inferExprType(driver, arg, locals));
+            localIdx = ExpressionLowerer.emitExpression(driver, arg, ops, owner, localIdx, locals);
+        }
+        ops.add(new KofCall(KofWeb.APP, fn, paramTypes, sseCall.returnType(), KofCallKind.FUNCTION));
         return localIdx;
     }
 

@@ -366,13 +366,16 @@ class DomainGapCodesTest extends DomainGapPrograms {
     }
 
     @Test
-    void webSseOnNativeIsWeb003(@TempDir Path tmp) throws Exception {
-        assertGap(tmp, Target.NATIVE, "WEB003", """
+    void webSseOnCrossNativeIsWeb003(@TempDir Path tmp) throws Exception {
+        // §1159 (30/12): SSE handler-scoped landed on x86-64; cross keeps WEB003.
+        String src = """
             main() {
                 val app = web.app()
-                app.sse("/events") { return "x" }
+                app.sse("/events") { sse.send("x") }
             }
-            """);
+            """;
+        assertGap(tmp, Target.NATIVE_RISCV64, "WEB003", src);
+        assertGap(tmp, Target.NATIVE_AARCH64, "WEB003", src);
     }
 
     @Test
