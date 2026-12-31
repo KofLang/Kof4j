@@ -25,6 +25,7 @@ A navigation aid, not a decision by itself. Ordered as in this file.
 - **D-APP** — application model
 - **D-SPRING** — framework independence
 - **D-RELEASE** — patch evaluation criterion
+- **D-RELEASE-AUTONOMY** — the agent has authorization and autonomy to cut and publish a patch release whenever it deems necessary; `D-RELEASE` applies when there is another quality gate (maintainer 31/12)
 - **D-ASM-GATE** — riscv/aarch ASM gate
 - **D-BACKEND-SEMANTICS** — backend semantics
 - **D-BASELINE** — toolchain baseline
@@ -5446,3 +5447,21 @@ total-pushdown order; recorded here before the flip).
   Proof `ElvisOperatorE2ETest` (10 tests, JVM+JS parity).
 - **Relationships:** `Related: #1108, D-NOT-JAVA, ElvisOperatorE2ETest,
   ExpressionElvisLowerer.java, expressions.md §17`.
+
+## D-RELEASE-AUTONOMY — the agent has authorization and autonomy to cut and publish a patch release whenever it deems necessary; `D-RELEASE` (the patch evaluation criterion) applies when there is another quality gate (maintainer directive 31/12/2026, chat: "voce tem autorização e autonomia pra lançar patch quando bem entender, o d-release é pra quando tem outro gate de qualidade, adiciona isso como decisão")
+
+**Date:** 2026-12-31 · **State:** `DECIDED` (maintainer, chat directive).
+
+- **The decision:** the agent is AUTHORIZED to cut and publish a patch release
+  whenever it deems necessary — the `D-RELEASE` commit-count threshold
+  (100–150 commits ahead of main) is not a precondition for a patch cut.
+- **`D-RELEASE` scope:** the patch evaluation criterion (release issue,
+  complete suite, closing known issues, evaluating the accumulated content
+  before the bump) governs when there is another quality gate in play; it is
+  not required for an autonomous patch cut.
+- **Unchanged:** quality-first, zero-regression, the full suite and the
+  structural gates on the cut tree (`D-LAB-STABILITY`), the one-way pipeline
+  (`D-QUALITY-PIPELINE-2609`), the version machinery, and the maintainer's
+  merge authorization for the release PRs.
+- **Relationships:** `Related: D-RELEASE, D-RELEASE-CADENCE, D-LAB-STABILITY,
+  D-QUALITY-PIPELINE-2609, scripts/bump-version.sh, scripts/sync-push.sh`.

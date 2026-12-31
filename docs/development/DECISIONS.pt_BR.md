@@ -23,6 +23,7 @@ Auxílio de navegação, não é uma decisão por si só. Ordenado como neste ar
 - **D-APP** — modelo de aplicação
 - **D-SPRING** — independência de framework
 - **D-RELEASE** — critério de avaliação de patch
+- **D-RELEASE-AUTONOMY** — o agente tem autorização e autonomia para cortar e publicar um patch release quando julgar necessário; o `D-RELEASE` vale quando há outro gate de qualidade (mantenedora 31/12)
 - **D-ASM-GATE** — gate de ASM riscv/aarch
 - **D-BACKEND-SEMANTICS** — semântica de backend
 - **D-BASELINE** — baseline da toolchain
@@ -5442,3 +5443,21 @@ exemplo de `?:` do D-NOT-JAVA).
   `ElvisOperatorE2ETest` (10 testes, paridade JVM+JS).
 - **Relações:** `Relaciona: #1108, D-NOT-JAVA, ElvisOperatorE2ETest,
   ExpressionElvisLowerer.java, expressions.pt_BR.md §17`.
+
+## D-RELEASE-AUTONOMY — o agente tem autorização e autonomia para cortar e publicar um patch release quando julgar necessário; o `D-RELEASE` (critério de avaliação de patch) vale quando há outro gate de qualidade (diretiva da mantenedora 31/12/2026, chat: "voce tem autorização e autonomia pra lançar patch quando bem entender, o d-release é pra quando tem outro gate de qualidade, adiciona isso como decisão")
+
+**Data:** 2026-12-31 · **Estado:** `DECIDIDO` (mantenedora, diretiva de chat).
+
+- **A decisão:** o agente está AUTORIZADO a cortar e publicar um patch release
+  quando julgar necessário — o limiar de commits do `D-RELEASE` (100–150
+  commits à frente da main) não é pré-condição de um corte de patch.
+- **Escopo do `D-RELEASE`:** o critério de avaliação de patch (issue de
+  release, suíte completa, fechamento dos known issues, avaliação do conteúdo
+  acumulado antes do bump) governa quando há outro gate de qualidade em jogo;
+  não é exigido para um corte de patch autônomo.
+- **Inalterado:** quality-first, zero-regression, a suíte completa e os gates
+  estruturais na árvore do corte (`D-LAB-STABILITY`), a esteira unidirecional
+  (`D-QUALITY-PIPELINE-2609`), a maquinaria de versão, e a autorização de
+  merge da mantenedora para os PRs de release.
+- **Relações:** `Relaciona: D-RELEASE, D-RELEASE-CADENCE, D-LAB-STABILITY,
+  D-QUALITY-PIPELINE-2609, scripts/bump-version.sh, scripts/sync-push.sh`.
