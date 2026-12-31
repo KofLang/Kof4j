@@ -22,6 +22,7 @@ Target-specific · Unspecified · Planned**.
 | Keywords (list) | Stable | `Lexer.java:13-74` |
 | `sealed`/`permits` | **Absent** (dead tokens removed from the lexer; `sealed class S {}` → `PARSE010`) | `deadTokensGiveCleanLexerError` (SG-002) |
 | `fn`/`fun`/`func` (prefix **and any name position**) | **Stable** (rejected with `PARSE085`, SG-001 resolved 06/09; #330 extended to names) | `FunctionSyntaxTest` (15) |
+| Elvis `?:` (`a ?: b`) | **Stable** (D-ELVIS, #1108; precedence 0 right-assoc; left evaluated once) | `ElvisOperatorE2ETest` (10, JVM+JS parity) |
 
 ### Type system
 | Feature | Status | Test evidence |

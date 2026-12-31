@@ -5416,22 +5416,23 @@ do total-pushdown; registrado aqui antes do flip).
 - **Relações:** `Relaciona: #1159, KofWeb.sseConnectionMethod,
   NativeWeb*.java`.
 
-## D-ELVIS — o operador elvis `a ?: b` entra na linguagem: `a` quando não-nulo, senão `b` (decisão da mantenedora D-ELVIS, 05/11/2026, citada pela issue #1108; landed `9e4de40dc`, 26/12/2026)
+## D-ELVIS — o operador elvis `a ?: b` faz parte da superfície da linguagem (decisão da mantenedora 05/11/2026; implementado 26/12/2026, fix de avaliação única + tipagem 30/12/2026)
 
-**Data:** 2026-11-05 · **Estado:** `DECIDIDO` (issue #1108).
+**Data:** 2026-11-05 · **Estado:** `DECIDIDO` (issue #1108; substitui o
+exemplo de `?:` do D-NOT-JAVA).
 
-- **A decisão:** `a ?: b` devolve `a` quando `a` não é `null`, senão `b` — o
-  valor padrão para um opcional. Supera o exemplo de `?:` do `D-NOT-JAVA`
-  (`?:` deixa de ser forma estrangeira).
-- **Semântica:** direito-associativo (`a ?: b ?: c` = `a ?: (b ?: c)`), na
-  menor precedência binária (abaixo de `||`; a atribuição é parseada fora do
-  laço binário, então `x = a ?: b` atribui o elvis inteiro). É baixado em
-  tempo de parse para a if-expression existente `if (a != null) a else b`,
-  então tipa e baixa nos quatro alvos (JVM, Script, JS, Native). O operando
-  direito só é avaliado quando `a` é `null`; com `a` não-nulável a expressão
-  é o próprio `a`.
-- **Não entra:** `x?.y` (safe call), `x!!`, `??` (null-coalesce) seguem
-  formas estrangeiras SG-002.
-- **Prova viva:** `ElvisOperatorE2ETest` 6/6 (paridade JVM + JS).
-- **Relações:** `Relaciona: #1108, D-NOT-JAVA, SG-002,
-  docs/language-reference/expressions.md §16, ExpressionElvisLowerer.java`.
+- **A decisão:** `a ?: b` avalia `a` uma vez e o devolve quando não é null,
+  senão avalia e devolve `b` (curto-circuito); right-associativo na
+  precedência 0 (abaixo de `||`), token `ELVIS`. O tipo do resultado é o
+  join de `stripNull(a)` com `b`, nulável só quando `a` pode ser null E `b`
+  é nulável (ou o literal `null`).
+- **Por quê:** o desugar do parser em `if (a != null) a else b` duplicava o
+  nó e re-avaliava `a` no ramo não-nulo (`f() ?: d` chamava f() duas
+  vezes); chamada à esquerda tipava o resultado como `Object` (SEM010).
+- **Implementação:** o parser mantém `BinaryExpr("?:")`; o lowering é
+  `ExpressionElvisLowerer` (esquerda num local temporário + join de if-expr
+  sobre o temporário); a regra de tipo é
+  `SemBinaryResultTyper.inferElvisResultType`. Prova
+  `ElvisOperatorE2ETest` (10 testes, paridade JVM+JS).
+- **Relações:** `Relaciona: #1108, D-NOT-JAVA, ElvisOperatorE2ETest,
+  ExpressionElvisLowerer.java, expressions.pt_BR.md §17`.

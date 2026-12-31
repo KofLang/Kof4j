@@ -112,7 +112,9 @@ String findOrThrow(Int id) {
   (antes `s.length`/`s.substring(...)` com narrowing emitiam
   `getfield "?".length`/`"".substring` → erro de launcher/`ClassFormatError`).
 - ✅ `Map.get` → `V?`, `readFile`/`readText`/`readLine` → `String?`.
-- 🚧 Flow analysis mais profundo e operadores `?.` / `?:` ainda planejados.
+- ✅ Elvis `a ?: b` (valor ou default quando null; D-ELVIS, #1108) — ver
+  [expressions](../docs/language-reference/expressions.pt_BR.md) §17.
+- 🚧 Flow analysis mais profundo e o operador `?.` ainda planejados.
 
 ## Exercícios
 

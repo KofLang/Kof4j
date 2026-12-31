@@ -138,6 +138,7 @@ var status = if (ativo) "online" else "offline"
   posição de expressão → `PARSE044` (*probe*).
 - Os dois braços devem ter tipo comum (senão `SEM012`/`SEM021`).
 - Não há operador ternário `c ? a : b` — `?` só é sufixo de tipo (*probe*).
+  Para "valor ou default quando null" use o operador elvis `a ?: b` (§17).
 
 ---
 
@@ -200,27 +201,36 @@ User.query(db) { where age > 18; orderBy name desc; limit 10 }
 
 ---
 
-## 16. Operador elvis: `a ?: b`
-
-- `a ?: b` devolve `a` quando `a` não é `null`, senão `b` — o valor padrão
-  para um opcional (`#1108`, `D-ELVIS`).
-- **Direito-associativo** e a menor precedência binária (abaixo de `||`):
-  `a ?: b ?: c` parseia como `a ?: (b ?: c)`. A atribuição é parseada fora do
-  laço binário, então `x = a ?: b` atribui o elvis inteiro.
-- **Curto-circuito**: `b` só é avaliado quando `a` é `null`. Quando `a` tem
-  tipo não-nulável a expressão é o próprio `a` (o lado direito nunca é
-  avaliado: `41 ?: g(1)` → `41`).
-- É **baixado em tempo de parse para `if (a != null) a else b`** (`IfExpr`),
-  então reusa a tipagem e o lowering da if-expression em **todos os quatro
-  alvos** (JVM, Script, JS, Native). Prova: `ElvisOperatorE2ETest` 6/6
-  (paridade JVM + JS).
-- `??` (null-coalesce), `x?.y` (safe call) e `x!!` seguem não-Kof (SG-002).
-
----
-
-## 17. Operações que NÃO são expressões
+## 16. Operações que NÃO são expressões
 
 - `throw` é statement (não produz valor).
 - `return`, `break`, `continue` são statements.
 - Atribuição não é expressão-valor (SEM027).
 - Não há `??`, `..`, `in`, `=>`, `~` (SG-002).
+
+---
+
+## 17. Operador elvis `a ?: b`
+
+`kof
+String? nick = getUserNick()
+String label = nick ?: "anonymous"
+`
+
+- Resultado: o valor da esquerda quando não é null, senão o valor da direita —
+  `a ?: b` devolve `a` se `a != null`, senão `b` (D-ELVIS, #1108).
+- O operando esquerdo é avaliado **uma vez**; o direito só é avaliado quando o
+  esquerdo é null (curto-circuito). Para esquerdo não-nulável o direito nunca
+  é avaliado.
+- Precedência 0 e **right-associativo**: `a ?: b ?: c` = `a ?: (b ?: c)`,
+  abaixo de `||` (grammar §5.1). Parentetize dentro de operadores mais fortes.
+  A atribuição é parseada fora do laço binário, então `x = a ?: b` atribui o
+  elvis inteiro.
+- Tipo: a esquerda contribui seu tipo **não-nulo**; o resultado é o join com a
+  direita e só é nulável se a esquerda pode ser null E a direita é nulável (ou
+  o literal `null`). `String? ?: String` → `String`; `Int? ?: Int` → `Int`.
+- Testa **null**, não truthiness: `b ?: c` com `b: Bool` é `b` (mesmo `false`).
+- Lowering: `ExpressionElvisLowerer` (avalia `a` num temporário e usa o join
+  de if-expr sobre o temporário) — paridade JVM/Native/JS, prova
+  `ElvisOperatorE2ETest`.
+- `?.` (safe call), `!!`, `??` continuam **ausentes** (SG-002).

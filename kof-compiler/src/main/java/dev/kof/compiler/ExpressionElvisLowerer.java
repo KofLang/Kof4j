@@ -3,8 +3,8 @@ package dev.kof.compiler;
 import java.util.List;
 
 /**
- * Lowering do operador elvis {@code a ?: b} (issue #1108) — extraído de
- * {@code ExpressionBinaryLowerer} para o gate check_500 (a classe passou de
+ * Lowering do operador elvis {@code a ?: b} (issue #1108, D-ELVIS) — extraído
+ * de {@code ExpressionBinaryLowerer} para o gate check_500 (a classe passou de
  * 599 linhas com a fatia do operador).
  */
 final class ExpressionElvisLowerer {
@@ -12,19 +12,22 @@ final class ExpressionElvisLowerer {
     private ExpressionElvisLowerer() {}
 
     /**
-     * Elvis operator `a ?: b` — se `a` pode ser null: avalia `a`, se != null
-     * retorna `a` (curto-circuito), senao avalia e retorna `b`.
-     * Para tipos nao-nullable: retorna `a` diretamente, a direita nunca e
-     * avaliada.
+     * Elvis operator `a ?: b` — se `a` pode ser null: avalia `a` UMA vez num
+     * temporário; se != null o resultado é o temporário, senão avalia e
+     * retorna `b` (curto-circuito). Para tipos não-nullable: retorna `a`
+     * diretamente, a direita nunca é avaliada.
      *
-     * <p>O null-check e' um CJMP sobre o par (a, null) com dois rotulos:
-     * {@code notNull} re-avalia o left e salta ao fim; {@code null} emite o
-     * right (o valor fica na pilha).
+     * <p>O null-check + retorno é um if-expression sintético
+     * {@code if (tmp != null) tmp else b} sobre o temporário — reusa o
+     * narrowing/join/box-unbox do lowering de if-expr nos 4 alvos. O left não
+     * é re-avaliado (o desugar em if-expr duplicava o nó: `f() ?: d` chamava
+     * f() duas vezes; #1108 fix 30/12).
      */
     static int lower(CompilerDriver driver, BinaryExpr bin, List<KofOperation> ops,
                      String owner, int localIdx, List<IRLocalVariable> locals) {
         Type leftType = ExpressionTyper.inferExprType(driver, bin.left(), locals);
-        boolean canBeNull = ExpressionBinaryPredicates.isMaybeNullType(leftType);
+        boolean canBeNull = leftType instanceof Type.NullableType
+                || leftType instanceof Type.UnknownType;
 
         if (!canBeNull) {
             // Tipo nao-nullable: a direita nunca e avaliada (curto-circuito).
@@ -32,32 +35,18 @@ final class ExpressionElvisLowerer {
             return localIdx;
         }
 
-        LabelId labelNotNull = LabelId.create();
-        LabelId labelNull = LabelId.create();
-        LabelId labelEnd = LabelId.create();
+        int tmpIdx = Math.max(localIdx, CompilerTroolean.nextFreeLocalIndex(locals));
+        String tmpName = "$kelvis" + tmpIdx;
+        locals.add(new IRLocalVariable(tmpIdx, tmpName, leftType));
+        localIdx = tmpIdx + 1;
 
-        // [a] -> [a, null] -> CJMP consome ambos e pula
-        //   a == null  -> labelNull  (avalia e retorna b)
-        //   a != null  -> labelNotNull (re-avalia e retorna a)
         localIdx = ExpressionLowerer.emitExpression(driver, bin.left(), ops, owner, localIdx, locals);
-        localIdx = ExpressionLowerer.emitExpression(driver,
-                new LiteralExpr(bin.position(), ConcreteLiteralKind.NULL, "null"),
-                ops, owner, localIdx, locals);
-        // Compara `a` com null. Se `a != null` (NE=true), pula para labelNotNull
-        // (retorna a). Se `a == null` (NE=false), cai para labelNull (avalia b).
-        Type jumpType = leftType instanceof Type.NullableType nt ? nt.inner() : leftType;
-        ops.add(new KofConditionalJump(KofComparison.NE, jumpType, labelNotNull, labelNull));
+        ops.add(new KofStoreLocal(leftType, tmpIdx));
 
-        // labelNotNull: pilha vazia -> re-avaliar left -> [a] -> JUMP(end)
-        ops.add(new KofLabel(labelNotNull));
-        localIdx = ExpressionLowerer.emitExpression(driver, bin.left(), ops, owner, localIdx, locals);
-        ops.add(new KofJump(labelEnd));
-
-        // labelNull: pilha vazia -> emit(right) -> [b]
-        ops.add(new KofLabel(labelNull));
-        localIdx = ExpressionLowerer.emitExpression(driver, bin.right(), ops, owner, localIdx, locals);
-
-        ops.add(new KofLabel(labelEnd));
-        return localIdx;
+        IdentifierExpr tmpRef = new IdentifierExpr(bin.position(), tmpName);
+        BinaryExpr cond = new BinaryExpr(bin.position(), "!=", tmpRef,
+                new LiteralExpr(bin.position(), ConcreteLiteralKind.NULL, "null"));
+        IfExpr ie = new IfExpr(bin.position(), cond, tmpRef, bin.right());
+        return ExpressionLowerer.emitExpression(driver, ie, ops, owner, localIdx, locals);
     }
 }

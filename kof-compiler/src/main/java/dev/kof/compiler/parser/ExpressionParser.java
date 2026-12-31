@@ -70,21 +70,19 @@ public class ExpressionParser {
             // recebe o operador de volta. O tipo-função (`() -> Int`) já é
             // coberto por parseTypeRef→parseFunctionTypeRef (bug 127).
             // `?:` (elvis) é direito-associativo: `a ?: b ?: c` = `a ?: (b ?: c)`,
-            // então o lado direito usa a mesma precedência (não prec + 1). Desguga
-            // para `if (a != null) a else b` — reusa o lowering de if-expression
-            // que ja lida com null-check corretamente nos 4 alvos.
-            ExpressionNode right = ("as".equals(op) || "instanceof".equals(op) || "?:".equals(op))
-                    ? ("as".equals(op) || "instanceof".equals(op))
-                            ? new IdentifierExpr(ctx.pos(), TypeParser.parseTypeRef(ctx))
-                            : ExpressionParser.parseBinary(ctx, prec)
-                    : ExpressionParser.parseBinary(ctx, prec + 1);
-            if ("?:".equals(op)) {
-                BinaryExpr cond = new BinaryExpr(ctx.pos(), "!=", left,
-                        new LiteralExpr(ctx.pos(), ConcreteLiteralKind.NULL, "null"));
-                left = new IfExpr(ctx.pos(), cond, left, right);
+            // então o lado direito usa a mesma precedência (não prec + 1). O nó
+            // fica como BinaryExpr — o lowering (ExpressionElvisLowerer) avalia o
+            // left UMA vez num temporário (o desugar em if-expr duplicava o nó e
+            // re-avaliava o left no ramo não-nulo: `f() ?: d` chamava f() 2x).
+            ExpressionNode right;
+            if ("as".equals(op) || "instanceof".equals(op)) {
+                right = new IdentifierExpr(ctx.pos(), TypeParser.parseTypeRef(ctx));
+            } else if ("?:".equals(op)) {
+                right = ExpressionParser.parseBinary(ctx, prec);
             } else {
-                left = new BinaryExpr(ctx.pos(), op, left, right);
+                right = ExpressionParser.parseBinary(ctx, prec + 1);
             }
+            left = new BinaryExpr(ctx.pos(), op, left, right);
         }
         return left;
     }

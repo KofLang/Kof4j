@@ -218,8 +218,8 @@ The lexer uses **maximal munch** with 1–3 character lookahead.
 
 `( ) { } [ ] ; , . :` → `LPAREN RPAREN LBRACE RBRACE LBRACKET RBRACKET
 SEMICOLON COMMA DOT COLON`. In addition `::` (`COLON_COLON`), `?` (`QUESTION`),
-`@` (`AT`), `_` (`UNDERSCORE`), `...` (`ELLIPSIS`), `=>` (`DOUBLE_ARROW`),
-`|>` (`PIPE_LINE`).
+`@` (`AT`), `_` (`UNDERSCORE`), `...` (`ELLIPSIS`),
+`=>` (`DOUBLE_ARROW`), `|>` (`PIPE_LINE`).
 
 ### 5.3 Lexical tokens that the syntax does not use (SG-002)
 
@@ -230,8 +230,8 @@ nullable types). Observable consequences:
 
 - `~5` → `PARSE041` (*probe*) — there **is no** bitwise complement.
 - `a => b` → `PARSE041` — only `->` exists.
-- `x ?? y` → `PARSE041` (*probe*) — there **is no** null-coalescing (`?:` is
-  the elvis operator since `D-ELVIS`, §16 of expressions.md).
+- `x ?? y` → `PARSE041` (*probe*) — there **is no** null-coalescing
+  (the elvis `x ?: y` exists since D-ELVIS, grammar §5.1).
 - `1..3` → `PARSE039` (*probe*) — there **is no** range operator.
 - `1 in s` → `PARSE029` (*probe*) — there **is no** `in` operator in an expression
   (`in` is only a contextual word inside `for (var x in coll)`).

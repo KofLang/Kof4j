@@ -130,8 +130,7 @@ public final class SemBinaryResultTyper {
             return right;
         }
         if ("?:".equals(operator)) {
-            // Elvis `a ?: b` — o resultado e o tipo da esquerda (nullable ou nao).
-            return left;
+            return inferElvisResultType(null, left, right, null);
         }
         if (Type.isString(left) || Type.isString(right)) {
             if ("+".equals(operator)) {
@@ -208,5 +207,35 @@ public final class SemBinaryResultTyper {
             case "int", "long", "byte", "short", "float", "double", "char", "bool": return true;
             default: return false;
         }
+    }
+
+    /**
+     * D-ELVIS (#1108): tipo de resultado do elvis {@code a ?: b}. O left
+     * entrega o valor SEM a nulabilidade (o ramo não-nulo o garante), então o
+     * resultado é o join de {@code stripNull(left)} com o right; só é nullável
+     * quando o left pode ser null E o right é nullável (ou o literal
+     * {@code null}). O desugar antigo em `if (a != null) a else b` só
+     * narrowava identificadores — `g() ?: "d"` (chamada) caía em Object e
+     * dava SEM010.
+     */
+    static Type inferElvisResultType(SemanticAnalyzer sa, Type left, Type right,
+                                     ExpressionNode rightExpr) {
+        if (left instanceof Type.UnknownType) return left;
+        Type lbase = left instanceof Type.NullableType nt ? nt.inner() : left;
+        if (rightExpr instanceof LiteralExpr lit && lit.kind() == ConcreteLiteralKind.NULL) {
+            return new Type.NullableType(lbase);
+        }
+        if (right instanceof Type.UnknownType) return left;
+        boolean nullable = left instanceof Type.NullableType && right instanceof Type.NullableType;
+        Type rbase = right instanceof Type.NullableType nt2 ? nt2.inner() : right;
+        Type core;
+        if (lbase.equals(rbase)) {
+            core = lbase;
+        } else if (sa != null) {
+            core = HierarchyResolver.commonSupertype(sa, lbase, rbase);
+        } else {
+            return left;
+        }
+        return nullable ? new Type.NullableType(core) : core;
     }
 }

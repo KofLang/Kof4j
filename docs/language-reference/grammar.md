@@ -234,7 +234,7 @@ binary-op  = "||" | "&&" | "|" | "^" | "&"
            | "instanceof" | "as"
            | "<<" | ">>" | ">>>"
            | "+" | "-" | "*" | "/" | "%"
-           | "?:" ;                                                 (* `a ?: b` — right-assoc, D-ELVIS *)
+           | "?:" ;                                                 (* elvis, right-assoc, `ExpressionElvisLowerer` *)
 
 unary      = ( "spawn" | "await" | "!" | "-" | "++" | "--" ) , unary
            | postfix ;                                              (* `ExpressionParser.parseUnary` *)
@@ -264,7 +264,8 @@ lambda-body   = block | expression , [ ";" ] ;                      (* `LambdaPa
 ### 5.1 Precedence and associativity (exact — ExpressionParser (precedence table))
 
 Higher precedence at the top. **All binaries are left-associative**
-(`parseBinary(prec+1)`); assignment is **right-associative**.
+(`parseBinary(prec+1)`), except `?:` (right-associative, D-ELVIS); assignment
+is **right-associative** and sits below every binary.
 
 | Prec | Operators | Assoc |
 |---|---|---|
@@ -276,8 +277,8 @@ Higher precedence at the top. **All binaries are left-associative**
 | 3 | `\| ^` | left |
 | 2 | `&&` | left (short-circuit) |
 | 1 | `\|\|` | left (short-circuit) |
-| 0 | `?:` (elvis, D-ELVIS) | **right** |
-| 0 | `= +=` … | **right** |
+| 0 | `?:` (elvis) | **right** (short-circuit on the null branch) |
+| — | `= +=` … (assignment, not a binary) | **right** |
 
 > `instanceof` and `as` have the **same** precedence (5) and are left-assoc in
 > the parser, but the lowering **breaks the chaining** on them (bug 13,
@@ -302,10 +303,11 @@ in JVM/Native, via native operators in JS (SG-006 ✅ FIXED 09/09).
 
 ### 5.3 Operators that do NOT exist (SG-002, verified by probe)
 
-`~` (bitwise NOT), `??` (null-coalesce), `..` (range), `in` (membership in an
-expression), `=>`, `::`, `|>`, `...`. All produce a parse error. For
-membership use `setOf(…).contains(x)` (the language idiom). The elvis `?:`
-exists since `D-ELVIS` (§16 of expressions.md).
+`~` (bitwise NOT), `??` (null-coalesce), `..` (range), `in`
+(membership in an expression), `=>`, `::`, `|>`, `...`. All produce a parse
+error. For membership use `setOf(…).contains(x)` (the language idiom).
+The elvis operator `?:` DOES exist since D-ELVIS (#1108) — see the precedence
+table above and `ExpressionElvisLowerer`.
 
 ---
 

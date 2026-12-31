@@ -93,4 +93,79 @@ class ElvisOperatorE2ETest extends JsParityRunSupport {
                 }
                 """, "happy\njoyful", tempDir, "elvisChain");
     }
+
+    @Test
+    void elvisEvaluatesLeftOnce(@TempDir Path tempDir) throws IOException {
+        // #1108: o desugar antigo em if-expr re-avaliava o left no ramo
+        // nao-nulo (`next() ?: d` chamava next() 2x). O temporario avalia 1x.
+        assertBoth("""
+                class C {
+                    Int n = 0
+                    String? next() {
+                        n = n + 1
+                        return "v" + n
+                    }
+                }
+                main() {
+                    var c = new C()
+                    println(c.next() ?: "d")
+                    println(c.n)
+                }
+                """, "v1\n1", tempDir, "elvisOnceNonNull");
+    }
+
+    @Test
+    void elvisEvaluatesLeftOnceWhenNull(@TempDir Path tempDir) throws IOException {
+        assertBoth("""
+                class C {
+                    Int n = 0
+                    String? next() {
+                        n = n + 1
+                        return null
+                    }
+                }
+                main() {
+                    var c = new C()
+                    println(c.next() ?: "d")
+                    println(c.n)
+                }
+                """, "d\n1", tempDir, "elvisOnceNull");
+    }
+
+    @Test
+    void elvisCallLeftTypedResult(@TempDir Path tempDir) throws IOException {
+        // #1108: chamada a esquerda (nao-identificador) nao caia em narrowing
+        // de if-expr — o resultado tipava Object e dava SEM010. Agora o tipo
+        // e stripNull(left) join right: String e Int (nao-nulos).
+        assertBoth("""
+                String? g() { return null }
+                Int? h() { return null }
+                String f() { return g() ?: "d" }
+                Int k() { return h() ?: -1 }
+                main() {
+                    println(f())
+                    println(k())
+                }
+                """, "d\n-1", tempDir, "elvisCallTyped");
+    }
+
+    @Test
+    void elvisIssueReproUserLabel(@TempDir Path tempDir) throws IOException {
+        // repro exato da issue #1108.
+        assertBoth("""
+                class User {
+                    String? nick
+                    public constructor(String? nick) {
+                        this.nick = nick
+                    }
+                    String label() {
+                        return nick ?: "anonymous"
+                    }
+                }
+                main() {
+                    println(new User("mel").label())
+                    println(new User(null).label())
+                }
+                """, "mel\nanonymous", tempDir, "elvisIssueRepro");
+    }
 }
