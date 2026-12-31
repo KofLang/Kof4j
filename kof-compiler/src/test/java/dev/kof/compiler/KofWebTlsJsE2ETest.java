@@ -17,9 +17,9 @@ import static dev.kof.compiler.TlsTestSupport.*;
  * D-JS-WEB-TLS-WS (maintainer 25/12, issue #1158): TLS on the KofJS web
  * server — {@code app.listenSecure(port)} (self-signed, via keytool like the
  * JVM) and {@code app.listenSecure(port, certPem, keyPem)} (the user's own
- * PKCS#8 PEM pair). The KofJS server is now an {@code HttpsServer} over the
- * same main-thread pump; the SSLContext builders live in
- * {@code dev.kof.runtime.KofJsWebTls}.
+ * PKCS#8 PEM pair). The KofJS server is now the raw-socket
+ * {@code dev.kof.runtime.KofJsWebServer} over the same main-thread pump;
+ * the SSLContext builders live in {@code dev.kof.runtime.KofJsWebTls}.
  */
 class KofWebTlsJsE2ETest {
 

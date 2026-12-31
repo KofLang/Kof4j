@@ -57,7 +57,7 @@ CONC001, JSN00x) — nunca comportamento silenciosamente diferente.
 | `kof.time` | ✅ | `now()`, `sleep`, `interval`/`cancel` (3 targets — JS via fila cooperativa bombeada por `time.sleep`, TIME001 fechado) + calendário civil `isLeapYear/daysInMonth/dayOfWeek/daysBetween` (4 alvos) + `addDays`/`diffDays` em data ISO (5 alvos: JVM/Script `java.time` + JS algoritmo civil + x86 asm `RuntimeTimeIso` + riscv/aarch B33 — TIME002 fechado 11/09) — `KofTimeE2ETest` |
 | `kof.json` | ✅ | encode/decode; objetos/records JVM+Native+JS (JSN002), Float/Double + arrays `Double[]`/`Float[]` (JSN001) e arrays `Int[]/Long[]/Bool[]/String[]` (JSN003) — Native completo 31/08 |
 | `kof.http` | ✅ | `kof serve` (KofHttpServer, thread pool) — JVM; `kof.http` client `http.get/post/put/delete/patch/options/status` — JVM/JS/**Native 03/09** (HTTP/1.1 asm, `NativeHttpRuntime`, IPv4 só; https→throw); retry/circuit/timeout aceitam chamada mas só implementados em JVM/JS (`HTTP003`). **Assíncrono:** `var h = spawn http.get(url); await h` → `Handle<String>` nos 3 targets — no Node/browser é o único caminho real (fetch→Promise, §133; a chamada síncrona lá devolve o Promise cru — face síncrona não existe em JS puro, §133/HTTP003) |
-| `kof.web` | ✅ | `web.app()`, rotas, middleware `app.use`, `listenSecure(port)` TLS, `status(code[, body])`/`headerSet`, `app.ws` (WebSocket RFC 6455) + `app.sse` (SSE) — JVM (Native `WEB001/002` + `WEB003`/`WEB004`; base JS + SSE handler-scoped ✅ 16/09, residual `app.ws` = `WEB004`, push SSE pós-return = `WEB003` compile-time) |
+| `kof.web` | ✅ | `web.app()`, rotas, middleware `app.use`, `listenSecure(port)` TLS, `status(code[, body])`/`headerSet`, `app.ws` (WebSocket RFC 6455) + `app.sse` (SSE) — JVM + JS (`KofJsWebServer`: TLS ✅ 25/12, WS ✅ 30/12 #1158, SSE handler-scoped 16/09; residual `stats()` = `WEB001`, push SSE pós-return = `WEB003`) (Native `WEB001/002` + `WEB003`/`WEB004`) |
 | `kof.security` | ✅ (v1 + G9) | passwords, crypto, jwt, secrets, auth, security, rateLimit, sessions, apiKeys — 3 targets; free-list Native 27/08 — ver `docs/stdlib/security.md` |
 | `kof.concurrent` | ✅ | `spawn` (statement) + `val r = spawn f()` / `await r` (handle tipado) — JVM (virtual threads) + Native (pthread, 31/08, `CONC001` fechado) + JS event-loop (`CONC003` fechado 03/09) |
 | `kof.test` | ✅ | `kof test` (`test "nome" { }` nos 3 targets) + `assert` — `StructuredTestE2ETest` 12/12 (medido 11/10); a suíte oficial de equivalência é 90 casos / 360 checagens (`tests/run-golden.sh`, `test-architecture-plan`) |
@@ -110,12 +110,12 @@ Resumo executivo (0.5.0-beta, re-synced 17/09):
 |-----------|--------|
 | core/collections/io/time/json | DONE (3 targets; 0.2.0 acrescenta `map/filter/reduce` + pattern matching + `String?`) |
 | security (crypto, jwt, secrets, auth web + G9) | DONE (JVM/Native/JS core; web auth JVM; free-list Native 27/08) |
-| web server (`web.app()`) + `kof.http` client | DONE (JVM; `kof.http` JVM+JS + retry/circuit; WebSocket/SSE JVM) |
+| web server (`web.app()`) + `kof.http` client | DONE (JVM; `kof.http` JVM+JS + retry/circuit; WebSocket JVM+JS (JS 30/12), SSE JVM+JS handler-scoped) |
 | concurrency (`spawn` + `await`) | DONE (JVM + Native pthread (31/08) + JS event-loop (CONC003 03/09)) |
 | test (`assert`, `kof test` `test "nome" {}`) | DONE (3 targets; a suíte oficial de equivalência `tests/run-golden.sh` é 90 casos / 360 checagens — ver `test-architecture-plan`) |
 | observability | DONE (kof.observability: health/metrics/request IDs — JVM/Native/JS) |
 | `KofScript` / `KofCcompiler` / targets riscv64/aarch64 | DONE (KofScript 8, KofC 5, riscv64 toolchain estável) |
-| messaging (`kof.mq` 3 targets), scheduling (`scheduler` 3 targets — SCHED001 fechado 31/08), sessions, rate limiting, TLS, WebSocket/SSE (JVM), `kof.cache` (3 targets) | DONE (gaps reais: `WEB002` TLS, `WEB003/004` WS/SSE) |
+| messaging (`kof.mq` 3 targets), scheduling (`scheduler` 3 targets — SCHED001 fechado 31/08), sessions, rate limiting, TLS, WebSocket/SSE (JVM+JS), `kof.cache` (3 targets) | DONE (gaps reais: `WEB002` TLS Native, `WEB003/004` WS/SSE Native, `stats()` `WEB001` no JS) |
 | GC mark-sweep no Native | ✅ sweep real 03/09 (`kof_gc_mark` conservador stack+bss + `kof_gc_sweep` → free-list + `kof_gc_collect_now` manual; `KofGcE2ETest` 9/9, medido 11/10). ✅ **auto-collect na exaustão pousou 19/09** (D1-A, §260 FECHADO: blanket-spill dos 15 GPRs + gate `kof_spawn_count==0` + flag one-shot; `a904317e`) |
 
 # 6. PRÓXIMAS ETAPAS (residual pós-0.2.0)
@@ -125,7 +125,7 @@ Resumo executivo (0.5.0-beta, re-synced 17/09):
 3. ~~MySQL/MariaDB native completo~~ — ✅ x86-64 fechado 22/09 (scramble + lenenc + handshake/query/prepared + as 13 faces ORM, F2d1–F2d7; cross riscv64/aarch64 aberto)
 4. Query DSL tipada `User.query { where age > 18 }` (nível 3 DATABASE_VISION)
 5. `kof fmt` (P5) + LSP completo + Debugger DWARF/JS source maps
-6. tracing / OpenTelemetry (WebSocket/SSE ✅ JVM e `kof.cache` ✅ 3 targets fechados 30/08)
+6. tracing / OpenTelemetry (WebSocket/SSE ✅ JVM+JS e `kof.cache` ✅ 3 targets fechados 30/08)
 
 Histórico fechado: G7 SECN004, G6 `kof.test` estruturado, G3 `kof.config` (JVM+Native), G2 `kof.http` (JVM+JS), G1 `kof.db`/`kof.orm` (SQLite + MySQL scramble), G4 `kof.validation`, G5 `kof.observability`, G8 `kof.time sleep/interval`, G10 security Native, G9 rateLimit/session/apiKey, G12 TLS, 0.2.0 pattern matching + `String?` + `List map/filter/reduce`.
 

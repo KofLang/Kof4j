@@ -376,19 +376,19 @@ class DomainGapCodesTest extends DomainGapPrograms {
     }
 
     @Test
-    void webWsOnNonJvmIsWeb004(@TempDir Path tmp) throws Exception {
-        assertGap(tmp, Target.JS, "WEB004", """
+    void webWsOnNativeIsWeb004(@TempDir Path tmp) throws Exception {
+        // #1158 (D-JS-WEB-TLS-WS): o JS implementa ws; o Native segue WEB004.
+        String src = """
             main() {
                 val app = web.app()
                 app.ws("/chat") { return "x" }
             }
-            """);
-        assertGap(tmp, Target.NATIVE, "WEB004", """
-            main() {
-                val app = web.app()
-                app.ws("/chat") { return "x" }
-            }
-            """);
+            """;
+        Path file = tmp.resolve("Main-" + System.nanoTime() + ".kf");
+        Files.writeString(file, src);
+        CompilationResult js = driver.compile(file, tmp.resolve("out-ws-js"), Target.JS);
+        assertTrue(js.success(), "JS implements app.ws (#1158): " + js.diagnostics().getDiagnostics());
+        assertGap(tmp, Target.NATIVE, "WEB004", src);
     }
 
     @Test

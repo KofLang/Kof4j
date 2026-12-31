@@ -5407,6 +5407,12 @@ total-pushdown order; recorded here before the flip).
   switched from `com.sun.net.httpserver.HttpServer` to `HttpsServer`
   (or an equivalent TLS socket wrapper); the JVM TLS helpers
   (`JvmRuntimeTlsServer.kof_web_ssl_context_pem`) are the reference.
+- **Implemented:** TLS 25/12 (`KofJsWebTls` + `app.listenSecure`). WebSocket
+  30/12 (#1158): the `com.sun.net.httpserver` server was replaced by the
+  raw-socket `KofJsWebServer` (`KofJsHttpExchange`, `KofJsHeaders`,
+  `KofJsWsConnection`) so the same port serves HTTP, SSE, WS and TLS;
+  `KofWeb.contextJsSupported` admits `wsSend`/`wsMessage`, the compile gate
+  keeps `WEB004` on Native only. Proof `KofWebWsJsE2ETest` 13/13.
 - **Relationships:** `Related: #1158, KofWeb.gapCode (WEB002/WEB004),
   JsRuntimeUiWeb.java, JvmRuntimeTlsServer.java`.
 

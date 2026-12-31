@@ -5403,6 +5403,12 @@ do total-pushdown; registrado aqui antes do flip).
   GraalJS de `com.sun.net.httpserver.HttpServer` para `HttpsServer` (ou
   um wrapper de socket TLS equivalente); os helpers TLS do JVM
   (`JvmRuntimeTlsServer.kof_web_ssl_context_pem`) são a referência.
+- **Implementado:** TLS 25/12 (`KofJsWebTls` + `app.listenSecure`). WebSocket
+  30/12 (#1158): o servidor `com.sun.net.httpserver` foi substituído pelo
+  `KofJsWebServer` raw-socket (`KofJsHttpExchange`, `KofJsHeaders`,
+  `KofJsWsConnection`), então a mesma porta serve HTTP, SSE, WS e TLS;
+  `KofWeb.contextJsSupported` admite `wsSend`/`wsMessage`, o gate de compile
+  mantém `WEB004` só no Native. Prova `KofWebWsJsE2ETest` 13/13.
 - **Relações:** `Relaciona: #1158, KofWeb.gapCode (WEB002/WEB004),
   JsRuntimeUiWeb.java, JvmRuntimeTlsServer.java`.
 

@@ -187,7 +187,7 @@ http.timeout(30)    // resilience (30/08): timeout/retry/circuit
 http.retry(3)
 http.circuit(5)
 
-// web server (JVM ✅; Native base ✅ 03/09 — TLS WEB002, ws WEB004, sse WEB003; JS base ✅ 16/09 — ws/sse = WEB004/WEB003)
+// web server (JVM ✅; Native base ✅ 03/09 — TLS WEB002, ws WEB004, sse WEB003; JS ✅ 16/09 + TLS 25/12 + ws 30/12 #1158 — stats() WEB001)
 var app = web.app()
 app.get("/users/:id") { return "user " + param("id") }
 return status(201, body())       // custom status per handler

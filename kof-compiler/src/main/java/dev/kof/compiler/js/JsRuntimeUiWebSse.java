@@ -13,7 +13,7 @@ public final class JsRuntimeUiWebSse {
     static String uiWebSseRuntime() {
         return """
             // ── WEB001 SSE no host GraalJS (16/09) — HANDLER-SCOPED ──
-            // O pump JS é single-thread cooperativo (KofJsWebQueue): um
+            // O pump JS é single-thread cooperativo (KofJsWebServer): um
             // exchange por vez na main-thread. Logo os eventos são escritos
             // DURANTE o corpo do handler e o stream fecha no retorno dele —
             // push assíncrono pós-return (o modelo ThreadLocal do JVM, onde

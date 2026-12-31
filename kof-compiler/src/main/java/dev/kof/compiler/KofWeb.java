@@ -373,16 +373,20 @@ public final class KofWeb {
     /** #104 item (16/09): funções de contexto que o runtime WEB JS
      *  (JsRuntimeUiWeb + JsRuntimeOps ramo `kof_web_`) realmente emite.
      *  param/query/header/body/method/path/status/headerSet/setHeader são
-     *  reais (leem o request/response corrente); sse/wsSend/wsMessage/stats
-     *  NÃO têm símbolo — antes caíam no `kofWebStub` (return 0 SILENCIOSO,
-     *  R6). Agora viram gap em tempo de compilação, como o gate nativo. */
+     *  reais (leem o request/response corrente); sse (16/09) e
+     *  wsSend/wsMessage (#1158) têm runtime; stats NÃO tem símbolo — antes
+     *  caía no `kofWebStub` (return 0 SILENCIOSO, R6). Agora vira gap em
+     *  tempo de compilação, como o gate nativo. */
     static boolean contextJsSupported(String function) {
         return switch (function) {
             case "kof_web_param", "kof_web_query", "kof_web_header",
                  "kof_web_body", "kof_web_method", "kof_web_path", "kof_web_remote_addr",
                  "kof_web_status", "kof_web_header_set",
                  // WEB001 SSE (16/09): sse(text) handler-scoped no host JS.
-                 "kof_web_sse_send" -> true;
+                 "kof_web_sse_send",
+                 // #1158 (D-JS-WEB-TLS-WS): wsSend/wsMessage no host JS —
+                 // o KofJsWebServer faz handshake/codec, o pump despacha TEXT.
+                 "kof_web_ws_send", "kof_web_ws_message" -> true;
             default -> false;
         };
     }
