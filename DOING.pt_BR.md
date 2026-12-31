@@ -4417,3 +4417,5 @@ NEXT STEP: próximo ciclo de triagem (agendamento) — varrer as 13 issues abert
 > **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1223 + §1278 FECHADOS 31/12 (executado no 1.0.0-RC-1); contagem viva 36 -> 34.** §1223: `OutPointerHandleE2ETest` 3/3 (sem SEGFAULT; faces JVM + cross). §1278: `json.decode<List<Record>>` no native imprime 2/b == JVM/Script; `NativeJsonRecordListE2ETest` 1/1. Contagem 36->34, gates rc=0.
 
 > **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1230 FECHADO 31/12 COMO NÃO-REPRODUZÍVEL (executado no 1.0.0-RC-1); contagem viva 34 -> 33.** `main(String[] args)` + `listOf("a","b","c")` → `n=3 a=a` 12/12 execuções; sonda do laço de trim → `a b1 [a] [] [b]` 12/12 no native x86-64. Gates rc=0.
+
+> **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1274 + §1282–§1287 + §1172 FECHADOS 31/12 (executado no 1.0.0-RC-1); contagem viva 33 -> 25.** §1274: recursão sem base → `STACK001: stack overflow - recursion too deep`, exit 1 (guarda §1292). §1282–§1287/§1172: fix (c) §1288 CONC0xx recusa extern-em-spawn no cross (sondado native.riscv64); #1172 fechada. Gates rc=0.
