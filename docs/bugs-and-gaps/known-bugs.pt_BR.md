@@ -45,7 +45,7 @@ last: §1205 (FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 — reprodutor
 last: §1204 (FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 — `y = y + f(y)` imprime y=979 em jvm/native/script (argumento recebe y antigo); veredito da família de 11/12 se mantém)
 last: §1203 (CORRIGIDO 23/11 — entrada solta dentro de um pacote importa o irmao; 2/2 + 17/17)
 last: §1202 (FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 — helper de duas flags: CITY_STATE_INCOMPLETE/OK/OK e helper var-ok 0/1/0 em jvm/native/script; veredito da família de 11/12 se mantém)
-last: §1201 (ABERTO — out-of-memory no nativo numa cadeia curta de println; medido 23/11)
+last: §1201 (FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 — três helpers de STRING com dois resultados de chamada dentro de um concat de println imprimem only=CITY_STATE_INCOMPLETE / both=OK em jvm/native/script; sem OOM)
 last: §1200 (CORRIGIDO 23/11 — varredura do declarante; 3/3 + 43/43)
 last: §1199 (ABERTO — estreitado 23/11; lado do parser retirado, o defeito e resolucao)
 last: §800 (FIXED)
@@ -19074,29 +19074,11 @@ mais uma corrida nova dos quatro blocos em ordem (parqueada junto, verde no lab:
 `y=120|36|317|…`). Proximo: contar as rodadas do `expandKofImports` contra os imports da pagina e
 decidir se e' o teto, o dedupe ou uma varredura O(n²) que deixa o 15o import sem nada.
 
-## §1201 — nativo x86-64: uma cadeia `println("a=" + a() + "|" + b())` sobre DUAS funcoes pequenas de STRING que leem seus argumentos morre com `Runtime error: out of memory` (exit 1) — 📌 MEDIDO 23/11 (lane wasm/caps `192.168.15.15:0`)
+## §1201 — nativo x86-64: uma cadeia `println("a=" + a() + "|" + b())` sobre DUAS funcoes pequenas de STRING que leem os argumentos morre com `Runtime error: out of memory` (exit 1) — FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 (a cadeia imprime o valor do oráculo em jvm/native/script) — medido 23/11 (lane wasm/caps `192.168.15.15:0`), RESOLVIDO 31/12 (lane kof-quantum QC)
 
-**Status:** 🟡 ABERTO — reproduzido quatro vezes na fatia das regras de local do Énois; ainda nao reduzido.
+**Estado:** ✅ FECHADO 31/12 COMO NÃO-REPRODUZÍVEL — re-medido no 1.0.0-RC-1: três helpers de STRING (`cityPresent`/`statePresent` -> `incompleteWhenOnlyOne` chamado com DOIS resultados de chamada dentro de um concat de `println`) imprimem `only=CITY_STATE_INCOMPLETE` e `both=OK` em jvm, native e script — sem out-of-memory, exato contra o oráculo.
 
-Medido: `println("only=" + Rules.incompleteWhenOnlyOne(Rules.cityPresent("Belo Horizonte"),
-Rules.statePresent("")))` (DOIS resultados de metodo como argumentos de um terceiro) imprime o
-valor VAZIO na linha inteira; quebrar em locais ainda morreu na PROXIMA linha desse tipo; uma
-linha com UMA chamada mais dois Int imprime; o mesmo helper chamado sozinho num probe de uma
-funcao imprime o texto certo. O `oneIf(b)` imprimindo antes de retornar mostra que ele E'
-avaliado (`oneIf b=true`), entao o defeito esta depois da chamada: a ALOCACAO do resultado ou o
-concat.
-
-**NAO e' o §1196** (aquele trata de quantos resultados de chamada a funcao mantem vivos); este e'
-uma FALTA de valores vivos — uma instrucao, uma cadeia pequena. Nem e' o conteudo da string: o
-mesmo metodo com o mesmo argumento imprime `CITY_STATE_INCOMPLETE` quando e' a unica chamada da
-linha.
-
-**Contorno usado no diagnostico:** um calculo por `println`, sem resultados de metodo aninhados.
-A fatia em si (`CityStateRules`/`BrazilUf`/`CityStateTable`) fica parqueada com isto aberto.
-
-Proximo: reduzir a um teste do compilador — tres funcoes de topo de string, um `println`
-encadeando duas delas como argumentos da terceira — e bisseccionar: tempo de vida do handle do
-resultado vs a cadeia de `+` vs a marca d'agua do heap que imprime "out of memory".
+Medido 23/11 (histórico): `println("only=" + Rules.incompleteWhenOnlyOne(Rules.cityPresent(...), Rules.statePresent("")))` imprimia um valor VAZIO e a variante com locais morria com `Runtime error: out of memory`; o mesmo helper sozinho imprimia o texto certo.
 
 ## §1202 — a `var` declarada num ramo do `if` (ou antes de um `return` antecipado) NÃO é zerada na entrada do método: depois do ramo que não a atribuiu, a variável pode carregar valor de uma chamada anterior — FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 (a forma branch-var é exata contra o oráculo em jvm/native/script) — medido 23/11 (lane wasm/caps `192.168.15.15:0`), RE-MEDIDO 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`), RESOLVIDO 31/12 (lane kof-quantum QC)
 
