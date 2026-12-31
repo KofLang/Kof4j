@@ -5803,3 +5803,5 @@ cycle: #178-pt
 > **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1201 CLOSED 31/12 AS NOT-REPRODUCIBLE (executed at 1.0.0-RC-1); live count 37 -> 36.** The chain over three STRING helpers (`println("only=" + incompleteWhenOnlyOne(cityPresent("Belo Horizonte"), statePresent("")))`) prints `only=CITY_STATE_INCOMPLETE` / `both=OK` on jvm/native/script — no OOM. README live count 37->36 (8 declarations); check_live_records rc=0, check_known_bugs_status EN×PT consistent (36).
 
 > **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1223 + §1278 CLOSED 31/12 (executed at 1.0.0-RC-1); live count 36 -> 34.** §1223: `OutPointerHandleE2ETest` 3/3 (no SEGFAULT; JVM + cross faces). §1278: `json.decode<List<Record>>` on native prints 2/b == JVM/Script; `NativeJsonRecordListE2ETest` 1/1. README count 36->34, gates rc=0.
+
+> **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1230 CLOSED 31/12 AS NOT-REPRODUCIBLE (executed at 1.0.0-RC-1); live count 34 -> 33.** `main(String[] args)` + `listOf("a","b","c")` → `n=3 a=a` 12/12 runs; trim-loop probe → `a b1 [a] [] [b]` 12/12 on native x86-64. Gates rc=0.
