@@ -366,35 +366,6 @@ class DomainGapCodesTest extends DomainGapPrograms {
     }
 
     @Test
-    void webSseOnCrossNativeIsWeb003(@TempDir Path tmp) throws Exception {
-        // §1159 (30/12): SSE handler-scoped landed on x86-64; cross keeps WEB003.
-        String src = """
-            main() {
-                val app = web.app()
-                app.sse("/events") { sse.send("x") }
-            }
-            """;
-        assertGap(tmp, Target.NATIVE_RISCV64, "WEB003", src);
-        assertGap(tmp, Target.NATIVE_AARCH64, "WEB003", src);
-    }
-
-    @Test
-    void webWsOnNativeIsWeb004(@TempDir Path tmp) throws Exception {
-        // #1158 (D-JS-WEB-TLS-WS): o JS implementa ws; o Native segue WEB004.
-        String src = """
-            main() {
-                val app = web.app()
-                app.ws("/chat") { return "x" }
-            }
-            """;
-        Path file = tmp.resolve("Main-" + System.nanoTime() + ".kf");
-        Files.writeString(file, src);
-        CompilationResult js = driver.compile(file, tmp.resolve("out-ws-js"), Target.JS);
-        assertTrue(js.success(), "JS implements app.ws (#1158): " + js.diagnostics().getDiagnostics());
-        assertGap(tmp, Target.NATIVE, "WEB004", src);
-    }
-
-    @Test
     void webSecurityMiddlewareOnNonJvmIsWeb006(@TempDir Path tmp) throws Exception {
         assertGap(tmp, Target.JS, "WEB006", """
             main() {

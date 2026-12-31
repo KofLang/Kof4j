@@ -147,6 +147,10 @@ final class ExpressionBuiltinInstanceCalls {
             // sse(text)/sse.send/sse.event. O cross segue WEB003 (sem runtime).
             boolean nativeSseRoute = driver.target == Target.NATIVE
                     && webCall.function().equals("kof_web_sse_route");
+            // §1159 (30/12): WS no Native x86-64 — rota kind=2
+            // (kof_web_ws_route) + handshake/frames em NativeWebWs.
+            boolean nativeWsRoute = driver.target == Target.NATIVE
+                    && webCall.function().equals("kof_web_ws_route");
             // WEB001-T1 JS (13/09): routes HTTP + listen liberados no JS — o
             // runtime JsRuntimeUiWeb emite kofWebAppNew/Route/Listen (server
             // GraalJS real); SSE ✅ 16/09 handler-scoped (push pós-return do
@@ -165,7 +169,7 @@ final class ExpressionBuiltinInstanceCalls {
                         || webCall.function().equals("kof_web_ws_route")
                         || webCall.function().equals("kof_web_app_new"));
             if (driver.target != Target.JVM && driver.target != Target.ANDROID
-                    && !nativeWebT1 && !nativeSseRoute && !jsWebT1) {
+                    && !nativeWebT1 && !nativeSseRoute && !nativeWsRoute && !jsWebT1) {
                 String webCode = KofWeb.gapCode(webCall.function());
                 String webMsg = switch (webCode) {
                     case "WEB002" -> "web TLS: not available on the " + driver.target

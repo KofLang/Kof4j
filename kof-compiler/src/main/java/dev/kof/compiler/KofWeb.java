@@ -353,6 +353,10 @@ public final class KofWeb {
             // escreve frames `data:` na conexão corrente (NativeWebSse:
             // rota kind=1, kof_web_sse_send/kof_web_sse_event/closes).
             case "kof_web_sse_send" -> true;
+            // §1159 (30/12): WS no x86-64 — wsSend/wsMessage (NativeWebWsFrames)
+            // handler-scoped: o laço de frames de kof_web_ws_serve despacha TEXT
+            // para o handler com a mensagem em .Lweb_ws_payload.
+            case "kof_web_ws_send", "kof_web_ws_message" -> true;
             // §1159 (20/11, fatia 3): headerSet segue recusado — o ASM da
             // fila de headers foi escrito mas o caminho de emissão tem um
             // bug de desreferenciamento não resolvido neste ciclo.

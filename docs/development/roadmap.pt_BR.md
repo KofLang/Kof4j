@@ -1037,7 +1037,7 @@ tiers `stable`/`experimental` (`docs/backend-parity.md`).
 
 | # | Item | Estado medido (13/09) |
 |---|------|----------------------|
-| 1.1 | Gaps de paridade (`HTTP002`, resíduo web `WEB002`/`WEB003`/`WEB004`, ~~`CONC003`~~ ✅ 03/09, ~~`LOG001`~~ ✅ 01/09, ~~`MQ001`~~ ✅ 01/09, ~~`SCHED001`~~ ✅ 31/08, ~~`TIME001`~~ ✅ 02–05/09, ~~`SECN002`~~ ✅ 01/09, ~~`OBS002`~~ ✅ 01/09, `MEDIA`) | 🟡 em progresso — JS web server base ✅ 16/09 (WEB001 fechado; DB001 fechado), JS TLS 25/12 + WS 30/12 (#1158), Native SSE handler-scoped ✅ 30/12 (#1159, cross riscv64/aarch64 = WEB003); residual por `backend-parity.md` (HTTP002 https/TLS nativo, gap code ws `WEB004` Native, `stats()` JS WEB001, MEDIA) |
+| 1.1 | Gaps de paridade (`HTTP002`, resíduo web `WEB002`/`WEB003`/`WEB004`, ~~`CONC003`~~ ✅ 03/09, ~~`LOG001`~~ ✅ 01/09, ~~`MQ001`~~ ✅ 01/09, ~~`SCHED001`~~ ✅ 31/08, ~~`TIME001`~~ ✅ 02–05/09, ~~`SECN002`~~ ✅ 01/09, ~~`OBS002`~~ ✅ 01/09, `MEDIA`) | 🟡 em progresso — JS web server base ✅ 16/09 (WEB001 fechado; DB001 fechado), JS TLS 25/12 + WS 30/12 (#1158), Native SSE + WS handler-scoped ✅ 30/12 (#1159, cross riscv64/aarch64 = WEB003/WEB004); residual por `backend-parity.md` (HTTP002 https/TLS nativo, gap code ws `WEB004` no Native cross, `stats()` JS WEB001, MEDIA) |
 | 1.2 | GC mark-sweep automático no Native | 🟡 riscv `356f33b9` ✅; x86 decomposto G-1..G-5 (`native-multiarch.md`) |
 | 1.3 | Query DSL tipada (`User.query {}`) | ✅ 01/09 (`KofOrmE2ETest`) |
 | 1.4 | Package manager MVP (`kofdeps`) | ✅ `kof deps` + resolução Maven Central; **transitivos ✅ 16/09** (delegação ao Maven + `kofdeps.lock`, `DepsTransitiveTest` 10/10 incl. E2E com Maven real); **registry ✅ 19/09** (D2-A publish + pull 1.5.3-S2, `DepsRegistryTest` 6/6) |

@@ -4,7 +4,7 @@
 
 **Última atualização:** 30 de dezembro de 2026
 **Versão:** 0.6.7 (`kof.http` JVM+JS + retry/circuit; WebSocket/SSE JVM + hardening)
-**Status:** implementado (Fase 1 do plano de independência do Spring) — `kof serve` + `kof.http` JVM+JS + `app.ws` (JVM; JS 30/12 #1158) + `app.sse` (JVM; JS handler-scoped 16/09; Native x86-64 30/12 #1159) + limites/contadores
+**Status:** implementado (Fase 1 do plano de independência do Spring) — `kof serve` + `kof.http` JVM+JS + `app.ws` (JVM; JS 30/12 #1158; Native x86-64 30/12 #1159) + `app.sse` (JVM; JS handler-scoped 16/09; Native x86-64 30/12 #1159) + limites/contadores
 
 ---
 
@@ -299,6 +299,16 @@ single-thread, e cada conexão guarda o contexto da requisição de handshake
 (`param`/`query`/`header`). Limites `app.configure` e `stats()` seguem JVM
 (`stats()` → `WEB001` no JS).
 
+No host **Native x86-64** (30/12, #1159) a rota é handler-scoped:
+`app.ws` registra uma rota kind `2` (`NativeWebWs`: `kof_web_ws_route`), o
+runtime valida o handshake `Upgrade`/`Connection`/`Sec-WebSocket-Version: 13`/key
+(`101 Switching Protocols` com `Sec-WebSocket-Accept` de SHA-1 + Base64,
+`400 Bad Request` caso contrário) e roda o codec de frames RFC 6455
+(máscara obrigatória, `PING`→`PONG`, `CLOSE` ack, close `1003` fragmentado,
+`1002` sem máscara, `1009` acima do teto de 1 MiB); `wsSend`/`wsMessage` são os
+hooks do runtime (`kof_web_ws_send`/`kof_web_ws_message`). Os alvos cross
+(riscv64/aarch64) mantêm `WEB004`.
+
 ```kof
 app.ws("/chat") {
     var m = wsMessage()
@@ -334,12 +344,12 @@ app.sse("/events") {
 }
 ```
 
-`app.ws` está disponível no **JVM** e no **JS** (desde 30/12, #1158, sobre
-o `KofJsWebServer`); `app.sse` funciona no JVM, no **JS** (desde 16/09,
+`app.ws` está disponível no **JVM**, no **JS** (desde 30/12, #1158, sobre o
+`KofJsWebServer`) e no **Native x86-64** (desde 30/12, #1159, handler-scoped
+`NativeWebWs`, rota kind 2); `app.sse` funciona no JVM, no **JS** (desde 16/09,
 handler-scoped) e no **Native x86-64** (desde 30/12, #1159, handler-scoped,
-`NativeWebSse`). No target **Native** a rota WebSocket segue o gap de
-compile-time `WEB004`, e o SSE no riscv64/aarch64 é `WEB003` (`stats()` →
-`WEB001` no JS).
+`NativeWebSse`). Nos alvos **Native** cross (riscv64/aarch64) a rota WebSocket
+é `WEB004` e o SSE é `WEB003` (`stats()` → `WEB001` no JS).
 
 ### Limites e observabilidade (`app.configure`, `app.stats`)
 
@@ -386,8 +396,8 @@ stream é fechado e a task cancelada.
 ## 5. Limitações atuais (Fase 1, 0.6.3)
 
 - O target `js` suporta a base da stack web (`web.app()` + rotas + context-fns com runtime: param/query/header/body/method/path/status/headerSet — `WEB001` fatia honestidade 16/09), **SSE handler-scoped** (`app.sse` + `sse.send/event/close/isOpen` + `sse()`, framing/headers idem JVM — 16/09) e **WS ✅ 30/12 (#1158)** (`app.ws` + `wsSend`/`wsMessage` sobre o `KofJsWebServer` — host raw-socket, handshake RFC 6455 + codec de frames, teto de 1 MiB, PING/PONG, close codes, contexto da requisição preservado por conexão); gaps residuais: SSE push depois do retorno do handler e múltiplos clientes simultâneos (`WEB003`) e `stats()` reportado em compile-time (`WEB001`); `kof.http` já funciona no JS via `Java HttpClient`.
-- O target `native` (`x86_64`/`riscv64`/`aarch64`) tem a base do servidor web desde 03/09 (`NativeWebRuntime.java`: accept/route/lambda/body, `KofWebNativeE2ETest` 4/4); no x86-64 o contexto carrega `method()`/`path()`/`param()`/`status()`/`query()`/`headerSet` (20-21/11) e keep-alive/pipelining (25/12); residuais: TLS `WEB002` (nas três arches), ws `WEB004` (nas três), sse `WEB003` no riscv64/aarch64.
-- `app.ws` é JVM + JS (30/12, #1158; Native → `WEB004` em compile-time). `app.sse` é JVM + JS handler-scoped (16/09) + Native x86-64 handler-scoped (30/12, #1159 — `NativeWebSse`, `NativeWebSseE2ETest` 4/4; cross `WEB003`, push pós-return no JS `WEB003` residual).
+- O target `native` (`x86_64`/`riscv64`/`aarch64`) tem a base do servidor web desde 03/09 (`NativeWebRuntime.java`: accept/route/lambda/body, `KofWebNativeE2ETest` 4/4); no x86-64 o contexto carrega `method()`/`path()`/`param()`/`status()`/`query()`/`headerSet` (20-21/11), keep-alive/pipelining (25/12) e SSE/WS handler-scoped (30/12, #1159 — `NativeWebSse`/`NativeWebWs`); residuais: TLS `WEB002` (nas três arches), ws `WEB004` e sse `WEB003` no riscv64/aarch64.
+- `app.ws` é JVM + JS (30/12, #1158) + Native x86-64 handler-scoped (30/12, #1159 — `NativeWebWs`, `NativeWebWsE2ETest` 14/14; cross `WEB004`). `app.sse` é JVM + JS handler-scoped (16/09) + Native x86-64 handler-scoped (30/12, #1159 — `NativeWebSse`, `NativeWebSseE2ETest` 4/4; cross `WEB003`, push pós-return no JS `WEB003` residual).
 - `app.serveDir` (arquivos estáticos + Range 206/416) é JVM-only (Native/JS `WEB005`).
 - Hardening PR6 (connection cap, limites `maxFrameBytes`/`maxMessageBytes`,
   `idleMs`, `app.stats`) é JVM; backpressure e fragmentação seguem follow-up.

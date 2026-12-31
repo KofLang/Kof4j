@@ -33,6 +33,9 @@ public final class NativeWebRuntime {
         sb.append(NativeWebResponses.source());
         sb.append(NativeWebQuery.source());
         sb.append(NativeWebSse.source());
+        sb.append(NativeWebWs.source());
+        sb.append(NativeWebWsFrames.source());
+        sb.append(NativeWebWsCrypto.source());
     }
 
     /**
