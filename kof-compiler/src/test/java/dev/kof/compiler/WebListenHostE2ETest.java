@@ -68,7 +68,7 @@ class WebListenHostE2ETest extends KofWebPrograms {
         String bodyText = (String) body.invoke(harness, raw);
         assertTrue(raw.startsWith("HTTP/1.1 200 OK"), "the host-bound server answers: " + raw);
         assertEquals("ok", bodyText, "the chained face");
-        assertNotReachableFromOtherInterfaces(port);
+        TlsTestSupport.assertNotReachableFromOtherInterfaces(port);
     }
 
     @Test
@@ -106,7 +106,7 @@ class WebListenHostE2ETest extends KofWebPrograms {
         assertTrue(TestServerFixture.awaitPort(port, 200, 100),
                 "JS server did not open " + port + ": " + err.toString(StandardCharsets.UTF_8));
         assertEquals("ok", body("127.0.0.1", port));
-        assertNotReachableFromOtherInterfaces(port);
+        TlsTestSupport.assertNotReachableFromOtherInterfaces(port);
     }
 
     @Test
@@ -121,21 +121,6 @@ class WebListenHostE2ETest extends KofWebPrograms {
         assertFalse(b.success(), "listen(Int, Int) must not compile");
         assertTrue(b.diagnostics().getDiagnostics().stream().anyMatch(d -> "SEM025".equals(d.code())),
                 "expected SEM025: " + b.diagnostics().getDiagnostics());
-    }
-
-    /** A loopback-only server refuses a connection to any non-loopback IPv4 address of this host. */
-    private static void assertNotReachableFromOtherInterfaces(int port) throws IOException {
-        for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-            if (!nic.isUp() || nic.isLoopback()) continue;
-            for (InetAddress a : Collections.list(nic.getInetAddresses())) {
-                if (!(a instanceof Inet4Address)) continue;
-                assertThrows(IOException.class, () -> {
-                    try (Socket s = new Socket()) {
-                        s.connect(new InetSocketAddress(a, port), 2000);
-                    }
-                }, "the server must not answer on " + a.getHostAddress());
-            }
-        }
     }
 
     private Path write(String name, String code) throws IOException {

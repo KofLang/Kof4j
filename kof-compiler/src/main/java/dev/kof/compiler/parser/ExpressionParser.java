@@ -69,9 +69,19 @@ public class ExpressionParser {
             // NoClassDefFoundError em runtime). Agora o loop de precedência
             // recebe o operador de volta. O tipo-função (`() -> Int`) já é
             // coberto por parseTypeRef→parseFunctionTypeRef (bug 127).
-            ExpressionNode right = ("as".equals(op) || "instanceof".equals(op))
-                    ? new IdentifierExpr(ctx.pos(), TypeParser.parseTypeRef(ctx))
-                    : ExpressionParser.parseBinary(ctx, prec + 1);
+            // `?:` (elvis) é direito-associativo: `a ?: b ?: c` = `a ?: (b ?: c)`,
+            // então o lado direito usa a mesma precedência (não prec + 1). O nó
+            // fica como BinaryExpr — o lowering (ExpressionElvisLowerer) avalia o
+            // left UMA vez num temporário (o desugar em if-expr duplicava o nó e
+            // re-avaliava o left no ramo não-nulo: `f() ?: d` chamava f() 2x).
+            ExpressionNode right;
+            if ("as".equals(op) || "instanceof".equals(op)) {
+                right = new IdentifierExpr(ctx.pos(), TypeParser.parseTypeRef(ctx));
+            } else if ("?:".equals(op)) {
+                right = ExpressionParser.parseBinary(ctx, prec);
+            } else {
+                right = ExpressionParser.parseBinary(ctx, prec + 1);
+            }
             left = new BinaryExpr(ctx.pos(), op, left, right);
         }
         return left;
@@ -79,6 +89,7 @@ public class ExpressionParser {
 
     static int precedence(ParseContext ctx, String op) {
         return switch (op) {
+            case "?:" -> 0;
             case "||" -> 1;
             case "&&" -> 2;
             case "|", "^" -> 3;
@@ -97,7 +108,7 @@ public class ExpressionParser {
                  EQUAL_EQUAL, BANG_EQUAL, LESS, LESS_EQUAL, GREATER, GREATER_EQUAL,
                  AMP_AMP, PIPE_PIPE, AMP, PIPE, CARET,
                  LESS_LESS, GREATER_GREATER, GREATER_GREATER_GREATER,
-                 INSTANCEOF, AS -> true;
+                 INSTANCEOF, AS, ELVIS -> true;
             default -> false;
         };
     }
@@ -253,7 +264,7 @@ public class ExpressionParser {
                     if (expr instanceof FieldAccessExpr fa && "query".equals(fa.fieldName())
                             && fa.receiver() instanceof IdentifierExpr qr
                             && ctx.entityNames.contains(qr.name()) && args.size() == 1) {
-                        return ExpressionParser.parseQueryDsl(ctx, fa.position(), qr.name(), args.get(0));
+                        return QueryDslParser.parseQueryDsl(ctx, fa.position(), qr.name(), args.get(0));
                     }
                     args.add(ExpressionParser.parseTrailingLambdaBlock(ctx));
                 }
@@ -541,52 +552,6 @@ public class ExpressionParser {
         return args;
     }
 
-    /**
-     * Query DSL tipada (ORM001): {@code Entity.query(db) { where age > 18;
-     * orderBy name desc; limit 10 }}. Consome o bloco {@code { ... }} e
-     * devolve um {@link QueryDslExpr}; o lowering (CompilerDriver) gera
-     * {@code db.query<Entity>(db, "SELECT ...", binds...)}.
-     */
-    static ExpressionNode parseQueryDsl(ParseContext ctx, SourcePosition pos, String entity, ExpressionNode dbArg) {
-        ctx.expect(TokenType.LBRACE, "Expected '{'", "PARSE024");
-        List<ExpressionNode> wheres = new ArrayList<>();
-        List<ExpressionNode> orderFields = new ArrayList<>();
-        List<String> orderDirs = new ArrayList<>();
-        ExpressionNode limit = null;
-        while (!ctx.check(TokenType.RBRACE) && !ctx.atEnd()) {
-            if (ctx.wordIs("where")) {
-                ctx.advance();
-                wheres.add(ExpressionParser.parseExpression(ctx));
-                ctx.expectSemicolon();
-            } else if (ctx.wordIs("orderBy")) {
-                ctx.advance();
-                orderFields.add(ExpressionParser.parseIdentifierOrLiteral(ctx));
-                String dir = "asc";
-                if (ctx.wordIs("desc") || ctx.wordIs("asc")) {
-                    dir = ctx.canonicalValue(ctx.advance().value());
-                }
-                orderDirs.add(dir);
-                ctx.expectSemicolon();
-            } else if (ctx.wordIs("limit")) {
-                ctx.advance();
-                limit = ExpressionParser.parseExpression(ctx);
-                ctx.expectSemicolon();
-            } else {
-                ctx.error("Expected 'where', 'orderBy' or 'limit' in query block", "PARSE090");
-                ctx.advance();
-            }
-        }
-        ctx.expect(TokenType.RBRACE, "Expected '}' after query block", "PARSE025");
-        return new QueryDslExpr(pos, entity, dbArg, wheres, orderFields, orderDirs, limit);
-    }
-
-    /** Identificador ou literal (para o campo do `orderBy`). */
-    static ExpressionNode parseIdentifierOrLiteral(ParseContext ctx) {
-        if (ctx.check(TokenType.IDENTIFIER)) {
-            return new IdentifierExpr(ctx.pos(), ctx.advance().value());
-        }
-        return ExpressionParser.parsePrimary(ctx);
-    }
     static ExpressionNode parseNewExpression(ParseContext ctx) {
         return ExpressionNewParser.parseNewExpression(ctx);
     }

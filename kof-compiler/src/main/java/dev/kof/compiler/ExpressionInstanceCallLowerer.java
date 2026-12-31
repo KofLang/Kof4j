@@ -192,7 +192,7 @@ public final class ExpressionInstanceCallLowerer {
     if (KofNet.isNetHandleType(recvType)) {
         return ExpressionBuiltinInstanceCalls.lowerNet(driver, mc, ops, owner, localIdx, locals, recvType);
     }
-    if (KofWeb.isAppType(recvType)) {
+    if (KofWeb.isAppType(recvType) || (driver.target == Target.NATIVE && KofWeb.isSseConnectionType(recvType))) { // §1159
         return ExpressionBuiltinInstanceCalls.lowerWeb(driver, mc, ops, owner, localIdx, locals, recvType);
     }
     if (KofMedia.isHandleType(recvType)) {

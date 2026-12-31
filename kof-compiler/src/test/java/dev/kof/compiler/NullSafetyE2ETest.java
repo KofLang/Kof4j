@@ -297,6 +297,49 @@ class NullSafetyE2ETest {
         assertTrue(diags.contains("SEM049"), () -> "esperado SEM049 em: " + diags);
     }
 
+    /**
+     * #1262: readFile()/readLine() return String? (docs/language-reference/
+     * type-system.md "Sources of T?", docs/stdlib/IO.md). The semantic typer
+     * gave both a non-null String while MethodCallTyper and the lowering
+     * already said Nullable(String), so `s.length()` without narrowing
+     * compiled and NPE'd (JVM) / SIGSEGVed (Native) — the same program with
+     * File(...).readText() was refused with SEM049. Both must be refused on
+     * the shared frontend (JVM + Native).
+     */
+    @Test
+    void readFileWithoutNarrowingIsSem049(@TempDir Path tmp) throws Exception {
+        Path file = tmp.resolve("ReadFileNeg.kf");
+        Files.writeString(file, """
+            main() {
+                var s = readFile("naoexiste.txt")
+                println("tamanho " + s.length())
+            }
+            """);
+        for (Target t : new Target[] { Target.JVM, Target.NATIVE }) {
+            CompilationResult result = driver.compile(file, tmp.resolve("out-" + t), t);
+            assertFalse(result.success(), t + ": readFile() sem narrowing deve recusar (SEM049)");
+            String diags = String.valueOf(result.diagnostics().getDiagnostics());
+            assertTrue(diags.contains("SEM049"), t + ": esperado SEM049 em: " + diags);
+        }
+    }
+
+    @Test
+    void readLineWithoutNarrowingIsSem049(@TempDir Path tmp) throws Exception {
+        Path file = tmp.resolve("ReadLineNeg.kf");
+        Files.writeString(file, """
+            main() {
+                var l = readLine()
+                println("tamanho " + l.length())
+            }
+            """);
+        for (Target t : new Target[] { Target.JVM, Target.NATIVE }) {
+            CompilationResult result = driver.compile(file, tmp.resolve("out-" + t), t);
+            assertFalse(result.success(), t + ": readLine() sem narrowing deve recusar (SEM049)");
+            String diags = String.valueOf(result.diagnostics().getDiagnostics());
+            assertTrue(diags.contains("SEM049"), t + ": esperado SEM049 em: " + diags);
+        }
+    }
+
     private String runJvm(Path tempDir, String source, String expected) throws java.io.IOException {
         Path file = tempDir.resolve("Main-" + System.nanoTime() + ".kf");
         Files.writeString(file, source);

@@ -276,6 +276,11 @@ public final class SemExpressionTyper {
                         Type q = CompilerTypes.toType(rie.name(), sa.unit());
                         if (!(q instanceof Type.UnknownType)) rightType = q;
                     }
+                    if ("?:".equals(be.operator())) {
+                        accType = SemBinaryResultTyper.inferElvisResultType(
+                                sa, accType, rightType, be.right());
+                        continue;
+                    }
                     accType = SemBinaryResultTyper.inferBinaryResultType(sa.diagnostics(), be.operator(), accType, rightType);
                 }
                 yield accType;

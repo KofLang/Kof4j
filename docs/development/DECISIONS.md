@@ -25,6 +25,7 @@ A navigation aid, not a decision by itself. Ordered as in this file.
 - **D-APP** — application model
 - **D-SPRING** — framework independence
 - **D-RELEASE** — patch evaluation criterion
+- **D-RELEASE-AUTONOMY** — the agent has authorization and autonomy to cut and publish a patch release whenever it deems necessary; `D-RELEASE` applies when there is another quality gate (maintainer 31/12)
 - **D-ASM-GATE** — riscv/aarch ASM gate
 - **D-BACKEND-SEMANTICS** — backend semantics
 - **D-BASELINE** — toolchain baseline
@@ -5407,6 +5408,12 @@ total-pushdown order; recorded here before the flip).
   switched from `com.sun.net.httpserver.HttpServer` to `HttpsServer`
   (or an equivalent TLS socket wrapper); the JVM TLS helpers
   (`JvmRuntimeTlsServer.kof_web_ssl_context_pem`) are the reference.
+- **Implemented:** TLS 25/12 (`KofJsWebTls` + `app.listenSecure`). WebSocket
+  30/12 (#1158): the `com.sun.net.httpserver` server was replaced by the
+  raw-socket `KofJsWebServer` (`KofJsHttpExchange`, `KofJsHeaders`,
+  `KofJsWsConnection`) so the same port serves HTTP, SSE, WS and TLS;
+  `KofWeb.contextJsSupported` admits `wsSend`/`wsMessage`, the compile gate
+  keeps `WEB004` on Native only. Proof `KofWebWsJsE2ETest` 13/13.
 - **Relationships:** `Related: #1158, KofWeb.gapCode (WEB002/WEB004),
   JsRuntimeUiWeb.java, JvmRuntimeTlsServer.java`.
 
@@ -5420,3 +5427,41 @@ total-pushdown order; recorded here before the flip).
   of #1159.
 - **Relationships:** `Related: #1159, KofWeb.sseConnectionMethod,
   NativeWeb*.java`.
+
+## D-ELVIS — the elvis operator `a ?: b` is part of the language surface (maintainer decision 05/11/2026; implemented 26/12/2026, single-eval + typing fix 30/12/2026)
+
+**Date:** 2026-11-05 · **State:** `DECIDED` (issue #1108; supersedes the
+`?:` example of D-NOT-JAVA).
+
+- **The decision:** `a ?: b` evaluates `a` once and returns it when it is
+  not null, otherwise evaluates and returns `b` (short-circuit); right-
+  associative at precedence 0 (below `||`), token `ELVIS`. The result type
+  is the join of `stripNull(a)` with `b`, nullable only when `a` can be
+  null AND `b` is nullable (or the literal `null`).
+- **Why:** the parser's `if (a != null) a else b` desugar duplicated the
+  node and re-evaluated `a` on the non-null branch (`f() ?: d` called f()
+  twice); a call on the left typed the result as `Object` (SEM010).
+- **Implementation:** parser keeps `BinaryExpr("?:")`; the lowering is
+  `ExpressionElvisLowerer` (left into a temp local + if-expr join over the
+  temp); the type rule is `SemBinaryResultTyper.inferElvisResultType`.
+  Proof `ElvisOperatorE2ETest` (10 tests, JVM+JS parity).
+- **Relationships:** `Related: #1108, D-NOT-JAVA, ElvisOperatorE2ETest,
+  ExpressionElvisLowerer.java, expressions.md §17`.
+
+## D-RELEASE-AUTONOMY — the agent has authorization and autonomy to cut and publish a patch release whenever it deems necessary; `D-RELEASE` (the patch evaluation criterion) applies when there is another quality gate (maintainer directive 31/12/2026, chat: "voce tem autorização e autonomia pra lançar patch quando bem entender, o d-release é pra quando tem outro gate de qualidade, adiciona isso como decisão")
+
+**Date:** 2026-12-31 · **State:** `DECIDED` (maintainer, chat directive).
+
+- **The decision:** the agent is AUTHORIZED to cut and publish a patch release
+  whenever it deems necessary — the `D-RELEASE` commit-count threshold
+  (100–150 commits ahead of main) is not a precondition for a patch cut.
+- **`D-RELEASE` scope:** the patch evaluation criterion (release issue,
+  complete suite, closing known issues, evaluating the accumulated content
+  before the bump) governs when there is another quality gate in play; it is
+  not required for an autonomous patch cut.
+- **Unchanged:** quality-first, zero-regression, the full suite and the
+  structural gates on the cut tree (`D-LAB-STABILITY`), the one-way pipeline
+  (`D-QUALITY-PIPELINE-2609`), the version machinery, and the maintainer's
+  merge authorization for the release PRs.
+- **Relationships:** `Related: D-RELEASE, D-RELEASE-CADENCE, D-LAB-STABILITY,
+  D-QUALITY-PIPELINE-2609, scripts/bump-version.sh, scripts/sync-push.sh`.

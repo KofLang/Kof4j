@@ -113,12 +113,15 @@ Documentação: `docs/stdlib/security.md`; testes: `KofSecurityTest` (22).
 - Targets: JVM ✅ (incl. ws/sse); Native ✅ base (servidor web Native em asm:
   `kof_web_*` — `NativeWebCore`/`Listen`/`Responses`/`Runtime`; prova
   `KofWebNativeE2ETest` 4/4 no gate 12/09; a cauda segue por feature —
-  TLS `WEB002`, ws `WEB004`, sse `WEB003`); JS ✅ WEB001-T1
+  TLS `WEB002`; sse ✅ 30/12 #1159 + ws ✅ 30/12 #1159 handler-scoped x86-64, cross ws `WEB004` / sse `WEB003`); JS ✅ WEB001-T1
   (13/09: server GraalJS hostless — `kofWeb*` em `JsRuntimeUiWeb` + fila Java
-  `KofJsWebQueue` (Context thread-confined → event-loop em `kofWebListen`);
-  retorno do handler = body 200 idem JVM; encoder UTF-8 puro JS (interop de
-  instância host não expõe métodos nesta build); prova `KofWebJsE2ETest`
-  (rotas exata/:param/query/method/path/POST-body por sockets reais).
+  (Context thread-confined → event-loop em `kofWebListen`); desde 30/12 (#1158,
+  D-JS-WEB-TLS-WS) o transporte é o `KofJsWebServer` raw-socket (HTTP/SSE/WS/
+  TLS numa porta; ws ✅ sobre `KofJsWsConnection`); retorno do handler = body
+  200 idem JVM; encoder UTF-8 puro JS (interop de instância host não expõe
+  métodos nesta build); prova `KofWebJsE2ETest` + `KofWebWsJsE2ETest` 13/13
+  (rotas exata/:param/query/method/path/POST-body, WS handshake/frames por
+  sockets reais).
 - Tests: `KofWebE2ETest` (9, sockets reais), `KofHttpServerTest` (8),
   `KofWebWsE2ETest` (11), `KofWsFrameTest` (7), `KofWebSseE2ETest` (7).
 - Docs: `docs/stdlib/stdlib-web.md`.
@@ -191,8 +194,8 @@ Legenda nas colunas de target: `y` = suportado, `~` = parcial, `–` = não.
 | multipart | `PLANNED` | — | — | — | — | — |
 | content negotiation | `PLANNED` | — | — | — | — | — |
 | error handling | 404/500 + mensagem | y | – | ✅ 03/09 (JS 404/500) | KofWebE2ETest | stdlib/stdlib-web.md |
-| WebSocket | ✅ `app.ws("/chat") { }` (JVM, 30/08 — handshake RFC 6455 + frame codec/máscara) | y | – WEB004 | – WEB004 (gate compile-time 16/09; antes no-op silencioso) | KofWebWsE2ETest (11) + KofWsFrameTest (7) | stdlib/stdlib-web.md |
-| SSE | ✅ `sse.send/event/close` (JVM, 30/08) | y | – WEB003 | ✅ handler-scoped 16/09 (`app.sse` + `send/event/close/isOpen` + `sse()`, framing/headers idem JVM; push pós-return/multi-cliente = WEB003 residual) | KofWebSseE2ETest (7) · KofWebJsE2ETest sse (3) | stdlib/stdlib-web.md |
+| WebSocket | ✅ `app.ws("/chat") { }` (JVM 30/08, JS 30/12 #1158, Native x86-64 30/12 #1159 — handshake RFC 6455 + frame codec/máscara) | y | Native cross `WEB004` | ✅ JVM + JS 30/12 (#1158 — `KofJsWebServer`/`KofJsWsConnection`: handshake + frames, teto 1 MiB, PING/PONG, close codes; `wsSend`/`wsMessage`) + Native x86-64 30/12 (#1159 — `NativeWebWs` rota kind=2: accept SHA-1/Base64, codec de frames, teto 1 MiB, close 1003/1002/1009; `kof_web_ws_send`/`kof_web_ws_message`) | KofWebWsE2ETest (11) + KofWebWsJsE2ETest (13) + NativeWebWsE2ETest (14) + KofWsFrameTest (7) | stdlib/stdlib-web.md |
+| SSE | ✅ `sse.send/event/close` (JVM, 30/08; Native x86-64 ✅ 30/12 #1159 — rota kind=1 qualquer método, frames `data:`/`event:` + head event-stream, `send/event/close/isOpen`) | y | ✅ x86-64 30/12 #1159 (cross riscv64/aarch64 – WEB003) | ✅ handler-scoped 16/09 (`app.sse` + `send/event/close/isOpen` + `sse()`, framing/headers idem JVM; push pós-return/multi-cliente = WEB003 residual) | KofWebSseE2ETest (7) · KofWebJsE2ETest sse (3) · NativeWebSseE2ETest (4) | stdlib/stdlib-web.md |
 | web limits/observability | ✅ `app.configure`/`app.stats` (JVM, 04/09) | y | – | – | KofWebHardeningTest (6) | stdlib/stdlib-web.md |
 | gRPC / GraphQL / SOAP | `EXTERNAL`/`PLANNED` (interop) | — | — | — | — | development/roadmap.md |
 | REST documentation (OpenAPI) | `PLANNED` | — | — | — | — | development/roadmap.md |

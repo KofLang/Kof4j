@@ -236,7 +236,8 @@ binary-op  = "||" | "&&" | "|" | "^" | "&"
            | "==" | "!=" | "<" | "<=" | ">" | ">="
            | "instanceof" | "as"
            | "<<" | ">>" | ">>>"
-           | "+" | "-" | "*" | "/" | "%" ;
+           | "+" | "-" | "*" | "/" | "%"
+           | "?:" ;                                                 (* elvis, right-assoc, `ExpressionElvisLowerer` *)
 
 unary      = ( "spawn" | "await" | "!" | "-" | "++" | "--" ) , unary
            | postfix ;                                              (* `ExpressionParser.parseUnary` *)
@@ -266,7 +267,8 @@ lambda-body   = block | expression , [ ";" ] ;                      (* `LambdaPa
 ### 5.1 Precedência e associatividade (exata — ExpressionParser (precedence table))
 
 Maior precedência no topo. **Todos os binários são left-associativos**
-(`parseBinary(prec+1)`); atribuição é **right-associativa**.
+(`parseBinary(prec+1)`), exceto `?:` (right-associativo, D-ELVIS); atribuição é
+**right-associativa** e fica abaixo de todo binário.
 
 | Prec | Operadores | Assoc |
 |---|---|---|
@@ -278,7 +280,8 @@ Maior precedência no topo. **Todos os binários são left-associativos**
 | 3 | `\| ^` | left |
 | 2 | `&&` | left (short-circuit) |
 | 1 | `\|\|` | left (short-circuit) |
-| 0 | `= +=` … | **right** |
+| 0 | `?:` (elvis) | **right** (short-circuit no ramo null) |
+| — | `= +=` … (atribuição, não é binário) | **right** |
 
 > `instanceof` e `as` têm a **mesma** precedência (5) e são left-assoc no
 > parser, mas o lowering **interrompe o encadeamento** neles (bug 13,
@@ -302,9 +305,11 @@ por labels, JS pelos operadores nativos (SG-006 ✅ CORRIGIDO 09/09).
 
 ### 5.3 Operadores que NÃO existem (SG-002, verificado por probe)
 
-`~` (bitwise NOT), `?:` (elvis), `??` (null-coalesce), `..` (range), `in`
+`~` (bitwise NOT), `??` (null-coalesce), `..` (range), `in`
 (membership em expressão), `=>`, `::`, `|>`, `...`. Todos produzem erro de
 parse. Para membership use `setOf(…).contains(x)` (idiom da linguagem).
+O operador elvis `?:` EXISTE desde D-ELVIS (#1108) — ver a tabela de
+precedência acima e `ExpressionElvisLowerer`.
 
 ---
 

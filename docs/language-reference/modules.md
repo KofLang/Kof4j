@@ -67,6 +67,10 @@ import kof.json                // stdlib module
    called in `CompilerDriver.java`, method `compileSources`): `import a.b` where `a/b/` is a directory in the module
    root **pulls all the `.kf` of that directory** into the unit (fixpoint ≤256
    rounds). This is how separate files of the same package see each other.
+4. **File import**: `import a.b.C` pulls the single file `a/b/C.kf`
+   (`.ptkf`/`.kof`) under the module root (or the official library roots);
+   a **single-segment** `import lib` is the same file import of `lib.kf` at
+   the module root (#1268).
 
 ### 3.2 Transitive imports and collisions
 
