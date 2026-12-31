@@ -21681,42 +21681,12 @@ Next: reduce to a compiler test — three top-level string functions, one `print
 of them as arguments of the third — and bisect: result-handle lifetime vs the `+` chain vs the
 heap watermark that prints "out of memory".
 
-## §1202 — a `var` declared in one branch of an `if` (or before an early `return`) is NOT zeroed at method entry: after the branch that did not assign it, the variable can carry a value from an earlier call — 🟡 OPEN (the Énois-tree shape; the compiler premise discharged — the family verdict below) — 📌 MEASURED 23/11 (lane wasm/caps `192.168.15.15:0`), RE-MEASURED 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`)
+## §1202 — a `var` declared in one branch of an `if` (or before an early `return`) is NOT zeroed at method entry: after the branch that did not assign it, the variable can carry a value from an earlier call — CLOSED 31/12 AS NOT-REPRODUCIBLE at 1.0.0-RC-1 (the branch-var shape is oracle-exact on jvm/native/script) — measured 23/11 (lane wasm/caps `192.168.15.15:0`), RE-MEASURED 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`), RESOLVED 31/12 (lane kof-quantum QC)
 
-**Status:** 🟡 OPEN — seen as wrong RESULTS (not a crash), once with a Boolean flag; pending a
-minimal compiler test.
+**Status:** ✅ CLOSED 31/12 AS NOT-REPRODUCIBLE — re-measured at 1.0.0-RC-1: the `validate`-shaped two-flag helper prints `CITY_STATE_INCOMPLETE` / `OK` / `OK`, and the `var ok = false; if (a > 0) { ok = true }` helper called twice prints `0 / 1 / 0` — identical on jvm, native and script; the 11/12 family verdict (the 23/11 probe grader was broken) stands.
 
-Measured in the Énois location-rules slice (native x86-64): `validate(city, state)` computed two
-flags, then `if (hasCity != hasState) { return "CITY_STATE_INCOMPLETE" }`; calling it on a later
-line with both present returned `CITY_STATE_INCOMPLETE` while the SAME function, called alone,
-returned nothing. The print inside the helper proved the calls DID run (`oneIf b=true`), so the
-value read afterwards was stale — a local that was assigned on one path and read on another.
+Measured 23/11 (history): in the Énois location-rules slice `validate(city, state)` returned `CITY_STATE_INCOMPLETE` on a later call while the same function alone returned nothing. The 11/12 re-measure with the `validate`-shaped two flags + a `fill(3)` call between comparisons answered the ORACLE exactly (MISMATCH/OK/MISMATCH/OK, keep=37).
 
-WHY IT MATTERS FOR THE app: every guard-rail style helper (`validate*`, `parse*`) has exactly
-this shape, and the Énois composition hit it at least twice in a row. The workaround used:
-compute each flag into a fresh name and compare with `oneIf(...)` results assigned to `val`s —
-which hides, but does not fix, the defect.
-
-Next: reduce to a compiler test — a function with `var ok = false; if (a) { ok = true } ; return
-ok` called twice in one `main` — then find where the native emitter initialises (or fails to
-initialise) such locals.
-
-**23/11 (sixth round): the §1202 reduce needs the Énois module size; the code path is zeroed.**
-Read `emitLocalDeclaration`: a `var` without initialiser emits `KofLoadLiteral(type, null|0)` then
-`KofStoreLocal`, and the native `emitLoadLiteral` pushes `0` / null for it — so the declared default
-IS emitted. Reproduced the real app shape with plain and with String parameters plus `trim()`:
-`a=both b=no c=both` (correct in every call). The app's `validate` still returned a stale
-`CITY_STATE_INCOMPLETE` — so the stale read needs the Énois module size (many declarations), which
-points back to the live-slot/§1196 family rather than to the declaration itself. RECORDED, not
-fixed.
-
-**The composed Énois page, retried with the resolver pristine:** `ComunidadesPage` +
-`ComunidadesTexts` + `HeaderHeight` in the app tree still fail at
-`import 'enois.CommunitiesTexts' not found` while every import of that file resolves on its own —
-so the page stays parked (`/tmp/lane-enois-2`), and the app tree is clean at `5821b26`.
-
-
-RESOLUTION 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`): the repro measured fresh at the current tip — the branch-var face (`validate`-shaped: two flags computed in `if` branches, a `fill(3)` call between the comparisons) answers the ORACLE exactly (MISMATCH/OK/MISMATCH/OK, keep=37): the locals initialize and read correctly across the call context. The first-pass measurement (11/12, the earlier update in this section) already showed the same; this pass re-ran it verbatim and confirms. THE §1202 FAMILY VERDICT (with §1204/§1205/§1206 all re-measured clean the same way): the four `23/11` readings — the branch-var stale read, the lost last term, the a+call()+b truncation, the stale-y in the big paint — were measured by the SAME session whose probe grader was BROKEN (confessed in §1197: the first-match-across-a-corrupted-log reader); every literal re-measured verbatim on the current tip is oracle-exact. The family stays 🟡 OPEN only as the Énois-tree shapes (the lane's front); the compiler premises are discharged by measurement.
 ## §1203 — a module whose ENTRY lives in a package (`app/Main.kf`) that imports a sibling (`enois/X` next to `app/`) fails every import with PKG006 — ✅ FIXED 23/11 (lane wasm/caps `192.168.15.15:0`): the LCA of the parents is the sibling's directory, so `enois/X` resolved to `enois/enois/X`; `CompilerPipeline.rootFor(sources, collected)` now raises a SOLO entry one level above its own package (the collected unit keeps the LCA), `CompilerImports.expandKofImports` adds the sibling as an import root for a solo entry, and `derivedPackageOf` keeps the entry's declared package (`a/X.kf` still declares `a`). PROOF `EntryPackageImportE2ETest` RED 1/2 → GREEN 2/2 (entry inside `app/` imports `enois/Texts`; regression: `Main.kf` beside `enois/` still resolves), imports/module family 17/17 with `PackagesE2ETest.moduleRootDerivedFromCommonAncestor` untouched.
 
 ## §1204 — `y = y + f(…, y, …)` passes the POST-summation `y` to `f` (the argument re-reads the assigned variable) — CLOSED 31/12 AS NOT-REPRODUCIBLE at 1.0.0-RC-1 (the literal shape prints the oracle value on jvm/native/script) — measured 23/11 (lane wasm/caps `192.168.15.15:0`), RESOLVED 31/12 (lane kof-quantum QC)

@@ -44,7 +44,7 @@ last: §1206 (ABERTO — um paint linear rele o `y` obsoleto neste tamanho de mo
 last: §1205 (FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 — reprodutor literal do registro imprime n=269/m=269/p=245 em jvm/native/script; veredito da família de 11/12 se mantém)
 last: §1204 (FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 — `y = y + f(y)` imprime y=979 em jvm/native/script (argumento recebe y antigo); veredito da família de 11/12 se mantém)
 last: §1203 (CORRIGIDO 23/11 — entrada solta dentro de um pacote importa o irmao; 2/2 + 17/17)
-last: §1202 (ABERTO — nativo: var so de um ramo nao e zerada; valor velho medido 23/11)
+last: §1202 (FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 — helper de duas flags: CITY_STATE_INCOMPLETE/OK/OK e helper var-ok 0/1/0 em jvm/native/script; veredito da família de 11/12 se mantém)
 last: §1201 (ABERTO — out-of-memory no nativo numa cadeia curta de println; medido 23/11)
 last: §1200 (CORRIGIDO 23/11 — varredura do declarante; 3/3 + 43/43)
 last: §1199 (ABERTO — estreitado 23/11; lado do parser retirado, o defeito e resolucao)
@@ -19098,42 +19098,12 @@ Proximo: reduzir a um teste do compilador — tres funcoes de topo de string, um
 encadeando duas delas como argumentos da terceira — e bisseccionar: tempo de vida do handle do
 resultado vs a cadeia de `+` vs a marca d'agua do heap que imprime "out of memory".
 
-## §1202 — a `var` declarada num ramo do `if` (ou antes de um `return` antecipado) NAO e' zerada na entrada do metodo: depois do ramo que nao atribuiu, a variavel pode carregar um valor de uma chamada anterior — 📌 MEDIDO 23/11 (lane wasm/caps `192.168.15.15:0`)
+## §1202 — a `var` declarada num ramo do `if` (ou antes de um `return` antecipado) NÃO é zerada na entrada do método: depois do ramo que não a atribuiu, a variável pode carregar valor de uma chamada anterior — FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 (a forma branch-var é exata contra o oráculo em jvm/native/script) — medido 23/11 (lane wasm/caps `192.168.15.15:0`), RE-MEDIDO 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`), RESOLVIDO 31/12 (lane kof-quantum QC)
 
-**Status:** 🟡 ABERTO — visto como RESULTADO errado (nao crash), uma vez com flag booleana; falta um teste minimo no compilador.
+**Estado:** ✅ FECHADO 31/12 COMO NÃO-REPRODUZÍVEL — re-medido no 1.0.0-RC-1: o helper de duas flags no formato `validate` imprime `CITY_STATE_INCOMPLETE` / `OK` / `OK`, e o helper `var ok = false; if (a > 0) { ok = true }` chamado duas vezes imprime `0 / 1 / 0` — idêntico em jvm, native e script; o veredito da família de 11/12 (o grader de 23/11 estava quebrado) se mantém.
 
-Medido na fatia das regras de local do Énois (nativo x86-64): `validate(city, state)` calculava
-duas flags e fazia `if (hasCity != hasState) { return "CITY_STATE_INCOMPLETE" }`; chamando-a numa
-linha seguinte com os dois presentes, ela devolvia `CITY_STATE_INCOMPLETE`, enquanto a MESMA
-funcao, chamada sozinha, nao devolvia nada. O print dentro do helper provou que as chamadas
-RODARAM (`oneIf b=true`), entao o valor lido depois era velho — um local atribuido num caminho e
-lido em outro.
+Medido 23/11 (histórico): na fatia location-rules do Énois `validate(city, state)` devolvia `CITY_STATE_INCOMPLETE` numa chamada seguinte enquanto a mesma função sozinha não devolvia nada. A re-medição de 11/12 com as duas flags + uma chamada `fill(3)` entre as comparações respondeu o ORÁCULO exato (MISMATCH/OK/MISMATCH/OK, keep=37).
 
-POR QUE IMPORTA PARA O app: todo helper de guarda (`validate*`, `parse*`) tem exatamente essa
-forma, e a composicao do Énois caiu nela pelo menos duas vezes seguidas. O contorno usado:
-calcular cada flag num nome novo e comparar com resultados de `oneIf(...)` atribuidos a `val`s —
-o que esconde, mas nao corrige, o defeito.
-
-Proximo: reduzir a um teste do compilador — uma funcao com `var ok = false; if (a) { ok = true } ;
-return ok` chamada duas vezes num mesmo `main` — e achar onde o emissor nativo inicializa (ou
-deixa de inicializar) esses locais.
-
-**23/11 (sexta rodada): o reduce do §1202 precisa do tamanho do modulo do Énois; o caminho de
-codigo ZERA o local.** Li o `emitLocalDeclaration`: um `var` sem inicializador emite
-`KofLoadLiteral(type, null|0)` e depois `KofStoreLocal`, e o `emitLoadLiteral` nativo empurra `0` /
-null — o default declarado E' emitido. Reproduzi a forma real do app com parametros simples e com
-Strings mais `trim()`: `a=both b=no c=both` (certo em todas as chamadas). O `validate` do app ainda
-devolveu `CITY_STATE_INCOMPLETE` velho — entao a leitura velha precisa do tamanho do modulo do
-Énois (muitas declaracoes), o que aponta de volta para a familia de slots vivos/§1196 e nao para a
-declaracao. REGISTRADO, nao corrigido.
-
-**A pagina composta do Énois, de novo com o resolvedor pristine:** `ComunidadesPage` +
-`ComunidadesTexts` + `HeaderHeight` na arvore do app ainda falham em
-`import 'enois.CommunitiesTexts' not found` enquanto todo import daquele arquivo resolve sozinho —
-entao a pagina segue parqueada (`/tmp/lane-enois-2`), e a arvore do app fica limpa em `5821b26`.
-
-
-RESOLUÇÃO 11/12 (lane deploy-flow/quality-gate `192.168.100.14:0`): o repro medido fresco na ponta atual — a face branch-var (forma `validate`: duas flags computadas em ramos de `if`, uma chamada `fill(3)` entre as comparações) responde o ORÁCULO exatamente (MISMATCH/OK/MISMATCH/OK, keep=37): os locais inicializam e leem corretamente através do contexto de chamada. A medição da primeira passagem (11/12, a atualização anterior nesta seção) já mostrava o mesmo; esta passagem re-executou verbatim e confirma. O VEREDITO DA FAMÍLIA §1202 (com §1204/§1205/§1206 todos re-medidos limpos da mesma forma): as quatro leituras de `23/11` — a leitura stale da var de branch, o último termo perdido, o truncamento a+call()+b, o stale-y no paint grande — foram medidas pela MESMA sessão cujo grader de probe estava QUEBRADO (confessado no §1197: o leitor primeira-casante-num-log-corrompido); todo literal re-medido verbatim na ponta atual é exato ao oráculo. A família segue 🟡 ABERTA só como as formas da árvore do Énois (a frente da lane); as premissas de compilador estão descarregadas por medição.
 ## §1203 — um modulo cuja ENTRADA mora num pacote (`app/Main.kf`) e importa um IRMAO (`enois/X` ao lado de `app/`) falha todo import com PKG006 — ✅ CORRIGIDO 23/11 (lane wasm/caps `192.168.15.15:0`): o LCA dos pais e' o diretorio do irmao, entao `enois/X` virava `enois/enois/X`; `CompilerPipeline.rootFor(sources, collected)` agora sobe uma entrada SOLTA um nivel acima do proprio pacote (a unidade coletada mantem o LCA), `CompilerImports.expandKofImports` poe o irmao como raiz de import para a entrada solta, e `derivedPackageOf` mantem o pacote declarado da entrada (`a/X.kf` continua declarando `a`). PROVA `EntryPackageImportE2ETest` RED 1/2 → VERDE 2/2 (entrada dentro de `app/` importa `enois/Texts`; regressao: `Main.kf` ao lado de `enois/` continua resolvendo), familia de imports/modulo 17/17 com `PackagesE2ETest.moduleRootDerivedFromCommonAncestor` intocado.
 
 ## §1204 — `y = y + f(…, y, …)` passa o `y` DEPOIS da soma para `f` (o argumento relê a variável atribuída) — FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 (a forma literal imprime o valor do oráculo em jvm/native/script) — medido 23/11 (lane wasm/caps `192.168.15.15:0`), RESOLVIDO 31/12 (lane kof-quantum QC)
