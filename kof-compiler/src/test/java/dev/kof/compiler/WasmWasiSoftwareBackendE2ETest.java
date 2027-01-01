@@ -105,16 +105,26 @@ class WasmWasiSoftwareBackendE2ETest implements LibraryInstallSupport {
     }
 
     @Test
-    void aStaticClassMethodIsStillRefusedByTheWasiSubset(@TempDir Path dir) throws Exception {
-        // o limite MEDIDO: `static` de classe recusa no WASI; a instancia nao.
-        // (O plano §6 registra — nao e' regressao, e' a fronteira do subset.)
-        Files.writeString(dir.resolve("Main.kf"),
-                "class B { static Int at(Int x, Int w) { return x * w } }\nmain() { println(B.at(3, 4)) }\n",
-                StandardCharsets.UTF_8);
-        var r = new CompilerDriver().compile(dir.resolve("Main.kf"), dir.resolve("out"), Target.WASI);
-        assertFalse(r.success(), "a chamada estatica recusa no subset 15.2");
-        assertTrue(r.diagnostics().getDiagnostics().stream()
-                        .anyMatch(d -> "WASM002".equals(d.code())),
-                "a recusa e' WASM002: " + r.diagnostics().getDiagnostics());
+    void aStaticClassMethodAndAnArrayHelperNowRunOnWasi(@TempDir Path dir) throws Exception {
+        // §1182 FIXED (01/01/2027): o limite MEDIDO em 22/11 caiu — o metodo
+        // static de classe e o helper com Int[]/List na assinatura compilam e
+        // rodam no subset (o mesmo shape que o §6 registrava como recusa).
+        var wasmtime = wasmtime();
+        assumeTrue(wasmtime != null, "wasmtime host absent — run scripts/provision-wasmtime.sh");
+        Files.writeString(dir.resolve("Main.kf"), """
+                class B { static Int at(Int x, Int w) { return x * w } }
+                Int draw(Int[] fb, Int w) {
+                    var i = 0
+                    while (i < fb.length) { fb[i] = i * w; i = i + 1 }
+                    return i
+                }
+                main(String[] args) {
+                    println(B.at(3, 4))
+                    var fb = new Int[3]
+                    println(draw(fb, 7))
+                    println(fb[2])
+                }
+                """, StandardCharsets.UTF_8);
+        WasmWasiListE2ETest.assertListFaceMatchesJvm(dir);
     }
 }

@@ -102,19 +102,19 @@ Este é o contrato honesto do WASI: janela não existe, então o frame é um ARQ
 
 ---
 
-## §6 A fronteira do WASI, MEDIDA (22/11) — a fatia 2 está bloqueada pelo subset, não por este plano
+## §6 A fronteira do WASI, MEDIDA (22/11) — a fatia 2 estava bloqueada pelo subset, não por este plano — ✅ FECHADA 01/01/2027 (§1182 corrigido)
 
 A mantenedora pediu compatibilidade com o WASI. A medição diz ONDE está o muro, e ele não é o backend:
 
-| forma | WASI | evidência |
-|---|---|---|
-| um **`_start` puro** que desenha e escreve um PPM | ✅ roda | PPM 8×4, pixels exatos pelo ImageMagick |
-| um record + `listOf<Cmd>()` + um `while` sobre ele, TUDO dentro do `main` | ✅ roda | 2 retângulos pintados, recorte correto, PPM exato |
-| o mesmo desenho movido para uma **função** (`static`, de instância ou top-level) | ❌ `WASM002` | `chamada 'ppm' nao resolvida no subset escalar da unidade 15.2` |
-| um `Int[]` ou `List<T>` como **parâmetro de função** | ❌ `WASM002` | a mesma recusa |
-| `new Int[n]` / `listOf<T>()` **dentro de um método** | ❌ `WASM002` | `new Int[n] fora de '_start'` / `kof.listNew` |
-| `Sdl3Backend` (a face nativa) importado | ❌ `FFI001` | honesto: `extern` não existe no WASI |
+| forma | WASI (22/11) | 01/01/2027 (§1182 corrigido) | evidência |
+|---|---|---|---|
+| um **`_start` puro** que desenha e escreve um PPM | ✅ roda | ✅ roda | PPM 8×4, pixels exatos pelo ImageMagick |
+| um record + `listOf<Cmd>()` + um `while` sobre ele, TUDO dentro do `main` | ✅ roda | ✅ roda | 2 retângulos pintados, recorte correto, PPM exato |
+| o mesmo desenho movido para uma **função** (`static`, de instância ou top-level) | ❌ `WASM002` | ✅ roda, paridade JVM | era `chamada 'ppm' nao resolvida no subset escalar da unidade 15.2` |
+| um `Int[]` ou `List<T>` como **parâmetro de função** | ❌ `WASM002` | ✅ roda, paridade JVM | era `chamada ... fora do subset escalar da unidade 15.2` |
+| `new Int[n]` / `listOf<T>()` **dentro de um método** | ❌ `WASM002` | ✅ roda, paridade JVM | era `new Int[n] fora de '_start'` / `kof.listNew` |
+| `Sdl3Backend` (a face nativa) importado | ❌ `FFI001` | ❌ `FFI001` | honesto: `extern` não existe no WASI |
 
-A LEI DE HOJE: **o subset WASI 15.2 aceita o corpo de `_start` e nada mais.** Uma rotina de desenho extraída para qualquer função — que é o que uma face de biblioteca É — é recusada. Então um `SoftwareBackend` que outros programas importam ainda não pode existir no WASI; o que PODE existir é um programa cujo `main` desenha direto, e isso está provado acima.
+A LEI DE 22/11 (guardada para o histórico): **o subset WASI 15.2 aceitava o corpo de `_start` e nada mais.** Uma rotina de desenho extraída para qualquer função — que é o que uma face de biblioteca É — era recusada. Então um `SoftwareBackend` que outros programas importam não podia existir no WASI; o que PODIA existir é um programa cujo `main` desenha direto, e isso está provado acima.
 
-O QUE ESTE PLANO DEVE, portanto, na fatia 2: ela está **bloqueada nas unidades 15.3+** (a admissão de funções/coleções/IO do subset escalar que o `docs/wasm-wasi-plan.md` já agenda), NÃO no desenho do backend. O requisito WASI da mantenedora está atendido no nível do PROGRAMA hoje (o PPM medido) e será atendido no nível da BIBLIOTECA quando o subset admitir chamadas — o porte é um `SoftwareBackend` sobre a MESMA lei `PaintCmd` medida na segunda linha de §6.
+O QUE ESTE PLANO DEVIA, portanto, na fatia 2: ela estava **bloqueada nas unidades 15.3+** (a admissão de funções/coleções do subset escalar que o `docs/wasm-wasi-plan.md` agenda), NÃO no desenho do backend. **FECHADA 01/01/2027:** a admissão pousou (`known-bugs.md` §1182; `WasmWasiCallAdmissionE2ETest` 3/3 + `WasmWasiSoftwareBackendE2ETest` 2/2, paridade de oráculo JVM, `wasm-tools validate` + wasmtime) — helpers com parâmetros `Int[]`/`List`/`Map`/`Set` e retorno de array, `new Int[n]`/`listOf` dentro de métodos e métodos `static` de classe todos rodam no WASI. O requisito WASI da mantenedora está agora atendido no nível do PROGRAMA e no nível da BIBLIOTECA: o porte é um `SoftwareBackend` sobre a MESMA lei `PaintCmd` medida na segunda linha de §6. `Sdl3Backend` (FFI nativa) segue honestamente `FFI001` no WASI (não há `extern` no WASI).

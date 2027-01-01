@@ -1,6 +1,10 @@
 package dev.kof.compiler.wasm;
 
+import dev.kof.compiler.ClassLayout;
+import dev.kof.compiler.FieldLayout;
 import dev.kof.compiler.Type;
+
+import java.util.Map;
 
 import static dev.kof.compiler.wasm.WasmScalarOps.typeName;
 
@@ -44,5 +48,34 @@ final class WasmRecordOps {
                 && ("int".equalsIgnoreCase(pt.name()) || "long".equalsIgnoreCase(pt.name()));
     }
 
+    /** Profundidade maxima de aninhamento record-em-record (slice D): os slots de
+     * scratch por nivel sao alocados em funcao disso; record e valor — ciclo e
+     * impossivel, mas o stack de defesa devolve 0 em vez de recursar o programa. */
+    static int maxRecordNesting(Map<String, ClassLayout> records) {
+        int best = 0;
+        for (String name : records.keySet()) {
+            best = Math.max(best, recordNesting(name, records, new java.util.HashSet<>(), 0));
+        }
+        return best;
+    }
+
+    private static int recordNesting(String name, Map<String, ClassLayout> records,
+            java.util.Set<String> stack, int depth) {
+        if (!stack.add(name)) return 0;
+        ClassLayout lay = records.get(name);
+        int best = depth;
+        if (lay != null) {
+            for (FieldLayout f : lay.fields()) {
+                if (f.type() instanceof Type.ClassType ct) {
+                    String inner = typeName(ct);
+                    if (records.containsKey(inner)) {
+                        best = Math.max(best, 1 + recordNesting(inner, records, stack, depth + 1));
+                    }
+                }
+            }
+        }
+        stack.remove(name);
+        return best;
+    }
 
 }

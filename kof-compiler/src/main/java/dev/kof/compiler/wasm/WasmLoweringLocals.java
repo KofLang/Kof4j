@@ -104,7 +104,7 @@ final class WasmLoweringLocals {
             Map<String, ClassLayout> records, Map<String, ClassLayout> classes,
             int recordDepth, List<Integer> params, Map<Integer, Integer> slotMap,
             boolean receiver) {
-        int jvmSlot = WasmClassScan.buildParams(m, params, slotMap, receiver, classes, records);
+        int jvmSlot = WasmClassScan.buildParams(m, params, slotMap, receiver, classes, records, wasi);
         // FATIA MAP-D (28/10, #776): o rastro REAL dos locals nullable — o
         // staging do GC-4 (o maxDepth) também o consome (o rastro antes do Ctx)
         Map<Integer, String> localNullableTrace = new HashMap<>();
@@ -175,7 +175,10 @@ final class WasmLoweringLocals {
             nextWasm++;
         }
         int wIdx = -1, sIdx = -1;
-        if ("_start".equals(m.name())) {
+        // §1182 (01/01/2027): os scratches de array entram para TODO metodo do
+        // subset WASI — antes so `_start` os tinha e `new Int[n]`/store/load
+        // dentro de metodo recusava "fora de '_start'" (a medicao da §1182)
+        if (wasi || "_start".equals(m.name())) {
             wIdx = nextWasm;
             locals.add(WasmFunc.TYPE_I32); // scratch w
             sIdx = nextWasm + 1;
@@ -273,6 +276,10 @@ final class WasmLoweringLocals {
             // na pilha — o defeito da 56 corrigido só para o String, medido
             // em P4: `pick(): Animal` saía type 6 void e o tee do call site
             // estourava "expected i32 but nothing on stack")
+            results.add(WasmFunc.TYPE_I32);
+        } else if (m.returnType() instanceof Type.ArrayType) {
+            // §1182 (01/01/2027): o retorno de ARRAY = o ponteiro i32 (o MESMO
+            // valor do local ArrayType — o call site espera o handle na pilha)
             results.add(WasmFunc.TYPE_I32);
         }
 

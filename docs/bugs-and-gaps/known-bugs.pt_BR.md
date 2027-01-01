@@ -18741,25 +18741,29 @@ A MEDIÇÃO: o `Draw.kf` declara `DrawList.draw(Sprite s)` e nunca importa `game
 O FIX: um `import game.Sprite` no `Draw.kf`. Um import mútuo (`game.Draw` ↔ `game.Sprite`) é LEGÍTIMO no modelo de unidade mergeada e está explicitamente congelado pelo `PackagesE2ETest.moduleRootDerivedFromCommonAncestor` ("ciclos gerais NÃO são erro aqui"), então o ciclo não é diagnóstico — é o modelo.
 PROVA: o `Sdl3BackendE2ETest` compila um programa com `import game.Draw` + `import game.Sdl3Backend` e sem `game.Sprite`, e ele vai de VERMELHO (SEM011) a verde. Não-regressão: a bateria `Game*` inteira **71 run / 0F / 0E**.
 
-## §1182 — o subset WASI recusa TODA chamada para fora do `_start` (uma face de biblioteca é inalcançável lá) — OPEN (blocked on 15.3+) — 📌 MEDIDO 22/11, fatia bloqueada na 15.3+ (lane wasm/caps `192.168.15.15:0`)
+## §1182 — o subset WASI recusava TODA chamada para fora do `_start` (uma face de biblioteca era inalcançável lá) — ✅ CORRIGIDO 01/01/2027 (lane issues/bugs `192.168.100.16:0`, ordem MISSÃO 1.0 de 01/01/2027) — 📌 MEDIDO 22/11, causa raiz corrigida 01/01/2027
 
-**Status:** 🟡 OPEN — blocked on the 15.3+ call admission; the drawing itself is measured working.
+**Status:** ✅ CORRIGIDO 01/01/2027 — a admissão de chamadas 15.3+ pousou: helpers carregam params `Int[]`/`List`/`Map`/`Set` e retorno de array, `new Int[n]`/`listOf` funcionam dentro de métodos, e métodos `static` de classe rodam (`WasmWasiCallAdmissionE2ETest` 3/3 com paridade de oráculo JVM, `WasmWasiSoftwareBackendE2ETest` 2/2, bateria `Wasm*` 177 run / 0F / 0E / 0S). As recusas de 22/11 ficaram verdes; prova abaixo.
 
-**Achado ao construir a face de software do WASI** (a mantenedora ordenou compatibilidade WASI, 22/11). A varredura é sistemática, cada forma com a sua sonda:
-| forma | resultado |
-|---|---|
-| um helper recebendo `Int[]` | ❌ `chamada fora do subset escalar 15.2 (WASM002)` |
-| um helper recebendo `List<T>` | ❌ o mesmo |
-| `new Int[n]` dentro de um MÉTODO | ❌ `new Int[n] fora de '_start'` |
-| `listOf<T>()` dentro de um método | ❌ `kof.listNew` |
-| um método `static` de classe (`B.at(3,4)`) | ❌ a mesma recusa |
-| um método de INSTÂNCIA (`b.at(3,4)`) | ✅ roda |
-| uma função top-level com parâmetros escalares | ✅ roda |
-| um parâmetro record | ✅ roda (ARG-REC, 29/10) |
+**Achado ao construir a face de software do WASI** (a mantenedora ordenou compatibilidade WASI, 22/11). A varredura é sistemática, cada forma com a sua sonda (medição de 22/11, todas as cinco recusas fechadas pelo fix de 01/01/2027):
+| forma | 22/11 | 01/01/2027 |
+|---|---|---|
+| um helper recebendo `Int[]` | ❌ `chamada fora do subset escalar 15.2 (WASM002)` | ✅ roda, paridade JVM |
+| um helper recebendo `List<T>` | ❌ o mesmo | ✅ roda, paridade JVM |
+| `new Int[n]` dentro de um MÉTODO | ❌ `new Int[n] fora de '_start'` | ✅ roda, paridade JVM |
+| `listOf<T>()` dentro de um método | ❌ `kof.listNew` | ✅ roda, paridade JVM |
+| um método `static` de classe (`B.at(3,4)`) | ❌ a mesma recusa | ✅ roda, paridade JVM |
+| um método de INSTÂNCIA (`b.at(3,4)`) | ✅ roda | ✅ roda |
+| uma função top-level com parâmetros escalares | ✅ roda | ✅ roda |
+| um parâmetro record | ✅ roda (ARG-REC, 29/10) | ✅ roda |
 
-A LEI MEDIDA: o corpo de `_start` é o único lugar onde arrays/listas podem existir, e NENHUMA chamada pode carregar um. O método de INSTÂNCIA é a única forma chamável que sobrevive.
-O QUE ISSO SIGNIFICA: um `SoftwareBackend` que um programa IMPORTA e chama com o seu framebuffer ainda não pode existir no WASI — mas o desenho em si EXISTE (`WasmWasiSoftwareBackendE2ETest` prova um programa que pinta e escreve um PPM P6 exato por `b.at`/`b.inside`).
-O BLOQUEIO NÃO É DESTE PLANO: é a admissão 15.3+ de chamadas com coleções/IO no subset WASI, já agendada em `docs/wasm-wasi-plan.md`. Registrado aqui (`docs/graphics-sdl3-backend.md` §6) para a fatia 2 retomar onde o muro cai.
+A LEI MEDIDA (22/11, mantida para o histórico): o corpo de `_start` era o único lugar onde arrays/listas podiam existir, e NENHUMA chamada podia carregar um. O método de INSTÂNCIA era a única forma chamável que sobrevivia. AS QUATRO CAUSAS RAIZ ACHADAS E CORRIGIDAS EM 01/01/2027 (cada uma na sua raiz, `kof-compiler/src/main/java/dev/kof/compiler/wasm/`):
+1. **admissão de assinatura** — `WasmTypeOracle.isScalarSignature` e `WasmClassScan.classScalarSignature` recusavam params/retornos `ArrayType`/`List`/`Map`/`Set`, e `paramWasmType` + o plano de `results` dos locals não tinha slot i32 para `ArrayType`. Agora admitidos como o MESMO handle/ponteiro i32 que os locais já carregavam (`isHandleSigType`; `TypeVariable` genérico segue recusado — o prelude `zipPairs` de `pairs.kf`, sempre injetado, senão baixaria e recusaria na largura do campo `Pair<A,B>`).
+2. **scratches de locals** — `WasmLoweringLocals.plan` alocava `wIdx`/`sIdx` só para `_start`; agora para todo método WASI, então `new Int[n]`/store/load funcionam dentro de método.
+3. **registro de runtime** — `WasmBackend` varria só `entries + _start` para as necessidades de runtime (`usesList`/`usesArray`/`usesMap`/…); agora varre todo método baixado/alcançado (`seen` identity set), então `listOf`, coleções e `println` registram dentro de métodos.
+4. **métodos static de classe** — `WasmClosureScan` não tinha ramo STATIC-em-classe, e o lowering/emissão os tratava como instância/fallback; agora resolvidos pelo dono QUALIFICADO (`B.at`), baixados sem receiver, e emitidos como chamada direta qualificada.
+PROVA (executada): RED-first por stash dos seis arquivos-fonte (4/5 faces de teste falham com as MENSAGENS EXATAS de 22/11: `chamada 'pick' fora do subset escalar`, `parametro 'ArrayType[...]' em 'paint' fora do subset escalar`, `chamada 'at' nao resolvida`); depois do fix `WasmWasiCallAdmissionE2ETest` 3/3 (`helpersWithArrayAndCollectionSignaturesMatchTheJvmOracle`, `arraysAndListsInsideMethodsMatchTheJvmOracle`, `staticClassMethodsMatchTheJvmOracle` — wasm-tools validate + stdout do wasmtime byte-idêntico ao oráculo JVM da mesma fonte), `WasmWasiSoftwareBackendE2ETest` 2/2 (face PPM + helper static/array), bateria `Wasm*` 177 run / 0F / 0E / 0S, compile Q2 rc=0. A tabela de fronteira do graphics (`docs/graphics-sdl3-backend.md` §6) atualizada no mesmo commit.
+O QUE ISSO SIGNIFICAVA: um `SoftwareBackend` que um programa IMPORTA e chama com o seu framebuffer não podia existir no WASI — mas o desenho em si EXISTIA (`WasmWasiSoftwareBackendE2ETest` prova um programa que pinta e escreve um PPM P6 exato por `b.at`/`b.inside`). O bloqueio era a admissão 15.3+ de chamadas com coleções no subset WASI (`docs/wasm-wasi-plan.md`); pousou em 01/01/2027.
 
 ## §1183 — dois fatos do SDL3 que a fatia de textura mediu: `SDL_RenderTexture` com destino NULL nao pinta NADA, e um `SDL_FRect` sao QUATRO FLOATS (gravar inteiros deixou o retangulo vazio) — ✅ medido + codificado 22/11 (lane wasm/caps `192.168.15.15:0`)
 

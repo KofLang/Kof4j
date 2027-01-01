@@ -200,6 +200,30 @@ final class WasmClosureScan {
                         work.add(sm);
                         continue;
                     }
+                    // §1182 (01/01/2027): o método STATIC de classe de usuário
+                    // resolve pelo dono QUALIFICADO (o decls guarda "B.at"); a
+                    // assinatura passa pela MESMA lei do classScalarSignature
+                    // (arrays/List/Map/Set no WASI = o handle i32).
+                    if (wasi && usesClasses && kc.kind() == KofCallKind.STATIC) {
+                        String own = ownerSimpleName(kc.ownerType());
+                        if (classes.containsKey(own)) {
+                            IRMethod sm = decls.get(own + "." + kc.methodName());
+                            if (sm == null) {
+                                throw new WasmUnsupportedException("método static '" + kc.methodName()
+                                        + "' de '" + own + "' nao declarado (WASM002)"
+                                        + " — docs/wasm-wasi-plan.md (#776)");
+                            }
+                            if (!isScalarSignature(sm, wasi)
+                                    && !WasmClassScan.classScalarSignature(sm, classes, records, wasi)) {
+                                throw new WasmUnsupportedException("chamada '" + kc.methodName()
+                                        + "' fora do subset escalar da unidade 15.2 (WASM002) —"
+                                        + " classes/colecoes/IO/void estao fora; main com host chega em 15.3;"
+                                        + " docs/wasm-wasi-plan.md (#776)");
+                            }
+                            work.add(sm);
+                            continue;
+                        }
+                    }
                     IRMethod t = decls.get(kc.methodName());
                     if (t == null) {
                         throw new WasmUnsupportedException("chamada '" + kc.methodName()
@@ -207,7 +231,7 @@ final class WasmClosureScan {
                                 + " IO/stdlib/intrinsics recebem host nas unidades 15.3+;"
                                 + " docs/wasm-wasi-plan.md (#776)");
                     }
-                    if (!isScalarSignature(t, wasi) && !WasmClassScan.classScalarSignature(t, classes, records)
+                    if (!isScalarSignature(t, wasi) && !WasmClassScan.classScalarSignature(t, classes, records, wasi)
                             && !(wasi && t == mainDecl)) {
                         throw new WasmUnsupportedException("chamada '" + kc.methodName()
                                 + "' fora do subset escalar da unidade 15.2 (WASM002) —"

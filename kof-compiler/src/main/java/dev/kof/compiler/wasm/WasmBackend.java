@@ -107,7 +107,7 @@ public class WasmBackend implements Backend {
             }
             if (recordDoubles) break;
         }
-        final int recDepth = maxRecordNesting(records);
+        final int recDepth = WasmRecordOps.maxRecordNesting(records);
         // fecho transitivo de chamadas a partir das entradas escalares: qualquer
         // declaracao FORA do subset que seja de fato alcancada recusa honesto
         // (WASM002) — helper injetado pela stdlib que o programa nao usa nao
@@ -133,17 +133,28 @@ public class WasmBackend implements Backend {
             if (entrySet.contains(m) || m == mainDecl) continue;
             // os MÉTODOS de classe = a rota reachedClassMethods (o receiver
             // — baixá-los como statics aqui duplicava inc/add sem
-            // qualificação, medido em C2 29/10)
-            if (classes.containsKey(WasmClassScan.ownerSimpleNameOf(m, module))) continue;
-            if (WasmClassScan.classScalarSignature(m, classes, records)) {
+            // qualificação, medido em C2 29/10). §1182 (01/01/2027): o
+            // método STATIC de classe de usuário baixa SEM receiver e com o
+            // nome QUALIFICADO (o mesmo do call: "B.at").
+            String owner = WasmClassScan.ownerSimpleNameOf(m, module);
+            if (classes.containsKey(owner)) {
+                if ((m.accessFlags() & AccessFlags.STATIC) != 0) {
+                    lowered.add(lowerMethod(m, wasi, printIntrinsic, false, stringPool, dataSegments,
+                            records, classes, recDepth, dataCursor, false, owner + "." + m.name()));
+                }
+                continue;
+            }
+            if (WasmClassScan.classScalarSignature(m, classes, records, wasi)) {
                 lowered.add(lowerMethod(m, wasi, printIntrinsic, false, stringPool, dataSegments,
                         records, classes, recDepth, dataCursor, false, m.name()));
             }
         }
         // CLASS-1 (28/10, #776): os métodos de instância/ctors ALCANÇADOS =
         // as funcs com o receiver (o param 0 = o this); os não-alcançados
-        // não saem (a mesma regra de alcance dos statics)
+        // não saem (a mesma regra de alcance dos statics). §1182: os static
+        // já baixaram na rota sem receiver acima.
         for (IRMethod m : WasmClassScan.reachedClassMethods(module, classes, seen)) {
+            if ((m.accessFlags() & AccessFlags.STATIC) != 0) continue;
             String simple = WasmClassScan.ownerSimpleNameOf(m, module);
             lowered.add(lowerMethod(m, wasi, printIntrinsic, false, stringPool, dataSegments,
                     records, classes, recDepth, dataCursor, true, simple + "." + m.name()));
@@ -174,6 +185,17 @@ public class WasmBackend implements Backend {
             }
             java.util.List<IRMethod> scanAll = new java.util.ArrayList<>(entries);
             if (startM != null) scanAll.add(startM);
+            // §1182 (01/01/2027): os runtimes são registrados pelo scan de
+            // TODO método baixado (helpers de assinatura de classe/array/
+            // coleção + métodos de classe alcançados). Antes só entries +
+            // _start: `listOf`/`new Int[n]`/`println` dentro de método não
+            // registravam o runtime ("kof.listNew" fora do subset).
+            java.util.Set<IRMethod> scanSeen = java.util.Collections
+                    .newSetFromMap(new java.util.IdentityHashMap<>());
+            scanSeen.addAll(scanAll);
+            for (IRMethod sm : seen) {
+                if (scanSeen.add(sm)) scanAll.add(sm);
+            }
             java.util.Set<String> printed = printOperandTypes(scanAll);
             // fase 4 (#776): o CLOCK + a familia RANDOM — os runtimes entram
             // quando o programa usa os host-calls (mesmo padrao do args)
@@ -527,26 +549,7 @@ public class WasmBackend implements Backend {
             // fase 4 (#776): os imports das capabilities de host — so o que
             // o programa usa (o import nao-grantado recusaria no HOST, nao
             // aqui). O `fd_write` e' o mesmo import do stdout.
-            List<WasmImport> all = new ArrayList<>();
-            all.add(WasmImport.wasi("fd_write", List.of(0x7f, 0x7f, 0x7f, 0x7f), List.of(0x7f)));
-            all.add(WasmImport.wasi("proc_exit", List.of(0x7f), List.of()));
-            if (usesArgs) {
-                all.add(WasmImport.wasi("args_sizes_get", List.of(0x7f, 0x7f), List.of(0x7f)));
-                all.add(WasmImport.wasi("args_get", List.of(0x7f, 0x7f), List.of(0x7f)));
-            }
-            if (usesClockHost) {
-                all.add(WasmImport.wasi("clock_time_get", List.of(0x7f, 0x7e, 0x7f), List.of(0x7f)));
-            }
-            if (usesRandomHost) {
-                all.add(WasmImport.wasi("random_get", List.of(0x7f, 0x7f), List.of(0x7f)));
-            }
-            if (!ioFaces.isEmpty()) {
-                all.add(WasmWasiFs.pathOpen());
-                all.add(WasmWasiFs.pathFilestatGet());
-                all.add(WasmWasiFs.fdRead());
-                all.add(WasmWasiFs.fdClose());
-            }
-            imports = java.util.List.copyOf(all);
+            imports = WasmWasiImports.build(usesArgs, usesClockHost, usesRandomHost, ioFaces);
         }
         // Fase E (27/10, #776): DEDUPE por nome preservando a primeira
         // ocorrencia — os blocos de registro por metodo (indexOf vs compareTo
@@ -562,36 +565,6 @@ public class WasmBackend implements Backend {
         Path wasmPath = outputDir.resolve(rel + ".wasm");
         Files.createDirectories(wasmPath.getParent());
         Files.write(wasmPath, bin);
-    }
-
-    /** Profundidade maxima de aninhamento record-em-record (slice D): os slots de
-     * scratch por nivel sao alocados em funcao disso; record e valor — ciclo e
-     * impossivel, mas o stack de defesa devolve 0 em vez de recursar o programa. */
-    static int maxRecordNesting(Map<String, ClassLayout> records) {
-        int best = 0;
-        for (String name : records.keySet()) {
-            best = Math.max(best, recordNesting(name, records, new java.util.HashSet<>(), 0));
-        }
-        return best;
-    }
-
-    private static int recordNesting(String name, Map<String, ClassLayout> records,
-            java.util.Set<String> stack, int depth) {
-        if (!stack.add(name)) return 0;
-        ClassLayout lay = records.get(name);
-        int best = depth;
-        if (lay != null) {
-            for (FieldLayout f : lay.fields()) {
-                if (f.type() instanceof Type.ClassType ct) {
-                    String inner = WasmScalarOps.typeName(ct);
-                    if (records.containsKey(inner)) {
-                        best = Math.max(best, 1 + recordNesting(inner, records, stack, depth + 1));
-                    }
-                }
-            }
-        }
-        stack.remove(name);
-        return best;
     }
 
 }

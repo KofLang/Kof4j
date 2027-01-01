@@ -331,6 +331,17 @@ final class WasmCallCode {
             // saia i32.const no parametro i64 do call seguinte)
             ctx.lastPush = null;
             ctx.lastPushWide = false;
+        } else if (ctx.wasi && kc.kind() == KofCallKind.STATIC
+                && ctx.classOf(kc.ownerType()) != null) {
+            // §1182 (01/01/2027): o método STATIC de classe de usuário = o
+            // call direto pelo nome QUALIFICADO (o mesmo do lower/no
+            // reached); sem receiver na pilha.
+            out.add(new WasmInstr.Call(ownerSimpleName(kc.ownerType()) + "." + kc.methodName()));
+            Type rt0 = kc.returnType();
+            ctx.lastPush = rt0 instanceof Type.ArrayType ? "array" : typeName(rt0);
+            ctx.lastPushWide = rt0 instanceof Type.PrimitiveType pt
+                    && ("long".equalsIgnoreCase(pt.name()) || "double".equalsIgnoreCase(pt.name())
+                        || "int".equalsIgnoreCase(pt.name()) || "char".equalsIgnoreCase(pt.name()));
         } else if (kc.kind() == KofCallKind.FUNCTION || kc.kind() == KofCallKind.STATIC) {
             out.add(new WasmInstr.Call(kc.methodName()));
             // CLASS-2d (29/10, #776): o tee do resultado de classe = GATED

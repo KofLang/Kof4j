@@ -34,12 +34,43 @@ final class WasmTypeOracle {
         for (Type t : m.parameterTypes()) {
             if (t instanceof Type.PrimitiveType pt && scalar(pt.name())) continue;
             if (allowString && isStringType(t)) continue;
+            if (allowString && isHandleSigType(t)) continue;
             return false;
         }
         if (m.returnType() instanceof Type.PrimitiveType pr) {
             return scalar(pr.name()) || "void".equalsIgnoreCase(pr.name());
         }
-        return allowString && isStringType(m.returnType());
+        return allowString && (isStringType(m.returnType()) || isHandleSigType(m.returnType()));
+    }
+
+    /** §1182 (01/01/2027): array e List/Map/Set atravessam a assinatura de
+     *  função no subset WASI — o valor é o handle/ponteiro i32 que os locais
+     *  já carregam (ARRAY-1/coleções 27/10); o gate era o único lugar que
+     *  ainda recusava a chamada ("fora do subset escalar da unidade 15.2").
+     *  Genéricos (TypeVariable em qualquer nível) ficam FORA: o prelude
+     *  injetado (zipPairs do pairs.kf) não é baixável — sem o guard ele vira
+     *  entry e o `Pair<A, B>` recusa na largura (medido na sonda). */
+    static boolean isHandleSigType(Type t) {
+        if (hasTypeVariable(t)) return false;
+        if (t instanceof Type.ArrayType) return true;
+        if (t instanceof Type.ClassType ct) {
+            String n = ct.name();
+            return "List".equals(n) || "Map".equals(n) || "Set".equals(n);
+        }
+        return false;
+    }
+
+    static boolean hasTypeVariable(Type t) {
+        if (t instanceof Type.TypeVariable) return true;
+        if (t instanceof Type.ClassType ct) {
+            for (Type a : ct.typeArguments()) {
+                if (hasTypeVariable(a)) return true;
+            }
+            return false;
+        }
+        if (t instanceof Type.ArrayType at) return hasTypeVariable(at.componentType());
+        if (t instanceof Type.NullableType nt) return hasTypeVariable(nt.inner());
+        return false;
     }
 
     /** O `String` bare (java.lang.String) — o `String?` fica FORA (o handle
