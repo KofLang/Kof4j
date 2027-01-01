@@ -364,10 +364,10 @@ class KofMediaE2ETest extends KofMediaSupport {
                     app.listen(8080)
                 }
                 """);
-        for (Target t : new Target[]{Target.JS, Target.NATIVE,
+        for (Target t : new Target[]{Target.NATIVE,
                 Target.NATIVE_RISCV64, Target.NATIVE_AARCH64}) {
             CompilationResult r = driver.compile(source, tmp.resolve("serve-" + t), t);
-            assertFalse(r.success(), t + " serveDir deve ser gap honesto (JVM-only)");
+            assertFalse(r.success(), t + " serveDir deve ser gap honesto (WEB005 no Native)");
             String diags = r.diagnostics().getDiagnostics().toString();
             assertTrue(diags.contains("WEB005"),
                     t + " deve reportar WEB005 (contrato das docs): " + diags);
@@ -377,6 +377,10 @@ class KofMediaE2ETest extends KofMediaSupport {
         // Controle: no JVM o serveDir é real (não é gap) — o gate não vaza.
         CompilationResult jvm = driver.compile(source, tmp.resolve("serve-jvm"), Target.JVM);
         assertTrue(jvm.success(), "JVM serveDir deve compilar: " + jvm.diagnostics().getDiagnostics());
+        // A14/#1159: no JS o serveDir é real (KofJsServeDirBridge + pump Range;
+        // KofMediaJsE2ETest) — também não é gap.
+        CompilationResult js = driver.compile(source, tmp.resolve("serve-js"), Target.JS);
+        assertTrue(js.success(), "JS serveDir deve compilar: " + js.diagnostics().getDiagnostics());
     }
 
     @Test

@@ -42,6 +42,7 @@ boolean isRuntimeOp(KofCall kc) {
                 || name.startsWith("kof_enum_")
                 || name.startsWith("kof_config_")
                 || name.startsWith("kof_cache_")
+                || name.startsWith("kof_media_")
                 || name.startsWith("kof_web_") || name.startsWith("kof_db_")
                 || name.startsWith("kof_orm_") || name.startsWith("kof_http_")
                 || name.equals("kof_spawn") || name.equals("kof_spawn_result") || name.equals("kof_await")
@@ -90,6 +91,13 @@ void handleRuntimeOp(MethodCtx ctx, List<Object> stack,
             // kof.buffer (D-R3-BUFFER): `buffer.alloc`/`Buffer.bytes()` baixam
             // para os helpers do runtime JS (args já trazem o receiver como 1º
             // operando nos dois casos).
+            p.lc.registerRuntime(name);
+            stack.add(new JsIr.JsCall(new JsIr.JsIdentifier(name), args));
+            return;
+        }
+        if (name.startsWith("kof_media_")) {
+            // A14/#1159: kof.media no JS — cada face é um helper homônimo do
+            // slice JsRuntimeMedia (host JDK via kof_platform.media_*).
             p.lc.registerRuntime(name);
             stack.add(new JsIr.JsCall(new JsIr.JsIdentifier(name), args));
             return;
@@ -317,22 +325,20 @@ void handleRuntimeOp(MethodCtx ctx, List<Object> stack,
             }
             // D-JS-WEB-TLS-WS (maintainer 25/12, #1158) + A6/#1159: TLS on the
             // KofJS server — self-signed, PEM, SNI map, mTLS and reloadTls.
-            String tlsFn = switch (name) {
-                case "kof_web_listen_secure" -> "kofWebListenSecure";
-                case "kof_web_listen_secure_host" -> "kofWebListenSecureHost";
-                case "kof_web_listen_secure_pem" -> "kofWebListenSecurePem";
-                case "kof_web_listen_secure_pem_host" -> "kofWebListenSecurePemHost";
-                case "kof_web_listen_secure_sni" -> "kofWebListenSecureSni";
-                case "kof_web_listen_secure_sni_host" -> "kofWebListenSecureSniHost";
-                case "kof_web_listen_secure_mtls" -> "kofWebListenSecureMtls";
-                case "kof_web_listen_secure_mtls_host" -> "kofWebListenSecureMtlsHost";
-                case "kof_web_reload_tls_pem" -> "kofWebReloadTlsPem";
-                case "kof_web_reload_tls_sni" -> "kofWebReloadTlsSni";
-                default -> null;
-            };
+            String tlsFn = JsWebTlsOps.jsFn(name);
             if (tlsFn != null) {
                 p.lc.registerRuntime(tlsFn);
                 JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier(tlsFn), args);
+                if (Type.isVoid(kc.returnType())) {
+                    throw new StatementEnd(call);
+                }
+                stack.add(call);
+                return;
+            }
+            if (name.equals("kof_web_serve_dir")) {
+                // A14/#1159: app.serveDir no JS (estáticos + Range no pump).
+                p.lc.registerRuntime("kofWebServeDir");
+                JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier("kofWebServeDir"), args);
                 if (Type.isVoid(kc.returnType())) {
                     throw new StatementEnd(call);
                 }

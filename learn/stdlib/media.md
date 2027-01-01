@@ -2,9 +2,11 @@
 
 # kof.media — Image/Audio/Video/Mic as media I/O
 
-> **Status: JVM ✅ · Native x86-64: `Video`+`Audio` ✅ (26/09, byte-for-byte
-> vs JVM) · riscv64/aarch64: `Video` ✅ (26/09 fatia 2A) + `Audio` ✅ (26/09
-> fatia 2B), byte-for-byte under qemu; `Image`/`Mic` and JS = `MEDIA001`
+> **Status: JVM ✅ · JS ✅ (01/01/2027 A14/#1159: Image/Audio/Video/Mic via
+> the host JDK bridges — `KofMediaJsE2ETest` 3/3; `app.serveDir` Range too) ·
+> Native x86-64: `Video`+`Audio` ✅ (26/09, byte-for-byte vs JVM) ·
+> riscv64/aarch64: `Video` ✅ (26/09 fatia 2A) + `Audio` ✅ (26/09 fatia 2B),
+> byte-for-byte under qemu; `Image`/`Mic` on Native = `MEDIA001`/`MEDIA003`
 > (compile-time, honest) — parity ledger row 4.**
 
 | Face | Members (measured) |

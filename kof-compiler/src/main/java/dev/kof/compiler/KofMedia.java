@@ -179,6 +179,9 @@ public final class KofMedia {
      */
     static boolean mediaFaceReady(Target target, String function) {
         if (function == null) return false;
+        // A14/#1159: o JS tem as faces completas via host JDK (JsRuntimeMedia
+        // → kof_platform.media_*: ImageIO/WAV/MP4/mic; honesto no browser).
+        if (target == Target.JS) return true;
         if (function.startsWith("kof_media_video_")) {
             // FATIA 2A (26/09): o Video cross (riscv64; aarch64 herda pelo
             // tradutor) pousou em NativeRiscvAsmMedia/Mp4 — E2E byte a byte

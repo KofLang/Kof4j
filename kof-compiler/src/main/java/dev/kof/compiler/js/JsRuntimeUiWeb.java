@@ -115,6 +115,7 @@ public final class JsRuntimeUiWeb {
                     }
                 }
                 if (!handler) {
+                    if (kofWebServeStatic(exchange, path)) return;
                     exchange.sendResponseHeaders(404, 0);
                     exchange.getResponseBody().close();
                     return;
@@ -326,6 +327,7 @@ public final class JsRuntimeUiWeb {
             export function kofWebAppNew() {
                 const app = {
                     handlers: new Map(),
+                    staticDirs: [],
                     _register: function(method, path, handler) {
                         this.handlers.set(method + ":" + path, handler);
                     }
@@ -339,6 +341,80 @@ public final class JsRuntimeUiWeb {
                 if (!app) throw new Error("Invalid app handle: " + appId);
                 app._register(method, path, handler);
                 return 0;
+            }
+            // A14/#1159: app.serveDir no JS — prefixo normalizado + diretório;
+            // os estáticos são o fallback do pump com Range (206/416), espelho
+            // do dispatch do JVM.
+            export function kofWebServeDir(appId, prefix, dir) {
+                const app = kofWebApps.get(appId);
+                if (!app) throw new Error("Invalid app handle: " + appId);
+                let p = String(prefix);
+                if (p.charAt(0) !== "/") p = "/" + p;
+                while (p.length > 1 && p.charAt(p.length - 1) === "/") p = p.slice(0, -1);
+                app.staticDirs.push({ prefix: p, dir: String(dir) });
+                return 0;
+            }
+            function kofWebServeStatic(exchange, path) {
+                for (const [, app] of kofWebApps) {
+                    for (const sd of app.staticDirs || []) {
+                        let rel = null;
+                        if (path === sd.prefix) {
+                            rel = "index.html";
+                        } else if (sd.prefix === "/") {
+                            rel = path.startsWith("/") ? path.slice(1) : path;
+                            if (rel.length === 0) rel = "index.html";
+                        } else if (path.startsWith(sd.prefix + "/")) {
+                            rel = path.slice(sd.prefix.length + 1);
+                            if (rel.length === 0) rel = "index.html";
+                        }
+                        if (rel === null) continue;
+                        const meta = kof_platform.static_meta(sd.dir, rel);
+                        if (meta === null || meta === undefined) continue;
+                        const sm = String(meta);
+                        const sep = sm.indexOf("|");
+                        const mime = sm.slice(0, sep);
+                        const total = Number(sm.slice(sep + 1));
+                        const rangeHdr = exchange.getRequestHeaders().getFirst("range");
+                        let start = 0, end = total - 1, ranged = false;
+                        if (rangeHdr !== null && rangeHdr !== undefined
+                                && String(rangeHdr).startsWith("bytes=")) {
+                            const specAll = String(rangeHdr).slice(6).split(",")[0].trim();
+                            const dash = specAll.indexOf("-");
+                            if (dash > 0) {
+                                const s = specAll.slice(0, dash).trim();
+                                const e = specAll.slice(dash + 1).trim();
+                                start = s.length === 0 ? Math.max(0, total - Number(e)) : Number(s);
+                                end = e.length === 0 ? total - 1 : Math.min(Number(e), total - 1);
+                                ranged = true;
+                            }
+                        }
+                        const headers = exchange.getResponseHeaders();
+                        if (ranged && (start > end || start >= total)) {
+                            headers.set("Content-Range", "bytes */" + total);
+                            exchange.sendResponseHeaders(416, 0);
+                            exchange.getResponseBody().close();
+                            return true;
+                        }
+                        const body = kof_platform.static_read(sd.dir, rel, start, end);
+                        if (body === null || body === undefined) continue;
+                        headers.set("Content-Type", mime);
+                        headers.set("Accept-Ranges", "bytes");
+                        headers.set("Cache-Control", "public, max-age=86400");
+                        const len = ranged ? (end - start + 1) : total;
+                        if (ranged) {
+                            headers.set("Content-Range",
+                                    "bytes " + start + "-" + (start + len - 1) + "/" + total);
+                            exchange.sendResponseHeaders(206, len);
+                        } else {
+                            exchange.sendResponseHeaders(200, len);
+                        }
+                        const os = exchange.getResponseBody();
+                        os.write(body);
+                        os.close();
+                        return true;
+                    }
+                }
+                return false;
             }
             export function kofWebListen(appId, port) {
                 return kofWebListenHost(appId, "0.0.0.0", port);

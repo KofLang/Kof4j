@@ -53,6 +53,8 @@ final class JsRuntimeSlices {
             new Block("uuid", JsRuntimeUiUuid.UUID_RUNTIME, false),
             new Block("ws", JsRuntimeUiWs.WS_RUNTIME, false),
             new Block("ui-events", JsRuntimeUiEvents.UI_EVENT_RUNTIME, false),
+            // A14/#1159: kof.media no JS (host JDK via kof_platform.media_*).
+            new Block("media", JsRuntimeMedia.MEDIA_RUNTIME, false),
             // #1126 fatia 2: a família do cliente HTTP em bloco próprio
             // (extraída do ui-layout no gate ≤500; seeded per-use pelos wrappers).
             new Block("http-client", JsRuntimeHttpClient.HTTP_CLIENT_RUNTIME(), false),

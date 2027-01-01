@@ -76,8 +76,10 @@ Measured on `lab` (never by familiarity — `D-GRAPHICS-SPIKE`):
   (see `docs/ffi-abi-structs.md`). Any graphics mechanism is an R3 extension
   first — no parallel FFI.
 - **`kof.ui`:** JVM/Native no-op handles, KofJS DOM (`KOFUI-AUDIT`); **`kof.media`:**
-  bitmap/WAV/metadata/mic only; playback/streaming/mixer/video absent
-  (`MEDIA001`/`MEDIA003`). Both stay honest gaps until a real backend lands.
+  bitmap/WAV/metadata/mic are JVM + JS (A14/#1159 host bridges) and Video/Audio
+  also run on the Native targets; playback/streaming/mixer/video pipeline absent
+  and Native Image/Mic stay `MEDIA001`/`MEDIA003`. Both stay honest gaps until a
+  real backend lands.
 
 **Candidate matrix (`G1` decided — SDL3 — `D-MAINT-BATCH-0510`; the matrix is now the vendoring/ABI input for slice 3.1, not an open pick; `?` = not measured):**
 
@@ -124,7 +126,7 @@ games. Not a graphics language inside Kof.
 
 - **JavaFX:** zero usage (09/21 measurement; hits are launcher-symptom comments). Not a previous implementation; decision: never introduce. No migration.
 - **`kof.ui`:** JVM/Native = handle without rendering (`kof_ui_window_new`, empty setters/show); KofJS = functional DOM/webview. Gap code until real: `GFX00x`. No-op must never read as compatibility.
-- **`kof.media`:** has bitmap open/save, video metadata, WAV sampling, mic enum/record. Missing: playback, streaming, mixer, video pipeline/playback, Native + JS surfaces (`MEDIA001`/`MEDIA003`). Evolve additively; existing programs keep working.
+- **`kof.media`:** has bitmap open/save, video metadata, WAV sampling, mic enum/record (JVM + JS; Video/Audio also Native x86/riscv64/aarch64). Missing: playback, streaming, mixer, video pipeline/playback, Native Image/Mic (`MEDIA001`/`MEDIA003`). Evolve additively; existing programs keep working.
 
 # 3. R3 dependency
 

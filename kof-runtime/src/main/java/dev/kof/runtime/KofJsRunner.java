@@ -225,6 +225,10 @@ public final class KofJsRunner {
         // dedicated sibling to keep this class <=500 (#854, same convention
         // as KofJsDbBridge/KofJsNetBridge/KofJsProcessBridge/KofJsOrmRuntime).
         KofJsIoBridge.install(platform);
+        // A14 (#1159): kof.media no JS (host JDK: ImageIO/WAV/MP4/mic) + serveDir.
+        KofJsMediaBridge.install(platform);
+        KofJsMediaVideoBridge.install(platform);
+        KofJsServeDirBridge.install(platform);
         // kof.db no JS (DB001) — o mesmo DriverManager do caminho JVM, a
         // mesma JVM; sem driver no classpath connect lanca erro claro.
         platform.put("dbConnect", (ProxyExecutable) args -> {

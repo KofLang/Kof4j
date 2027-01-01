@@ -166,6 +166,7 @@ final class ExpressionBuiltinInstanceCalls {
                         || jsFn.equals("kof_web_listen_secure_sni") || jsFn.equals("kof_web_listen_secure_sni_host")
                         || jsFn.equals("kof_web_listen_secure_mtls") || jsFn.equals("kof_web_listen_secure_mtls_host")
                         || jsFn.equals("kof_web_reload_tls_pem") || jsFn.equals("kof_web_reload_tls_sni")
+                        || jsFn.equals("kof_web_serve_dir")
                         || jsFn.equals("kof_web_route") || jsFn.equals("kof_web_sse_route")
                         || jsFn.equals("kof_web_ws_route") || jsFn.equals("kof_web_app_new"));
             if (driver.target != Target.JVM && driver.target != Target.ANDROID
