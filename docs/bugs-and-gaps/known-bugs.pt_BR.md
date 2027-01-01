@@ -19014,59 +19014,9 @@ Proximo: uma rodada de debug que imprime o code source de `CompilerImports.class
 `moduleRoot`/`pkgDir` dentro do caminho do harness, e depois o mesmo pacote de tres arquivos de
 record.
 
-## §1199 — o literal de array `["a", "b"]` NAO E' Kof por contrato (`docs/language-reference/syntax.md` + `training/anti-patterns/fake-idioms.md`); o defeito e' outro: o resolvedor faz um programa construido das FONTES falhar nessa sintaxe DENTRO DA STDLIB — 📌 MEDIDO 23/11 (lane wasm/caps `192.168.15.15:0`); o lado do parser foi RETIRADO
+## §1199 — o literal de array `["a", "b"]` NÃO é Kof por contrato; o defeito era: o resolvedor faz um programa construído de FONTES falhar nessa sintaxe DENTRO da STDLIB — FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 (as fontes da stdlib não trazem literal de array) — medido 23/11 (lane wasm/caps `192.168.15.15:0`), RESOLVIDO 31/12 (lane kof-quantum QC)
 
-**Status:** 🟡 ABERTO — reproduzido em programa de tres linhas; o bytecode nao e' afetado, nem o `listOf(...)`.
-
-`val a = ["a", "b", "c", "d"]` da `Unexpected token in expression: ,` quatro vezes e
-`Unexpected token in expression: ]` — o parser nunca monta o literal de array, entao a
-sintaxe inteira e' recusada (nao e erro de tipo). `listOf("a", "b")` em `val`, em retorno
-e em funcao de topo compila e roda.
-
-**Por que pegou o app do Énois e nao a suite dele:** com a stdlib em CACHE (o `kof-libs/game`
-instalado, que o harness do app le) todo teste passa, porque o `.kf` que usou o literal foi
-compilado uma vez e o artefato e' reusado; com a mesma arvore construida do jeito que o
-`kof run`/`kof check` constroem (raiz do modulo = a pasta das fontes, stdlib resolvida das
-fontes do repositorio em `libs/`), o erro aparece em `game/Draw.kf` e `image/Png.kf` e todo
-`import game.Sdl3Backend` do app morre com ele. A fatia do Énois agora usa `listOf(...)` em
-toda tabela (essa e' a forma que funciona).
-
-STATUS: 🟡 ABERTO. Proximo: aceitar o literal no parser (expressao → chamada ao mesmo
-
-**Status:** 🟡 ABERTO — estreitado, sem mudanca no compilador nesta fatia. A PRIMEIRA leitura
-desta entrada ("o literal precisa compilar") foi retirada no momento em que o corpus
-congelado respondeu: `docs/language-reference/syntax.md` lista `var x = [1,2] // ❌ literal
-de array nao existe — use listOf(1,2)` e `training/anti-patterns/fake-idioms.md` repete; um
-patch do parser que aceitava `[...]` foi escrito, provado (5/5 com baseline RED de 4/5) e
-REVERTIDO sem pousar — aceitar sintaxe que o contrato da linguagem proibe nao e' correcao de
-bug. O app do Énois usa `listOf(...)` em todo lugar (essa e' a regra) e compila com a stdlib
-em CACHE.
-
-**O defeito que fica:** o MESMO programa construido das FONTES (`kof run`/`kof check` com a
-raiz do modulo = a pasta das fontes, stdlib resolvida de `libs/`/do repositorio em vez do
-cache instalado `lib-kof-libs`) morre com `PARSE041` em `game/Draw.kf` e `image/Png.kf` e
-todo `import game.Sdl3Backend` falha junto; ao lado disso, um programa cujas fontes tem so'
-o proprio arquivo nao alcanca `lib/kof-libs` de jeito nenhum (`import game.Sdl3Backend` →
-PKG006 — o caminho que funciona no lab e' o layout INSTALADO, e o harness do app so' funciona
-porque instala o cache). Proximo: uma unica historia de resolucao para os dois pontos de
-entrada — os mesmos arquivos no `kof run` de uma pasta de fontes e no `kof run` de um pacote
-instalado.
-
-**23/11 (depois do fix pousado): a CURA do §1200 vale para o caso TIPO-noutro-arquivo, e a falha
-residual e' um limite de NUMERO DE DECLARACOES da unidade, nao do import.**
-Com o compilador corrigido instalado (`filesDeclaringType` no jar), o caminho do harness resolve
-`import enois.CommunitiesScreen` (arquivo de 16 imports) ✓, `import enois.ComunidadesTexts` (2
-imports) ✓ e `import enois.Draw` ✓ — cada um sozinho. Dois imports num `Main` ainda resolvem
-(`ComunidadesTexts` + `Sdl3Backend` ✓). A PAGINA composta (`ComunidadesPage`, 14 imports) falha
-com PKG006 no PRIMEIRO import dela (`CommunitiesTexts`), e um `Main` de 48 imports falha do mesmo
-jeito, enquanto um de 17 funciona: o gatilho e' o TAMANHO da unidade (numero de arquivos
-importados), nao qual tipo mora em qual arquivo. E' a mesma familia do teto de reducao que o
-compilador aplica por unidade (territorio §607/§636, 256 rodadas no `expandKofImports`) e NAO o
-resolvedor — entao a `ComunidadesPage` segue parqueada (`/tmp/lane-enois-2`), e a tela composta fica
-provada como os WIDGETS rodando juntos (`EnoisCommunitiesPageE2ETest`, `EnoisCommunityCardE2ETest`)
-mais uma corrida nova dos quatro blocos em ordem (parqueada junto, verde no lab:
-`y=120|36|317|…`). Proximo: contar as rodadas do `expandKofImports` contra os imports da pagina e
-decidir se e' o teto, o dedupe ou uma varredura O(n²) que deixa o 15o import sem nada.
+**Estado:** ✅ FECHADO 31/12 COMO NÃO-REPRODUZÍVEL — re-medido no 1.0.0-RC-1 com o jar empacotado a partir da raiz de pacotes `libs/`: `kof check game/Draw.kf` e `image/Png.kf` (os dois arquivos nomeados) parseiam SEM erro, e uma varredura de todos os 254 arquivos `libs/**/*.kf` não acha NENHUM erro de parse de literal de array (controle: um `[1, 2]` num arquivo de pacote dá `PARSE041 Unexpected token in expression: [`, então a checagem tem dentes). A stdlib usa `listOf(...)` em todo lugar; o gatilho de 23/11 não existe mais.
 
 ## §1201 — nativo x86-64: uma cadeia `println("a=" + a() + "|" + b())` sobre DUAS funcoes pequenas de STRING que leem os argumentos morre com `Runtime error: out of memory` (exit 1) — FECHADO 31/12 COMO NÃO-REPRODUZÍVEL no 1.0.0-RC-1 (a cadeia imprime o valor do oráculo em jvm/native/script) — medido 23/11 (lane wasm/caps `192.168.15.15:0`), RESOLVIDO 31/12 (lane kof-quantum QC)
 
