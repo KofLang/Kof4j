@@ -13,17 +13,17 @@ The 1.0 stdlib contract is the **public Kof surface** of the `kof.*`
 namespaces and the rule that every face is either implemented on a target or
 refuses with a **named diagnostic** (never a silent fallback — R6):
 
-- **36 namespaces / 327 members** (`StdCatalog.namespaces()` /
+- **37 namespaces / 332 members** (`StdCatalog.namespaces()` /
   `membersOf`), each locked against the real typer `switch (name)` by
   `StdCatalogTest` (no phantom member, no hidden case literal).
-- **319 recorded signatures** (`StdCatalog.signaturesOf`), locked
+- **324 recorded signatures** (`StdCatalog.signaturesOf`), locked
   behaviorally against the real dispatchers by `StdCatalogSignaturesTest`.
 - The **8 members without a recorded signature string** are named honestly
   (`buffer.alloc/peek8/peek32/peek64/poke8/poke32/poke64`, `image.decode`):
   their behavior is locked by the typer tests, and no signature string is
   invented (R6).
 - **Frozen canonical digest** (SHA-256 of the canonical dump described in
-  §2): `838f0b4e46fa9ef88a1cabd225767d64dae29e112c955fc31d37ae07032a4d24`
+  §2): `5e36eae24933f0fa574f8df60651772f9997afefe312e859d95910379b19ecbd`
 
 ## 2. Canonical dump and verification
 
@@ -31,7 +31,7 @@ refuses with a **named diagnostic** (never a silent fallback — R6):
 namespace in ascending lexicographic order emit `[ns]`, then for each member
 in declared typer order emit `  member : sig1 | sig2` (or `  member : -` when
 no signature is recorded). SHA-256 over the UTF-8 bytes must equal the frozen
-digest above; namespace/member/with-signature counts must be 36 / 327 / 319.
+digest above; namespace/member/with-signature counts must be 37 / 332 / 324.
 
 Any member addition/removal/rename or signature change changes the digest and
 fails the test — the change must update this document, the digest and the
@@ -51,7 +51,7 @@ breaking change: frozen semantics, D-*).
 4. Semantics are locked by the conformance matrix (`ConformanceMatrixTest`)
    and the E2E suites; this document freezes the *surface*.
 
-## 4. Namespace inventory (36 namespaces, 327 members)
+## 4. Namespace inventory (37 namespaces, 332 members)
 
 | Namespace | Members |
 |---|---|
@@ -72,6 +72,7 @@ breaking change: frozen semantics, D-*).
 | `json` | 2 |
 | `jwt` | 3 |
 | `keyExchange` | 4 |
+| `keys` | 5 |
 | `log` | 4 |
 | `math` | 39 |
 | `mq` | 7 |

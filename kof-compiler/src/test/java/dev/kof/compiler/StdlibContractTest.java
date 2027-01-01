@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A3 (MISSÃO 1.0, 01/01/2027): the frozen 1.0 stdlib contract. Locks the
- * public surface published by {@link StdCatalog} (36 namespaces, 327 members,
+ * public surface published by {@link StdCatalog} (37 namespaces, 327 members,
  * 319 recorded signatures) with a canonical SHA-256 digest recorded in
  * {@code docs/stdlib/contracts.md} (+pt_BR). Any member addition/removal or
  * signature change changes the digest and fails here until the contract doc
@@ -24,10 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StdlibContractTest {
 
     private static final String FROZEN_SHA256 =
-            "838f0b4e46fa9ef88a1cabd225767d64dae29e112c955fc31d37ae07032a4d24";
-    private static final int EXPECTED_NAMESPACES = 36;
-    private static final int EXPECTED_MEMBERS = 327;
-    private static final int EXPECTED_WITH_SIGNATURE = 319;
+            "5e36eae24933f0fa574f8df60651772f9997afefe312e859d95910379b19ecbd";
+    private static final int EXPECTED_NAMESPACES = 37;
+    private static final int EXPECTED_MEMBERS = 332;
+    private static final int EXPECTED_WITH_SIGNATURE = 324;
 
     private static String canonicalDump() {
         StringBuilder s = new StringBuilder();
@@ -68,10 +68,10 @@ class StdlibContractTest {
         for (String rel : List.of("../docs/stdlib/contracts.md", "../docs/stdlib/contracts.pt_BR.md")) {
             String doc = Files.readString(Path.of(rel));
             assertTrue(doc.contains(FROZEN_SHA256), rel + " must record the frozen digest");
-            assertTrue(doc.contains("36 namespaces") || doc.contains("36 namespaces / 327")
-                    || doc.contains("36 namespaces, 327"), rel + " must record the namespace count");
-            assertTrue(doc.contains("327"), rel + " must record the member count");
-            assertTrue(doc.contains("319"), rel + " must record the signature count");
+            assertTrue(doc.contains("37 namespaces") || doc.contains("37 namespaces / 332")
+                    || doc.contains("37 namespaces, 332"), rel + " must record the namespace count");
+            assertTrue(doc.contains("332"), rel + " must record the member count");
+            assertTrue(doc.contains("324"), rel + " must record the signature count");
             assertTrue(doc.contains("buffer.alloc"), rel + " must name the unsigned-table members");
             assertTrue(doc.contains("image.decode"), rel + " must name the unsigned-table members");
         }

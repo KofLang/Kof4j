@@ -384,6 +384,12 @@ public final class StdCatalog {
                     Map.entry("keyFromHex", List.of("keyFromHex(String hex) -> KeyHandle")),
                     Map.entry("keyFromPem", List.of("keyFromPem(String path) -> KeyHandle")),
                     Map.entry("keyFromKeystore", List.of("keyFromKeystore(String path, String alias, String password) -> KeyHandle")))),
+            Map.entry("keys", java.util.Map.ofEntries(
+                    Map.entry("generate", List.of("generate(Int bytes) -> KeyHandle")),
+                    Map.entry("derive", List.of("derive(KeyHandle master, String info, Int bytes) -> KeyHandle")),
+                    Map.entry("rotate", List.of("rotate(KeyHandle key) -> KeyHandle")),
+                    Map.entry("store", List.of("store(KeyHandle key, String path, String alias, String password) -> Bool")),
+                    Map.entry("load", List.of("load(String path, String alias, String password) -> KeyHandle")))),
             Map.entry("security", java.util.Map.ofEntries(
                     Map.entry("constantTimeEquals", List.of("constantTimeEquals(String a, String b) -> Bool")),
                     Map.entry("randomHex", List.of("randomHex(Int n) -> String")),

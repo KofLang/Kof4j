@@ -31,7 +31,7 @@ Each row is the plan's own item checked against the tree, not against the plan's
 | **4.6 experiment tracking** | 🔵 needs 3.4 | `kof.db` + `kof.io` both landed; the `DbLedger` pattern proves rows-over-db | **✅ DONE this cycle** |
 | 4.7 pipeline profiling | 🔵 needs 4.1 | depends on the dataframe | BLOCKED by 4.1 |
 | 5.1 Secret/KeyHandle | ✅ | landed 21/09 (`D-SECRETS`) | DONE |
-| 5.2 `keys.*` | 🔵 needs 5.1 | only the `KeyHandle` surface from 5.1 | BLOCKED — needs a key-store decision (rule 6) |
+| 5.2 `keys.*` | ✅ | generate/derive/rotate/store/load over JCA with opaque `KeyHandle` (`D-KEYS-STORE-0101`, 01/01/2027) | DONE — `KeysStoreE2ETest` 2/2; JVM/Android, SECN008 elsewhere |
 | 5.3 asymmetric crypto FFI | 🟡 JWT RS/ES on JVM | JWT RS/ES landed; X.509/TLS pending | PARTIAL — the TLS half was landed by the TLS plan; X.509 parsing is FFI/primitive work |
 | 5.4–5.6 PQC/hybrid/secure.channel | 🔵 needs R3 + `liboqs` | zero PQC code | BLOCKED — audited `liboqs` FFI (never homemade crypto) |
 | 5.7 `libpcap` FFI | 🔵 needs R3 | nothing | BLOCKED — FFI |
@@ -88,7 +88,7 @@ legitimate/controlled context; defend *first*.
 | # | Item | Status | Owner | Depends on |
 |---|------|--------|-------|------------|
 | 5.1 | S2 — `Secret` type + `KeyHandle` (forced redaction) | ✅ | security lane | R3; **LANDED 21/09 (`D-SECRETS`)**: `secrets-plan.md` closed and moved to `docs/architecture/`, all faces landed (`Secret`, P2 redaction, `KeyHandle`), incremental with proof |
-| 5.2 | S3 — `keys.*` (generate/derive/rotate/store) | 🔵 | security lane | 5.1; the store half needs a maintainer decision (rule 6) |
+| 5.2 | S3 — `keys.*` (generate/derive/rotate/store) | ✅ | security lane | **LANDED 01/01/2027 (`D-KEYS-STORE-0101`)**: `keys.generate/derive/rotate/store/load` over JCA (SecureRandom, HKDF-SHA256, PKCS12 KeyStore) with opaque `KeyHandle`; JVM+Android, SECN008 elsewhere; `KeysStoreE2ETest` 2/2, `KeyHandleE2ETest` 6/6 |
 | 5.3 | S4 — asymmetric crypto (RSA/ECC/X.509/TLS) via FFI | 🟡 | security lane | RS/ES JWT on JVM; **TLS landed by `docs/tls-hardening.md`**; X.509 parsing pending |
 | 5.4 | S5 — **PQC** hybrid (ML-KEM-768 + ML-DSA-65 + HKDF + AES-256-GCM) via `liboqs` | 🔵 | security lane | R3; gap code `SECPQ` |
 | 5.5 | S6 — hybrid KEM+KDF+AEAD | 🔵 | security lane | 5.4 |

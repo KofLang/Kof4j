@@ -538,6 +538,11 @@ public final class JvmRuntimeCallDescriptors {
                     -> "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kof/runtime/KofRuntime$KeyHandle;";
             case "kof_sec_key_rotate"
                     -> "(Ldev/kof/runtime/KofRuntime$KeyHandle;)Ldev/kof/runtime/KofRuntime$KeyHandle;";
+            case "kof_sec_keys_generate" -> "(I)Ldev/kof/runtime/KofRuntime$KeyHandle;";
+            case "kof_sec_keys_derive"
+                    -> "(Ldev/kof/runtime/KofRuntime$KeyHandle;Ljava/lang/String;I)Ldev/kof/runtime/KofRuntime$KeyHandle;";
+            case "kof_sec_keys_store"
+                    -> "(Ldev/kof/runtime/KofRuntime$KeyHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z";
             case "kof_sec_hmac_sha256_key"
                     -> "(Ldev/kof/runtime/KofRuntime$KeyHandle;Ljava/lang/String;)Ljava/lang/String;";
             case "kof_sec_aesgcm_encrypt_key", "kof_sec_aesgcm_decrypt_key",

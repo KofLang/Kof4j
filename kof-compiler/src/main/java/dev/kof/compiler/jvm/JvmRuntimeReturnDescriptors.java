@@ -286,7 +286,9 @@ public final class JvmRuntimeReturnDescriptors {
             case "kof_interop_error_message", "kof_interop_error_code" -> "Ljava/lang/String;";
             // D-SECRETS P3 (KeyHandle).
             case "kof_sec_key_from_hex", "kof_sec_key_from_pem", "kof_sec_key_from_keystore",
+                    "kof_sec_keys_generate", "kof_sec_keys_derive",
                     "kof_sec_key_rotate" -> "Ldev/kof/runtime/KofRuntime$KeyHandle;";
+            case "kof_sec_keys_store" -> "Z";
             case "kof_sec_hmac_sha256_key", "kof_sec_aesgcm_encrypt_key", "kof_sec_aesgcm_decrypt_key",
                     "kof_sec_chacha20_encrypt_key", "kof_sec_chacha20_decrypt_key",
                     "kof_sec_jwt_create_key", "kof_sec_jwt_create_ttl_key",

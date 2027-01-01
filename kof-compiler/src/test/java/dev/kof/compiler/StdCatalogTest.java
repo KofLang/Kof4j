@@ -88,10 +88,10 @@ class StdCatalogTest {
                 "KofUuid", "KofRandom", "KofRng", "KofBuffer"));
         assertEquals(dispatched, catalogClasses,
                 "dispatch do KofStd mudou sem atualizar o catálogo");
-        assertEquals(36, StdCatalog.namespaces().size(), StdCatalog.namespaces().toString());
+        assertEquals(37, StdCatalog.namespaces().size(), StdCatalog.namespaces().toString());
         for (String ns : List.of("math", "strings", "encoding", "net", "uuid", "random",
                 "rng", "time", "http", "db", "cache", "buffer", "process", "shell", "ssh", "passwords", "crypto",
-                "jwt", "secrets", "security", "auth", "keyExchange", "json", "log", "orm", "config",
+                "jwt", "secrets", "keys", "security", "auth", "keyExchange", "json", "log", "orm", "config",
                 "gpu", "mq", "validation", "observability", "tetris", "image", "Image", "Audio",
                 "Mic", "Video")) {
             assertTrue(StdCatalog.isNamespace(ns), ns);

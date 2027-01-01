@@ -14,17 +14,17 @@ O contrato 1.0 da stdlib é a **superfície pública Kof** dos namespaces
 `kof.*` e a regra de que toda face ou roda no alvo, ou recusa com
 **diagnóstico nomeado** (nunca fallback silencioso — R6):
 
-- **36 namespaces / 327 membros** (`StdCatalog.namespaces()` /
+- **37 namespaces / 332 membros** (`StdCatalog.namespaces()` /
   `membersOf`), cada um travado contra o `switch (name)` real do typer por
   `StdCatalogTest` (sem membro fantasma, sem case literal escondido).
-- **319 assinaturas gravadas** (`StdCatalog.signaturesOf`), travadas por
+- **324 assinaturas gravadas** (`StdCatalog.signaturesOf`), travadas por
   comportamento contra os dispatchers reais em `StdCatalogSignaturesTest`.
 - Os **8 membros sem assinatura gravada** são nomeados com honestidade
   (`buffer.alloc/peek8/peek32/peek64/poke8/poke32/poke64`, `image.decode`):
   o comportamento é travado pelos testes do typer, e nenhuma assinatura é
   inventada (R6).
 - **Digest canônico congelado** (SHA-256 do dump canônico descrito em §2):
-  `838f0b4e46fa9ef88a1cabd225767d64dae29e112c955fc31d37ae07032a4d24`
+  `5e36eae24933f0fa574f8df60651772f9997afefe312e859d95910379b19ecbd`
 
 ## 2. Dump canônico e verificação
 
@@ -33,7 +33,7 @@ ordem lexicográfica crescente emite `[ns]`, depois para cada membro na
 ordem declarada do typer emite `  member : sig1 | sig2` (ou `  member : -`
 quando não há assinatura gravada). O SHA-256 dos bytes UTF-8 tem de bater
 com o digest congelado acima; as contagens de namespace/membros/com
-assinatura têm de ser 36 / 327 / 319.
+assinatura têm de ser 37 / 332 / 324.
 
 Qualquer inclusão/remoção/renomeação de membro ou troca de assinatura muda
 o digest e quebra o teste — a mudança tem de atualizar este documento, o
@@ -54,7 +54,7 @@ decisão da mantenedora: semântica congelada, D-*).
    (`ConformanceMatrixTest`) e pelas suítes E2E; este documento congela a
    *superfície*.
 
-## 4. Inventário de namespaces (36 namespaces, 327 membros)
+## 4. Inventário de namespaces (37 namespaces, 332 membros)
 
 | Namespace | Membros |
 |---|---|
@@ -75,6 +75,7 @@ decisão da mantenedora: semântica congelada, D-*).
 | `json` | 2 |
 | `jwt` | 3 |
 | `keyExchange` | 4 |
+| `keys` | 5 |
 | `log` | 4 |
 | `math` | 39 |
 | `mq` | 7 |

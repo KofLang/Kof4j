@@ -31,7 +31,7 @@ Cada linha é o item do próprio plano verificado contra a árvore, não contra 
 | **4.6 registro de experimentos** | 🔵 precisa 3.4 | `kof.db` + `kof.io` pousaram; o padrão `DbLedger` prova linhas-sobre-db | **✅ FEITO neste ciclo** |
 | 4.7 profiling de pipeline | 🔵 precisa 4.1 | depende do dataframe | BLOQUEADO pela 4.1 |
 | 5.1 Secret/KeyHandle | ✅ | pousou 21/09 (`D-SECRETS`) | FEITO |
-| 5.2 `keys.*` | 🔵 precisa 5.1 | só a superfície `KeyHandle` da 5.1 | BLOQUEADO — precisa de decisão sobre o key-store (regra 6) |
+| 5.2 `keys.*` | ✅ | generate/derive/rotate/store/load sobre JCA com `KeyHandle` opaco (`D-KEYS-STORE-0101`, 01/01/2027) | FEITO — `KeysStoreE2ETest` 2/2; JVM/Android, SECN008 nos demais |
 | 5.3 cripto assimétrica FFI | 🟡 JWT RS/ES na JVM | JWT RS/ES pousou; X.509/TLS pendentes | PARCIAL — a metade TLS POUSOU pelo plano TLS; o parse de X.509 é trabalho de FFI/primitivo |
 | 5.4–5.6 PQC/híbrido/secure.channel | 🔵 precisa R3 + `liboqs` | zero código PQC | BLOQUEADO — FFI de `liboqs` auditado (nunca cripto caseira) |
 | 5.7 FFI `libpcap` | 🔵 precisa R3 | nada | BLOQUEADO — FFI |
@@ -98,7 +98,7 @@ contexto legítimo/controlado; defender *primeiro*.
 | # | Item | Status | Dono | Depende de |
 |---|------|--------|------|------------|
 | 5.1 | S2 — tipo `Secret` + `KeyHandle` (redação forçada) | ✅ | lane security | R3; **POUSADO 21/09 (`D-SECRETS`)**: `secrets-plan.md` fechado e movido para `docs/architecture/`, todas as faces pousadas (`Secret`, redação P2, `KeyHandle`), incremental com prova |
-| 5.2 | S3 — `keys.*` (generate/derive/rotate/store) | 🔵 | lane security | 5.1 |
+| 5.2 | S3 — `keys.*` (generate/derive/rotate/store) | ✅ | lane security | **POUSADO 01/01/2027 (`D-KEYS-STORE-0101`)**: `keys.generate/derive/rotate/store/load` sobre JCA (SecureRandom, HKDF-SHA256, PKCS12 KeyStore) com `KeyHandle` opaco; JVM+Android, SECN008 nos demais; `KeysStoreE2ETest` 2/2, `KeyHandleE2ETest` 6/6 |
 | 5.3 | S4 — cripto assimétrica (RSA/ECC/X.509/TLS) via FFI | 🟡 | lane security | JWT RS/ES já no JVM; X.509/TLS pendentes |
 | 5.4 | S5 — **PQC** híbrido (ML-KEM-768 + ML-DSA-65 + HKDF + AES-256-GCM) via `liboqs` | 🔵 | lane security | R3; código de gap `SECPQ` |
 | 5.5 | S6 — KEM+KDF+AEAD híbrido | 🔵 | lane security | 5.4 |

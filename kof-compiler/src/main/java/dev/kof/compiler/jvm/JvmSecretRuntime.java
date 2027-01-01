@@ -118,6 +118,71 @@ public final class JvmSecretRuntime {
                     }
                 }
 
+                // ── D-KEYS-STORE-0101: keys.* (generate/derive/store) ────────
+                public static KeyHandle kof_sec_keys_generate(int bytes) {
+                    if (bytes < 1 || bytes > 1024) {
+                        throw new RuntimeException("SECN016: keys.generate size must be 1..1024 (got " + bytes + ")");
+                    }
+                    byte[] material = new byte[bytes];
+                    KOF_SEC_RANDOM.nextBytes(material);
+                    return new KeyHandle(material);
+                }
+
+                public static KeyHandle kof_sec_keys_derive(KeyHandle master, String info, int bytes) {
+                    if (bytes < 1 || bytes > 8160) {
+                        throw new RuntimeException("SECN016: keys.derive size must be 1..8160 (got " + bytes + ")");
+                    }
+                    byte[] ikm = kof_sec_key_material(master);
+                    byte[] infoBytes = (info == null ? "" : info).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    try {
+                        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+                        mac.init(new javax.crypto.spec.SecretKeySpec(new byte[32], "HmacSHA256"));
+                        byte[] prk = mac.doFinal(ikm);
+                        java.io.ByteArrayOutputStream okm = new java.io.ByteArrayOutputStream();
+                        byte[] t = new byte[0];
+                        int counter = 1;
+                        while (okm.size() < bytes) {
+                            mac.init(new javax.crypto.spec.SecretKeySpec(prk, "HmacSHA256"));
+                            mac.update(t);
+                            mac.update(infoBytes);
+                            mac.update((byte) counter);
+                            t = mac.doFinal();
+                            okm.write(t, 0, t.length);
+                            counter++;
+                        }
+                        return new KeyHandle(java.util.Arrays.copyOf(okm.toByteArray(), bytes));
+                    } catch (Exception e) {
+                        throw new RuntimeException("keys.derive failed: " + e.getMessage(), e);
+                    }
+                }
+
+                public static boolean kof_sec_keys_store(KeyHandle key, String path, String alias, String password) {
+                    byte[] material = kof_sec_key_material(key);
+                    if (path == null || path.isBlank() || alias == null || alias.isBlank()) {
+                        throw new RuntimeException("SECN016: keys.store requires a path and an alias");
+                    }
+                    char[] pw = password == null ? new char[0] : password.toCharArray();
+                    try {
+                        java.security.KeyStore ks = java.security.KeyStore.getInstance("PKCS12");
+                        ks.load(null, pw);
+                        String alg = (material.length == 16 || material.length == 24 || material.length == 32)
+                                ? "AES" : "HmacSHA256";
+                        ks.setEntry(alias, new java.security.KeyStore.SecretKeyEntry(
+                                        new javax.crypto.spec.SecretKeySpec(material, alg)),
+                                new java.security.KeyStore.PasswordProtection(pw));
+                        java.nio.file.Path p = java.nio.file.Path.of(path);
+                        if (p.getParent() != null) java.nio.file.Files.createDirectories(p.getParent());
+                        try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(p)) {
+                            ks.store(out, pw);
+                        }
+                        return true;
+                    } catch (RuntimeException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new RuntimeException("keys.store failed: " + e.getMessage(), e);
+                    }
+                }
+
                 public static KeyHandle kof_sec_key_rotate(KeyHandle k) {
                     kof_sec_key_material(k);
                     k.revoked = true;

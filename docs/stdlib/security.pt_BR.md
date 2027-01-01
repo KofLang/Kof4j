@@ -326,6 +326,9 @@ jwt:         RFC 7519 HS256 (alg fixado, nunca aceito do token)
 | `KeyHandle.rotate()` | ✅ | ❌ `SECN008` | ❌ `SECN008` | revoga o handle antigo; uso posterior falha `SECN010` |
 | `crypto.hmacSha256(KeyHandle, msg)` / `aesGcm` / `chacha20` com `KeyHandle` | ✅ | ❌ `SECN008` | ❌ `SECN008` | sobrecargas P3 |
 | `jwt.create/verify(..., KeyHandle)` | ✅ | ❌ `SECN008` | ❌ `SECN008` | sobrecargas P3 |
+| `keys.generate(bytes)` / `keys.derive(master, info, bytes)` | ✅ (SecureRandom / HKDF-SHA256) | ❌ `SECN008` | ❌ `SECN008` | D-KEYS-STORE-0101 |
+| `keys.store(key, path, alias, pass)` / `keys.load(path, alias, pass)` | ✅ (PKCS12 KeyStore, JCA) | ❌ `SECN008` | ❌ `SECN008` | bytes crus ficam no KeyHandle |
+| `keys.rotate(key)` | ✅ | ❌ `SECN008` | ❌ `SECN008` | igual a `KeyHandle.rotate()` (revoga antigo → SECN010) |
 | `json.encode(Secret)` | ✅ redigido `"Secret(*** )"` | n/a | n/a | P2: nunca despeja os campos de um segredo |
 | `security.constantTimeEquals(a, b)` | ✅ `MessageDigest.isEqual` | ✅ (asm) | ✅ | |
 | `security.randomHex` / `randomInt` | ✅ | ✅ | ✅ | |
@@ -381,6 +384,8 @@ diagnostics de target gap (SECN001/002/003). Casos adversariais incluídos (§18
   e depois logar) são limitação declarada do lint.
 - `SECN010` — usar um `KeyHandle` após `rotate()` falha em runtime nomeando a
   revogação (`IllegalStateException`), então uma chave rotacionada nunca é reusada.
+- `SECN016` — entrada inválida em `keys.*` (tamanho fora de 1..1024 em generate /
+  1..8160 em derive, ou path/alias em branco em store).
 
 - `SECN011` — argumento não-String/Int nos nomes de digest simples (§563; a
   forma degradava por alvo antes do guard).

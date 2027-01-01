@@ -73,7 +73,7 @@ public final class KofSecurity {
     static boolean isKeyHandleType(Type t) { return KEY_HANDLE.equals(t); }
 
     static final List<String> NAMESPACES = List.of(
-            "passwords", "crypto", "jwt", "secrets", "security", "auth", "keyExchange");
+            "passwords", "crypto", "jwt", "secrets", "keys", "security", "auth", "keyExchange");
 
     static boolean isSecurityNamespace(String name) {
         return NAMESPACES.contains(name);
@@ -89,6 +89,7 @@ public final class KofSecurity {
                 "crypto", List.of("sha256", "sha512", "sha256Bytes", "hmacSha256Bytes", "hmacSha256", "encryptAesGcm", "decryptAesGcm", "encryptChacha20", "decryptChacha20", "sign", "verify", "randomHex", "randomInt"),
                 "jwt", List.of("create", "verify", "secret"),
                 "secrets", List.of("get", "redact", "of", "secret", "fromBytes", "keyFromHex", "keyFromPem", "keyFromKeystore"),
+                "keys", List.of("generate", "derive", "rotate", "store", "load"),
                 "security", List.of("constantTimeEquals", "randomHex", "redact", "randomInt", "csrfToken", "csrfValid", "corsAllowed", "cspHeader", "hstsHeader", "contentTypeOptionsHeader", "frameHeader", "referrerHeader", "rateLimit", "sessionCreate", "sessionGet", "sessionDestroy", "apiKeyGenerate", "apiKeyValid", "cookieSet", "cookieGet"),
                 "auth", List.of("secret", "token", "authenticated", "claims", "user", "hasRole", "hasPermission", "resourceServer", "resourceServerVerify"),
                 "keyExchange", List.of("privateKey", "publicKey", "shared", "hkdfSha256"));
@@ -222,6 +223,22 @@ public final class KofSecurity {
                 case "keyFromPem" -> argc == 1
                         ? new SecCall("kof_sec_key_from_pem", KEY_HANDLE, List.of(STR)) : null;
                 case "keyFromKeystore" -> argc == 3
+                        ? new SecCall("kof_sec_key_from_keystore", KEY_HANDLE, List.of(STR, STR, STR)) : null;
+                default -> null;
+            };
+            // D-KEYS-STORE-0101 (B5/5.2, ordem 01/01/2027): keys.* — gera/deriva/
+            // rotaciona/guarda/carrega chaves como KeyHandle (JVM/Android via JCA;
+            // SECN008 nos demais). Bytes crus nunca saem do handle.
+            case "keys" -> switch (name) {
+                case "generate" -> argc == 1
+                        ? new SecCall("kof_sec_keys_generate", KEY_HANDLE, List.of(INT)) : null;
+                case "derive" -> argc == 3
+                        ? new SecCall("kof_sec_keys_derive", KEY_HANDLE, List.of(KEY_HANDLE, STR, INT)) : null;
+                case "rotate" -> argc == 1
+                        ? new SecCall("kof_sec_key_rotate", KEY_HANDLE, List.of(KEY_HANDLE)) : null;
+                case "store" -> argc == 4
+                        ? new SecCall("kof_sec_keys_store", BOOL, List.of(KEY_HANDLE, STR, STR, STR)) : null;
+                case "load" -> argc == 3
                         ? new SecCall("kof_sec_key_from_keystore", KEY_HANDLE, List.of(STR, STR, STR)) : null;
                 default -> null;
             };
@@ -402,6 +419,7 @@ public final class KofSecurity {
             // D-SECRETS P3 (KeyHandle): JVM + Android; os demais alvos
             // seguem gap honesto SECN008 (nunca link-break/silencioso).
             case "kof_sec_key_from_hex", "kof_sec_key_from_pem", "kof_sec_key_from_keystore",
+                    "kof_sec_keys_generate", "kof_sec_keys_derive", "kof_sec_keys_store",
                     "kof_sec_key_rotate", "kof_sec_hmac_sha256_key",
                     "kof_sec_aesgcm_encrypt_key", "kof_sec_aesgcm_decrypt_key",
                     "kof_sec_chacha20_encrypt_key", "kof_sec_chacha20_decrypt_key",
@@ -432,6 +450,7 @@ public final class KofSecurity {
             case "kof_sec_secret_of", "kof_sec_secret", "kof_sec_secret_reveal",
                     "kof_sec_secret_redacted", "kof_sec_secret_from_bytes",
                     "kof_sec_key_from_hex", "kof_sec_key_from_pem", "kof_sec_key_from_keystore",
+                    "kof_sec_keys_generate", "kof_sec_keys_derive", "kof_sec_keys_store",
                     "kof_sec_key_rotate", "kof_sec_hmac_sha256_key",
                     "kof_sec_aesgcm_encrypt_key", "kof_sec_aesgcm_decrypt_key",
                     "kof_sec_chacha20_encrypt_key", "kof_sec_chacha20_decrypt_key",
