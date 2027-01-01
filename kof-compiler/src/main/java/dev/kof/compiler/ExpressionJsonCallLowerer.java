@@ -421,6 +421,99 @@ public final class ExpressionJsonCallLowerer {
                 // #1181 fatia 2: o campo nullable vem CRU do find_value
                 // (o JSON null → null pela RuntimeJsonUtils); o String?
                 // fica como está (o valor OU null); nenhum decodificar.
+            } else if (BuiltinTypes.isList(ft) && ft instanceof Type.ClassType flct) {
+                // #1238 (a fatia List): campo List<E> — o find_value acima
+                // deixou o TEXTO CRU do array; o laco kof_json_array_len/elem
+                // decodifica cada elemento (String/primitivo/record aninhado)
+                // e o kof_list_add acumula; o campo recebe a lista no ctor.
+                Type felem = driver.listElementType(flct);
+                int arrTmp = localIdx;
+                localIdx += 1;
+                locals.add(new IRLocalVariable(arrTmp, "#farr", BuiltinTypes.STRING));
+                ops.add(new KofStoreLocal(BuiltinTypes.STRING, arrTmp));
+                int flistTmp = localIdx;
+                localIdx += 1;
+                locals.add(new IRLocalVariable(flistTmp, "#flist", ft));
+                ops.add(new KofCall(ft, "kof_list_new", List.of(), ft, KofCallKind.FUNCTION));
+                ops.add(new KofStoreLocal(ft, flistTmp));
+                int fnTmp = localIdx;
+                localIdx += 1;
+                locals.add(new IRLocalVariable(fnTmp, "#fn", Type.PrimitiveType.INT));
+                ops.add(new KofLoadLocal(BuiltinTypes.STRING, arrTmp));
+                ops.add(new KofCall(Type.PrimitiveType.INT, "kof_json_array_len",
+                        List.of(BuiltinTypes.STRING), Type.PrimitiveType.INT, KofCallKind.FUNCTION));
+                ops.add(new KofStoreLocal(Type.PrimitiveType.INT, fnTmp));
+                int fiTmp = localIdx;
+                localIdx += 1;
+                locals.add(new IRLocalVariable(fiTmp, "#fi", Type.PrimitiveType.INT));
+                ops.add(new KofLoadLiteral(Type.PrimitiveType.INT, 0));
+                ops.add(new KofStoreLocal(Type.PrimitiveType.INT, fiTmp));
+                int feTmp = localIdx;
+                localIdx += 1;
+                locals.add(new IRLocalVariable(feTmp, "#felem", BuiltinTypes.STRING));
+                int fvTmp = localIdx;
+                localIdx += 1;
+                locals.add(new IRLocalVariable(fvTmp, "#fval", felem));
+                LabelId floopL = LabelId.create();
+                LabelId fbodyL = LabelId.create();
+                LabelId fdoneL = LabelId.create();
+                ops.add(new KofLabel(floopL));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, fiTmp));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, fnTmp));
+                ops.add(new KofConditionalJump(KofComparison.GE, fdoneL, fbodyL));
+                ops.add(new KofLabel(fbodyL));
+                ops.add(new KofLoadLocal(BuiltinTypes.STRING, arrTmp));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, fiTmp));
+                ops.add(new KofCall(BuiltinTypes.STRING, "kof_json_array_elem",
+                        List.of(BuiltinTypes.STRING, Type.PrimitiveType.INT),
+                        BuiltinTypes.STRING, KofCallKind.FUNCTION));
+                ops.add(new KofStoreLocal(BuiltinTypes.STRING, feTmp));
+                String fpName = felem instanceof Type.PrimitiveType fpp
+                        ? Type.canonicalPrimitiveName(fpp.name()) : "";
+                switch (fpName) {
+                    case "int", "char", "byte", "short" -> {
+                        ops.add(new KofLoadLocal(BuiltinTypes.STRING, feTmp));
+                        ops.add(new KofCall(felem, "kof_json_decode_int",
+                                List.of(BuiltinTypes.STRING), felem, KofCallKind.FUNCTION));
+                        ops.add(new KofStoreLocal(felem, fvTmp));
+                    }
+                    case "long" -> {
+                        ops.add(new KofLoadLocal(BuiltinTypes.STRING, feTmp));
+                        ops.add(new KofCall(felem, "kof_json_decode_long",
+                                List.of(BuiltinTypes.STRING), felem, KofCallKind.FUNCTION));
+                        ops.add(new KofStoreLocal(felem, fvTmp));
+                    }
+                    case "bool" -> {
+                        ops.add(new KofLoadLocal(BuiltinTypes.STRING, feTmp));
+                        ops.add(new KofCall(felem, "kof_json_decode_bool",
+                                List.of(BuiltinTypes.STRING), felem, KofCallKind.FUNCTION));
+                        ops.add(new KofStoreLocal(felem, fvTmp));
+                    }
+                    default -> {
+                        if (felem instanceof Type.ClassType fect && !BuiltinTypes.isString(felem)) {
+                            localIdx = emitRecordDecodeFromJsonLoc(driver, ops, locals,
+                                    localIdx, fect, feTmp);
+                            ops.add(new KofStoreLocal(fect, fvTmp));
+                        } else {
+                            ops.add(new KofLoadLocal(BuiltinTypes.STRING, feTmp));
+                            ops.add(new KofCall(BuiltinTypes.STRING, "kof_json_decode_string",
+                                    List.of(BuiltinTypes.STRING), BuiltinTypes.STRING,
+                                    KofCallKind.FUNCTION));
+                            ops.add(new KofStoreLocal(BuiltinTypes.STRING, fvTmp));
+                        }
+                    }
+                }
+                ops.add(new KofLoadLocal(ft, flistTmp));
+                ops.add(new KofLoadLocal(felem, fvTmp));
+                ops.add(new KofCall(ft, "kof_list_add", List.of(felem),
+                        Type.PrimitiveType.VOID, KofCallKind.INSTANCE));
+                ops.add(new KofLoadLocal(Type.PrimitiveType.INT, fiTmp));
+                ops.add(new KofLoadLiteral(Type.PrimitiveType.INT, 1));
+                ops.add(new KofBinary(KofBinaryOp.ADD, Type.PrimitiveType.INT));
+                ops.add(new KofStoreLocal(Type.PrimitiveType.INT, fiTmp));
+                ops.add(new KofJump(floopL));
+                ops.add(new KofLabel(fdoneL));
+                ops.add(new KofLoadLocal(ft, flistTmp));
             } else if (ft instanceof Type.ClassType nct
                     && !BuiltinTypes.isString(ft) && !BuiltinTypes.isList(ft)
                     && !BuiltinTypes.isMap(ft)) {

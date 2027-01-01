@@ -215,6 +215,28 @@ public final class CompilerTypeSupport {
         }
         if (t instanceof Type.PrimitiveType) return true;
         if (BuiltinTypes.isString(t)) return true;
+        if (BuiltinTypes.isList(t)) {
+            // #1238 (a fatia List): campo List<E> no decode nativo — o lowerer
+            // faz o laco kof_json_array_len/elem e decodifica cada elemento
+            // (String, int/long/bool ou record aninhado do mesmo criterio);
+            // colecao dentro de colecao segue recusada (o walker v1 e flat).
+            Type elem = listElementType(driver, t);
+            boolean elemOk = false;
+            if (elem instanceof Type.PrimitiveType ep) {
+                String pn = Type.canonicalPrimitiveName(ep.name());
+                elemOk = java.util.List.of("int", "long", "bool", "char", "byte", "short").contains(pn);
+            } else if (BuiltinTypes.isString(elem)) {
+                elemOk = true;
+            } else if (elem instanceof Type.ClassType ect && !BuiltinTypes.isList(elem)
+                    && !BuiltinTypes.isMap(elem) && !BuiltinTypes.isSet(elem)) {
+                String ecn = ect.packageName().isEmpty() ? ect.name()
+                        : ect.packageName() + "." + ect.name();
+                var esub = driver.classFieldsOrdered(ecn);
+                elemOk = !esub.isEmpty() && esub.stream()
+                        .allMatch(f2 -> fieldOk(driver, f2[1], ecn, visiting));
+            }
+            if (elemOk) return true;
+        }
         // #1181 (a fatia 3 — o record ANINHADO): o gate aceita quando o
         // record aninhado tem campos suportados (o mesmo critério do
         // nativeRecordWalkerOk — o decoder desce pelo find_value + o ctor do

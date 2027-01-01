@@ -5809,3 +5809,5 @@ cycle: #178-pt
 > **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1274 + §1282–§1287 + §1172 CLOSED 31/12 (executed at 1.0.0-RC-1); live count 33 -> 25.** §1274: runaway recursion → `STACK001: stack overflow - recursion too deep`, exit 1 (§1292 guard). §1282–§1287/§1172: fix (c) §1288 CONC0xx compiles the extern-in-spawn refusal on the cross (probed native.riscv64); #1172 closed. Gates rc=0.
 
 > **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1270 CLOSED 31/12 AS BY CONTRACT (executed at 1.0.0-RC-1); live count 25 -> 24.** Escapes identical on jvm/native/script/js: `"a\b"` → len 2 c1=98, `"x\\y"` → len 3 c1=92, `"a\qb"` → len 3 c1=113 — lexical-structure §4.1. Gates rc=0.
+
+> **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1238 CLOSED 31/12 — native JSON decode accepts `List<String>`/`List<Record>` record fields; live count 24 -> 23.** `fieldOk` admits `List<E>`; `emitRecordDecodeFromJsonLoc` loops `kof_json_array_len/elem` + `kof_list_add`. RED-first `NativeJsonRecordListFieldE2ETest` 1/1 (native == JVM oracle); JSON battery 133/0F.
