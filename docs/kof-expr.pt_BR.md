@@ -82,9 +82,11 @@ precisa segurar na cabeça:
 | Modo de falha | Não-casamento silencioso (frequentemente indistinguível de um bug) | Diagnósticos explícitos EXPR001–EXPR004 + o arremesso de orçamento EXPR-E2 |
 | Backtracking catastrófico | A armadilha clássica `(a+)+$` — o engine pende | Impossível na v1: o matcher recusa construções que não consegue limitar (EXPR002/003) e cumpre o orçamento do sujeito |
 
-O engine de regex em si continua sendo domínio pesado adiado para um pacote
-oficial (`DECISIONS.md` §D-STR-UNICODE); `Kof.expr` é a resposta nativa da
-linguagem para os padrões que os programas realmente precisam.
+O motor regex POUSOU em 01/01/2027 (MISSÃO 1.0 A13): um motor de subconjunto
+em Kof puro (`dev/kof/regex-engine.kf`, injetado por uso) baixa os três membros
+regex de `String` e `validation.matches` no JS/Native, fechando o adiamento do
+`DECISIONS.md` §D-STR-UNICODE; o `Kof.expr` segue a resposta nativa da
+linguagem para padrões cuja intenção se escreve explicitamente.
 
 ---
 

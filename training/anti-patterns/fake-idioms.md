@@ -197,9 +197,11 @@ this corpus/docs and the compiler *disagrees with its own docs*.
 expr bad { r"\d{2}/\d{4}" }
 expr bad2 { /[a-z]+/ }
 
-// WRONG — inline regex members on String (STR003 deferral stands)
-if (s.matches("[A-Z]+")) { ... }      // no regex member exists on String
-var x = s.replaceAll("a", "b")        // no regex member exists on String
+// VALID Kof since MISSÃO 1.0 A13 (01/01/2027) — the regex members lower to
+// the pure-Kof subset engine on every target (JVM = java.util.regex oracle):
+if (s.matches("[A-Z]+")) { ... }
+var x = s.replaceAll("a", "b")
+// but prefer the declarative constructions when the pattern has an intention:
 
 // RIGHT — the declarative constructions (D-KOF-EXPR)
 expr wrd { one_or_more { letter } }
@@ -207,7 +209,8 @@ if (wrd.matches(s)) { ... }
 var x = wrd.replace(s, "b")
 ```
 
-`Kof.expr` has no regex notation, no inline patterns, and no String regex
-members (`matches`/`replaceAll`/`replaceFirst` refuse with STR003 — the regex
-engine stays deferred to an official package, `DECISIONS.md` §D-STR-UNICODE).
-The pattern is a named top-level value; the constructions are semantic words.
+`Kof.expr` has no regex notation and no inline patterns. `Kof.expr` is not
+regex even though `String.matches`/`replaceAll`/`replaceFirst` also exist now
+(the regex engine landed in 01/01/2027, MISSÃO 1.0 A13 — a Java-regex common
+subset; lookaround/inline flags/possessive throw `REGEX002`). The pattern is a
+named top-level value; the constructions are semantic words.

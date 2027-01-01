@@ -506,6 +506,7 @@ public final class CompilerPipeline {
         merged = CompilerPairs.injectHostIfNeeded(driver, merged, diagnostics);
         if (merged == null) return null;
         merged = CompilerTesting.injectHostIfNeeded(driver, merged, diagnostics);
+        merged = CompilerRegex.injectHostIfNeeded(driver, merged, diagnostics);
         if (merged == null) return null;
         merged = CompilerTestDb.injectHostIfNeeded(driver, merged, diagnostics);
         if (merged == null) return null;

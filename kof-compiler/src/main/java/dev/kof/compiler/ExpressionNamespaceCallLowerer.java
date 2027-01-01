@@ -139,9 +139,18 @@ final class ExpressionNamespaceCallLowerer {
             return localIdx;
         }
         localIdx = emitArgs(driver, mc, ops, owner, localIdx, locals);
-        ops.add(new KofCall(new Type.ClassType("kof.validation", "Validation", List.of()),
-                vCall.function(), vCall.parameterTypes(), vCall.returnType(),
-                KofCallKind.FUNCTION));
+        if ("kof_validation_matches".equals(vCall.function())
+                && StringRegexCalls.engineTarget(driver.target)) {
+            // MISSÃO 1.0 A13 (01/01/2027): regex find via the injected pure-Kof
+            // engine (find semantics + malformed -> false, the JVM contract).
+            ops.add(new KofCall(CompilerTypes.mainClassType(driver.currentModule),
+                    "kofRegexValidationMatches", vCall.parameterTypes(), vCall.returnType(),
+                    KofCallKind.FUNCTION));
+        } else {
+            ops.add(new KofCall(new Type.ClassType("kof.validation", "Validation", List.of()),
+                    vCall.function(), vCall.parameterTypes(), vCall.returnType(),
+                    KofCallKind.FUNCTION));
+        }
     }
     return localIdx;
     }

@@ -84,9 +84,11 @@ the programmer must hold in their head:
 | Failure mode | Silent non-match (often indistinguishable from a bug) | Explicit diagnostics EXPR001–EXPR004 + the EXPR-E2 budget throw |
 | Catastrophic backtracking | The classic `(a+)+$` trap — the engine hangs | Impossible in v1: the matcher refuses constructs it cannot bound (EXPR002/003) and enforces the subject budget |
 
-The regex engine itself remains a heavy domain deferred to an official package
-(`DECISIONS.md` §D-STR-UNICODE); `Kof.expr` is the language-native answer for
-the patterns programs actually need.
+The regex engine landed on 01/01/2027 (MISSÃO 1.0 A13): a pure-Kof subset
+engine (`dev/kof/regex-engine.kf`, injected on use) lowers the three `String`
+regex members and `validation.matches` on JS/Native, closing the deferral of
+`DECISIONS.md` §D-STR-UNICODE; `Kof.expr` remains the language-native answer
+for patterns whose intention should be written explicitly.
 
 ---
 

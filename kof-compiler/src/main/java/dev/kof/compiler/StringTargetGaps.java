@@ -30,9 +30,11 @@ final class StringTargetGaps {
 
     static final String CODE = "STR003";
 
-    /** Accepted by the typer, not lowered on JS/Native. */
-    private static final Set<String> INCOMPLETE = Set.of(
-            "matches", "replaceAll", "replaceFirst", "getBytes");
+    /** Accepted by the typer, not lowered on JS/Native.
+     *  MISSÃO 1.0 A13 (01/01/2027): matches/replaceAll/replaceFirst left this
+     *  gate — they lower to the injected pure-Kof regex engine
+     *  ({@link StringRegexCalls}). getBytes remains gated. */
+    private static final Set<String> INCOMPLETE = Set.of("getBytes");
 
     /**
      * §827: JS tem {@code codePointAt} nativamente (mesmo contrato de índice

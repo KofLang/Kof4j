@@ -119,8 +119,18 @@ public final class KofValidation {
      *                literal ({@code null} when it could not)
      */
     static boolean supportedOn(String function, Target target, String pattern) {
-        if (!"kof_validation_matches".equals(function) || !target.isNative()) return true;
-        return pattern != null && isPlainLiteral(pattern);
+        // MISSÃO 1.0 A13 (01/01/2027): the regex engine landed — validation.matches
+        // no longer refuses on the full Native targets (VAL001 retired there).
+        // The native/JS lowering routes kof_validation_matches to the injected
+        // pure-Kof engine (ExpressionNamespaceCallLowerer.lowerValidation):
+        // find semantics with the JVM's malformed-pattern -> false contract.
+        // The minimal MCU slices cannot carry the engine and keep VAL001.
+        if ("kof_validation_matches".equals(function)
+                && (target == Target.NATIVE_RISCV32 || target == Target.NATIVE_MCU_ARM
+                        || target == Target.NATIVE_ESP8266)) {
+            return false;
+        }
+        return true;
     }
 
     /** No regex metacharacter → the native literal search matches `find` exactly. */

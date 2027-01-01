@@ -41,11 +41,16 @@ class StringMethodTargetCoverageTest {
     private static final Set<String> RUNTIME_SUFFIX = Set.of(
             "toInt", "toLong", "toDouble", "toFloat");
 
-    /** §424/`D-STR-UNICODE` — aceitos no typer, SEM lowering no JS (regex trio, deferido a 1.0). */
+    /** §424 — aceitos no typer, SEM lowering no JS (o gate STR003 restante). */
     // §555/#719: getBytes bindou no JVM (Typer/registry) mas JS/Native ficam
     // no gate STR003 (StringTargetGaps.INCOMPLETE) — gap documentado, nao crescimento.
-    private static final Set<String> JS_KNOWN_GAP = Set.of(
-            "matches", "replaceAll", "replaceFirst", "getBytes");
+    private static final Set<String> JS_KNOWN_GAP = Set.of("getBytes");
+
+    /** MISSÃO 1.0 A13 (01/01/2027): o trio regex baixa no motor Kof puro
+     *  injetado (StringRegexCalls), nao no JsCallEmitter nem no asm nativo —
+     *  classe propria de destino. */
+    private static final Set<String> REGEX_ENGINE = Set.of(
+            "matches", "replaceAll", "replaceFirst");
 
     /** §827: lowered on JS, refused with STR003 on Native ({@code StringTargetGaps}). */
     private static final Set<String> NATIVE_ONLY_GAP = Set.of("codePointAt");
@@ -122,6 +127,7 @@ class StringMethodTargetCoverageTest {
         Set<String> classified = new TreeSet<>(JS_NATIVE_MEMBER);
         classified.addAll(handled);
         classified.addAll(JS_KNOWN_GAP);
+        classified.addAll(REGEX_ENGINE);
 
         assertEquals(new TreeSet<>(registry), classified, () -> {
             var missing = new TreeSet<>(registry);
@@ -137,7 +143,7 @@ class StringMethodTargetCoverageTest {
     @Test
     @DisplayName("o gap JS do §424 e exatamente o conjunto documentado — nao cresce nem some")
     void knownJsGapIsPinnedToTheDocumentedSet() throws Exception {
-        assertEquals(Set.of("matches", "replaceAll", "replaceFirst", "getBytes"), JS_KNOWN_GAP);
+        assertEquals(Set.of("getBytes"), JS_KNOWN_GAP);
     }
 
     @Test
@@ -160,6 +166,7 @@ class StringMethodTargetCoverageTest {
         Set<String> classified = new TreeSet<>(handled);
         classified.addAll(JS_KNOWN_GAP);
         classified.addAll(NATIVE_ONLY_GAP);
+        classified.addAll(REGEX_ENGINE);
 
         assertEquals(new TreeSet<>(registry), classified, () -> {
             var missing = new TreeSet<>(registry);

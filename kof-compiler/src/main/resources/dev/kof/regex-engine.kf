@@ -1,0 +1,851 @@
+// Kof regex engine (MISSÃO 1.0 A13, 01/01/2027) — pure Kof, injected flat
+// when a program uses the regex String members (matches/replaceAll/
+// replaceFirst) on JS/Native, or validation.matches on Native. It is the
+// library-first answer D-KOF-FIRST asks for (rule 12) to the engine
+// D-STR-UNICODE deferred to 1.0.
+//
+// Dialect: the Java-regex common subset — literals, '.', escapes (\d \D \w \W
+// \s \S \n \r \t \f, escaped punctuation, backreferences \1..\9), character
+// classes [...] / [^...] with ranges, quantifiers * + ? {m} {m,} {m,n} and
+// their lazy forms (*? +? ?? {m,n}?), grouping (...) / (?:...), alternation |,
+// anchors ^ $ \A \z \Z \b \B. Unsupported constructs (lookaround, inline
+// flags, possessive quantifiers, named groups, \p{...}) are REFUSED with a
+// named REGEX001 throw at match time — never a silent wrong answer.
+// A step budget bounds backtracking (REGEX001 on exhaustion), so pathological
+// patterns fail loudly instead of hanging.
+
+class KofRegexCompiler {
+    String pat
+    Int p
+    List<Int> prog
+    List<Int> cls
+    Int groups
+    List<Int> nk
+    List<Int> na
+    List<Int> nb
+    List<Int> nc
+
+    constructor(String pattern) {
+        this.pat = pattern
+        this.p = 0
+        this.prog = listOf<Int>()
+        this.cls = listOf<Int>()
+        this.groups = 0
+        this.nk = listOf<Int>()
+        this.na = listOf<Int>()
+        this.nb = listOf<Int>()
+        this.nc = listOf<Int>()
+    }
+
+    Int codeAt(Int i) {
+        return this.pat.charAt(i) as Int
+    }
+
+    Int addNode(Int k, Int a, Int b, Int c) {
+        var idx = this.nk.size
+        this.nk.add(k)
+        this.na.add(a)
+        this.nb.add(b)
+        this.nc.add(c)
+        return idx
+    }
+
+    Int parseAlt() {
+        var left = this.parseSeq()
+        while (this.p < this.pat.length() && this.codeAt(this.p) == 124) {
+            this.p = this.p + 1
+            var right = this.parseSeq()
+            left = this.addNode(5, left, right, 0)
+        }
+        return left
+    }
+
+    Int parseSeq() {
+        var first = -1
+        var go = true
+        while (go) {
+            if (this.p >= this.pat.length()) {
+                go = false
+            } else {
+                var c = this.codeAt(this.p)
+                if (c == 124 || c == 41) {
+                    go = false
+                } else {
+                    var item = this.parseQuant()
+                    if (first < 0) {
+                        first = item
+                    } else {
+                        first = this.addNode(4, first, item, 0)
+                    }
+                }
+            }
+        }
+        if (first < 0) {
+            return this.addNode(11, 0, 0, 0)
+        }
+        return first
+    }
+
+    Int parseQuant() {
+        var atom = this.parseAtom()
+        if (this.p >= this.pat.length()) {
+            return atom
+        }
+        var c = this.codeAt(this.p)
+        var min = -1
+        var max = -1
+        if (c == 42) {
+            this.p = this.p + 1
+            min = 0
+            max = -1
+        } else if (c == 43) {
+            this.p = this.p + 1
+            min = 1
+            max = -1
+        } else if (c == 63) {
+            this.p = this.p + 1
+            min = 0
+            max = 1
+        } else if (c == 123) {
+            this.p = this.p + 1
+            min = this.parseNumber()
+            if (this.p < this.pat.length() && this.codeAt(this.p) == 44) {
+                this.p = this.p + 1
+                if (this.p < this.pat.length() && this.codeAt(this.p) == 125) {
+                    max = -1
+                } else {
+                    max = this.parseNumber()
+                }
+            } else {
+                max = min
+            }
+            if (this.p >= this.pat.length() || this.codeAt(this.p) != 125) {
+                throw "REGEX001: malformed '{m,n}' quantifier"
+            }
+            this.p = this.p + 1
+            if (max >= 0 && max < min) {
+                throw "REGEX001: quantifier max < min"
+            }
+        }
+        if (min < 0) {
+            return atom
+        }
+        var lazy = 0
+        if (this.p < this.pat.length() && this.codeAt(this.p) == 63) {
+            this.p = this.p + 1
+            lazy = 1
+        }
+        if (this.p < this.pat.length() && this.codeAt(this.p) == 43) {
+            throw "REGEX002: possessive quantifiers are not supported"
+        }
+        if (lazy == 1) {
+            return this.addNode(7, atom, min, max)
+        }
+        return this.addNode(6, atom, min, max)
+    }
+
+    Int parseNumber() {
+        var start = this.p
+        var v = 0
+        var go = true
+        while (go) {
+            if (this.p < this.pat.length()) {
+                var c = this.codeAt(this.p)
+                if (c >= 48 && c <= 57) {
+                    v = v * 10 + (c - 48)
+                    this.p = this.p + 1
+                } else {
+                    go = false
+                }
+            } else {
+                go = false
+            }
+        }
+        if (this.p == start) {
+            throw "REGEX001: expected a number in the quantifier"
+        }
+        return v
+    }
+
+    Int parseAtom() {
+        if (this.p >= this.pat.length()) {
+            throw "REGEX001: unexpected end of pattern"
+        }
+        var c = this.codeAt(this.p)
+        if (c == 40) {
+            this.p = this.p + 1
+            if (this.p < this.pat.length() && this.codeAt(this.p) == 63) {
+                if (this.p + 1 < this.pat.length() && this.codeAt(this.p + 1) == 58) {
+                    this.p = this.p + 2
+                    var nc0 = this.parseAlt()
+                    if (this.p >= this.pat.length() || this.codeAt(this.p) != 41) {
+                        throw "REGEX001: unclosed group"
+                    }
+                    this.p = this.p + 1
+                    return this.addNode(8, nc0, 0, 0)
+                }
+                throw "REGEX002: unsupported group construct '(?...)' (lookaround and inline flags are not supported)"
+            }
+            this.groups = this.groups + 1
+            var gi = this.groups
+            var child = this.parseAlt()
+            if (this.p >= this.pat.length() || this.codeAt(this.p) != 41) {
+                throw "REGEX001: unclosed group"
+            }
+            this.p = this.p + 1
+            return this.addNode(8, child, gi, 0)
+        }
+        if (c == 41) {
+            throw "REGEX001: unmatched ')'"
+        }
+        if (c == 91) {
+            return this.parseClass()
+        }
+        if (c == 46) {
+            this.p = this.p + 1
+            return this.addNode(2, 0, 0, 0)
+        }
+        if (c == 94) {
+            this.p = this.p + 1
+            return this.addNode(9, 1, 0, 0)
+        }
+        if (c == 36) {
+            this.p = this.p + 1
+            return this.addNode(9, 2, 0, 0)
+        }
+        if (c == 92) {
+            return this.parseEscapeAtom()
+        }
+        if (c == 42 || c == 43 || c == 63) {
+            throw "REGEX001: dangling quantifier"
+        }
+        if (c == 123) {
+            throw "REGEX001: illegal repetition (escape '{' with '\\{')"
+        }
+        this.p = this.p + 1
+        return this.addNode(1, c, 0, 0)
+    }
+
+    Int escapeLiteral(Int e) {
+        if (e == 110) { return 10 }
+        if (e == 114) { return 13 }
+        if (e == 116) { return 9 }
+        if (e == 102) { return 12 }
+        if ((e >= 65 && e <= 90) || (e >= 97 && e <= 122)) {
+            throw "REGEX002: unsupported escape sequence"
+        }
+        return e
+    }
+
+    Int parseEscapeAtom() {
+        this.p = this.p + 1
+        if (this.p >= this.pat.length()) {
+            throw "REGEX001: trailing backslash"
+        }
+        var e = this.codeAt(this.p)
+        this.p = this.p + 1
+        if (e == 100) { return this.addNode(3, this.presetClass(0, 0), 0, 0) }
+        if (e == 68) { return this.addNode(3, this.presetClass(0, 1), 0, 0) }
+        if (e == 119) { return this.addNode(3, this.presetClass(1, 0), 0, 0) }
+        if (e == 87) { return this.addNode(3, this.presetClass(1, 1), 0, 0) }
+        if (e == 115) { return this.addNode(3, this.presetClass(2, 0), 0, 0) }
+        if (e == 83) { return this.addNode(3, this.presetClass(2, 1), 0, 0) }
+        if (e == 98) { return this.addNode(9, 3, 0, 0) }
+        if (e == 66) { return this.addNode(9, 4, 0, 0) }
+        if (e >= 49 && e <= 57) {
+            return this.addNode(10, e - 48, 0, 0)
+        }
+        if (e == 65) { return this.addNode(9, 5, 0, 0) }
+        if (e == 122) { return this.addNode(9, 6, 0, 0) }
+        if (e == 90) { return this.addNode(9, 2, 0, 0) }
+        return this.addNode(1, this.escapeLiteral(e), 0, 0)
+    }
+
+    Int addRange(Int id, Int count, Int lo, Int hi) {
+        this.cls.add(lo)
+        this.cls.add(hi)
+        return count + 1
+    }
+
+    Int presetClass(Int kind, Int neg) {
+        var id = this.cls.size
+        this.cls.add(neg)
+        this.cls.add(0)
+        var count = 0
+        if (kind == 0) {
+            count = this.addRange(id, count, 48, 57)
+        } else if (kind == 1) {
+            count = this.addRange(id, count, 65, 90)
+            count = this.addRange(id, count, 97, 122)
+            count = this.addRange(id, count, 48, 57)
+            count = this.addRange(id, count, 95, 95)
+        } else {
+            count = this.addRange(id, count, 9, 13)
+            count = this.addRange(id, count, 32, 32)
+        }
+        this.cls.set(id + 1, count)
+        return id
+    }
+
+    Int parseClass() {
+        this.p = this.p + 1
+        var neg = 0
+        if (this.p < this.pat.length() && this.codeAt(this.p) == 94) {
+            neg = 1
+            this.p = this.p + 1
+        }
+        var id = this.cls.size
+        this.cls.add(neg)
+        this.cls.add(0)
+        var count = 0
+        var go = true
+        while (go) {
+            if (this.p >= this.pat.length()) {
+                throw "REGEX001: unclosed character class"
+            }
+            var c = this.codeAt(this.p)
+            if (c == 93) {
+                go = false
+            } else if (c == 92) {
+                this.p = this.p + 1
+                if (this.p >= this.pat.length()) {
+                    throw "REGEX001: trailing backslash"
+                }
+                var e = this.codeAt(this.p)
+                this.p = this.p + 1
+                if (e == 100) {
+                    count = this.addRange(id, count, 48, 57)
+                } else if (e == 119) {
+                    count = this.addRange(id, count, 65, 90)
+                    count = this.addRange(id, count, 97, 122)
+                    count = this.addRange(id, count, 48, 57)
+                    count = this.addRange(id, count, 95, 95)
+                } else if (e == 115) {
+                    count = this.addRange(id, count, 9, 13)
+                    count = this.addRange(id, count, 32, 32)
+                } else if (e == 68 || e == 87 || e == 83) {
+                    throw "REGEX002: negated escape inside a character class is not supported"
+                } else {
+                    var lit = this.escapeLiteral(e)
+                    count = this.addRange(id, count, lit, lit)
+                }
+            } else {
+                this.p = this.p + 1
+                if (this.p + 1 < this.pat.length() && this.codeAt(this.p) == 45
+                        && this.codeAt(this.p + 1) != 93) {
+                    this.p = this.p + 1
+                    var hi = this.codeAt(this.p)
+                    if (hi == 92) {
+                        this.p = this.p + 1
+                        if (this.p >= this.pat.length()) {
+                            throw "REGEX001: trailing backslash"
+                        }
+                        hi = this.escapeLiteral(this.codeAt(this.p))
+                    }
+                    this.p = this.p + 1
+                    if (hi < c) {
+                        throw "REGEX001: illegal character range"
+                    }
+                    count = this.addRange(id, count, c, hi)
+                } else {
+                    count = this.addRange(id, count, c, c)
+                }
+            }
+        }
+        this.p = this.p + 1
+        if (count == 0) {
+            throw "REGEX001: empty character class"
+        }
+        this.cls.set(id + 1, count)
+        return this.addNode(3, id, 0, 0)
+    }
+
+    Int emit(Int op, Int a, Int b, Int c) {
+        var pc = this.prog.size / 4
+        this.prog.add(op)
+        this.prog.add(a)
+        this.prog.add(b)
+        this.prog.add(c)
+        return pc
+    }
+
+    void setA(Int pc, Int v) {
+        this.prog.set(pc * 4 + 1, v)
+    }
+
+    void setB(Int pc, Int v) {
+        this.prog.set(pc * 4 + 2, v)
+    }
+
+    void compileNode(Int ni) {
+        var k = this.nk.get(ni)
+        if (k == 1) {
+            this.emit(1, this.na.get(ni), 0, 0)
+        } else if (k == 2) {
+            this.emit(2, 0, 0, 0)
+        } else if (k == 3) {
+            this.emit(3, this.na.get(ni), 0, 0)
+        } else if (k == 4) {
+            this.compileNode(this.na.get(ni))
+            this.compileNode(this.nb.get(ni))
+        } else if (k == 5) {
+            var sp = this.emit(4, 0, 0, 0)
+            var aStart = this.prog.size / 4
+            this.compileNode(this.na.get(ni))
+            var jp = this.emit(5, 0, 0, 0)
+            var bStart = this.prog.size / 4
+            this.compileNode(this.nb.get(ni))
+            var endp = this.prog.size / 4
+            this.setA(sp, aStart)
+            this.setB(sp, bStart)
+            this.setA(jp, endp)
+        } else if (k == 6 || k == 7) {
+            var child = this.na.get(ni)
+            var min = this.nb.get(ni)
+            var max = this.nc.get(ni)
+            var lazy = 0
+            if (k == 7) {
+                lazy = 1
+            }
+            var i = 0
+            while (i < min) {
+                this.compileNode(child)
+                i = i + 1
+            }
+            if (max < 0) {
+                var sp = this.emit(4, 0, 0, 0)
+                var body = this.prog.size / 4
+                this.compileNode(child)
+                this.emit(5, sp, 0, 0)
+                var endp = this.prog.size / 4
+                if (lazy == 1) {
+                    this.setA(sp, endp)
+                    this.setB(sp, body)
+                } else {
+                    this.setA(sp, body)
+                    this.setB(sp, endp)
+                }
+            } else {
+                var r = max - min
+                var j = 0
+                while (j < r) {
+                    var sp = this.emit(4, 0, 0, 0)
+                    var body = this.prog.size / 4
+                    this.compileNode(child)
+                    var endp = this.prog.size / 4
+                    if (lazy == 1) {
+                        this.setA(sp, endp)
+                        this.setB(sp, body)
+                    } else {
+                        this.setA(sp, body)
+                        this.setB(sp, endp)
+                    }
+                    j = j + 1
+                }
+            }
+        } else if (k == 8) {
+            var gi = this.nb.get(ni)
+            if (gi > 0) {
+                this.emit(6, gi * 2, 0, 0)
+            }
+            this.compileNode(this.na.get(ni))
+            if (gi > 0) {
+                this.emit(6, gi * 2 + 1, 0, 0)
+            }
+        } else if (k == 9) {
+            this.emit(7, this.na.get(ni), 0, 0)
+        } else if (k == 10) {
+            this.emit(8, this.na.get(ni), 0, 0)
+        }
+    }
+
+    void build(Int full) {
+        var root = this.parseAlt()
+        if (this.p < this.pat.length()) {
+            if (this.codeAt(this.p) == 41) {
+                throw "REGEX001: unmatched ')'"
+            }
+            throw "REGEX001: unexpected character in pattern"
+        }
+        this.emit(6, 0, 0, 0)
+        this.compileNode(root)
+        if (full == 1) {
+            this.emit(7, 6, 0, 0)
+        }
+        this.emit(6, 1, 0, 0)
+        this.emit(0, 0, 0, 0)
+    }
+}
+
+Int[] kofRegexPrepare(Int n) {
+    var a = new Int[n]
+    var i = 0
+    while (i < n) {
+        a[i] = 0 - 1
+        i = i + 1
+    }
+    return a
+}
+
+Bool kofRegexClassMatch(List<Int> cls, Int id, Int c) {
+    var neg = cls.get(id)
+    var cnt = cls.get(id + 1)
+    var hit = 0
+    var i = 0
+    while (i < cnt) {
+        var lo = cls.get(id + 2 + i * 2)
+        var hi = cls.get(id + 3 + i * 2)
+        if (c >= lo && c <= hi) {
+            hit = 1
+        }
+        i = i + 1
+    }
+    if (neg == 1) {
+        if (hit == 1) {
+            return false
+        }
+        return true
+    }
+    if (hit == 1) {
+        return true
+    }
+    return false
+}
+
+Bool kofRegexIsWord(Int c) {
+    if (c >= 65 && c <= 90) { return true }
+    if (c >= 97 && c <= 122) { return true }
+    if (c >= 48 && c <= 57) { return true }
+    if (c == 95) { return true }
+    return false
+}
+
+Int kofRegexCharAt(String s, Int i, Int len) {
+    if (i < 0 || i >= len) {
+        return 0 - 1
+    }
+    return s.charAt(i) as Int
+}
+
+Bool kofRegexAnchorOk(Int kind, String s, Int pos, Int slen) {
+    if (kind == 1) {
+        if (pos == 0) { return true }
+        return false
+    }
+    if (kind == 2) {
+        if (pos == slen) { return true }
+        if (pos == slen - 1) {
+            var c = kofRegexCharAt(s, pos, slen)
+            if (c == 10 || c == 13) { return true }
+        }
+        return false
+    }
+    if (kind == 3 || kind == 4) {
+        var prev = kofRegexCharAt(s, pos - 1, slen)
+        var next = kofRegexCharAt(s, pos, slen)
+        var a = false
+        var b = false
+        if (prev >= 0 && kofRegexIsWord(prev)) { a = true }
+        if (next >= 0 && kofRegexIsWord(next)) { b = true }
+        if (kind == 3) {
+            if (a != b) { return true }
+            return false
+        }
+        if (a == b) { return true }
+        return false
+    }
+    if (kind == 5) {
+        if (pos == 0) { return true }
+        return false
+    }
+    if (kind == 6) {
+        if (pos == slen) { return true }
+        return false
+    }
+    return false
+}
+
+Int[] kofRegexCopyCaps(Int[] caps) {
+    var out = new Int[caps.size]
+    var i = 0
+    while (i < caps.size) {
+        out[i] = caps[i]
+        i = i + 1
+    }
+    return out
+}
+
+Bool kofRegexRun(List<Int> prog, List<Int> cls, String s, Int slen,
+                 Int pc, Int pos, Int[] caps, Int[] budget, Int[] guard) {
+    var go = true
+    while (go) {
+        var steps = budget[0] + 1
+        budget[0] = steps
+        if (steps > 4000000) {
+            throw "REGEX001: regex match exceeded the step budget"
+        }
+        var base = pc * 4
+        var op = prog.get(base)
+        if (op == 0) {
+            return true
+        } else if (op == 1) {
+            if (pos >= slen) {
+                return false
+            }
+            if ((s.charAt(pos) as Int) != prog.get(base + 1)) {
+                return false
+            }
+            pos = pos + 1
+            pc = pc + 1
+        } else if (op == 2) {
+            if (pos >= slen) {
+                return false
+            }
+            var c = s.charAt(pos) as Int
+            if (c == 10 || c == 13) {
+                return false
+            }
+            pos = pos + 1
+            pc = pc + 1
+        } else if (op == 3) {
+            if (pos >= slen) {
+                return false
+            }
+            var c = s.charAt(pos) as Int
+            if (!kofRegexClassMatch(cls, prog.get(base + 1), c)) {
+                return false
+            }
+            pos = pos + 1
+            pc = pc + 1
+        } else if (op == 4) {
+            if (guard[pc] == pos) {
+                pc = prog.get(base + 2)
+            } else {
+                var oldGuard = guard[pc]
+                guard[pc] = pos
+                var old = kofRegexCopyCaps(caps)
+                if (kofRegexRun(prog, cls, s, slen, prog.get(base + 1), pos, caps, budget, guard)) {
+                    return true
+                }
+                guard[pc] = oldGuard
+                var i = 0
+                while (i < caps.size) {
+                    caps[i] = old[i]
+                    i = i + 1
+                }
+                pc = prog.get(base + 2)
+            }
+        } else if (op == 5) {
+            pc = prog.get(base + 1)
+        } else if (op == 6) {
+            var slot = prog.get(base + 1)
+            var oldv = caps[slot]
+            caps[slot] = pos
+            if (kofRegexRun(prog, cls, s, slen, pc + 1, pos, caps, budget, guard)) {
+                return true
+            }
+            caps[slot] = oldv
+            return false
+        } else if (op == 7) {
+            if (!kofRegexAnchorOk(prog.get(base + 1), s, pos, slen)) {
+                return false
+            }
+            pc = pc + 1
+        } else if (op == 8) {
+            var g = prog.get(base + 1)
+            var gs = caps[g * 2]
+            var ge = caps[g * 2 + 1]
+            if (gs < 0 || ge < 0) {
+                return false
+            }
+            var gl = ge - gs
+            if (pos + gl > slen) {
+                return false
+            }
+            var k = 0
+            while (k < gl) {
+                if ((s.charAt(pos + k) as Int) != (s.charAt(gs + k) as Int)) {
+                    return false
+                }
+                k = k + 1
+            }
+            pos = pos + gl
+            pc = pc + 1
+        } else {
+            return false
+        }
+    }
+    return false
+}
+
+String kofRegexExpand(String s, Int[] caps, String replacement) {
+    var out = ""
+    var i = 0
+    var rlen = replacement.length()
+    while (i < rlen) {
+        var c = replacement.charAt(i) as Int
+        if (c == 92) {
+            if (i + 1 >= rlen) {
+                throw "REGEX001: trailing backslash in replacement"
+            }
+            out = out + replacement.charAt(i + 1)
+            i = i + 2
+        } else if (c == 36) {
+            if (i + 1 >= rlen) {
+                throw "REGEX001: dangling '$' in replacement"
+            }
+            var d = replacement.charAt(i + 1) as Int
+            if (d < 48 || d > 57) {
+                throw "REGEX002: unsupported group reference in replacement (only $0..$9)"
+            }
+            var g = d - 48
+            if (g * 2 + 1 >= caps.size) {
+                throw "REGEX001: invalid group reference in replacement"
+            }
+            var gs = caps[g * 2]
+            var ge = caps[g * 2 + 1]
+            if (gs >= 0 && ge >= gs) {
+                var k = gs
+                while (k < ge) {
+                    out = out + s.charAt(k)
+                    k = k + 1
+                }
+            }
+            i = i + 2
+        } else {
+            out = out + replacement.charAt(i)
+            i = i + 1
+        }
+    }
+    return out
+}
+
+Bool kofRegexMatches(String s, String pattern) {
+    var c = KofRegexCompiler(pattern)
+    c.build(1)
+    var caps = kofRegexPrepare((c.groups + 1) * 2)
+    var budget = new Int[1]
+    var guard = kofRegexPrepare(c.prog.size / 4)
+    return kofRegexRun(c.prog, c.cls, s, s.length(), 0, 0, caps, budget, guard)
+}
+
+Bool kofRegexFind(String s, String pattern) {
+    var c = KofRegexCompiler(pattern)
+    c.build(0)
+    var caps = kofRegexPrepare((c.groups + 1) * 2)
+    var budget = new Int[1]
+    var guard = kofRegexPrepare(c.prog.size / 4)
+    var slen = s.length()
+    var st = 0
+    while (st <= slen) {
+        kofRegexReset(caps, guard)
+        if (kofRegexRun(c.prog, c.cls, s, slen, 0, st, caps, budget, guard)) {
+            return true
+        }
+        st = st + 1
+    }
+    return false
+}
+
+void kofRegexReset(Int[] caps, Int[] guard) {
+    var i = 0
+    while (i < caps.size) {
+        caps[i] = 0 - 1
+        i = i + 1
+    }
+    i = 0
+    while (i < guard.size) {
+        guard[i] = 0 - 1
+        i = i + 1
+    }
+}
+
+String kofRegexReplace(String s, String pattern, String replacement, Int all) {
+    var c = KofRegexCompiler(pattern)
+    c.build(0)
+    var caps = kofRegexPrepare((c.groups + 1) * 2)
+    var budget = new Int[1]
+    var guard = kofRegexPrepare(c.prog.size / 4)
+    var slen = s.length()
+    var out = ""
+    var lastEnd = 0
+    var search = 0
+    var go = true
+    while (go) {
+        var found = 0 - 1
+        var st = search
+        while (st <= slen) {
+            kofRegexReset(caps, guard)
+            if (kofRegexRun(c.prog, c.cls, s, slen, 0, st, caps, budget, guard)) {
+                found = st
+                st = slen + 1
+            } else {
+                st = st + 1
+            }
+        }
+        if (found < 0) {
+            go = false
+        } else {
+            var ms = caps[0]
+            var me = caps[1]
+            var i = lastEnd
+            while (i < ms) {
+                out = out + s.charAt(i)
+                i = i + 1
+            }
+            out = out + kofRegexExpand(s, caps, replacement)
+            lastEnd = me
+            if (ms == me) {
+                if (ms < slen) {
+                    out = out + s.charAt(ms)
+                    lastEnd = ms + 1
+                }
+                search = ms + 1
+                if (ms >= slen) {
+                    go = false
+                }
+            } else {
+                search = me
+            }
+            if (all == 0) {
+                go = false
+            }
+        }
+    }
+    var j = lastEnd
+    while (j < slen) {
+        out = out + s.charAt(j)
+        j = j + 1
+    }
+    return out
+}
+
+String kofRegexReplaceFirst(String s, String pattern, String replacement) {
+    return kofRegexReplace(s, pattern, replacement, 0)
+}
+
+String kofRegexReplaceAll(String s, String pattern, String replacement) {
+    return kofRegexReplace(s, pattern, replacement, 1)
+}
+
+// validation.matches contract (JVM): a malformed pattern -> false; a VALID
+// pattern the engine does not implement (REGEX002) is rethrown — never a
+// silent false.
+void kofRegexRethrow(String msg) {
+    throw msg
+}
+
+Bool kofRegexValidationMatches(String value, String pattern) {
+    try {
+        var found = kofRegexFind(value, pattern)
+        return found
+    } catch (String e) {
+        var msg = e
+        if (!msg.startsWith("REGEX001")) {
+            // The rethrow lives in a helper: a `throw`/`return` inside an `if`
+            // inside a catch hits a measured JS-backend parser limit (ICE).
+            kofRegexRethrow(msg)
+        }
+        return false
+    }
+}

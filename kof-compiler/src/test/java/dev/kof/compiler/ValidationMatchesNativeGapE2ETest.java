@@ -3,30 +3,26 @@ package dev.kof.compiler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * §979 — {@code validation.matches} on the NATIVE target was a LITERAL
- * substring search (the asm {@code kof_validation_matches} compares the whole
- * pattern byte by byte), while the JVM/Script/JS contract is a REGEX with
- * {@code find} semantics: {@code "abc".matches("[a-c]+")} is true on the JVM
- * and false on native. A silent wrong value (rule 5 — worse than a refusal),
- * and the parity matrix marked {@code kof.validation} green on every target.
+ * §979 / MISSÃO 1.0 A13 (01/01/2027) — {@code validation.matches} on NATIVE.
  *
- * <p>The honest minimal fix (the issue's own proposal, and the same contract
- * {@link StringTargetGaps} already applies to {@code String.matches} with
- * {@code STR003}): a regex engine on native is a separate maintainer decision,
- * so the native target REFUSES the call with {@code VAL001} instead of
- * answering wrong. A pattern that is a plain string literal with no regex
- * metacharacter is still accepted on native — there the literal substring
- * search IS the {@code find} contract, so the existing capability is kept.
+ * <p>§979 made the native target REFUSE the regex form with {@code VAL001}
+ * because the asm {@code kof_validation_matches} was a literal substring
+ * search while the JVM/JS contract is regex {@code find}. A13 landed the
+ * pure-Kof regex engine: the native (and JS) lowering now routes
+ * {@code kof_validation_matches} to {@code kofRegexValidationMatches} — find
+ * semantics with the JVM's malformed-pattern -> false contract — and VAL001 is
+ * retired. This test pins the compile gates (regex literal, dynamic pattern
+ * and plain literal all compile on NATIVE) and that the JVM/Script/JS contract
+ * is unchanged; the value parity across every target lives in
+ * {@link StringRegexE2ETest}.
  */
 class ValidationMatchesNativeGapE2ETest extends JvmRunSupport {
 
@@ -53,23 +49,23 @@ class ValidationMatchesNativeGapE2ETest extends JvmRunSupport {
             """;
 
     @Test
-    void aRegexPatternIsRefusedOnNativeWithVal001(@TempDir Path tmp) throws Exception {
+    void aRegexPatternCompilesOnNativeNow(@TempDir Path tmp) throws Exception {
         Path src = tmp.resolve("Main.kf");
         Files.writeString(src, REGEX_SRC);
         CompilationResult r = new CompilerDriver().compile(src, tmp.resolve("out"), Target.NATIVE);
-        assertFalse(r.success(), "a regex pattern must NOT compile silently on native");
+        assertTrue(r.success(), "A13: the regex form must compile on native now: "
+                + r.diagnostics().getDiagnostics());
         String diags = r.diagnostics().getDiagnostics().toString();
-        assertTrue(diags.contains("VAL001"),
-                "the refusal must be the named VAL001 diagnostic, got: " + diags);
+        assertTrue(!diags.contains("VAL001"), "VAL001 retired: " + diags);
     }
 
     @Test
-    void aDynamicPatternIsRefusedOnNativeWithVal001(@TempDir Path tmp) throws Exception {
+    void aDynamicPatternCompilesOnNativeNow(@TempDir Path tmp) throws Exception {
         Path src = tmp.resolve("Main.kf");
         Files.writeString(src, DYNAMIC_SRC);
         CompilationResult r = new CompilerDriver().compile(src, tmp.resolve("out"), Target.NATIVE);
-        assertFalse(r.success(), "a pattern the compiler cannot prove literal must be refused on native");
-        assertTrue(r.diagnostics().getDiagnostics().toString().contains("VAL001"));
+        assertTrue(r.success(), "A13: a dynamic pattern must compile on native now: "
+                + r.diagnostics().getDiagnostics());
     }
 
     @Test

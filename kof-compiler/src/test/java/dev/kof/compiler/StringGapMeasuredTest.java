@@ -22,16 +22,19 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class StringGapMeasuredTest {
 
+    // MISSÃO 1.0 A13 (01/01/2027): the regex trio left the STR003 gate (the
+    // pure-Kof engine lowers matches/replaceAll/replaceFirst on JS/Native);
+    // getBytes is the remaining member the gate still refuses.
     private static final String SRC = """
         main() {
-            println("abc".matches("a.*"))
+            println("abc".getBytes())
         }
         """;
 
     private final CompilerDriver driver = new CompilerDriver();
 
     @Test
-    @DisplayName("§424 JS: recusa honesta STR003 (nao mais o membro JS silencioso)")
+    @DisplayName("§424 JS: getBytes recusa honesta STR003 (nao mais o membro JS silencioso)")
     void jsRefusesWithStr003(@TempDir Path tmp) throws Exception {
         Path file = tmp.resolve("Main-" + System.nanoTime() + ".kf");
         Files.writeString(file, SRC);
@@ -44,7 +47,7 @@ class StringGapMeasuredTest {
     }
 
     @Test
-    @DisplayName("§424 Native: recusa honesta STR003 (nao mais o ld do simbolo sintetizado)")
+    @DisplayName("§424 Native: getBytes recusa honesta STR003 (nao mais o ld do simbolo sintetizado)")
     void nativeRefusesWithStr003(@TempDir Path tmp) throws Exception {
         Path file = tmp.resolve("Main-" + System.nanoTime() + ".kf");
         Files.writeString(file, SRC);
