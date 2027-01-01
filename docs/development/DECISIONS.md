@@ -64,6 +64,7 @@ A navigation aid, not a decision by itself. Ordered as in this file.
 - **D-RELEASE-1.0** — KOF 1.0 EXIT GATE
 - **D-VERSION-BUMP-0.5.0** — revision to `0.5.0-beta`
 - **D-1.0-EDGES** — open edges closed
+- **D-1.0-SCOPE-CLOSE** — the maintainer's 01/01/2027 order: 100% of the site's "Em desenvolvimento" and "Planejado" tabs are 1.0 surface; supersedes the scope clauses of D-1.0-EDGES and the RC-no-new-feature clause (maintainer 01/01/2027)
 - **D-SLOT-PIN** — §383/#561 blessed-miss stored value
 - **D-RELEASE-0.5.0-GATE** — 0.5.0 release gate
 - **D-RELEASE-0.5.0-SCOPE** — in-flight plans allowlisted; EG-8 decoupled
@@ -5465,3 +5466,13 @@ total-pushdown order; recorded here before the flip).
   merge authorization for the release PRs.
 - **Relationships:** `Related: D-RELEASE, D-RELEASE-CADENCE, D-LAB-STABILITY,
   D-QUALITY-PIPELINE-2609, scripts/bump-version.sh, scripts/sync-push.sh`.
+
+## D-1.0-SCOPE-CLOSE — the maintainer's 01/01/2027 order takes over: 100% of the site's "Em desenvolvimento" and "Planejado" tabs are 1.0 surface and the exit gate closes only at 0 open items (maintainer order 01/01/2027: "ordem da mantenedora de 01/01/2027: concluir 100% das abas Em desenvolvimento e Planejado do site e fechar o exit gate 1.0")
+
+**Date:** 2027-01-01 · **State:** `DECIDED` (maintainer order 01/01/2027; supersedes the scope clauses of D-1.0-EDGES and the "RC sem feature nova" / "apenas fixes durante RC" clauses of D-RELEASE-1.0 §8 for the 1.0.0-RC line).
+
+- **The decision:** the items the official site lists in its "Em desenvolvimento" and "Planejado" tabs (`/home/mel/koflang.github.io/src/lib/kof-roadmap.ts`, snapshot 01/01/2027) are 1.0 surface. They are worked to completion with root cause, real implementation (no stub), RED-first test, executed proof, docs EN+PT, ledger and issue closed with the proof comment. The exit gate §8 closes only when those items and the three ledgers (`docs/development/`, `docs/development/future/`, `docs/bugs-and-gaps/`) are all resolved with cross-target parity proven (`D-1.0-STABILITY-100`).
+- **Overrides:** D-1.0-EDGES (the `1.0-outside` classification of #1159, #1160, #1162, #1163 no longer holds — reclassified `1.0-blocks` in `scripts/release-blockers.tsv` and on GitHub) and D-RELEASE-1.0 §8 "RC sem feature nova"/"apenas fixes durante RC" (new features demanded by this order land on `lab` in the 1.0.0-RC line and are carried into the next RC and into 1.0.0 with zero regression; the RC to Stable zero-regression rule is unchanged). The site is a read-only mirror: never edited.
+- **Work list (22 items):** A1 exit gate + the 5 live known-bugs (§755, §756, §757, §761, §1182) + the 4 issues; A2 next RC + 1.0.0 ready; A3 stdlib contracts; A4 DAP on JS; A5 native web TLS/mTLS + cross; A6 KofJS SNI/mTLS; A7 macOS M-7/NATIVE006/DB001; A8 WASI GC-4/§1182/15.4; A9 FFI JS 'H' + pcap live; A10 libs #1160; A11 decompiler phase 2; A12 math trig native (MATH001); A13 regex STR003/VAL001; A14 media Native/JS; B1 Language Reference; B2 conformance suite; B3 full web platform; B4 gRPC server; B5 OpenTelemetry; B6 self-hosting (last); B7 MCU/riscv32; B8 package registry. Each closure is a separate cohesive unit committed and pushed; the global record is `docs/1.0-closeout-report.md` (+PT).
+- **Honesty:** items that cannot be real stay measured and named by gap code with the failing shape; never a fabricated close, never a reclassification without a recorded decision; counts and SHAs are read live, never inherited from an order text.
+- **Relationships:** `Related: D-RELEASE-1.0, D-1.0-STABILITY-100, D-1.0-EDGES, D-RELEASE-CADENCE, D-LAB-STABILITY, D-KOF-FIRST, D-RELEASE-AUTONOMY, docs/1.0-closeout-report.md`.
