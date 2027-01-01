@@ -308,6 +308,13 @@ CLOSED 11/09 (riscv64/aarch64)**: `addDays`/`diffDays` run on the 5 targets —
 > `SealedTypeE2ETest`/`TypeVarianceE2ETest`/`UseSiteVarianceE2ETest`
 > (`SEM080`/`SEM081`/`SEM082`), não pela matriz (que é saída de runtime).
 
+## Matrix (batch 5 — superfície da stdlib, A12/A13, 01/01/2027)
+
+| Feature | Expected output | JVM | Native | Script | KofJS | Case (ConformanceMatrixTest) |
+|---|---|---|---|---|---|---|
+| `math.sin/cos/tan/asin/acos/atan/atan2` + `toRadians`/`toDegrees` (A12 MATH-TRIG, shims libm nos 3 nativos + constantes do JDK) | 21× `true` (identidades, checagens de intervalo, exatidão das constantes do JDK, NaN) | DONE | DONE | DONE | DONE | `mathtrig` |
+| `String.matches/replaceAll/replaceFirst` + `validation.matches` dinâmico/malformado (A13, motor em Kof puro injetado por uso para JS/Native) | `true`/`true`/`false`/`a#b#`/`a#b2`/…/`|hello| |world|`/30 linhas (esperado de `StringRegexE2ETest`) | DONE | DONE | DONE | DONE | `stringregex` |
+
 ## Targets outside the matrix (Android / WebAssembly)
 
 The matrix covers the 4 program execution targets (JVM/Native/Script/KofJS).

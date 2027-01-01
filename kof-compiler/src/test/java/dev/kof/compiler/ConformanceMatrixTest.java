@@ -2367,4 +2367,95 @@ class ConformanceMatrixTest {
                 }
                 """, "1\n2\ntrue\nfalse\nVec2[x=1, y=2]\n2\n3", Set.of(), tempDir);
     }
+
+    // ===== Lote 5 — superfície da stdlib (A12/A13, 01/01/2027) =====
+
+    @Test
+    void conformanceMathTrig(@TempDir Path tempDir) throws IOException {
+        matrix("mathtrig", """
+                main() {
+                    println(math.sin(0.0) == 0.0)
+                    println(math.cos(0.0) == 1.0)
+                    println(math.tan(0.0) == 0.0)
+                    println(math.asin(0.0) == 0.0)
+                    println(math.acos(1.0) == 0.0)
+                    println(math.atan(0.0) == 0.0)
+                    println(math.atan2(0.0, 1.0) == 0.0)
+                    var s1 = math.sin(1.0)
+                    println(s1 > 0.8414 && s1 < 0.8415)
+                    var c1 = math.cos(1.0)
+                    println(c1 > 0.5402 && c1 < 0.5404)
+                    var t1 = math.tan(1.0)
+                    println(t1 > 1.557 && t1 < 1.558)
+                    var s90 = math.sin(math.pi() / 2.0)
+                    println(s90 > 0.9999 && s90 < 1.0001)
+                    var cp = math.cos(math.pi())
+                    println(cp > -1.0001 && cp < -0.9999)
+                    var a5 = math.asin(0.5)
+                    println(a5 > 0.5235 && a5 < 0.5237)
+                    var ac5 = math.acos(0.5)
+                    println(ac5 > 1.0471 && ac5 < 1.0473)
+                    var at1 = math.atan(1.0)
+                    println(at1 > 0.7853 && at1 < 0.7855)
+                    var a2 = math.atan2(1.0, 0.0)
+                    println(a2 > 1.5707 && a2 < 1.5709)
+                    println(math.toRadians(180.0) == math.pi())
+                    println(math.toDegrees(math.pi()) == 180.0)
+                    println(math.toDegrees(math.toRadians(45.0)) == 45.0)
+                    var r1 = math.toRadians(1.0)
+                    println(r1 > 0.01745 && r1 < 0.01746)
+                    var nan = math.asin(2.0)
+                    println(nan != nan)
+                }
+                """, "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+                + "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue",
+                Set.of(), tempDir);
+    }
+
+    @Test
+    void conformanceStringRegex(@TempDir Path tempDir) throws IOException {
+        matrix("stringregex", """
+                main() {
+                    println("abc".matches("a.*"))
+                    println("ab".matches("a|ab"))
+                    println("ab".matches("a"))
+                    println("a1b2".replaceAll("\\\\d", "#"))
+                    println("a1b2".replaceFirst("\\\\d", "#"))
+                    println("banana".replaceAll("an", "X"))
+                    println("banana".replaceFirst("an", "X"))
+                    println("abc".replaceAll("", "-"))
+                    println("abc".replaceAll("a*", "-"))
+                    println("baaac".replaceAll("a*", "-"))
+                    println("abc".replaceAll("[a-c]", "$0$0"))
+                    println("a1b2".replaceAll("(\\\\d)", "<$1>"))
+                    println("a.b+c".replaceAll("\\\\.|\\\\+", "_"))
+                    println("hello world".replaceAll("\\\\b", "|"))
+                    println("Hello".matches("[A-Z][a-z]+"))
+                    println("x123".matches("x\\\\d{3}"))
+                    println("xy".matches("x\\\\d{3}"))
+                    println("aaa".matches("a{2,}"))
+                    println("aa".matches("a{3}"))
+                    println("foo123".matches("^\\\\w+$"))
+                    println("abCD".matches("[a-z]+[A-Z]+"))
+                    println("abc".matches("a(b.)"))
+                    println(validation.matches("abc", "[a-c]+"))
+                    println(validation.matches("abc", "b"))
+                    println(validation.matches("abc", "zzz"))
+                    println(validation.matches("abc", "[a-c"))
+                    println(validation.matches("abc", "^abc$"))
+                    println(validation.matches("xxabcxx", "abc"))
+                    var dyn = "b"
+                    println(validation.matches("abc", dyn))
+                    var pat = "a.*"
+                    println("abc".matches(pat))
+                }
+                """,
+                String.join("\n",
+                        "true", "true", "false", "a#b#", "a#b2", "bXXa",
+                        "bXana", "-a-b-c-", "--b-c-", "-b--c-", "aabbcc", "a<1>b<2>",
+                        "a_b_c", "|hello| |world|", "true", "true", "false", "true",
+                        "false", "true", "true", "true", "true", "true",
+                        "false", "false", "true", "true", "true", "true"),
+                Set.of(), tempDir);
+    }
 }
