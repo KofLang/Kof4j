@@ -315,19 +315,24 @@ void handleRuntimeOp(MethodCtx ctx, List<Object> stack,
                 stack.add(call);
                 return;
             }
-            // D-JS-WEB-TLS-WS (maintainer 25/12, #1158): TLS on the KofJS server —
-            // the self-signed and own-PEM faces (SNI/mTLS stay WEB002 at the gate).
-            if (name.equals("kof_web_listen_secure") || name.equals("kof_web_listen_secure_host")
-                    || name.equals("kof_web_listen_secure_pem")
-                    || name.equals("kof_web_listen_secure_pem_host")) {
-                String jsFn = switch (name) {
-                    case "kof_web_listen_secure" -> "kofWebListenSecure";
-                    case "kof_web_listen_secure_host" -> "kofWebListenSecureHost";
-                    case "kof_web_listen_secure_pem" -> "kofWebListenSecurePem";
-                    default -> "kofWebListenSecurePemHost";
-                };
-                p.lc.registerRuntime(jsFn);
-                JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier(jsFn), args);
+            // D-JS-WEB-TLS-WS (maintainer 25/12, #1158) + A6/#1159: TLS on the
+            // KofJS server — self-signed, PEM, SNI map, mTLS and reloadTls.
+            String tlsFn = switch (name) {
+                case "kof_web_listen_secure" -> "kofWebListenSecure";
+                case "kof_web_listen_secure_host" -> "kofWebListenSecureHost";
+                case "kof_web_listen_secure_pem" -> "kofWebListenSecurePem";
+                case "kof_web_listen_secure_pem_host" -> "kofWebListenSecurePemHost";
+                case "kof_web_listen_secure_sni" -> "kofWebListenSecureSni";
+                case "kof_web_listen_secure_sni_host" -> "kofWebListenSecureSniHost";
+                case "kof_web_listen_secure_mtls" -> "kofWebListenSecureMtls";
+                case "kof_web_listen_secure_mtls_host" -> "kofWebListenSecureMtlsHost";
+                case "kof_web_reload_tls_pem" -> "kofWebReloadTlsPem";
+                case "kof_web_reload_tls_sni" -> "kofWebReloadTlsSni";
+                default -> null;
+            };
+            if (tlsFn != null) {
+                p.lc.registerRuntime(tlsFn);
+                JsIr.JsExpression call = new JsIr.JsCall(new JsIr.JsIdentifier(tlsFn), args);
                 if (Type.isVoid(kc.returnType())) {
                     throw new StatementEnd(call);
                 }

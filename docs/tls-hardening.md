@@ -403,7 +403,11 @@ after the JVM contract is frozen and proven: Native via the platform TLS
 of each arch (never a bundled crypto reimplementation), JS via the host
 `tls` module surface. Each target keeps `WEB002` until its slice lands —
 parity is per-slice (SNI/reload/verify/ACME land independently per
-target), never a flag-day.
+target), never a flag-day. **Measured 01/01/2027 (A6/#1159): the JS face
+LANDED — self-signed, own PEM, SNI multi-host, mTLS and `reloadTls` via
+`KofJsWebTls`/`KofJsTlsSocket` (`KofWebTlsJsE2ETest` 2/2 +
+`KofWebTlsJsAdvancedE2ETest` 7/7), using the host JDK TLS classes; only
+Native TLS keeps `WEB002`.**
 
 ## 5. Explicit non-goals
 

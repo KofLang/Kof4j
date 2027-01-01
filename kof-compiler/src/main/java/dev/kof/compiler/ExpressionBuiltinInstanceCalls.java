@@ -156,18 +156,18 @@ final class ExpressionBuiltinInstanceCalls {
             // GraalJS real); SSE ✅ 16/09 handler-scoped (push pós-return do
             // handler = WEB003 residual — o pump JS é single-thread); TLS ✅
             // 25/12 e WS ✅ #1158 (D-JS-WEB-TLS-WS): KofJsWebServer (socket cru
-            // Java) serve HTTP+SSE+WS+TLS no mesmo porto; SNI/mTLS seguem WEB002.
+            // Java) serve HTTP+SSE+WS+TLS no mesmo porto; A6/#1159: SNI, mTLS
+            // e reloadTls no JS.
+            String jsFn = webCall.function();
             boolean jsWebT1 = driver.target == Target.JS
-                    && (webCall.function().equals("kof_web_listen")
-                        || webCall.function().equals("kof_web_listen_host")
-                        || webCall.function().equals("kof_web_listen_secure")
-                        || webCall.function().equals("kof_web_listen_secure_host")
-                        || webCall.function().equals("kof_web_listen_secure_pem")
-                        || webCall.function().equals("kof_web_listen_secure_pem_host")
-                        || webCall.function().equals("kof_web_route")
-                        || webCall.function().equals("kof_web_sse_route")
-                        || webCall.function().equals("kof_web_ws_route")
-                        || webCall.function().equals("kof_web_app_new"));
+                    && (jsFn.equals("kof_web_listen") || jsFn.equals("kof_web_listen_host")
+                        || jsFn.equals("kof_web_listen_secure") || jsFn.equals("kof_web_listen_secure_host")
+                        || jsFn.equals("kof_web_listen_secure_pem") || jsFn.equals("kof_web_listen_secure_pem_host")
+                        || jsFn.equals("kof_web_listen_secure_sni") || jsFn.equals("kof_web_listen_secure_sni_host")
+                        || jsFn.equals("kof_web_listen_secure_mtls") || jsFn.equals("kof_web_listen_secure_mtls_host")
+                        || jsFn.equals("kof_web_reload_tls_pem") || jsFn.equals("kof_web_reload_tls_sni")
+                        || jsFn.equals("kof_web_route") || jsFn.equals("kof_web_sse_route")
+                        || jsFn.equals("kof_web_ws_route") || jsFn.equals("kof_web_app_new"));
             if (driver.target != Target.JVM && driver.target != Target.ANDROID
                     && !nativeWebT1 && !nativeSseRoute && !nativeWsRoute && !jsWebT1) {
                 String webCode = KofWeb.gapCode(webCall.function());

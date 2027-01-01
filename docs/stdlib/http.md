@@ -320,9 +320,9 @@ app.get("/hello") { return "Hello TLS" }
 app.listenSecure(8443) // JVM: generates self-signed via keytool (SAN=IP:127.0.0.1,DNS:localhost), SSLServerSocket
 ```
 
-- **Server:** `app.listenSecure(port)` — `KofWeb.java:142` `kof_web_listen_secure` → `JvmRuntimeWebServer.java:50` `SSLServerSocketFactory` + `keytool -genkeypair` (JKS, `SAN=IP:127.0.0.1,DNS:localhost`); Native/JS report `WEB002`.
+- **Server:** `app.listenSecure(port)` — JVM (`JvmRuntimeTlsServer` `SSLEngine` handshake, self-signed `keytool`), KofJS (`KofJsWebTls` + `KofJsWebServer` per-connection `SSLEngine`; SNI, mTLS and `reloadTls` landed A6/#1159 01/01/2027); Native reports `WEB002`.
 - **Client:** `kof.http.get("https://...")` — `JvmWebHttpRuntime.java:112` `KOF_HTTP_CLIENT_INSECURE` (`SSLContext` trust-all + `SSLParameters` without `endpointIdentification`, `HttpClient` with insecure `sslContext`) — needed for self-signed in tests.
-- **Test:** `KofWebTlsTest.java:12` 5 tests (hello, headers, `http` over TLS, Native/JS gaps `WEB002`).
+- **Test:** `KofWebTlsTest` (JVM TLS/SNI/reload), `KofWebTlsJsE2ETest` 2/2 + `KofWebTlsJsAdvancedE2ETest` 7/7 (JS self-signed/PEM/SNI/mTLS/reload), `WebMtlsE2ETest` 3/3, `KofWebTlsVerifyTest` 5/5.
 
 ---
 

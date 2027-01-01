@@ -356,17 +356,16 @@ class DomainGapCodesTest extends DomainGapPrograms {
     }
 
     @Test
-    void webTlsGapOnNativeAndSniOnJsIsWeb002(@TempDir Path tmp) throws Exception {
-        // D-JS-WEB-TLS-WS (25/12, #1158): the JS self-signed/listenSecure face
-        // is implemented now (KofWebTlsJsE2ETest); JS SNI stays WEB002, and
-        // Native TLS stays WEB002.
+    void webTlsGapOnNativeIsWeb002(@TempDir Path tmp) throws Exception {
+        // D-JS-WEB-TLS-WS (25/12, #1158) + A6/#1159: JS TLS is complete
+        // (self-signed, PEM, SNI, mTLS, reloadTls); Native TLS stays WEB002.
         assertGap(tmp, Target.NATIVE, "WEB002", """
             main() {
                 val app = web.app()
                 app.listenSecure(8443)
             }
             """);
-        assertGap(tmp, Target.JS, "WEB002", """
+        assertGap(tmp, Target.NATIVE, "WEB002", """
             main() {
                 val app = web.app()
                 app.listenSecure(8443, listOf(secureHost("a.test", "c", "k")))

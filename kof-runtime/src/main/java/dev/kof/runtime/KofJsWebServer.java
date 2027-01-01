@@ -12,6 +12,7 @@ import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.SSLContext;
 
 /**
@@ -34,35 +35,49 @@ public final class KofJsWebServer {
     private final ServerSocket serverSocket;
     private final BlockingQueue<Object> pending;
     private final BlockingQueue<Object> wsEvents;
+    private final AtomicReference<KofJsWebTls.Config> tlsHolder;
 
     private KofJsWebServer(ServerSocket serverSocket, BlockingQueue<Object> pending,
-            BlockingQueue<Object> wsEvents) {
+            BlockingQueue<Object> wsEvents, AtomicReference<KofJsWebTls.Config> tlsHolder) {
         this.serverSocket = serverSocket;
         this.pending = pending;
         this.wsEvents = wsEvents;
+        this.tlsHolder = tlsHolder;
     }
 
     /**
-     * Binds {@code host:port} and starts the accept loop. {@code sslContext}
-     * null = plain HTTP; an {@link SSLContext} wraps the listener in TLS.
+     * Binds {@code host:port} and starts the accept loop. {@code tls} null =
+     * plain HTTP; an {@code SSLContext} wraps the listener in TLS; a
+     * {@link KofJsWebTls.Config} performs the per-connection handshake (SNI
+     * certificate selection, mTLS, reloadTls atomic swap).
      */
-    public static KofJsWebServer start(String host, int port, Object sslContext,
+    public static KofJsWebServer start(String host, int port, Object tls, String appId,
             BlockingQueue<Object> pending, BlockingQueue<Object> wsEvents) {
         try {
             ServerSocket ss;
-            if (sslContext instanceof SSLContext ctx) {
+            AtomicReference<KofJsWebTls.Config> holder = null;
+            if (tls instanceof KofJsWebTls.Config cfg) {
+                ss = new ServerSocket();
+                holder = KofJsWebTls.holderFor(appId, cfg);
+            } else if (tls instanceof SSLContext ctx) {
                 ss = ctx.getServerSocketFactory().createServerSocket();
             } else {
                 ss = new ServerSocket();
             }
             ss.setReuseAddress(true);
             ss.bind(new InetSocketAddress(InetAddress.getByName(host), port), 64);
-            KofJsWebServer server = new KofJsWebServer(ss, pending, wsEvents);
+            KofJsWebServer server = new KofJsWebServer(ss, pending, wsEvents, holder);
             Thread.startVirtualThread(server::acceptLoop);
             return server;
         } catch (IOException e) {
             throw new RuntimeException("cannot bind " + host + ":" + port + ": " + e.getMessage(), e);
         }
+    }
+
+    /** Plain/legacy overload (kept for callers that pass an SSLContext). */
+    public static KofJsWebServer start(String host, int port, Object sslContext,
+            BlockingQueue<Object> pending, BlockingQueue<Object> wsEvents) {
+        return start(host, port, sslContext, null, pending, wsEvents);
     }
 
     public void close() {
@@ -83,15 +98,20 @@ public final class KofJsWebServer {
         }
     }
 
-    private void handleConnection(Socket client) {
+    private void handleConnection(Socket raw) {
         boolean handedOff = false;
         try {
-            client.setSoTimeout(30_000);
+            raw.setSoTimeout(30_000);
+            Socket client = raw;
+            if (tlsHolder != null) {
+                client = tlsHandshake(raw, tlsHolder);
+                if (client == null) return;
+            }
             InputStream in = new BufferedInputStream(client.getInputStream());
             OutputStream out = client.getOutputStream();
             ParsedRequest req = readRequest(in);
             if (req == null) return;
-            InetSocketAddress remote = (InetSocketAddress) client.getRemoteSocketAddress();
+            InetSocketAddress remote = (InetSocketAddress) raw.getRemoteSocketAddress();
             KofJsHttpExchange exchange = new KofJsHttpExchange(
                     req.method, req.uri, req.headers, req.body, remote, client, in, out);
             if (!pending.offer(exchange)) {
@@ -109,10 +129,49 @@ public final class KofJsWebServer {
         } finally {
             if (!handedOff) {
                 try {
-                    client.close();
+                    raw.close();
                 } catch (IOException ignored) {
                 }
             }
+        }
+    }
+
+    /**
+     * Layers TLS over the accepted socket: reads the replayed ClientHello,
+     * selects the SNI certificate (unknown hostname refused, never the
+     * default) and completes the handshake with needClientAuth when the
+     * config requires it. Returns null after closing on any failure.
+     */
+    private static Socket tlsHandshake(Socket raw,
+            AtomicReference<KofJsWebTls.Config> ref) {
+        try {
+            byte[] head = KofJsTlsSocket.readFirstRecord(raw);
+            if (head == null) {
+                raw.close();
+                return null;
+            }
+            KofJsWebTls.Config st = ref.get();
+            String pick = st.defaultHost;
+            if (st.sni()) {
+                String host = KofJsTlsSocket.sniHost(head);
+                if (host != null) host = host.trim().toLowerCase(java.util.Locale.ROOT);
+                pick = host == null ? st.defaultHost
+                        : (st.contexts.containsKey(host) ? host : null);
+                if (pick == null) {
+                    raw.close();
+                    System.err.println("WEB007: unknown TLS SNI hostname '" + host
+                            + "' — refused (no default certificate)");
+                    return null;
+                }
+            }
+            return new KofJsTlsSocket(raw, head, st.contexts.get(pick), st.needClientAuth);
+        } catch (Throwable e) {
+            try {
+                raw.close();
+            } catch (IOException ignored) {
+            }
+            System.err.println("WEB007: TLS handshake failed: " + e);
+            return null;
         }
     }
 

@@ -220,8 +220,10 @@ A service meant for the local machine (a test server, a sidecar) binds
 `app.listen("127.0.0.1", port)`: the wildcard is reachable from the network, and
 on macOS a wildcard bind can share a port that another process holds on
 127.0.0.1, so a client of 127.0.0.1 would reach that process (§825).
-`app.listenSecure` is available on the JVM (Native/JS `WEB002`). The 3-arg
-variant uses the user's cert/key pair (`-----BEGIN CERTIFICATE-----` /
+`app.listenSecure` is available on the JVM and on KofJS (self-signed, own
+PEM, SNI `web.secureHost` list, mTLS `listenSecureMtls`, `reloadTls`; since
+A6/#1159 01/01/2027 the JS face is complete — Native stays `WEB002`). The
+3-arg variant uses the user's cert/key pair (`-----BEGIN CERTIFICATE-----` /
 `-----BEGIN PRIVATE KEY-----`, PKCS#8 RSA/EC/DSA key); the 1-arg self-signed
 stays a dev convenience, not for production (D-SEC).
 

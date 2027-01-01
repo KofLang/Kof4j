@@ -69,6 +69,13 @@ public final class JsRuntimeUiWeb {
                     else if (c < 0x10000) { out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
                     else { out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
                 }
+                // Java byte is signed: GraalJS refuses the lossy coercion of a
+                // JS 128..255 value into byte[] ("Invalid or lossy primitive
+                // coercion") — a non-ASCII body (e.g. a UTF-8 em dash) 500d
+                // instead of serving. Carry the same byte bits as signed.
+                for (let i = 0; i < out.length; i++) {
+                    if (out[i] > 127) out[i] -= 256;
+                }
                 return Java.to(out, "byte[]");
             }
             function kofWebHandleRequest(exchange) {
@@ -355,25 +362,36 @@ public final class JsRuntimeUiWeb {
                 kofWebPrepareQueues();
                 kofWebPort = port | 0 || 8080;
                 const Server = Java.type('dev.kof.runtime.KofJsWebServer');
-                kofWebServer = Server.start(String(host), kofWebPort, null, kofWebPending, kofWebWsEvents);
+                kofWebServer = Server.start(String(host), kofWebPort, null, null,
+                        kofWebPending, kofWebWsEvents);
                 return kofWebServe(app);
             }
-            // D-JS-WEB-TLS-WS (maintainer 25/12, #1158): TLS no servidor KofJS —
-            // o KofJsWebServer com o SSLContext de KofJsWebTls (self-signed ou
-            // PEM próprio); SNI/mTLS seguem WEB002.
+            // D-JS-WEB-TLS-WS (#1158) + A6/#1159: TLS no servidor KofJS — o
+            // estado (Config) de KofJsWebTls é instalado por appId e o
+            // KofJsWebServer faz o handshake por conexão (SNI por ClientHello,
+            // mTLS com client CA, reloadTls atômico). As strings[] da SNI são
+            // arrays JS → java.lang.String[] pelo Java.to.
+            function kofWebStrArray(a) {
+                return a == null ? null : Java.to(a, "java.lang.String[]");
+            }
+            function kofWebStartTls(app, appId, host, port, defaultPort, cfg) {
+                kofWebPrepareQueues();
+                kofWebPort = port | 0 || defaultPort;
+                const Server = Java.type('dev.kof.runtime.KofJsWebServer');
+                const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
+                const installed = Tls.install(String(appId), cfg);
+                kofWebServer = Server.start(String(host), kofWebPort, installed, String(appId),
+                        kofWebPending, kofWebWsEvents);
+                return kofWebServe(app);
+            }
             export function kofWebListenSecure(appId, port) {
                 return kofWebListenSecureHost(appId, "0.0.0.0", port);
             }
             export function kofWebListenSecureHost(appId, host, port) {
                 const app = kofWebApps.get(appId);
                 if (!app) throw new Error("Invalid app handle: " + appId);
-                kofWebPrepareQueues();
-                kofWebPort = port | 0 || 8443;
-                const Server = Java.type('dev.kof.runtime.KofJsWebServer');
                 const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
-                kofWebServer = Server.start(String(host), kofWebPort, Tls.selfSigned(),
-                        kofWebPending, kofWebWsEvents);
-                return kofWebServe(app);
+                return kofWebStartTls(app, appId, host, port, 8443, Tls.selfSignedConfig());
             }
             export function kofWebListenSecurePem(appId, port, certPem, keyPem) {
                 return kofWebListenSecurePemHost(appId, "0.0.0.0", port, certPem, keyPem);
@@ -381,13 +399,40 @@ public final class JsRuntimeUiWeb {
             export function kofWebListenSecurePemHost(appId, host, port, certPem, keyPem) {
                 const app = kofWebApps.get(appId);
                 if (!app) throw new Error("Invalid app handle: " + appId);
-                kofWebPrepareQueues();
-                kofWebPort = port | 0 || 8443;
-                const Server = Java.type('dev.kof.runtime.KofJsWebServer');
                 const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
-                kofWebServer = Server.start(String(host), kofWebPort, Tls.pem(certPem, keyPem),
-                        kofWebPending, kofWebWsEvents);
-                return kofWebServe(app);
+                return kofWebStartTls(app, appId, host, port, 8443, Tls.pemConfig(certPem, keyPem));
+            }
+            export function kofWebListenSecureSni(appId, port, hosts, certs, keys) {
+                return kofWebListenSecureSniHost(appId, "0.0.0.0", port, hosts, certs, keys);
+            }
+            export function kofWebListenSecureSniHost(appId, host, port, hosts, certs, keys) {
+                const app = kofWebApps.get(appId);
+                if (!app) throw new Error("Invalid app handle: " + appId);
+                const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
+                const cfg = Tls.sniConfig(kofWebStrArray(hosts), kofWebStrArray(certs),
+                        kofWebStrArray(keys));
+                return kofWebStartTls(app, appId, host, port, 8443, cfg);
+            }
+            export function kofWebListenSecureMtls(appId, port, certPem, keyPem, clientCaPem) {
+                return kofWebListenSecureMtlsHost(appId, "0.0.0.0", port, certPem, keyPem, clientCaPem);
+            }
+            export function kofWebListenSecureMtlsHost(appId, host, port, certPem, keyPem, clientCaPem) {
+                const app = kofWebApps.get(appId);
+                if (!app) throw new Error("Invalid app handle: " + appId);
+                const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
+                const cfg = Tls.mtlsConfig(certPem, keyPem, clientCaPem);
+                return kofWebStartTls(app, appId, host, port, 8443, cfg);
+            }
+            export function kofWebReloadTlsPem(appId, certPem, keyPem) {
+                const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
+                Tls.reloadPem(String(appId), certPem, keyPem);
+                return 0;
+            }
+            export function kofWebReloadTlsSni(appId, hosts, certs, keys) {
+                const Tls = Java.type('dev.kof.runtime.KofJsWebTls');
+                Tls.reloadSni(String(appId), kofWebStrArray(hosts), kofWebStrArray(certs),
+                        kofWebStrArray(keys));
+                return 0;
             }
             // Runs the main-thread event loop (listen is blocking, like JVM): the
             // connection threads only enqueue exchanges (KofJsWebServer), the

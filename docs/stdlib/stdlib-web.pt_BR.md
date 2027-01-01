@@ -220,7 +220,9 @@ Um serviço para a máquina local (servidor de teste, sidecar) usa
 `app.listen("127.0.0.1", port)`: o curinga é alcançável pela rede, e no macOS
 um bind curinga pode dividir uma porta que outro processo segura em 127.0.0.1,
 então um cliente de 127.0.0.1 chegaria nesse processo (§825).
-`app.listenSecure` está disponível no JVM (Native/JS `WEB002`).
+`app.listenSecure` está disponível no JVM e no KofJS (self-signed, PEM
+próprio, SNI com lista `web.secureHost`, mTLS `listenSecureMtls`, `reloadTls`;
+desde A6/#1159 01/01/2027 a face JS está completa — o Native segue `WEB002`).
 
 **Conexões persistentes (JVM):** conexões HTTP/1.1 ficam abertas entre
 requisições (RFC 9112 §9.3) — `Connection: keep-alive` em cada resposta,
