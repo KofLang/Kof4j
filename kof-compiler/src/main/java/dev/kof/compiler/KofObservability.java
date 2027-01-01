@@ -76,11 +76,10 @@ public final class KofObservability {
     }
 
     static boolean supportedOn(String function, Target target) {
-        // OBS002 fechado: histogram/metrics (store + export Prometheus) agora
-        // estão nos 3 targets (JVM/JS/Native).
-        // OBS003 (R7 — JVM-first): a serialização OTLP/JSON de spans existe no
-        // JVM e no JS; no Native ainda não (asm) — falha honesta, nunca stub.
-        if (function.equals("kof_observability_export_spans")) return !target.isNative();
+        // OBS002 fechado: histogram/metrics (store + export Prometheus) nos 3 targets.
+        // B5 (#1163): OBS003 fechado — o OTLP/JSON de exportSpans roda tambem
+        // no Native (x86 RuntimeObservabilityExport; riscv/aarch
+        // NativeRiscvAsmObsExport) com o ring de 256 spans concluidos.
         return true;
     }
 

@@ -44,6 +44,8 @@ public final class NativeRiscvAsm {
                 .append(NativeRiscvAsmRtB1.RISCV_RUNTIME_ASM_B_1)
                 // §272 face (c): observability spans/IDs reais (era stub constante no B1).
                 .append(NativeRiscvAsmObs.RISCV_ASM_OBS)
+                // B5 (#1163): OTLP/JSON export dos spans concluidos (OBS003 aposentado)
+                .append(NativeRiscvAsmObsExport.RISCV_ASM_OBS_EXPORT)
                 .append(NativeRiscvAsmRtB2.RISCV_RUNTIME_ASM_B_2)
                 .append(NativeRiscvAsmRtB3.RISCV_RUNTIME_ASM_B_3)
                 .append(NativeRiscvAsmRtB4.RISCV_RUNTIME_ASM_B_4)

@@ -70,6 +70,7 @@ import dev.kof.compiler.runtime.RuntimeUri;
 import dev.kof.compiler.runtime.RuntimeObservability1;
 import dev.kof.compiler.runtime.RuntimeObservability2;
 import dev.kof.compiler.runtime.RuntimeObservabilitySpans;
+import dev.kof.compiler.runtime.RuntimeObservabilityExport;
 import dev.kof.compiler.runtime.RuntimeObservability3;
 import dev.kof.compiler.runtime.RuntimeErasureBox;
 import dev.kof.compiler.runtime.RuntimeExpr;
@@ -320,6 +321,7 @@ public final class NativeRuntime {
         RuntimeObservability1.emit(sb);
         RuntimeObservability2.emit(sb);
         RuntimeObservabilitySpans.emit(sb);
+        RuntimeObservabilityExport.emit(sb);
         RuntimeObservability3.emit(sb);
         RuntimeEnum.emit(sb);
         RuntimeMap.emit(sb);

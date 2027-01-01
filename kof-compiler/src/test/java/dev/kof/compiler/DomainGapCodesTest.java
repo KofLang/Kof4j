@@ -347,12 +347,14 @@ class DomainGapCodesTest extends DomainGapPrograms {
     }
 
     @Test
-    void exportSpansOnNativeIsObs003(@TempDir Path tmp) throws Exception {
-        assertGap(tmp, Target.NATIVE, "OBS003", """
-            main() {
-                println(observability.exportSpans())
-            }
-            """);
+    void exportSpansOnNativeCompilesNow(@TempDir Path tmp) throws Exception {
+        // B5 (#1163): OBS003 fechado — o export OTLP/JSON roda no Native.
+        Path file = tmp.resolve("Main-" + System.nanoTime() + ".kf");
+        Files.writeString(file, "main() {\n    println(observability.exportSpans())\n}\n");
+        CompilationResult result = driver.compile(file, tmp.resolve("out-" + System.nanoTime()),
+                Target.NATIVE);
+        assertTrue(result.success(), "Native exportSpans must compile now: "
+                + result.diagnostics().getDiagnostics());
     }
 
     @Test

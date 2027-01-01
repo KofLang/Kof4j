@@ -1,0 +1,79 @@
+package otel
+
+// kof.otel.tracecontext — W3C Trace Context (Level 1, version 00)
+// PROPAGATION over the kof.observability W3C primitives. Pure Kof, additive,
+// no new core primitive: the runtime already generates traceId (32 lowercase
+// hex) and spanId (16 lowercase hex) and spanStart returns a 48-char handle
+// (traceId + spanId).
+//
+// Outgoing edge: `traceparent()` builds the `traceparent` header for the
+// current observability IDs; `traceparentForSpan(handle)` builds it from a
+// live span handle (so the span started with spanStart is what a downstream
+// service inherits). Incoming edge: `parseTraceparent(value)` strictly
+// validates the version-00 format (55 chars, lowercase hex, non-zero
+// trace-id/span-id, version != ff) and returns the parsed record or null.
+// The caller decides how to adopt the parsed context (no global state is
+// mutated by this library — the observability runtime stays the single
+// writer of its own IDs).
+//
+// Honest scope: version 00 only (the format W3C requires at minimum; future
+// versions and the tracestate header are left to the caller and rejected by
+// parse, never guessed).
+
+record Traceparent(String traceId, String spanId, Int flags)
+
+String traceparent() {
+    return "00-" + observability.traceId() + "-" + observability.spanId() + "-01"
+}
+
+String traceparentForSpan(String handle) {
+    if (handle == null || handle.length != 48) {
+        throw "OTEL001: span handle must be 48 chars (traceId32 + spanId16)"
+    }
+    return "00-" + handle.substring(0, 32) + "-" + handle.substring(32, 48) + "-01"
+}
+
+Bool isTraceparent(String value) {
+    return parseTraceparent(value) != null
+}
+
+Traceparent? parseTraceparent(String value) {
+    if (value.length != 55) { return null }
+    if (value.substring(2, 3) != "-" || value.substring(35, 36) != "-"
+            || value.substring(52, 53) != "-") {
+        return null
+    }
+    var version = value.substring(0, 2)
+    if (version != "00") { return null }
+    var traceId = value.substring(3, 35)
+    var spanId = value.substring(36, 52)
+    var flagsHex = value.substring(53, 55)
+    if (!isHex(version) || !isHex(traceId) || !isHex(spanId) || !isHex(flagsHex)) {
+        return null
+    }
+    if (isAllZero(traceId) || isAllZero(spanId)) { return null }
+    return Traceparent(traceId, spanId, hexVal(flagsHex.substring(0, 1)) * 16 + hexVal(flagsHex.substring(1, 2)))
+}
+
+Bool isHex(String s) {
+    var i = 0
+    while (i < s.length) {
+        var ch = s.substring(i, i + 1)
+        if (!"0123456789abcdef".contains(ch)) { return false }
+        i = i + 1
+    }
+    return true
+}
+
+Bool isAllZero(String s) {
+    var i = 0
+    while (i < s.length) {
+        if (s.substring(i, i + 1) != "0") { return false }
+        i = i + 1
+    }
+    return true
+}
+
+Int hexVal(String ch) {
+    return "0123456789abcdef".indexOf(ch)
+}

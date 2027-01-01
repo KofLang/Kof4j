@@ -228,6 +228,12 @@ class KofObservabilityTest {
                 assert(observability.traceId() != observability.traceId())
                 val e = observability.spanStart("a\\"b")
                 assert(observability.spanEnd(e).contains("\\"name\\":\\"a\\\\\\"b\\""))
+                val otlp = observability.exportSpans()
+                assert(otlp.contains("\\"resourceSpans\\""))
+                assert(otlp.contains("\\"service.name\\""))
+                assert(otlp.contains("\\"name\\":\\"op\\""))
+                assert(otlp.contains("\\"startTimeUnixNano\\":"))
+                assert(otlp.contains("\\"endTimeUnixNano\\":"))
                 assert(observability.health() == "UP")
                 assert(observability.readiness())
                 assert(observability.liveness())
@@ -309,19 +315,35 @@ class KofObservabilityTest {
     }
 
     @Test
-    void otlpExportNativeIsHonestGap(@TempDir Path tmp) throws Exception {
-        // R6/R7: OTLP export não existe no Native ainda — recusa em tempo de
-        // compilação com OBS003, nunca um stub silencioso.
-        Path file = tmp.resolve("Main-" + System.nanoTime() + ".kf");
-        Files.writeString(file, """
+    void otlpExportNative(@TempDir Path tmp) throws Exception {
+        // B5 (#1163): OBS003 fechado — OTLP/JSON no Native x86 com o mesmo
+        // contrato do JVM (ring de 256 spans concluídos, nome escapado).
+        runNative(tmp, """
             main() {
-                println(observability.exportSpans())
+                val empty = observability.exportSpans()
+                assert(empty.contains("\\"resourceSpans\\""))
+                assert(empty.contains("\\"spans\\":[]"))
+                val h1 = observability.spanStart("db.query")
+                val h2 = observability.spanStart("http.get")
+                val hq = observability.spanStart("q\\"x")
+                val j1 = observability.spanEnd(h1)
+                val j2 = observability.spanEnd(h2)
+                observability.spanEnd(hq)
+                assert(j1.contains("\\"name\\":\\"db.query\\""))
+                assert(j2.contains("\\"name\\":\\"http.get\\""))
+                val otlp = observability.exportSpans()
+                assert(otlp.contains("q\\\\\\"x"))
+                assert(otlp.contains("\\"resourceSpans\\""))
+                assert(otlp.contains("\\"service.name\\""))
+                assert(otlp.contains("\\"scope\\":{\\"name\\":\\"kof.observability\\"}"))
+                assert(otlp.contains("\\"name\\":\\"db.query\\""))
+                assert(otlp.contains("\\"name\\":\\"http.get\\""))
+                assert(otlp.contains("\\"kind\\":1"))
+                assert(otlp.contains("\\"startTimeUnixNano\\":"))
+                assert(otlp.contains("\\"endTimeUnixNano\\":"))
+                println("ok")
             }
-            """);
-        CompilationResult result = driver.compile(file, tmp.resolve("out"), Target.NATIVE);
-        assertFalse(result.success(), "Native OTLP export should be rejected (OBS003)");
-        String diags = result.diagnostics().getDiagnostics().toString();
-        assertTrue(diags.contains("OBS003"), "expected OBS003 in: " + diags);
+            """, "ok");
     }
 
 @Test

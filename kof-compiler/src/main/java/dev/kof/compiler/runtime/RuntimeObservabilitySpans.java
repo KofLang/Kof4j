@@ -12,6 +12,13 @@ public final class RuntimeObservabilitySpans {
 
     public static void emit(StringBuilder sb) {
         sb.append("""
+            # B5 (#1163): completed-span ring for exportSpans (256 x 5 qwords:
+            # traceId, spanId, escaped name, startMicros, endMicros).
+            .section .bss
+            .Lkof_obs_done: .zero 10240
+            .Lkof_obs_done_len: .quad 0
+            .section .text
+
             # kof_observability_request_id() -> String
             .globl kof_observability_request_id
             .type kof_observability_request_id, @function
@@ -276,6 +283,33 @@ public final class RuntimeObservabilitySpans {
                 movq %rbp, %rdi
                 call kof_obs_json_escape
                 movq %rax, %rbp              # escaped name
+                # B5: registra o span concluido no ring (cap 256, descarta o mais velho)
+                movq .Lkof_obs_done_len(%rip), %rax
+                cmpq $256, %rax
+                jl .Lobs_done_room
+                xorq %rcx, %rcx
+                leaq .Lkof_obs_done(%rip), %rdx
+            .Lobs_done_shift:
+                cmpq $1275, %rcx
+                jge .Lobs_done_shift_end
+                movq 40(%rdx, %rcx, 8), %rsi
+                movq %rsi, (%rdx, %rcx, 8)
+                incq %rcx
+                jmp .Lobs_done_shift
+            .Lobs_done_shift_end:
+                movq $255, %rax
+            .Lobs_done_room:
+                movq %rax, %rcx
+                imulq $5, %rcx
+                leaq .Lkof_obs_done(%rip), %rdx
+                leaq (%rdx, %rcx, 8), %rdx
+                movq %r15, 0(%rdx)
+                movq %r14, 8(%rdx)
+                movq %rbp, 16(%rdx)
+                movq %r13, 24(%rdx)
+                movq %r12, 32(%rdx)
+                incq %rax
+                movq %rax, .Lkof_obs_done_len(%rip)
                 # monta o JSON na ordem do golden JVM
                 leaq .Lstr_obs_span_1(%rip), %rdi
                 movq $12, %rsi

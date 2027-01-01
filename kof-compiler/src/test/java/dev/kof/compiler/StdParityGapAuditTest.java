@@ -147,10 +147,11 @@ class StdParityGapAuditTest {
     }
 
     @Test
-    @DisplayName("observability.export_spans: 3 nativos gated (OBS003)")
-    void observabilityExportSpansGatedOnNative() {
-        assertEquals(Set.of(Target.NATIVE_MACOS, Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64),
-                unsupported(t -> KofObservability.supportedOn("kof_observability_export_spans", t)));
+    @DisplayName("observability.export_spans: supported on every target (B5 retired OBS003)")
+    void observabilityExportSpansSupportedEverywhere() {
+        assertEquals(Set.of(),
+                unsupported(t -> KofObservability.supportedOn("kof_observability_export_spans", t)),
+                "B5: OBS003 fechado no Native (RuntimeObservabilityExport / NativeRiscvAsmObsExport)");
         assertEquals("OBS003", KofObservability.gapCode("kof_observability_export_spans"));
     }
 

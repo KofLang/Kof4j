@@ -5,9 +5,9 @@
 **Last updated:** September 17, 2026
 **Version:** 0.6.7 (`VERSION` 0.6.7)
 
-> **Status:** DONE (JVM/Native/JS) — `KofObservabilityTest` 12/12 (VERSION 0.6.0, free-list Native); API confirmed in `KofObservability.java`; histograms/spans/Prometheus export closed as `OBS002` (16/09); **OpenTelemetry export (`exportSpans`) closed as `OBS003` — JVM/JS ✅, Native honest gap**
+> **Status:** DONE (JVM/Native/JS) — `KofObservabilityTest` 12/12 (VERSION 0.6.0, free-list Native); API confirmed in `KofObservability.java`; histograms/spans/Prometheus export closed as `OBS002` (16/09); **B5 (#1163) 01/01/2027: OpenTelemetry export (`exportSpans`) closed on every target — OBS003 retired; W3C Trace Context propagation library `libs/otel/TraceContext.kf` landed (`OtelTraceContextE2ETest` 5/5)**
 > **Module:** `kof.observability` — `observability.*`
-> **Targets:** JVM ✅ · Native x86_64 ✅ (free-list) · Native riscv64 ✅ · JS ✅ — G5 closed 0.2.6-beta; OBS002 16/09; **`OBS003`: `exportSpans()` is JVM/JS only (Native refuses at compile time — never a stub)**
+> **Targets:** JVM ✅ · Native x86_64 ✅ · Native riscv64 ✅ · Native aarch64 ✅ · JS ✅ — G5 closed 0.2.6-beta; OBS002 16/09; **OBS003 retired 01/01/2027 (native export ring + OTLP/JSON in asm)**
 
 ---
 
@@ -37,9 +37,11 @@ Principle kept: *intent → Kof → stdlib → runtime/backend → platform* —
  | `observability.spanId()` | `() -> String` | 16 hex | Span ID (W3C Trace Context) — 8 random bytes |
  | `observability.spanStart(name)` | `(String) -> String` | handle | Starts a timed W3C span; returns an opaque handle (`traceId+spanId`) |
  | `observability.spanEnd(handle)` | `(String) -> String` | JSON | Ends the span; returns `{traceId,spanId,parentSpanId,name,startMicros,endMicros,durationMicros}` (`startMicros`/`endMicros` are **epoch** micros) |
- | `observability.exportSpans()` | `() -> String` | OTLP/JSON | Exports the completed spans as an **OpenTelemetry OTLP/JSON** payload (`resourceSpans`) — **JVM ✅ / JS ✅**, Native `OBS003` |
+ | `observability.exportSpans()` | `() -> String` | OTLP/JSON | Exports the completed spans as an **OpenTelemetry OTLP/JSON** payload (`resourceSpans`) — **JVM ✅ / JS ✅ / Native ✅ (x86-64, riscv64, aarch64)** |
 
-All calls are **available on the three targets** (JVM/Native/JS) — `supportedOn` always returns `true`; there is no `OBS001` in normal use. Histograms, timed spans and the Prometheus text export are implemented (`OBS002` closed 16/09); any future gap will report `OBS00x`. The **only** exception is `exportSpans()`: OTLP/JSON serialization is **JVM-first** (R7) — on Native the call is rejected at compile time with **`OBS003`** (honest refusal, never a silent stub). `spanStart(name)` **keeps the span name** on JVM/JS (it used to be dropped and rendered as `"span"`).
+All calls are **available on the three targets** (JVM/Native/JS) — `supportedOn` always returns `true`; there is no `OBS001` in normal use. Histograms, timed spans and the Prometheus text export are implemented (`OBS002` closed 16/09); `exportSpans()` runs on **every** target since B5 (01/01/2027): the native runtime keeps a 256-entry completed-span ring and renders the same OTLP/JSON payload in asm (`OBS003` retired). `spanStart(name)` **keeps the span name** on every target (it used to be dropped and rendered as `"span"`).
+
+**Propagation (B5):** `libs/otel/TraceContext.kf` implements the W3C Trace Context version-00 header over these primitives — `traceparent()` / `traceparentForSpan(handle)` build the outgoing `traceparent` header from the current IDs or a live span handle, and `parseTraceparent(value)` / `isTraceparent(value)` strictly validate an incoming header (55 chars, lowercase hex, non-zero trace-id/span-id, version `00`; returns `Traceparent(traceId, spanId, flags)` or `null`). Pure Kof, additive, no core primitive (`OtelTraceContextE2ETest` 5/5 on JVM/Script/JS/Native x86 + cross riscv64/aarch64).
 
 ### Example
 
@@ -73,8 +75,8 @@ main() {
     println(json)
     println(observability.metrics())      // # TYPE .. / name value
 
-    // OpenTelemetry export (OBS003) — the OTLP/JSON payload a collector
-    // consumes at /v1/traces. JVM/JS; on Native it is a compile-time OBS003.
+    // OpenTelemetry export — the OTLP/JSON payload a collector consumes at
+    // /v1/traces; available on every target (B5, OBS003 retired).
     println(observability.exportSpans())
 }
 ```
@@ -97,7 +99,7 @@ main() {
 - **Readiness/liveness:** `mov $1, %eax; ret`.
 - **Metrics:** `.bss` with 32 slots (`512` bytes) for counters and gauges — each slot `16` bytes (`ptr` + `int` + pad). Linear search with content comparison (`length` at `16(%rdi)` + bytes at `24(%rdi)`); `counter`/`increment` increment, `gauge` overwrites. No persistence; silent overflow after 32 distinct names (returns `0`).
 - **Histograms/spans/metrics (`OBS002`):** `.bss` slots extended for histograms (sum+count) and spans (start nanos); `metrics()` builds the Prometheus text in asm.
-- **OTel export:** **not implemented** — `exportSpans()` is rejected at compile time with `OBS003` (R7: JVM-first; never a stub). The Native span path itself matches the JVM golden on x86_64/riscv64/aarch64 since 18/09 (§272 faces (b)+(c) closed; the `kof_sec_random_hex` overflow found on the port was closed as §292).
+- **OTel export (B5, 01/01/2027):** `spanEnd` appends each completed span to a 256-entry `.bss` ring (traceId, spanId, escaped name, startMicros, endMicros; oldest dropped) and `exportSpans()` renders the OTLP/JSON payload in asm (`RuntimeObservabilityExport` x86-64, `NativeRiscvAsmObsExport` riscv64/aarch64) — byte-for-byte the JVM contract (`KofObservabilityTest#otlpExportNative` + cross archs). `OBS003` retired. The span path matched the JVM golden on x86_64/riscv64/aarch64 since 18/09 (§272 faces (b)+(c) closed).
 - **Request IDs:** tail-call to `kof_sec_random_hex(16)` — `getrandom(2)` → `32` hex chars (without hyphens, `318` syscall), same entropy as `kof.security`.
 
 ### JS (kof-runtime.mjs)
@@ -116,11 +118,12 @@ main() {
 
 - `observabilityJvm` / `observabilityNative` / `observabilityJs` — health/readiness/liveness, sequential counter, gauge, `histogram` + `metrics()` (Prometheus `_count`/`_sum`), `requestId`/`correlationId`.
 - `tracingJvmNativeJs` — W3C `traceId` (32 hex) / `spanId` (16 hex) on the three targets.
-- `spansWithTiming` — `spanStart`/`spanEnd` JSON with the **real name** (`name":"op"`) on JVM/JS.
+- `spansWithTiming` — `spanStart`/`spanEnd` JSON with the **real name** (`name":"op"`) on JVM/JS/Native.
 - `otlpExportJvm` — `exportSpans()` OTLP/JSON: `resourceSpans`, `service.name`, `scope`, `kind`, `startTimeUnixNano`/`endTimeUnixNano`; **edges**: empty ring (`"spans":[]`) and a name with `"` escaped.
 - `otlpExportJs` — same export on JS (parity with the JVM payload).
-- `otlpExportNativeIsHonestGap` — Native compile is **rejected with `OBS003`** (R6/R7, no stub).
+- `otlpExportNative` — same export on Native x86-64 (ring + OTLP/JSON asm); `spansCrossArchRiscv64`/`spansCrossArchAarch64` assert the export on the cross targets too.
 - `applicationLifecycle` / `applicationLifecycleEmptyBlocks` — `application { onStart/onShutdown }` hooks.
+- `OtelTraceContextE2ETest` 5/5 — W3C `traceparent` propagation library on JVM/Script/JS/Native x86 + cross riscv64/aarch64 (strict v00 parse, invalid shapes → null, span-handle header).
 
 All tests pass with `KOF_KEEP_ASM=1` preserving `Main.s` for inspection.
 
@@ -135,17 +138,17 @@ kof.security ──► kof.observability (future audit logging)
 kof.observability ──► kof.bench/profile (existing tooling)
 ```
 
-Next steps (outside P0-G5): an HTTP `/metrics` route that serves `observability.metrics()`, sending the `exportSpans()` payload to a collector over OTLP/HTTP (a thin `kof.http` POST — no sidecar), closing `OBS003` on Native, and customizable health with `kof.db`/`kof.mq` checks.
+Next steps (outside P0-G5): an HTTP `/metrics` route that serves `observability.metrics()`, sending the `exportSpans()` payload to a collector over OTLP/HTTP (a thin `kof.http` POST — no sidecar) and customizable health with `kof.db`/`kof.mq` checks. (`OBS003` on Native closed 01/01/2027 — B5.)
 
 ---
 
 ## 6. Definition of Done (G5)
 
 - ✅ Idiomatic API (`observability.*`) + type safety (compile-time dispatch)
-- ✅ JVM/Native/JS targets (no gaps, `supportedOn` = true) — **except** `exportSpans()` (`OBS003`, JVM/JS; Native honest gap)
+- ✅ JVM/Native/JS targets (no gaps, `supportedOn` = true) — including `exportSpans()` since B5 (01/01/2027; `OBS003` retired) + W3C `traceparent` propagation library
 - ✅ Tests `KofObservabilityTest` 12/12 + `KofSecurityTest` 25/25 + `KofValidationTest` 3/3 without regression
 - ✅ Benchmark not applicable (O(1) operations / `getrandom` syscall)
 - ✅ Security review: `requestId` uses `SecureRandom` (JVM) / `getrandom` (Native) / `crypto.randomUUID` (JS) — no leakage
-- ✅ OTel export: OTLP/JSON `resourceSpans` payload (JVM/JS), golden measured on the JVM oracle + GraalJS; Native `OBS003` documented in `backend-parity.md`
+- ✅ OTel export: OTLP/JSON `resourceSpans` payload on JVM/JS/Native (x86-64, riscv64, aarch64), golden measured on the JVM oracle + GraalJS + native runs
 - ✅ Docs: this file + `docs/bugs-and-gaps/ecosystem-coverage.md` §3.9/§4/§7 + `docs/stdlib/stdlib.md` §3
-- ✅ Real example: snippet above runs on the three targets (with `exportSpans()` only on JVM/JS)
+- ✅ Real example: snippet above runs on the three targets (including `exportSpans()`)

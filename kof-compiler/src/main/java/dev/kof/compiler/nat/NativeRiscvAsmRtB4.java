@@ -356,6 +356,8 @@ public final class NativeRiscvAsmRtB4 {
             .align 3
             .Lrkobs_span_handles: .space 1024
             .Lrkobs_span_len:     .space 8
+            .Lrkof_obs_done: .space 10240
+            .Lrkof_obs_done_len: .space 8
             .align 3
 
             .section .rodata
@@ -383,6 +385,15 @@ public final class NativeRiscvAsmRtB4 {
             .Lrobs_pe_3: .asciz "\\",\\"startMicros\\":"
             .Lrobs_pe_4: .asciz ",\\"endMicros\\":"
             .Lrobs_pe_5: .asciz ",\\"durationMicros\\\":"
+            .Lrobs_otlp_pre: .asciz "{\\"resourceSpans\\":[{\\"resource\\":{\\"attributes\\":[{\\"key\\":\\"service.name\\",\\"value\\":{\\"stringValue\\":\\"kof\\"}}]},\\"scopeSpans\\":[{\\"scope\\":{\\"name\\":\\"kof.observability\\"},\\"spans\\":["
+            .Lrobs_otlp_s0: .asciz "{\\"traceId\\":\\""
+            .Lrobs_otlp_s1: .asciz "\\",\\"spanId\\":\\""
+            .Lrobs_otlp_s2: .asciz "\\",\\"parentSpanId\\":\\"\\",\\"name\\":\\""
+            .Lrobs_otlp_s3: .asciz "\\",\\"kind\\":1,\\"startTimeUnixNano\\":\\""
+            .Lrobs_otlp_s4: .asciz "\\",\\"endTimeUnixNano\\":\\""
+            .Lrobs_otlp_s5: .asciz "\\"}"
+            .Lrobs_otlp_suf: .asciz "]}]}]}"
+            .Lrobs_otlp_comma: .asciz ","
             .Lrobs_esc_q: .asciz "\\\\\\\""
             .Lrobs_esc_b: .asciz "\\\\\\\\"
             .Lrobs_esc_e: .asciz ""

@@ -2,8 +2,9 @@
 
 # kof.observability — health, métricas, traces
 
-> **Status: JVM ✅ · Native x86-64 ✅ · golden cross ⏳ (`OBS003` travado) —
-> linha 7 do ledger de paridade.**
+> **Status: JVM ✅ · Native x86-64 ✅ · golden cross ✅ (B5 01/01/2027:
+> `exportSpans()` em todos os alvos, `OBS003` aposentado; propagação
+> `traceparent` W3C em `libs/otel/TraceContext.kf`) — linha 7 do ledger.**
 
 | Função | Forma |
 |--------|-------|

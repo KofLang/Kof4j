@@ -2,8 +2,9 @@
 
 # kof.observability — health, metrics, traces
 
-> **Status: JVM ✅ · Native x86-64 ✅ · cross golden ⏳ (`OBS003` pinned) —
-> parity ledger row 7.**
+> **Status: JVM ✅ · Native x86-64 ✅ · cross golden ✅ (B5 01/01/2027:
+> `exportSpans()` on every target, `OBS003` retired; W3C `traceparent`
+> propagation in `libs/otel/TraceContext.kf`) — parity ledger row 7.**
 
 | Function | Form |
 |----------|------|

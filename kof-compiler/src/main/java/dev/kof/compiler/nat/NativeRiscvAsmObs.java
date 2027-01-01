@@ -319,6 +319,38 @@ public final class NativeRiscvAsmObs {
                 mv   a0, s4
                 call kof_obs_json_escape
                 mv   s4, a0                    # nome escapado
+                # B5: registra o span concluido no ring (cap 256, descarta o mais velho)
+                la   t0, .Lrkof_obs_done_len
+                ld   s0, 0(t0)
+                li   t1, 256
+                bge  t1, s0, .Lrse_done_room
+                la   t2, .Lrkof_obs_done
+                mv   t3, zero
+                li   t4, 1275
+            .Lrse_done_shift:
+                bge  t3, t4, .Lrse_done_shift_end
+                slli t5, t3, 3
+                add  t5, t2, t5
+                ld   t6, 40(t5)
+                sd   t6, 0(t5)
+                addi t3, t3, 1
+                j    .Lrse_done_shift
+            .Lrse_done_shift_end:
+                li   s0, 255
+            .Lrse_done_room:
+                li   t1, 5
+                mul  t1, s0, t1
+                slli t1, t1, 3
+                la   t2, .Lrkof_obs_done
+                add  t2, t2, t1
+                sd   s7, 0(t2)
+                sd   s2, 8(t2)
+                sd   s4, 16(t2)
+                sd   s3, 24(t2)
+                sd   s5, 32(t2)
+                addi s0, s0, 1
+                la   t0, .Lrkof_obs_done_len
+                sd   s0, 0(t0)
                 la   a0, .Lrobs_span_1
                 li   a1, 12
                 call kof_string_from_literal
