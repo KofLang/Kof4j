@@ -31,6 +31,10 @@ final class EntryDirectorySiblings {
         Path entry = sources.get(0).toAbsolutePath().normalize();
         Path parent = entry.getParent();
         if (parent == null || !parent.startsWith(root.toAbsolutePath().normalize())) return sources;
+        // Só um PROGRAMA (entrada com `main()`) coleta os irmãos: uma fonte de
+        // biblioteca avulsa (sem main, ex.: dois snippets `record` no mesmo
+        // temp dir de um teste) segue ISOLADA. A entrada do harness tem main.
+        if (!declaresMainEntry(entry)) return sources;
         java.util.List<Path> merged = new java.util.ArrayList<>();
         merged.add(entry);
         if (!Files.isDirectory(parent)) return sources;
@@ -48,7 +52,9 @@ final class EntryDirectorySiblings {
         return merged;
     }
 
-    /** Um irmão de diretório que declara `main()` é outra entrada, não parte do pacote. */
+    /** A fonte declara `main()`? (um irmão de diretório que declara `main()` é
+     *  outra entrada, não parte do pacote; e uma entrada sem main não é um
+     *  programa — os irmãos não são coletados). */
     private static boolean declaresMainEntry(Path file) {
         try {
             String code = Files.readString(file);

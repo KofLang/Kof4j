@@ -45,4 +45,17 @@ class SoloEntrySeesSiblingFileE2ETest {
         assertTrue(p.waitFor(30, TimeUnit.SECONDS), "programa termina");
         assertEquals("v=7", outText.replace("\r\n", "\n").trim());
     }
+
+    @Test
+    void soloEntryWithoutMainStaysIsolatedFromSiblings(@TempDir Path dir) throws Exception {
+        // uma fonte de BIBLIOTECA avulsa (sem main) nao e' um programa: os
+        // irmaos do diretorio NAO sao coletados (o ValueRecordFrontEndE2ETest
+        // 1.0.0-RC-1 cascade red: dois snippets `record` no mesmo temp dir).
+        Files.writeString(dir.resolve("A.kf"), "record Box(Int n)\n");
+        Files.writeString(dir.resolve("B.kf"), "value record Box(Int n)\n");
+        CompilationResult r = new CompilerDriver().compile(dir.resolve("B.kf"),
+                dir.resolve("out"), Target.JVM);
+        assertTrue(r.success(), "o snippet sem main fica isolado do irmao: "
+                + r.diagnostics().getDiagnostics());
+    }
 }
