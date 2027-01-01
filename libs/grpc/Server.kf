@@ -1,0 +1,148 @@
+package grpc
+
+// kof.grpc — the SERVER face (B4/#1163 first slice): h2c HTTP/2 + gRPC message
+// framing for UNARY and SERVER-STREAMING calls, in pure Kof over the existing
+// `kof.net` sockets. Handlers receive the request path and the decoded
+// protobuf payload (already unframed) and return the list of response
+// messages: a unary handler returns one element, a server-streaming handler
+// returns N (each becomes one DATA frame; the trailers close the stream with
+// grpc-status 0). A thrown String becomes the INTERNAL trailer
+// (grpc-status 13 + percent-encoded grpc-message).
+//
+// Honest limits (never silent): plaintext h2c only (no TLS), uncompressed
+// messages (GRPC002), HPACK decode is the literal/no-Huffman subset of
+// Hpack.kf (GRPC004 for a Huffman-coded header), one call per connection
+// (no multiplexing/flow-control beyond the initial window), no .proto codegen.
+// The client side lives in Client.kf (call/streamCall); interop with the
+// reference gRPC stack is proven on the client side and the server speaks the
+// same wire subset.
+
+import grpc.Frame
+import grpc.H2
+import grpc.Hpack
+import grpc.Proto
+
+record ServerRequest(String path, Byte[] message)
+
+/** Accepts `count` connections and serves one call per connection (tests and
+ *  short-lived servers). `handler(path, requestMessage)` returns the response
+ *  messages: one for unary, several for server streaming. */
+void serveN(Listener listener, (String, Byte[]) -> List<Byte[]> handler, Int count) {
+    var i = 0
+    while (i < count) {
+        var conn = listener.accept()
+        serveConnection(conn, handler)
+        conn.close()
+        i = i + 1
+    }
+}
+
+/** Serves calls until the listener is closed (blocking accept loop). */
+void serve(Listener listener, (String, Byte[]) -> List<Byte[]> handler) {
+    while (true) {
+        var conn = listener.accept()
+        serveConnection(conn, handler)
+        conn.close()
+    }
+}
+
+/** Handles ONE connection: preface + SETTINGS, request HEADERS/DATA, handler,
+ *  response HEADERS + DATA per message + trailers HEADERS(END_STREAM). */
+void serveConnection(Conn conn, (String, Byte[]) -> List<Byte[]> handler) {
+    conn.send(frameBytes(FRAME_SETTINGS(), 0, 0, settingsPayload()))
+    var acc = new Byte[0]
+    var prefaceDone = false
+    var path = ""
+    var stream = 0
+    var reqBuf = new Byte[0]
+    var requestDone = false
+    var guard = 0
+    while (!requestDone && guard < 128) {
+        guard = guard + 1
+        var chunk = conn.receive(65535)
+        if (chunk.size == 0) { return }
+        acc = appendBytes(acc, chunk)
+        if (!prefaceDone) {
+            var pre = preface().getBytes()
+            if (acc.size < pre.size) { continue }
+            if (startsWith(acc, pre)) {
+                acc = dropPrefix(acc, pre.size)
+            }
+            prefaceDone = true
+        }
+        var pos = 0
+        var f = readFrame(acc, pos)
+        while (f != null) {
+            if (f.type == FRAME_SETTINGS() && (f.flags & FLAG_ACK()) == 0) {
+                conn.send(frameBytes(FRAME_SETTINGS(), FLAG_ACK(), 0, new Byte[0]))
+            } else if (f.type == FRAME_HEADERS() && f.stream != 0) {
+                var d = decodeBlock(f.payload)
+                var p = headerValue(d, ":path")
+                if (!p.isEmpty()) { path = p }
+                if (stream == 0) { stream = f.stream }
+                if ((f.flags & FLAG_END_STREAM()) != 0 && f.type == FRAME_HEADERS()) {
+                    requestDone = true
+                }
+            } else if (f.type == FRAME_DATA() && (stream == 0 || f.stream == stream)) {
+                if (stream == 0) { stream = f.stream }
+                reqBuf = appendBytes(reqBuf, f.payload)
+                if ((f.flags & FLAG_END_STREAM()) != 0) { requestDone = true }
+            } else if (f.type == FRAME_RST_STREAM()) {
+                return
+            }
+            pos = pos + 9 + f.payload.size
+            f = readFrame(acc, pos)
+        }
+        acc = dropPrefix(acc, pos)
+    }
+    if (stream == 0) { return }
+    var request = new Byte[0]
+    if (reqBuf.size > 0) {
+        request = unframe(reqBuf, 0).message
+    }
+    var messages = listOf<Byte[]>()
+    var failed = ""
+    try {
+        messages = handler(path, request)
+    } catch (String e) {
+        failed = e
+    }
+    if (failed == "") {
+        conn.send(frameBytes(FRAME_HEADERS(), FLAG_END_HEADERS(), stream,
+            hpackEncode(listOf(":status", "content-type"),
+                listOf("200", "application/grpc"))))
+        for (var m in messages) {
+            conn.send(frameBytes(FRAME_DATA(), 0, stream, frame(m)))
+        }
+        conn.send(frameBytes(FRAME_HEADERS(), FLAG_END_HEADERS() | FLAG_END_STREAM(), stream,
+            hpackEncode(listOf("grpc-status"), listOf("0"))))
+    } else {
+        // trailers-only error response (gRPC allows status in the closing HEADERS)
+        conn.send(frameBytes(FRAME_HEADERS(), FLAG_END_HEADERS() | FLAG_END_STREAM(), stream,
+            hpackEncode(listOf(":status", "content-type", "grpc-status", "grpc-message"),
+                listOf("200", "application/grpc", "13", encodeMessage(failed)))))
+    }
+}
+
+Byte[] appendBytes(Byte[] a, Byte[] b) {
+    var out = new Byte[a.size + b.size]
+    for (var i = 0; i < a.size; i = i + 1) { out[i] = a[i] }
+    for (var i = 0; i < b.size; i = i + 1) { out[a.size + i] = b[i] }
+    return out
+}
+
+Byte[] dropPrefix(Byte[] a, Int n) {
+    if (n <= 0) { return a }
+    if (n >= a.size) { return new Byte[0] }
+    var out = new Byte[a.size - n]
+    for (var i = 0; i < out.size; i = i + 1) { out[i] = a[n + i] }
+    return out
+}
+
+Bool startsWith(Byte[] a, Byte[] prefix) {
+    if (a.size < prefix.size) { return false }
+    for (var i = 0; i < prefix.size; i = i + 1) {
+        if (a[i] != prefix[i]) { return false }
+    }
+    return true
+}

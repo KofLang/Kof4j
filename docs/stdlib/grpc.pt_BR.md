@@ -83,3 +83,21 @@ sequência exata de bytes que o par de referência aceitou (a PRIMEIRA tentativa
 encodes HPACK independentes concatenados — foi REJEITADA pelo par com
 `Missing :method header`; o encode em uma passada em `Hpack.hpackEncode` é a
 correção que o bloco registra).
+
+## Servidor (B4/#1163 fatia 1 — h2c unary + server streaming)
+
+`libs/grpc/Server.kf` adiciona a face servidor em Kof puro sobre `kof.net`:
+`serve(listener, handler)` (laço de accept) / `serveN(listener, handler, count)`
+(testes/servidores curtos) onde `handler(path: String, message: Byte[]) -> List<Byte[]>`
+devolve as mensagens de resposta — uma para unary, N para server streaming (cada
+vira um frame DATA; os trailers fecham o stream com `grpc-status: 0`). Uma
+String lançada responde trailers-only `grpc-status: 13` + `grpc-message`
+percent-encoded. `grpc.Client.streamCall` lê todas as mensagens do stream
+(`StreamResult(status, message, payloads)`); o `call` unary é inalterado.
+
+Limites honestos desta fatia: só h2c texto claro, mensagens sem compressão
+(GRPC002), decode HPACK literal/sem Huffman (GRPC004 para Huffman), uma chamada
+por conexão (sem multiplexação/flow-control além da janela inicial) e ainda sem
+superfície de compilador `app.grpc` nem gerador de stubs `.proto`. Prova:
+`GrpcServerE2ETest` (JVM): unary `value+1`, server streaming duas mensagens
+(`v*10`, `v*100`), rota desconhecida → status 13 + mensagem, `done`.
