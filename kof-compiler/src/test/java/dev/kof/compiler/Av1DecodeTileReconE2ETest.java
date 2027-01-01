@@ -36,9 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * stream with libaom's REAL {@code read_intra_frame_mode_info} +
  * {@code read_tx_size} + {@code av1_read_coeffs_txb} + the
  * {@code av1_predict_intra_block} builders + {@code av1_highbd_inv_txfm_add_c},
- * over three cases (a two-block 64x64 plane, a four-block plane with mixed
- * modes, and the skip path), dumping each block's decisions, the final entropy
- * context and the reconstructed plane.
+ * over three cases (a two-block plane, a four-block plane with mixed modes, and
+ * the skip path — re-encoded conformantly 01/01/2027, known-bugs §761), dumping
+ * each block's decisions, the final entropy context and the reconstructed plane.
  */
 class Av1DecodeTileReconE2ETest implements LibraryInstallSupport {
 
@@ -62,11 +62,10 @@ class Av1DecodeTileReconE2ETest implements LibraryInstallSupport {
     void tileReconGoldenIsPinned() {
         assertTrue(golden().startsWith("C 0 8 0 2 2 16 8"),
                 "golden must be the libaom dump");
-        assertEquals(2, cases().size(),
-                "2 oracle cases — case 2 (the skip path) is EXCLUDED by known-bugs §761 "
-                        + "(its stream carries coefficient syntax for a skip_txfm block, which a "
-                        + "real encoder never writes); the skip semantics are pinned by "
-                        + "AvifFullPlaneE2ETest#skippedBlockReadsNoCoefficientSymbols");
+        assertEquals(3, cases().size(),
+                "3 oracle cases — §761 FIXED: the skip path (case 2) was re-encoded "
+                        + "conformantly (no coefficient syntax for the skip_txfm=1 block) and "
+                        + "re-included");
         assertEquals(4, cases().get(1).blocks().size(), "case 1 is a four-block plane");
     }
 

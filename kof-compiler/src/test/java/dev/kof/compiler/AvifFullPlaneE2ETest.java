@@ -82,11 +82,11 @@ class AvifFullPlaneE2ETest implements LibraryInstallSupport {
      * (blocks 70 -> 76 / 67, txb 34 -> 13 / 35, different levels) while
      * {@code symBits} stays exactly 2376/2376 — the reader's position clamps at
      * the payload end, so "consumed == payload" is NOT evidence of sync here.
-     * The palette plane of this stream is a recorded §757 divergence (Y 235 vs
-     * the reference's 218), so no pixel assertion is made. The VALIDATED
-     * consumption instrument now lives in
+     * The VALIDATED consumption instrument lives in
      * {@link #paletteFreeMultiTileStreamDecodesItsWholePayload}, where a tail
-     * corruption moves {@code symBits} 11400 -> 11379.
+     * corruption moves {@code symBits} 11400 -> 11379. The PLANES of this
+     * stream are pinned sample-by-sample against libaom's own decode by
+     * {@link #encodedCheck192MatchesLibaomOnEverySample} (§757 FIXED).
      */
     @Test
     void encodedLibaomStreamDecodesItsWholePayload() throws Exception {
@@ -210,122 +210,102 @@ class AvifFullPlaneE2ETest implements LibraryInstallSupport {
                 () -> "the tile must reconstruct the checkerboard: " + line);
     }
 
-    /** One full plane's rows, read from ffmpeg's decoded YUV 4:2:0. */
-    // ─── §755 / §756: the FULL-PLANE references the entries were missing ───
-    // The 19/11 measurement named the coverage gap: the geo suite asserted the
-    // palette map / the block ORIGIN and the consumption counts, never the
-    // diverging rows, and NO ffmpeg reference YUV shipped for these fixtures.
-    // These five references were decoded HERE with the host's ffmpeg
-    // (`-f rawvideo -pix_fmt yuv420p` — validated byte-identical against the
-    // KNOWN-GOOD `avif_ref_mt128.yuv`), so the divergence can be PINNED
-    // sample-by-sample instead of assumed.
-    //
-    // THE TESTS ASSERT THE DIVERGENCE (the repo's `tall` pattern): they pass
-    // while the decode is wrong and FAIL the moment it is fixed — the alarm
-    // for the image lane. Each carries the measured first divergent row and
-    // the expected samples.
-
-    /** The first row where Kof's plane differs from the ffmpeg reference, or
-     *  -1 when the plane matches everywhere. */
-    private static int firstDivergentRow(String line, String tag, int offset,
-                                          int w, int h, String reference)
-            throws Exception {
-        var bytes = Files.readAllBytes(Path.of("src/test/resources", reference));
-        for (var r = 0; r < h; r++) {
-            var sb = new StringBuilder();
-            sb.append(tag).append(' ').append(r);
-            for (var c = 0; c < w; c++) {
-                sb.append(' ').append(bytes[offset + r * w + c] & 0xff);
-            }
-            if (!line.contains(sb.toString())) return r;
-        }
-        return -1;
-    }
-
-    /** The samples Kof produced on that row (for the report). */
-    private static String rowSamples(String line, String tag, int row) {
-        var idx = line.indexOf(tag + " " + row + " ");
-        if (idx < 0) return "(row not found)";
-        var end = line.indexOf('\n', idx);
-        return line.substring(idx, end < 0 ? line.length() : end);
-    }
-
-    private int divergentRow(String fixture, String name, int w, int h, String tag,
-                             int offset, int cw, int ch) throws Exception {
-        var line = runFullPlaneProbe(canonicalFixture(fixture, name));
-        String ref = "avif_ref_" + name.replace(".avif", "") + ".yuv";
-        return firstDivergentRow(line, tag, offset, cw == 0 ? w : cw,
-                tag.equals("YROWF") ? h : ch, ref);
-    }
+    // ─── §755 / §756 / §757: FULL-PLANE conformance, fixed 01-02/01/2027 ───
+    // The five 4:2:0 references were decoded with the host's ffmpeg
+    // (`-f rawvideo -pix_fmt yuv420p`, validated byte-identical against the
+    // known-good `avif_ref_mt128.yuv`); every sample of all three planes is
+    // compared. The check192 reference is libaom's own `aomdec` raw Y4M C444
+    // full-range decode of the same bitstream (the AV1 reference decoder; the
+    // fixture is 4:4:4 full-range), planes Y/U/V each 192x64 at offsets 0 /
+    // 12288 / 24576. The previous `avif_ref_check192.yuv` was ffmpeg's default
+    // yuv420p conversion (18432 bytes, limited-range 218/30) and therefore not
+    // a reference for a 4:4:4 full-range stream — the 4:2:0 file could only
+    // ever disagree with the coded samples and the alarm it carried was
+    // measuring the conversion, not the decoder.
 
     @Test
-    void encodedCheck192DivergesFromFfmpegOnItsPlanes(@TempDir Path tmp) throws Exception {
-        // §757: the RAW ffmpeg/libaom stream (192x64, 2 tiles) — MEASURED
-        // (19/11): the decode walks the WHOLE payload but the PLANES diverge
-        // (the ledger: Y 235 vs ffmpeg 218; the chroma a checkerboard where the
-        // source is gray). The reference is the host's ffmpeg decode of the
-        // same file; the test FAILS when the planes are fixed — the alarm for
-        // the image lane.
+    void encodedCheck192MatchesLibaomOnEverySample() throws Exception {
+        // §757 FIXED: tile-relative chroma prediction availability (libaom
+        // `set_mi_row_col`: up_available = mi_row > tile.mi_row_start,
+        // left_available = mi_col > tile.mi_col_start; a tile's first column
+        // has no left neighbour). Before the fix tile 1's first chroma block
+        // read tile 0's last column as its left neighbour and its DC base
+        // prediction came out 233/235 where libaom's is 236/238 (the CFL alpha
+        // +8 and the residual were identical). Every sample of Y, U and V now
+        // equals libaom's decode.
         var line = runFullPlaneProbe(
                 Path.of("src/test/resources", "avif_enc_check192.avif").toAbsolutePath());
-        int row = firstDivergentRow(line, "YROWF", 0, 192, 64, "avif_ref_check192.yuv");
-        assertTrue(row >= 0, () -> "§757 check192: the luma plane now MATCHES ffmpeg — "
-                + "the divergence is FIXED; update the ledger and drop this test");
+        assertTrue(line.contains("TILES n=2"), () -> "the stream must be 2 tiles: " + line);
+        assertTrue(line.contains(planeRows("YROWF", 0, 192, 64, "avif_ref_check192.yuv")),
+                () -> "the luma plane diverges from libaom: " + line);
+        assertTrue(line.contains(planeRows("UROWF", 12288, 192, 64, "avif_ref_check192.yuv")),
+                () -> "the U plane diverges from libaom: " + line);
+        assertTrue(line.contains(planeRows("VROWF", 24576, 192, 64, "avif_ref_check192.yuv")),
+                () -> "the V plane diverges from libaom: " + line);
     }
 
     @Test
-    void overhangOh24DivergesFromFfmpegAtRow16(@TempDir Path tmp) throws Exception {
-        // §755: the 32x24 overhang — MEASURED (19/11): rows 0..15 are EXACT,
-        // row 16 starts the gradient (107,116,123,128,...) where the
-        // reference is the 16/235 checkerboard. The test FAILS when the decode
-        // is fixed — that is the alarm for the image lane.
+    void overhangOh24MatchesFfmpegOnEverySample() throws Exception {
+        // §755 FIXED (32x24 overhang): the bottom/right overhanging blocks read
+        // the edge partition branch from the ADAPTED partition CDF row instead
+        // of the default table (libaom `read_partition`: `partition_gather_
+        // vert_alike(cdf, ec_ctx->partition_cdf[ctx], bsize)`).
         var line = runFullPlaneProbe(canonicalFixture("avif_real_oh24.avif", "oh24.avif"));
-        int row = firstDivergentRow(line, "YROWF", 0, 32, 24, "avif_ref_oh24.yuv");
-        assertEquals(16, row, () -> "§755 oh24: the first divergent luma row moved (got "
-                + row + "): " + rowSamples(line, "YROWF", Math.max(row, 0)));
+        assertTrue(line.contains(planeRows("YROWF", 0, 32, 24, "avif_ref_oh24.yuv")),
+                () -> "the luma plane moved: " + line);
+        assertTrue(line.contains(planeRows("UROWF", 768, 16, 12, "avif_ref_oh24.yuv")),
+                () -> "the U plane moved: " + line);
+        assertTrue(line.contains(planeRows("VROWF", 960, 16, 12, "avif_ref_oh24.yuv")),
+                () -> "the V plane moved: " + line);
     }
 
     @Test
-    void overhangOh40DivergesFromFfmpegAtRow16(@TempDir Path tmp) throws Exception {
-        // §755: the 32x40 overhang — MEASURED (19/11): row 16 diverges
-        // (59,21,11,...) against the reference's 16.
+    void overhangOh40MatchesFfmpegOnEverySample() throws Exception {
+        // §755 FIXED (32x40 overhang).
         var line = runFullPlaneProbe(canonicalFixture("avif_real_oh40.avif", "oh40.avif"));
-        int row = firstDivergentRow(line, "YROWF", 0, 32, 40, "avif_ref_oh40.yuv");
-        assertEquals(16, row, () -> "§755 oh40: the first divergent luma row moved (got "
-                + row + "): " + rowSamples(line, "YROWF", Math.max(row, 0)));
+        assertTrue(line.contains(planeRows("YROWF", 0, 32, 40, "avif_ref_oh40.yuv")),
+                () -> "the luma plane moved: " + line);
+        assertTrue(line.contains(planeRows("UROWF", 1280, 16, 20, "avif_ref_oh40.yuv")),
+                () -> "the U plane moved: " + line);
+        assertTrue(line.contains(planeRows("VROWF", 1600, 16, 20, "avif_ref_oh40.yuv")),
+                () -> "the V plane moved: " + line);
     }
 
     @Test
-    void sq1DivergesFromFfmpegAtRow0(@TempDir Path tmp) throws Exception {
-        // §755's sq1 fixture (32x32) — MEASURED (19/11): rows 0..15 are EXACT,
-        // row 16 starts the divergence (24,24,24,24,214,213,212,212,...) against
-        // the reference's 100/16 pattern.
+    void sq1MatchesFfmpegOnEverySample() throws Exception {
+        // §755 FIXED (32x32 single-tile edge partitions).
         var line = runFullPlaneProbe(canonicalFixture("avif_real_sq1.avif", "sq1.avif"));
-        int row = firstDivergentRow(line, "YROWF", 0, 32, 32, "avif_ref_sq1.yuv");
-        assertEquals(16, row, () -> "§755 sq1: the first divergent luma row moved (got "
-                + row + "): " + rowSamples(line, "YROWF", Math.max(row, 0)));
+        assertTrue(line.contains(planeRows("YROWF", 0, 32, 32, "avif_ref_sq1.yuv")),
+                () -> "the luma plane moved: " + line);
+        assertTrue(line.contains(planeRows("UROWF", 1024, 16, 16, "avif_ref_sq1.yuv")),
+                () -> "the U plane moved: " + line);
+        assertTrue(line.contains(planeRows("VROWF", 1280, 16, 16, "avif_ref_sq1.yuv")),
+                () -> "the V plane moved: " + line);
     }
 
     @Test
-    void tallDivergesFromFfmpegAtRow0(@TempDir Path tmp) throws Exception {
-        // §755's tall fixture (64x256) — MEASURED (19/11): the RIGHT half
-        // diverges from row 0 (24,24,24,24,214,213,...) while the left half is
-        // exact — the same shape the geo test records.
+    void tallMatchesFfmpegOnEverySample() throws Exception {
+        // §755 FIXED (64x256 — the right half was the divergent half).
         var line = runFullPlaneProbe(canonicalFixture("avif_real_tall.avif", "tall.avif"));
-        int row = firstDivergentRow(line, "YROWF", 0, 64, 256, "avif_ref_tall.yuv");
-        assertEquals(0, row, () -> "§755 tall: the first divergent luma row moved (got "
-                + row + "): " + rowSamples(line, "YROWF", Math.max(row, 0)));
+        assertTrue(line.contains(planeRows("YROWF", 0, 64, 256, "avif_ref_tall.yuv")),
+                () -> "the luma plane moved: " + line);
+        assertTrue(line.contains(planeRows("UROWF", 16384, 32, 128, "avif_ref_tall.yuv")),
+                () -> "the U plane moved: " + line);
+        assertTrue(line.contains(planeRows("VROWF", 20480, 32, 128, "avif_ref_tall.yuv")),
+                () -> "the V plane moved: " + line);
     }
 
     @Test
-    void losslessLlDivergesFromFfmpegAtRow16(@TempDir Path tmp) throws Exception {
-        // §756: the lossless 32x32 — MEASURED (19/11): rows 0..15 are EXACT,
-        // row 16 (x=4) starts the gradient (107,116,123,128,...) against the
-        // reference's 100/16.
+    void losslessLlMatchesFfmpegOnEverySample() throws Exception {
+        // §756 FIXED (32x32 lossless — the bottom half's blocks were desynced
+        // by the same edge-branch CDF read).
         var line = runFullPlaneProbe(canonicalFixture("avif_enc_ll.avif", "ll.avif"));
-        int row = firstDivergentRow(line, "YROWF", 0, 32, 32, "avif_ref_ll.yuv");
-        assertEquals(16, row, () -> "§756 ll: the first divergent luma row moved (got "
-                + row + "): " + rowSamples(line, "YROWF", Math.max(row, 0)));
+        assertTrue(line.contains(planeRows("YROWF", 0, 32, 32, "avif_ref_ll.yuv")),
+                () -> "the luma plane moved: " + line);
+        assertTrue(line.contains(planeRows("UROWF", 1024, 16, 16, "avif_ref_ll.yuv")),
+                () -> "the U plane moved: " + line);
+        assertTrue(line.contains(planeRows("VROWF", 1280, 16, 16, "avif_ref_ll.yuv")),
+                () -> "the V plane moved: " + line);
     }
 
     private static String planeRows(String tag, int offset, int w, int h, String reference)

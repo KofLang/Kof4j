@@ -389,8 +389,9 @@ class Av1TileDecode {
         // and then `av1_visit_palette(..., av1_decode_palette_tokens)` BEFORE the tx
         // size (the spec's `mode_info()` -> `palette_tokens()` -> `read_block_tx_size()`).
         var palY = modeInfo.palSizeYAt(r, c)
+        var cmy = new Int[1]
+        var pw = av1BlockWidth(bs)
         if (palY > 0) {
-            var pw = av1BlockWidth(bs)
             var ph = av1BlockHeight(bs)
             // The block may OVERHANG the frame (a HORZ partition at the bottom
             // edge keeps its full height), and libaom's palette map codes only
@@ -412,7 +413,7 @@ class Av1TileDecode {
             var wMax = pw
             var yRight = this.miW * 4
             if (c * 4 + wMax > yRight) { wMax = yRight - c * 4 }
-            var cmy = av1PaletteColorMap(reader, modeInfo, 0, palY, pw, ph, hMax, wMax)
+            cmy = av1PaletteColorMap(reader, modeInfo, 0, palY, pw, ph, hMax, wMax)
             var paintH = hMax
             if (r * 4 + paintH > this.frameH) { paintH = this.frameH - r * 4 }
             var paintW = wMax
@@ -430,6 +431,7 @@ class Av1TileDecode {
         var palUv = modeInfo.palSizeUvAt(r, c)
         this.palOut.add(palY)
         this.palOut.add(palUv)
+        var cmu = new Int[1]
         if (palUv > 0) {
             var pbs = av1PlaneBlockSize(bs, this.ssX, this.ssY)
             var puw = av1BlockWidth(pbs)
@@ -445,7 +447,7 @@ class Av1TileDecode {
             var uwMax = puw
             var uRight = (this.miW * 4) >> this.ssX
             if (u0c * 4 + uwMax > uRight) { uwMax = uRight - u0c * 4 }
-            var cmu = av1PaletteColorMap(reader, modeInfo, 1, palUv, puw, puh, uhMax, uwMax)
+            cmu = av1PaletteColorMap(reader, modeInfo, 1, palUv, puw, puh, uhMax, uwMax)
             var paintHu = uhMax
             if (u0r * 4 + paintHu > this.chroma.hU) { paintHu = this.chroma.hU - u0r * 4 }
             var paintWu = uwMax
@@ -498,11 +500,6 @@ class Av1TileDecode {
         var w = av1TxWidth(txSz)
         var h = av1TxHeight(txSz)
         var n = order.size / 2
-        // A palette plane carries the INDEX MAP instead of transform coefficients
-        // (av1_decode_palette_tokens already consumed them), so the TX loop is empty.
-        if (palY > 0) {
-            n = 0
-        }
         var bi = 0
         while (bi < n) {
             var br = r + order.get(bi * 2)
@@ -549,13 +546,38 @@ class Av1TileDecode {
             var haveAboveRight = avail[0]
             var haveBelowLeft = avail[1]
 
-            // 3d. Prediction (3u) with THIS block's mode.
-            var pred = av1IntraPredictBlock(frame, stride, x + 1, y + 1, w, h,
+            // 3d. Prediction (3u) with THIS block's mode — or, for a PALETTE
+            //     block, the palette prediction libaom's `av1_predict_intra_block`
+            //     runs instead (`use_palette = palette_size[0] > 0`):
+            //     `dst[r*dst_stride + c] = palette[map[(r + y)*wpx + c + x]]`
+            //     with `x = col_off << 2` / `y = row_off << 2` the transform
+            //     block's offset inside the block's colour-index map and `wpx`
+            //     the plane block width. Palette is a PREDICTION mode, not a
+            //     replacement for the transform syntax: the coefficient read in
+            //     3a still ran, and the reconstruction adds its residual on top
+            //     of this prediction.
+            var pred = new Int[w * h]
+            if (palY > 0) {
+                var pRowOff = order.get(bi * 2) << 2
+                var pColOff = order.get(bi * 2 + 1) << 2
+                var pyr = 0
+                while (pyr < h) {
+                    var pyc = 0
+                    while (pyc < w) {
+                        var pidx = cmy[(pRowOff + pyr) * pw + pColOff + pyc]
+                        pred[pyr * w + pyc] = modeInfo.palColorYAt(r, c, pidx)
+                        pyc = pyc + 1
+                    }
+                    pyr = pyr + 1
+                }
+            } else {
+                pred = av1IntraPredictBlock(frame, stride, x + 1, y + 1, w, h,
                                             maxX, maxY,
                                             haveLeft, haveTop, haveAboveRight,
                                             haveBelowLeft, yMode, angleY,
                                             useFilterIntra, filterIntraMode,
                                             bitDepth, intraEdgeFilterType, edgeFilter)
+            }
 
             // 3e. Dequantize + inverse transform + reconstruct (3z). CLIPPED:
             // this block may overhang the frame (a HORZ partition at the bottom
@@ -596,67 +618,25 @@ class Av1TileDecode {
             }
         }
 
-        // 3b. The PALETTE reconstruction: each pixel takes the block's palette
-        //     colour indexed by the decoded colour map — no prediction, no
-        //     dequantization, no inverse transform.
-        if (palY > 0) {
-            var pbh = av1BlockHeight(bs)
-            var pbw = av1BlockWidth(bs)
-            // The block may OVERHANG the frame (see `clampedWidth`): only the
-            // cells that exist are painted, which is also what keeps the colour
-            // MAP read inside its frame-sized array.
-            if (r * 4 + pbh > this.frameH) { pbh = this.frameH - r * 4 }
-            if (c * 4 + pbw > this.frameW) { pbw = this.frameW - c * 4 }
-            var pyy = 0
-            while (pyy < pbh) {
-                var pxx = 0
-                while (pxx < pbw) {
-                    var pidx = this.colorIndexY[(r * 4 + pyy) * this.frameW + (c * 4 + pxx)]
-                    frame[(r * 4 + pyy + 1) * stride + (c * 4 + pxx + 1)] = modeInfo.palColorYAt(r, c, pidx)
-                    pxx = pxx + 1
-                }
-                pyy = pyy + 1
-            }
-        }
-
-        // 3c. The UV palette, once, for BOTH chroma planes (the UV colour map is
-        //     shared; av1_decode_palette_tokens takes plane 1 only).
-        if (palUv > 0) {
-            var pbs2 = av1PlaneBlockSize(bs, ssX, ssY)
-            var puw2 = av1BlockWidth(pbs2)
-            var puh2 = av1BlockHeight(pbs2)
-            var u0r2 = r >> ssY
-            var u0c2 = c >> ssX
-            if (u0r2 * 4 + puh2 > chroma.hU) { puh2 = chroma.hU - u0r2 * 4 }
-            if (u0c2 * 4 + puw2 > chroma.wU) { puw2 = chroma.wU - u0c2 * 4 }
-            var puy = 0
-            while (puy < puh2) {
-                var pux = 0
-                while (pux < puw2) {
-                    var pidx2 = this.colorIndexUv[(u0r2 * 4 + puy) * chroma.wU + (u0c2 * 4 + pux)]
-                    chroma.u[(u0r2 * 4 + puy + 1) * chroma.strideU + (u0c2 * 4 + pux + 1)] = modeInfo.palColorUAt(r, c, pidx2)
-                    chroma.v[(u0r2 * 4 + puy + 1) * chroma.strideV + (u0c2 * 4 + pux + 1)] = modeInfo.palColorVAt(r, c, pidx2)
-                    pux = pux + 1
-                }
-                puy = puy + 1
-            }
-        }
-
         // 4. The CHROMA planes of THIS block, after its luma plane — libaom's
         //    `decode_token_recon_block` runs `plane = 0` then U then V for the
         //    same block, each with its own derived transform size and its own
         //    entropy-context arrays. Chroma is decoded only when the block is a
-        //    chroma reference (`xd->is_chroma_ref`).
+        //    chroma reference (`xd->is_chroma_ref`). A chroma PALETTE block is
+        //    still an ordinary chroma transform-block walk (the palette is the
+        //    prediction; the coefficients are read as usual), so it runs here
+        //    with the shared UV colour-index map handed to the predictor.
         // `av1_num_planes(cm)`: a luma-only stream has no chroma symbols to
         // consume, so the chroma walk runs only for a multi-plane frame.
-        if (numPlanes > 1 && hasChroma == 1 && palUv == 0) {
+        if (numPlanes > 1 && hasChroma == 1) {
             av1DecodeChromaBlock(chroma, bs, ssX, ssY, frame, stride,
                     r, c, body[2], body[3], body[4], body[5],
                     useFilterIntra, filterIntraMode, bitDepth,
                     intraEdgeFilterType, edgeFilter, dcQuant, acQuant, qIndex,
                     reducedTxSet, lossless, reader, store, txTypeStore, txTypes,
                     this.miW, frameW, frameH, levelsUOut, levelsVOut,
-                    txTypeUOut, txTypeVOut, chromaPredOut, skip, this.sbBs)
+                    txTypeUOut, txTypeVOut, chromaPredOut, skip, this.sbBs,
+                    modeInfo, palUv, cmu, this.tileRow0, this.tileCol0)
         }
         this.posOut.add(this.reader.position())
         this.qIndex = qIndex

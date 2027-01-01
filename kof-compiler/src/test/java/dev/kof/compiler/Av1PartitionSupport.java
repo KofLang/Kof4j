@@ -15,12 +15,28 @@ import java.util.zip.GZIPInputStream;
  * ({@code partition_plane_context}/{@code update_ext_partition_context} over
  * {@code partition_context_lookup}) and the verbatim
  * {@code partition_gather_horz_alike}/{@code partition_gather_vert_alike}
- * helpers over {@code default_partition_cdf}. Four frame shapes (with different
- * superblock grids and edge clipping) are encoded; the golden is the sequence
- * of decisions — {@code P r c bSize partition} for a {@code @@partition} read
- * and {@code B r c subSize} for a {@code decode_block} call — in walk order.
- * The dump is gzip-compressed and base64-encoded as
- * {@code av1_partition_golden.txt.b64}.
+ * helpers over the ADAPTED partition CDF rows. Four frame shapes (with
+ * different superblock grids and edge clipping) are encoded; the golden is the
+ * sequence of decisions — {@code P r c bSize partition} for a
+ * {@code @@partition} read and {@code B r c subSize} for a
+ * {@code decode_block} call — in walk order. The dump is gzip-compressed and
+ * base64-encoded as {@code av1_partition_golden.txt.b64}.
+ *
+ * <p>RE-ENCODED 02/01/2027 (known-bugs §755/§756 family, same class as §761):
+ * the original vectors gathered the edge branches from {@code
+ * default_partition_cdf}, but libaom's {@code read_partition}
+ * (av1/decoder/decodeframe.c) gathers them from {@code ec_ctx->partition_cdf
+ * [ctx]} — the ADAPTED row — exactly like {@code write_partition}
+ * (av1/encoder/bitstream.c: {@code partition_gather_vert_alike(cdf,
+ * ec_ctx->partition_cdf[ctx], bsize)}). The old streams were therefore
+ * non-conformant: a conformant decoder reads a different symbol on an edge
+ * branch once that context has adapted. A standalone oracle built against
+ * libaom's {@code aom_dsp/bitwriter.h}/{@code entenc.c} re-encoded the SAME
+ * decision trees (the golden text is BYTE-IDENTICAL) with the adapted rows;
+ * the new streams are case (24,20) {@code 242, 196, 16} (was
+ * {@code 242, 194, 176}) and case (33,21) {@code 176, 153, 112} (was
+ * {@code 176, 149, 80}); cases (6,5) {@code 236} and (16,40) {@code 239, 12}
+ * are unchanged (full-branch only / no adapted edge context).
  */
 final class Av1PartitionSupport {
 
@@ -304,7 +320,7 @@ import image.Av1Symbol
 
 main() {
     runCase(6, 5, listOf(236))
-    runCase(24, 20, listOf(242, 194, 176))
+    runCase(24, 20, listOf(242, 196, 16))
 }
 
 void runCase(Int w, Int h, List<Int> bytes) {
@@ -330,8 +346,8 @@ import image.Av1Symbol
 
 main() {
     runCase(6, 5, listOf(236))
-    runCase(24, 20, listOf(242, 194, 176))
-    runCase(33, 21, listOf(176, 149, 80))
+    runCase(24, 20, listOf(242, 196, 16))
+    runCase(33, 21, listOf(176, 153, 112))
     runCase(16, 40, listOf(239, 12))
 }
 
@@ -364,8 +380,8 @@ import image.Av1Partition
 
 main() {
     runCase(6, 5, listOf(236))
-    runCase(24, 20, listOf(242, 194, 176))
-    runCase(33, 21, listOf(176, 149, 80))
+    runCase(24, 20, listOf(242, 196, 16))
+    runCase(33, 21, listOf(176, 153, 112))
     runCase(16, 40, listOf(239, 12))
 }
 
@@ -391,8 +407,8 @@ import image.Av1Partition
 
 main() {
     runCase(6, 5, listOf(236))
-    runCase(24, 20, listOf(242, 194, 176))
-    runCase(33, 21, listOf(176, 149, 80))
+    runCase(24, 20, listOf(242, 196, 16))
+    runCase(33, 21, listOf(176, 153, 112))
     runCase(16, 40, listOf(239, 12))
 }
 

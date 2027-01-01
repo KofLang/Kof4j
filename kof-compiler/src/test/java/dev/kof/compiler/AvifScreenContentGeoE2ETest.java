@@ -40,35 +40,26 @@ class AvifScreenContentGeoE2ETest implements LibraryInstallSupport {
     @TempDir Path tmp;
 
     @Test
-    void smallFrameConsumesTheWholePayloadYetDivergesOnJvm() throws Exception {
+    void smallFrameDecodesItsWholePayloadToTheReferenceOnJvm() throws Exception {
+        // §755 FIXED 01/01/2027: the frame decodes to its ffmpeg reference on
+        // every sample (Y/U/V checked in AvifFullPlaneE2ETest#sq1Matches...).
+        // The old 8-block decode was desynced at the edge partition branch
+        // (partition CDF gathered from the default table instead of the adapted
+        // row); the conformant walk reads 5 blocks and consumes 144/144 bits.
         var line = runKof(canonical("avif_real_sq1.avif", "sq1.avif"));
         assertTrue(line.contains("symBits=144 payloadBits=144"),
                 () -> "the whole payload must be consumed: " + line);
-        assertTrue(line.contains("Y 00=100 032=235"), () -> "the samples are not the reference: " + line);
-        // RECORDED, not asserted as correct. The palette-token stage of block 1
-        // (window 107..144) costs 37 bits. Its symbol count is a LOWER BOUND:
-        // the reader saturates at the payload end, so every later read reports
-        // the SAME position and cannot be told apart from a palette read.
-        // RECORDED: block 1 IS signalled as a 2-colour palette block (palY=2)
-        // over a 16x8 map, so "Kof takes the palette path where the encoder
-        // wrote none" is REFUTED — a 2-colour palette is exactly right for the
-        // reference's 4px 16/235 stripes, and ~37 bits for its 128-cell index
-        // map is plausible.
-        // RECORDED: the block-ENTRY reader positions decompose each block into
-        // partition / mode-info / residual. sq1: b0 entry 19, b1 entry 76 —
-        // so block 0 is 1 bit of partition + 5 body + 1 tx size + 49 residual,
-        // and block 1 is 2 bits of partition + 31 body + 37 palette.
-        // The BODY field positions still decompose block 1's body.
-        assertTrue(line.contains("BODYF n=8 stages=8 21 21 22 24 78 78 "),
+        assertTrue(line.contains("Y 00=100 032=235 063=235 320=100 3232=235 3263=235"),
+                () -> "the samples are not the reference: " + line);
+        assertTrue(line.contains("BODYF n=5 stages=5 21 21 22 24 78 78 105 105 134 134 134 134 "
+                        + "139 139 140 141"),
                 () -> "the body-field decomposition moved: " + line);
-        assertTrue(line.contains("BSTART b0:19 b1:76 b2:129"),
+        assertTrue(line.contains("BSTART b0:19 b1:76 b2:130 b3:138 b4:144"),
                 () -> "the block-entry decomposition moved: " + line);
         assertTrue(line.contains("PALINFO b0:palY0/palUv0 b1:palY2/palUv0"),
                 () -> "the palette MODE info moved: " + line);
         assertTrue(line.contains("PALBLK pal(r0,c4,bs5,n2) col0=16 col1=235 idx0=0 idx1=0 "
                 + "idx2=0 idx3=0 idx4=1"), () -> "the palette map is not exact: " + line);
-        // Recorded, NOT asserted as correct: the left half is exact, the right
-        // half (reference: 16/235 vertical stripes) is not.
         assertTrue(line.contains(
                 "PATCH r0 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 16 16"),
                 () -> "the palette block is not the reference: " + line);
@@ -116,11 +107,16 @@ class AvifScreenContentGeoE2ETest implements LibraryInstallSupport {
      * fully correct still needs the oracle (§757 family).
      */
     @Test
-    void tallFrameRecordsTheRightHalfDivergenceOnJvm() throws Exception {
+    void tallFrameDecodesTheWholeFrameToTheReferenceOnJvm() throws Exception {
+        // §755 FIXED 01/01/2027: both halves of the 64x256 frame now equal the
+        // ffmpeg reference (full planes in AvifFullPlaneE2ETest#tallMatches...).
+        // The old 59-block walk was desynced after block 1; the conformant walk
+        // reads 21 blocks and consumes 296/296 bits.
         var line = runKof(canonical("avif_real_tall.avif", "tall.avif"));
-        assertTrue(line.contains("blocks=59 covered=1024 frame=1024 overlap=0 "
+        assertTrue(line.contains("blocks=21 covered=1024 frame=1024 overlap=0 "
                 + "symBits=296 payloadBits=296"), () -> "the tall walk moved: " + line);
-        assertTrue(line.contains("Y 00=100 "), () -> "the left half must be exact: " + line);
+        assertTrue(line.contains("Y 00=100 032=16 063=235 320=100 3232=16 3263=235"),
+                () -> "the frame must match the reference: " + line);
         assertTrue(line.contains("BLKY (0,0,bs9)=100 (0,8,bs5)=16"),
                 () -> "the half-frame split moved: " + line);
         assertTrue(line.contains("PALINFO b0:palY0/palUv0 b1:palY2/palUv0"),

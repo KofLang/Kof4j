@@ -5,6 +5,7 @@ import image.Av1Cfl
 import image.Av1CoeffPlane
 import image.Av1IntraAvail
 import image.Av1IntraBlock
+import image.Av1ModeInfo
 import image.Av1ReconBlock
 import image.Av1Tx
 
@@ -70,6 +71,12 @@ record Av1ChromaPlanes(Int[] u, Int strideU, Int wU, Int hU,
 //   - `levelsOut` receives one coefficient array per decoded transform block,
 //     `txTypeOut` the transform type the block was decoded with (derived, not
 //     read).
+//   - `modeInfo`, `palUv` and `cmu` carry the block's UV PALETTE state: when
+//     `palUv > 0` the prediction of each transform block is the UV colour-index
+//     map `cmu` (plane block width `puw`) indexed at the block-relative offset
+//     `(i << 2, j << 2)` and resolved through `palColorUAt`/`palColorVAt` — the
+//     palette is a PREDICTION mode, the coefficients are still decoded and the
+//     residual added on top.
 //
 // CFL (`uvMode == 13`) needs the reconstructed LUMA block average
 // (`cfl_predict_*`), which is not composed yet, so it is refused BY NAME
@@ -77,6 +84,7 @@ record Av1ChromaPlanes(Int[] u, Int strideU, Int wU, Int hU,
 void av1DecodeChromaPlane(Int[] frame, Int stride, Int frameW, Int frameH,
                           Int[] luma, Int lumaStride,
                           Int bs, Int ssX, Int ssY, Int r, Int c,
+                          Int tileRow0, Int tileCol0,
                           Int plane, Int uvMode, Int angleUV, Int cflAlpha,
                           Int useFilterIntra, Int filterIntraMode,
                           Int bitDepth, Int intraEdgeFilterType, Bool edgeFilter,
@@ -87,9 +95,11 @@ void av1DecodeChromaPlane(Int[] frame, Int stride, Int frameW, Int frameH,
                           Int[] above, Int[] left,
                           Int lumaFrameW, Int lumaFrameH,
                           List<Int[]> levelsOut, List<Int> txTypeOut,
-                          List<Int> predOut, Int skip, Int sbBs) {
+                          List<Int> predOut, Int skip, Int sbBs,
+                          Av1ModeInfo modeInfo, Int palUv, Int[] cmu) {
     var uvTx = av1GetMaxUvTxSize(bs, ssX, ssY)
     var uvBs = av1PlaneBlockSize(bs, ssX, ssY)
+    var puw = av1BlockWidth(uvBs)
     var uw4 = av1BlockNum4x4Wide(uvBs)
     var uh4 = av1BlockNum4x4High(uvBs)
     var utw4 = av1TxWidth(uvTx) >> 2
@@ -121,6 +131,35 @@ void av1DecodeChromaPlane(Int[] frame, Int stride, Int frameW, Int frameH,
         // window for several transform blocks; refuse it by name instead.
         throw "IMAGE: CFL with a subdivided chroma plane is not supported (libaom asserts one transform block)"
     }
+    // libaom `set_mi_row_col` (av1/common/av1_common_int.h): intra prediction
+    // availability is bounded by the TILE, not the frame — `up_available =
+    // mi_row > tile->mi_row_start`, `left_available = mi_col > tile->mi_col_start`
+    // — and a subsampled plane whose block is narrower/shorter than 8 luma px
+    // steps in by one mi more (`ss_x && bw < mi_size_wide[BLOCK_8X8]`). Reading
+    // the FRAME origin here (the old `br != 0`/`bc != 0`) let a tile's first
+    // column see the previous tile's last column as its left neighbour
+    // (known-bugs §757: check192's tile 1 chroma diverged from libaom on 2816
+    // samples — the DC base prediction, not the residual or the CFL alpha).
+    var chromaUp = 0
+    if (r > tileRow0) {
+        chromaUp = 1
+    }
+    if (ssY == 1 && av1BlockNum4x4High(bs) < 2) {
+        chromaUp = 0
+        if (r - 1 > tileRow0) {
+            chromaUp = 1
+        }
+    }
+    var chromaLeft = 0
+    if (c > tileCol0) {
+        chromaLeft = 1
+    }
+    if (ssX == 1 && av1BlockNum4x4Wide(bs) < 2) {
+        chromaLeft = 0
+        if (c - 1 > tileCol0) {
+            chromaLeft = 1
+        }
+    }
     var i = 0
     while (i < uh4) {
         var j = 0
@@ -129,12 +168,18 @@ void av1DecodeChromaPlane(Int[] frame, Int stride, Int frameW, Int frameH,
             var bc = uvc + j
             var x = bc << 2
             var y = br << 2
+            // `have_top = row_off || (ss_y ? chroma_up_available : up_available)`
+            // (`reconintra.c` `av1_predict_intra_block`): the block's first
+            // transform block falls back to the tile-relative availability above;
+            // any later one has the block's own reconstructed rows/cols directly
+            // above/left. `i`/`j` are `blk_row`/`blk_col`, the same plane-unit
+            // offsets libaom passes as `row_off`/`col_off`.
             var haveTop = 0
-            if (br != 0) {
+            if (i > 0 || chromaUp == 1) {
                 haveTop = 1
             }
             var haveLeft = 0
-            if (bc != 0) {
+            if (j > 0 || chromaLeft == 1) {
                 haveLeft = 1
             }
 
@@ -161,7 +206,15 @@ void av1DecodeChromaPlane(Int[] frame, Int stride, Int frameW, Int frameH,
             var haveAboveRight = avail[0]
             var haveBelowLeft = avail[1]
 
-            // 4. Prediction with the UV mode, then dequantize + inverse + recon.
+            // 4. Prediction with the UV mode — or, when the block carries a UV
+            //    palette (`palUv > 0`), libaom's palette prediction:
+            //    `dst[r*dst_stride + c] = palette[map[(r + y)*wpx + c + x]]` with
+            //    `y = row_off << 2`, `x = col_off << 2` the transform block's
+            //    offset (loop `i`/`j` are block-relative) and `palette` the
+            //    plane's slice of the UV colours (`palColorUAt` for U,
+            //    `palColorVAt` for V — libaom's `palette_colors + plane *
+            //    PALETTE_MAX_SIZE`). Then dequantize + inverse + recon adds the
+            //    residual on top of this prediction.
             //    For CFL (`uv_mode == UV_CFL_PRED`) libaom's base mode is DC_PRED
             //    (`get_uv_mode(UV_CFL_PRED) == DC_PRED`) and the DC prediction is
             //    then MODULATED by the reconstructed luma: `cfl_store_tx` +
@@ -171,10 +224,31 @@ void av1DecodeChromaPlane(Int[] frame, Int stride, Int frameW, Int frameH,
             //    asserts a single chroma transform block for a non-lossless block),
             //    so the AC is taken over the transform size starting where the
             //    block's chroma origin maps into the luma plane.
-            var pred = av1IntraPredictBlock(frame, stride, x + 1, y + 1, w, h,
-                    maxX, maxY, haveLeft, haveTop, haveAboveRight, haveBelowLeft,
-                    baseMode, angleUV, useFilterIntra, filterIntraMode,
-                    bitDepth, intraEdgeFilterType, edgeFilter)
+            var pred = new Int[w * h]
+            if (palUv > 0) {
+                var pRowOff = i << 2
+                var pColOff = j << 2
+                var pyr = 0
+                while (pyr < h) {
+                    var pyc = 0
+                    while (pyc < w) {
+                        var pidx = cmu[(pRowOff + pyr) * puw + pColOff + pyc]
+                        if (plane == 1) {
+                            pred[pyr * w + pyc] = modeInfo.palColorUAt(r, c, pidx)
+                        } else {
+                            pred[pyr * w + pyc] = modeInfo.palColorVAt(r, c, pidx)
+                        }
+                        pyc = pyc + 1
+                    }
+                    pyr = pyr + 1
+                }
+            } else {
+                pred = av1IntraPredictBlock(frame, stride, x + 1, y + 1, w, h,
+                        maxX, maxY, haveLeft, haveTop, haveAboveRight,
+                        haveBelowLeft, baseMode, angleUV, useFilterIntra,
+                        filterIntraMode, bitDepth, intraEdgeFilterType,
+                        edgeFilter)
+            }
             if (uvMode == 13) {
                 // The window origin is libaom's chroma-origin rule for this
                 // block, not `uvc << (2 + ssX)` computed inline: the two agree
@@ -242,21 +316,25 @@ void av1DecodeChromaBlock(Av1ChromaPlanes chroma, Int bs, Int ssX, Int ssY,
                           Int lumaFrameW, Int lumaFrameH,
                           List<Int[]> levelsUOut, List<Int[]> levelsVOut,
                           List<Int> txTypeUOut, List<Int> txTypeVOut,
-                          List<Int> predOut, Int skip, Int sbBs) {
+                          List<Int> predOut, Int skip, Int sbBs,
+                          Av1ModeInfo modeInfo, Int palUv, Int[] cmu,
+                          Int tileRow0, Int tileCol0) {
     av1DecodeChromaPlane(chroma.u, chroma.strideU, chroma.wU, chroma.hU,
-            luma, lumaStride, bs, ssX, ssY, r, c, 1, uvMode, angleUV, cflAlphaU,
+            luma, lumaStride, bs, ssX, ssY, r, c, tileRow0, tileCol0, 1, uvMode, angleUV, cflAlphaU,
             useFilterIntra,
             filterIntraMode, bitDepth, intraEdgeFilterType, edgeFilter,
             dcQuant, acQuant, qIndex, reducedTxSet, lossless,
             reader, store, txTypeStore, txTypes, txTypeStride,
             chroma.aboveU, chroma.leftU, lumaFrameW, lumaFrameH,
-            levelsUOut, txTypeUOut, predOut, skip, sbBs)
+            levelsUOut, txTypeUOut, predOut, skip, sbBs,
+            modeInfo, palUv, cmu)
     av1DecodeChromaPlane(chroma.v, chroma.strideV, chroma.wV, chroma.hV,
-            luma, lumaStride, bs, ssX, ssY, r, c, 2, uvMode, angleUV, cflAlphaV,
+            luma, lumaStride, bs, ssX, ssY, r, c, tileRow0, tileCol0, 2, uvMode, angleUV, cflAlphaV,
             useFilterIntra,
             filterIntraMode, bitDepth, intraEdgeFilterType, edgeFilter,
             dcQuant, acQuant, qIndex, reducedTxSet, lossless,
             reader, store, txTypeStore, txTypes, txTypeStride,
             chroma.aboveV, chroma.leftV, lumaFrameW, lumaFrameH,
-            levelsVOut, txTypeVOut, predOut, skip, sbBs)
+            levelsVOut, txTypeVOut, predOut, skip, sbBs,
+            modeInfo, palUv, cmu)
 }

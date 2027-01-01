@@ -294,7 +294,10 @@ class Av1Partition {
             partition = this.sym.readSymbol(this.store.get(idx), n)
             this.addStep(0, r, c, bs, partition)
         } else if (hasCols) {
-            var row = this.modes.partitionW(this.offBsl(bs) + 1, this.ctxOf(r, c, bs))
+            // libaom gathers from `ec_ctx->partition_cdf[ctx]` — the ADAPTED
+            // per-tile row, never the default table: the 2-symbol gather's
+            // probability mass is whatever the row has adapted to so far.
+            var row = this.store.get(this.cdfIndex(r, c, bs))
             var g = av1PartitionGatherHorzAlike(row, bs)
             var bit = this.sym.readSymbol(g, 2)
             if (bit == 1) {
@@ -304,7 +307,7 @@ class Av1Partition {
             }
             this.addStep(0, r, c, bs, partition)
         } else if (hasRows) {
-            var row = this.modes.partitionW(this.offBsl(bs) + 1, this.ctxOf(r, c, bs))
+            var row = this.store.get(this.cdfIndex(r, c, bs))
             var g = av1PartitionGatherVertAlike(row, bs)
             var bit = this.sym.readSymbol(g, 2)
             if (bit == 1) {

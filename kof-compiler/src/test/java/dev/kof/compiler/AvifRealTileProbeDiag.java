@@ -25,6 +25,34 @@ List<Int> av1AppendAll(List<Int> dst, List<Int> src) {
     return dst
 }
 
+void probePredtest(Int[] frame, Int stride, Int mw, Int mh, List<Int> modes, Int bitDepth) {
+    // Experiment: reproduce block 1's BOTTOM transform block (8x8 at pixel
+    // origin (8,8)) by calling the predictor DIRECTLY with explicit arguments,
+    // for all four (aboveRight, belowLeft) combinations — so a wrong
+    // availability is separated from a wrong angle application without
+    // touching the driver.
+    var bmi = 17
+    if (modes.size >= 34) {
+        var bMode = modes[bmi + 5]
+        var bAng = modes[bmi + 6]
+        var bFI = modes[bmi + 11]
+        var bFIM = modes[bmi + 12]
+        var combos = ""
+        var ar = 0
+        while (ar <= 1) {
+            var bl = 0
+            while (bl <= 1) {
+                var pp = av1IntraPredictBlock(frame, stride, 9, 9, 8, 8, mw, mh, 1, 1, ar, bl, bMode, bAng, bFI, bFIM, bitDepth, 0, true)
+                combos = combos + " ar" + ar + "bl" + bl + "=" + pp[0]
+                bl = bl + 1
+            }
+            ar = ar + 1
+    }
+    println("PREDTEST mode=" + bMode + " ang=" + bAng + " fi=" + bFI + " fim=" + bFIM + combos)
+    println("PREDREF above=" + frame[8 * stride + 9] + "," + frame[8 * stride + 10] + "," + frame[8 * stride + 11] + " left=" + frame[9 * stride + 8] + "," + frame[10 * stride + 8] + "," + frame[11 * stride + 8] + " corner=" + frame[8 * stride + 8])
+    }
+}
+
 // One tile's counters: blocks / transform blocks / NONZERO levels / the
 // driver's stage positions / the walk's end position / the tile's payload
 // bits. The 137th pass used it to show that mt192's second block decodes 16
@@ -68,6 +96,7 @@ String av1TileStatsLine(Int ti, List<Int> modes, List<Int[]> levels,
 }
 
 void probeTail(Int[] frame, Int stride, Int mw, Int mh,
+               Int ssX, Int ssY,
                Av1ChromaPlanes chroma, List<Int[]> levelsV, List<Int[]> steps,
                Int dcq, Int acq, Int baseQIdx, Int bitDepth,
                Av1TileDecode tile, List<Int> modes, List<Int> txTypesV,
@@ -144,7 +173,7 @@ void probeTail(Int[] frame, Int stride, Int mw, Int mh,
         if (steps.get(s2)[0] == 1) { bs2 = steps.get(s2)[3] }
         s2 = s2 + 1
     }
-    var uvTx2 = av1GetMaxUvTxSize(bs2, 1, 1)
+    var uvTx2 = av1GetMaxUvTxSize(bs2, ssX, ssY)
     if (levelsV.size > 0 && av1TxWidth(uvTx2) * av1TxHeight(uvTx2) == levelsV.get(0).size) {
         var dq2 = av1Dequant(levelsV.get(0), uvTx2, bitDepth, dcq, acq)
         var k6 = 0
@@ -194,11 +223,11 @@ void probeTail(Int[] frame, Int stride, Int mw, Int mh,
     println("URES" + ures)
     println("VRES" + vres)
     println("UV 00=" + chroma.u[1 * chroma.strideU + 1] + "," + chroma.v[1 * chroma.strideV + 1]
-        + " 032=" + chroma.u[1 * chroma.strideU + ((sx1 >> 1) + 1)] + "," + chroma.v[1 * chroma.strideV + ((sx1 >> 1) + 1)]
-        + " 063=" + chroma.u[1 * chroma.strideU + ((sx2 >> 1) + 1)] + "," + chroma.v[1 * chroma.strideV + ((sx2 >> 1) + 1)]
-        + " 320=" + chroma.u[((sy >> 1) + 1) * chroma.strideU + 1] + "," + chroma.v[((sy >> 1) + 1) * chroma.strideV + 1]
-        + " 3232=" + chroma.u[((sy >> 1) + 1) * chroma.strideU + ((sx1 >> 1) + 1)] + "," + chroma.v[((sy >> 1) + 1) * chroma.strideV + ((sx1 >> 1) + 1)]
-        + " 3263=" + chroma.u[((sy >> 1) + 1) * chroma.strideU + ((sx2 >> 1) + 1)] + "," + chroma.v[((sy >> 1) + 1) * chroma.strideV + ((sx2 >> 1) + 1)])
+        + " 032=" + chroma.u[1 * chroma.strideU + ((sx1 >> ssX) + 1)] + "," + chroma.v[1 * chroma.strideV + ((sx1 >> ssX) + 1)]
+        + " 063=" + chroma.u[1 * chroma.strideU + ((sx2 >> ssX) + 1)] + "," + chroma.v[1 * chroma.strideV + ((sx2 >> ssX) + 1)]
+        + " 320=" + chroma.u[((sy >> ssY) + 1) * chroma.strideU + 1] + "," + chroma.v[((sy >> ssY) + 1) * chroma.strideV + 1]
+        + " 3232=" + chroma.u[((sy >> ssY) + 1) * chroma.strideU + ((sx1 >> ssX) + 1)] + "," + chroma.v[((sy >> ssY) + 1) * chroma.strideV + ((sx1 >> ssX) + 1)]
+        + " 3263=" + chroma.u[((sy >> ssY) + 1) * chroma.strideU + ((sx2 >> ssX) + 1)] + "," + chroma.v[((sy >> ssY) + 1) * chroma.strideV + ((sx2 >> ssX) + 1)])
     // The FULL reconstructed planes (pre-CDEF): the V plane's +/-1 is the
     // missing CDEF filter, and a per-sample print cannot feed the filter's
     // oracle. Y rows then U/V rows, every sample, no clamping.
@@ -213,8 +242,8 @@ void probeTail(Int[] frame, Int stride, Int mw, Int mh,
         println("YROW " + yr3 + yl3)
         yr3 = yr3 + 1
     }
-    var ch3 = (mh + 1) / 2
-    var cw3 = (mw + 1) / 2
+    var ch3 = (mh + ssY) >> ssY
+    var cw3 = (mw + ssX) >> ssX
     var cr3 = 0
     while (cr3 < ch3) {
         var ul3 = ""
@@ -268,13 +297,13 @@ void probeTail(Int[] frame, Int stride, Int mw, Int mh,
         }
         byc = byc + 1
     }
-    var cw4 = (mw + 1) / 2
-    var ch4 = (mh + 1) / 2
+    var cw4 = (mw + ssX) >> ssX
+    var ch4 = (mh + ssY) >> ssY
     // The COMPLETE post-CDEF frame: luma (its own configuration), U and V (the
     // UV configuration), each block resolved through the driver's maps.
     var yf4 = av1CdefFilterPlaneBlocks(frame, stride, 1, 1, mw, mh, 0, bpY, bsk, cdefDamping, dirsC, lnbx, 0, 0, 0)
-    var uf4 = av1CdefFilterPlaneBlocks(chroma.u, chroma.strideU, 1, 1, cw4, ch4, 1, bpUv, bsk, cdefDamping, dirsC, lnbx, 1, 1, 0)
-    var vf4 = av1CdefFilterPlaneBlocks(chroma.v, chroma.strideV, 1, 1, cw4, ch4, 1, bpUv, bsk, cdefDamping, dirsC, lnbx, 1, 1, 0)
+    var uf4 = av1CdefFilterPlaneBlocks(chroma.u, chroma.strideU, 1, 1, cw4, ch4, 1, bpUv, bsk, cdefDamping, dirsC, lnbx, ssX, ssY, 0)
+    var vf4 = av1CdefFilterPlaneBlocks(chroma.v, chroma.strideV, 1, 1, cw4, ch4, 1, bpUv, bsk, cdefDamping, dirsC, lnbx, ssX, ssY, 0)
     var rr4 = 0
     while (rr4 < mh) {
         var yl4 = ""

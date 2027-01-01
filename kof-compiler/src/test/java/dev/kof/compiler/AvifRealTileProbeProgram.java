@@ -45,6 +45,15 @@ main() {
     var data = tiles.get(0)
     var mw = h.codedWidth
     var mh = h.codedHeight
+    // The stream's OWN chroma subsampling (sequence header). It drives the
+    // chroma plane extents, the chroma transform size and the sample indexing:
+    // a fixture decoded with the wrong subsampling desyncs at its first chroma
+    // transform block (a 4:4:4 stream decoded as 4:2:0 reads an 8x8 chroma tx
+    // where libaom reads a 16x16 one — the eob_pt symbol count differs).
+    var ssX = 0
+    if (seq.subsamplingX) { ssX = 1 }
+    var ssY = 0
+    if (seq.subsamplingY) { ssY = 1 }
     // The walk's mi grid is the SPEC's `MiCols`: libaom's decoder rounds the
     // frame up to whole 8x8 luma blocks before deriving it — `dec_set_mb_mi`
     // (fetched, av1/decoder/decoder.c) comments "Ensure that the decoded width
@@ -59,8 +68,8 @@ main() {
     if (h.txModeSelect == 1) { txMode = 2 }
     var stride = mw + 2
     var frame = new Int[stride * (mh + 2)]
-    var cw = mw >> 1
-    var ch = mh >> 1
+    var cw = (mw + ssX) >> ssX
+    var ch = (mh + ssY) >> ssY
     var cstride = cw + 2
     // The entropy contexts (`above`/`left` for the coefficient walk) are PADDED
     // to the superblock grid, exactly as libaom allocates them
@@ -122,7 +131,7 @@ main() {
     var tileStats = ""
     var totalSymBits = 0
     var totalPayloadBits = 0
-    var tile = Av1TileDecode(frame, stride, mw, mh, cfg, h.lossless, 1, 3, fi, pal, seq.bitDepth, txMode, h.baseQIdx, 0, 0, 0, 0, dcq, acq, de, 0, h.reducedTxSet, sym, Av1CoeffCdfStore(h.baseQIdx), Av1TxType(sym), new Int[ctxW * ctxH], new Int[ctxW], new Int[ctxH], levels, listOf<Int>(), modes, chroma, 1, 1, levelsU, levelsV, txTypesU, txTypesV, chromaPreds)
+    var tile = Av1TileDecode(frame, stride, mw, mh, cfg, h.lossless, 1, 3, fi, pal, seq.bitDepth, txMode, h.baseQIdx, 0, 0, 0, 0, dcq, acq, de, 0, h.reducedTxSet, sym, Av1CoeffCdfStore(h.baseQIdx), Av1TxType(sym), new Int[ctxW * ctxH], new Int[ctxW], new Int[ctxH], levels, listOf<Int>(), modes, chroma, ssX, ssY, levelsU, levelsV, txTypesU, txTypesV, chromaPreds)
     var walk = Av1Partition(data, miw, mih, av1RestorationFor(h.lrTypeY, h.lrTypeU, h.lrTypeV, h.lrUnitSize0, h.lrUnitSize1, 1, 1, mw, mh, av1SuperblockSize(seq.use128x128Superblock)))
     var tline = ""
     var ti = 0
@@ -151,7 +160,7 @@ main() {
         txTypesV = listOf<Int>()
         chromaPreds = listOf<Int>()
         chroma = Av1ChromaPlanes(chroma.u, chroma.strideU, chroma.wU, chroma.hU, new Int[ctxW], new Int[ctxH], chroma.v, chroma.strideV, chroma.wV, chroma.hV, new Int[ctxW], new Int[ctxH])
-        tile = Av1TileDecode(frame, stride, mw, mh, cfg, h.lossless, 1, 3, fi, pal, seq.bitDepth, txMode, h.baseQIdx, 0, 0, 0, 0, dcq, acq, de, 0, h.reducedTxSet, tsym, Av1CoeffCdfStore(h.baseQIdx), Av1TxType(tsym), new Int[ctxW * ctxH], new Int[ctxW], new Int[ctxH], levels, listOf<Int>(), modes, chroma, 1, 1, levelsU, levelsV, txTypesU, txTypesV, chromaPreds)
+        tile = Av1TileDecode(frame, stride, mw, mh, cfg, h.lossless, 1, 3, fi, pal, seq.bitDepth, txMode, h.baseQIdx, 0, 0, 0, 0, dcq, acq, de, 0, h.reducedTxSet, tsym, Av1CoeffCdfStore(h.baseQIdx), Av1TxType(tsym), new Int[ctxW * ctxH], new Int[ctxW], new Int[ctxH], levels, listOf<Int>(), modes, chroma, ssX, ssY, levelsU, levelsV, txTypesU, txTypesV, chromaPreds)
         walk = Av1Partition(tiles.get(ti), miw, mih, av1RestorationFor(h.lrTypeY, h.lrTypeU, h.lrTypeV, h.lrUnitSize0, h.lrUnitSize1, 1, 1, mw, mh, av1SuperblockSize(seq.use128x128Superblock)))
         walk.useReader(tsym)
         walk.bindDecoder(tile)
@@ -428,31 +437,7 @@ main() {
         }
         println("PALTOK window=" + sg[2] + ".." + sg[3] + " bits=" + (sg[3] - sg[2]) + " symbols=" + pcount + " lastPos=" + plast + " total=" + (tsl.size / 3))
     }
-    // Experiment: reproduce block 1's BOTTOM transform block (8x8 at pixel
-    // origin (8,8)) by calling the predictor DIRECTLY with explicit arguments,
-    // for all four (aboveRight, belowLeft) combinations — so a wrong
-    // availability is separated from a wrong angle application without
-    // touching the driver.
-    var bmi = 17
-    if (modes.size >= 34) {
-        var bMode = modes[bmi + 5]
-        var bAng = modes[bmi + 6]
-        var bFI = modes[bmi + 11]
-        var bFIM = modes[bmi + 12]
-        var combos = ""
-        var ar = 0
-        while (ar <= 1) {
-            var bl = 0
-            while (bl <= 1) {
-                var pp = av1IntraPredictBlock(frame, stride, 9, 9, 8, 8, mw, mh, 1, 1, ar, bl, bMode, bAng, bFI, bFIM, seq.bitDepth, 0, true)
-                combos = combos + " ar" + ar + "bl" + bl + "=" + pp[0]
-                bl = bl + 1
-            }
-            ar = ar + 1
-    }
-    println("PREDTEST mode=" + bMode + " ang=" + bAng + " fi=" + bFI + " fim=" + bFIM + combos)
-    println("PREDREF above=" + frame[8 * stride + 9] + "," + frame[8 * stride + 10] + "," + frame[8 * stride + 11] + " left=" + frame[9 * stride + 8] + "," + frame[10 * stride + 8] + "," + frame[11 * stride + 8] + " corner=" + frame[8 * stride + 8])
-    }
+    probePredtest(frame, stride, mw, mh, modes, seq.bitDepth)
     // A PATCH of the FINAL frame (an 18x18 window at the origin, rows/cols
     // 0..17): it shows where a block's write landed a value the reference
     // never has, which localises an out-of-extent or desynced write.
@@ -492,7 +477,7 @@ main() {
         uc = uc + 1
     }
     println("blocks=" + blocks + " covered=" + covered + " frame=" + (miw * mih) + " overlap=" + overlap + " symBits=" + totalSymBits + " payloadBits=" + totalPayloadBits + " txb=" + levels.size + " nzTot=" + totNz + " nzHead=" + head + " uvCFL=" + uvCfl)
-    probeTail(frame, stride, mw, mh, chroma, levelsV, steps, dcq, acq, h.baseQIdx, seq.bitDepth, tile, modes, txTypesV, levelsU, txTypesU, h.quantDeltas, chromaPreds, h.cdefDamping, h.cdefYStrengths, h.cdefUvStrengths, allModes)
+    probeTail(frame, stride, mw, mh, ssX, ssY, chroma, levelsV, steps, dcq, acq, h.baseQIdx, seq.bitDepth, tile, modes, txTypesV, levelsU, txTypesU, h.quantDeltas, chromaPreds, h.cdefDamping, h.cdefYStrengths, h.cdefUvStrengths, allModes)
 }
 """.formatted(path).replace("//#DIAG", AvifRealTileProbeDiag.source());
     }

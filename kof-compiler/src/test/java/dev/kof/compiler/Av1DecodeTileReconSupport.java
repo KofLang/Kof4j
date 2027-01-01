@@ -42,7 +42,7 @@ final class Av1DecodeTileReconSupport {
 
     /** Expected SHA-256 of the decoded golden text, to catch a stale resource. */
     static final String GOLDEN_SHA256 =
-        "202acbb32920089506ba7ef69bb4f4810605160662ea90e5848cbd4e62feedb1";
+        "02b229fb8631a6ced4c1b2c2651bf6e49d259fad8abaa74dede8068bee057d6f";
 
     /** One mode-info block: {@code P} line. */
     record Blk(int r, int c, int bs) {}
@@ -91,19 +91,24 @@ final class Av1DecodeTileReconSupport {
     }
 
     /**
-     * {@code known-bugs} §761: the golden's case 2 (the "skip path") is
-     * NON-CONFORMANT — its stream carries transform-block syntax for a
-     * {@code skip_txfm=1} block (the oracle's writer emits it and the oracle
-     * calls {@code av1_read_coeffs_txb} directly, without libaom's
-     * {@code read_coeffs_tx_intra_block} guard). A real encoder writes nothing
-     * for a skipped block (measured on
-     * {@code avif_enc_nopal_cu0_2tile192.avif}: the skipped block's span is
-     * ZERO bits), so the case is EXCLUDED by name here; cases 0/1 stay pinned,
-     * and the skip semantics are pinned by the real-stream test
-     * {@code AvifFullPlaneE2ETest#skippedBlockReadsNoCoefficientSymbols}.
+     * {@code known-bugs} §761 FIXED 01/01/2027 — the skip case (case 2) is
+     * RE-INCLUDED. The original stream was NON-CONFORMANT: the oracle's writer
+     * emitted a phantom transform-block syntax (an `all_zero`/txb_skip symbol)
+     * for the {@code skip_txfm=1} block 0, while libaom's
+     * {@code read_coeffs_tx_intra_block} guards {@code av1_read_coeffs_txb} on
+     * {@code !mbmi->skip_txfm} — a real encoder writes NOTHING for a skipped
+     * block. Case 2 was re-encoded by a conformant oracle built on libaom's own
+     * default CDFs ({@code av1_init_mode_probs} + the {@code token_cdfs.h}
+     * tables at qctx 2, qIndex 80) and libaom's {@code aom_writer} range
+     * encoder: block 0 writes only its mode info (skip=1, DC_PRED, uv DC,
+     * tx depth 0), block 1 the same plus V_PRED, angles 0, one DC coefficient of
+     * magnitude 2 (positive). The stream changed from
+     * {@code 247,246,26,92,108,213,24} to {@code 247,153,229,192}; the golden's
+     * D/A/R records are BYTE-IDENTICAL (the entropy-context reset of the skip
+     * block and block 1's packed context 18 are unchanged), and the golden
+     * text's SHA-256 was updated for the new T line only. The real-stream skip
+     * proof stays pinned by {@code AvifFullPlaneE2ETest}.
      */
-    private static final int EXCLUDED_NON_CONFORMANT_SKIP_CASE = 2;
-
     static List<Case> cases() {
         List<Case> out = new ArrayList<>();
         Case cur = null;
@@ -111,7 +116,7 @@ final class Av1DecodeTileReconSupport {
         for (String line : golden().split("\n")) {
             String[] f = line.split(" ");
             if (f[0].equals("C")) {
-                if (cur != null && cur.ci() != EXCLUDED_NON_CONFORMANT_SKIP_CASE) {
+                if (cur != null) {
                     out.add(finish(cur, blocks));
                 }
                 cur = new Case(Integer.parseInt(f[1]), Integer.parseInt(f[2]),
@@ -124,7 +129,7 @@ final class Av1DecodeTileReconSupport {
                         Integer.parseInt(f[4])));
             }
         }
-        if (cur != null && cur.ci() != EXCLUDED_NON_CONFORMANT_SKIP_CASE) {
+        if (cur != null) {
             out.add(finish(cur, blocks));
         }
         return out;
