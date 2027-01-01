@@ -2,7 +2,7 @@
 
 # Status da Especificação
 
-**Versão:** 0.6.3 · **Data:** 06/09/2026 · **Re-sincronizado 17/09/2026** contra os SG-00x aplicados (`docs/bugs-and-gaps/specification-gaps.md`) e os fixes #322/#330.
+**Versão:** 1.0.0-RC-2 · **Data:** 06/09/2026 · **Re-sincronizado 17/09/2026** contra os SG-00x aplicados (`docs/bugs-and-gaps/specification-gaps.md`) e os fixes #322/#330 · **Re-sincronizado 01/01/2027 (MISSÃO 1.0 B1)** contra o gate de conformidade formal (`check_conformance_1_0.sh`, 107 casos travados), o contrato congelado da stdlib (`docs/stdlib/contracts.pt_BR.md`, 36 namespaces / 327 membros) e a linha 1.0.0-RC (known-bugs vivos 0).
 
 Classificação de cada feature da linguagem. **Nada aqui é "estável" por
 cortesia** — Stable exige semântica congelada (regra 0.2.6-beta) **e** teste
@@ -20,7 +20,7 @@ Target-specific · Unspecified · Planned**.
 | Parser recursive descent | Stable | `FunctionSyntaxTest`, `Parser` via E2E |
 | Semicolon opcional | Stable | probes + suíte |
 | Keywords (lista) | Stable | `Lexer.java:13-74` |
-| `sealed`/`permits` | **Ausente** (tokens mortos removidos do lexer; `sealed class S {}` → `PARSE010`) | `deadTokensGiveCleanLexerError` (SG-002) |
+| `sealed`/`permits` | **Stable** (modificador contextual antes de `class`/`record`/`interface`; `D-X5-SURFACE` X5.1, 21/09; `switch` exaustivo SEM080/SEM081) | `SealedTypeE2ETest`, conformidade `sealedswitch` |
 | `fn`/`fun`/`func` prefixo | **Stable** (rejeitado com `PARSE085`, SG-001 resolvido 06/09) | `FunctionSyntaxTest` (5 casos) |
 | Elvis `?:` (`a ?: b`) | **Stable** (D-ELVIS, #1108; precedência 0 right-assoc; esquerda avaliada 1x) | `ElvisOperatorE2ETest` (10, paridade JVM+JS) |
 
@@ -37,7 +37,7 @@ Target-specific · Unspecified · Planned**.
 | Deref `T?` sem narrowing | Stable — deref sem narrowing → `SEM049` | probe (SG-005) |
 | Subtipagem por herança | Stable — nominal; classe não relacionada → `SEM021` | probe (SG-009) |
 | Generics (erasure) | Stable | `KofMapSetTest`, `PackagesE2ETest` |
-| Variância (`? extends`) | **Ausente** — wildcard → `PARSE086` | probe (SG-007) |
+| Variância (`out`/`in`, apagada) e projeção no sítio de uso (`List<out T>`/`List<in T>`) | **Stable** (`D-X5-SURFACE` X5.3/X5.4, 21/09) | `TypeVarianceE2ETest`, `UseSiteVarianceE2ETest`, conformidade `variance`/`useproj` |
 | Bounds de type-var | **Planned/ausente** | nenhum |
 | Inferência de type-args de ctor | **Ausente** | nenhum |
 | Checagem de elem em `list.add`/`set`/`map.put` | Stable — tipo errado → `SEM056` | probe |
@@ -74,10 +74,10 @@ Target-specific · Unspecified · Planned**.
 | Cobertura de interface (classe concreta deve implementar) | Stable | `ImplementationChecker.checkInterfaceImplementation` `SEM043` (SG-015); `abstract` pode adiar, obrigação transitiva via supers abstratos (#322) |
 | Herança + override virtual | Stable | probes |
 | `private`/`protected` em compile-time — **métodos + campos**; escrita `final` | Stable | `SEM046`/`SEM065` (SG-013) |
-| `private`/`protected` em compile-time — **campos** | **Unspecified** (só runtime) | probe (SG-013) |
+| `private`/`protected` em campos — compile-time (SG-013 resolvido) | Stable | `FieldAccessControlTest` (`SEM046`/`SEM065`) |
 | `abstract` não-instanciável | Stable | `SEM041` (SG-017) |
 | Pattern matching (binding+destruturing) | Stable | `KofPatternMatchingTest` |
-| Pattern com guarda/aninhado | **Ausente** | nenhum (SG-014) |
+| Pattern com guarda | **Stable** (switch-expr com guarda, fix #199) | `GuardedPatternSwitchExprE2ETest`; patterns aninhados seguem **Ausente** (SG-014) |
 | Entity (ORM) | **Experimental** | `KofOrmE2ETest` |
 | Classes aninhadas | **Ausente** (erro de parse `SEM042`) | `nestedClassGivesCleanDiagnostic` (SG-016) |
 | Sobrecarga de operador | **Ausente** | nenhum |
@@ -103,7 +103,7 @@ Target-specific · Unspecified · Planned**.
 | Import ambíguo (não chuta) | Stable | `CompilerTypes:102` |
 | PKG002 (1 main) | Stable | probe |
 | Interop JVM (tipos Java) | **Target-specific** | `AndroidInteropE2ETest` |
-| FFI C (`extern "<lib>"`) | **Parcial** — JVM qualquer assinatura escalar, aridade livre, retornos `void`/`String` (18/09, `.18`); não-escalar = `FFI001` (**exceto a fatia JVM 3.8b: `record` por valor arg/retorno + `T[]` escalar→`ptr` ✅ 20–21/09**, `FfiStructE2ETest` 10/10, `FfiArrayE2ETest` 5/5); runner host JS = MESMA ABI escalar (3.6.F2/F3 ✅ 18/09, `FfiE2ETest` 16/16 byte-for-byte JVM↔JS), não-escalar = `FFI002`, browser = runtime R7; **Native = ABI escalar DIRETA em x86-64/riscv64/aarch64** (#431 fatias 1–2 ✅ 20/09, §369: link-by-use + `call sym@PLT`, sem `dlopen`; `FfiNativeE2ETest` 16/16 + `FfiNativeCrossE2ETest` 6/6 qemu), não-escalar/`library()` ausente = `FFI001` (R6, nunca silencioso), e **callbacks/upcalls bindam no Native x86-64 + cross riscv64/aarch64** (11/10, M1 unidade-4 — trampolim gerado; `FfiNativeCallbackE2ETest`; só callback cuja ABI menciona `String` (ARGUMENTO ou RETORNO) binda no Native x86-64 E no cross riscv64/aarch64 (M1 unidade-4, 11/10: o arg faz a ponte `char*`→`String` via `kof_ffi_from_cstr`; o retorno entrega ao C o `char*` do payload (obj+24) do String que o `invoke` produziu)); args numéricos são convertidos ao slot pela regra comum (§370/#549 ✅ 20/09, `FfiExternTypeConversionTest` 11/11 JVM/Native/host JS) |
+| FFI C (`extern "<lib>"`) | **Parcial** — JVM qualquer assinatura escalar, aridade livre, retornos `void`/`String` (18/09, `.18`); não-escalar = `FFI001` (**exceto a fatia JVM 3.8b: `record` por valor arg/retorno + `T[]` escalar→`ptr` ✅ 20–21/09**, `FfiStructE2ETest` 10/10, `FfiArrayE2ETest` 5/5); runner host JS = MESMA ABI escalar (3.6.F2/F3 ✅ 18/09, `FfiE2ETest` 16/16 byte-for-byte JVM↔JS), não-escalar = `FFI002`, browser = runtime R7; **Native = ABI escalar DIRETA em x86-64/riscv64/aarch64** (#431 fatias 1–2 ✅ 20/09, §369: link-by-use + `call sym@PLT`, sem `dlopen`; `FfiNativeE2ETest` 16/16 + `FfiNativeCrossE2ETest` 6/6 qemu), não-escalar/`library()` ausente = `FFI001` (R6, nunca silencioso), e **callbacks/upcalls bindam no Native x86-64 + cross riscv64/aarch64** (11/10, M1 unidade-4 — trampolim gerado; `FfiNativeCallbackE2ETest`; só callback cuja ABI menciona `String` (ARGUMENTO ou RETORNO) binda no Native x86-64 E no cross riscv64/aarch64 (M1 unidade-4, 11/10: o arg faz a ponte `char*`→`String` via `kof_ffi_from_cstr`; o retorno entrega ao C o `char*` do payload (obj+24) do String que o `invoke` produziu)); args numéricos são convertidos ao slot pela regra comum (§370/#549 ✅ 20/09, `FfiExternTypeConversionTest` 11/11 JVM/Native/host JS). Re-sincronizado 01/01/2027: structs por valor, callbacks, `Handle` opaco ('H') e arrays copiados de volta pousaram em JVM/Native/JS; formas não suportadas recusam FFI001/FFI002 por alvo (linha FFI de `docs/backend-parity.pt_BR.md`) |
 
 ### Concorrência
 | Feature | Status | Teste-evidência |
@@ -114,7 +114,7 @@ Target-specific · Unspecified · Planned**.
 | awaitTimeout | Stable | probe |
 | Channel | Stable | `KofConcurrency2Test` |
 | Modelo de memória | Definido — SC + 6 regras happens-before | `concurrency-memory-model.md` (SG-020) |
-| `spawn { lambda }` com handle | **Bug #29** | `known-bugs.md` |
+| `spawn { lambda }` com handle | **Stable** (bug 29 corrigido 06/09; known-bugs vivos 0 em 01/01/2027) | `SpawnE2ETest`, conformidade lote 3 (casos spawn/await) |
 
 ### Exceções
 | Feature | Status | Teste-evidência |
@@ -132,36 +132,43 @@ Target-specific · Unspecified · Planned**.
 | string methods | Stable | `StringMethodRegistry` |
 | http / web / db / orm / cache / mq / time / scheduler / log / config / security / validation / observability / ui / media / process | **Experimental** | E2E por área |
 | `rng` (namespace embutido: `seed`/`int`/`boolean`/`double`/`string`) | **Experimental** — JVM+JS+NATIVE x86_64+ANDROID (ANDROID reusa o runtime JVM, issue #777); cross riscv64/aarch64 gap `RNG001` (honesto, R6); mesma seed ⇒ mesma sequência em todo backend | `KofRngTest` (12): `deterministicJvm/JsMatchesOracle`, `jvmJsParity`, `reseedRestartsSequence{Jvm,Js}`, `contractJvm/Js`, `jvmNativeParityFullFace`, `nativeMatchesOracle`, `contractNative`, `crossStaysHonestGap`, `androidMatchesOracle` |
-| Map/Set com type-arg de classe | **Bug #33** | `known-bugs.md` |
+| Map/Set com type-arg de classe/record | **Stable** (record em coleção por conteúdo; §104b fechado; known-bugs vivos 0) | `ConformanceMatrixTest` (`collprint`/`map`/`setdedup`), fechamento §104b em `known-bugs.md` |
 
 ---
 
 ## 2. Conformance — o que impede uma definição rigorosa hoje
 
 Uma definição de conformidade (aceitar válidos, rejeitar inválidos, preservar
-significado) **não pode ser rigorosa** enquanto existirem:
+significado) agora é **travada por mecanismo** para a superfície 1.0:
 
-1. **Regras Unspecified** ainda listadas acima (ex.: `private`/`protected` em
-   **campos**, ordem de `Map`/`Set`) — a fila SG-00x fora isso está resolvida ou
-   aplicada (subtipagem, null-deref, modelo de memória, classes aninhadas,
-   sobrecarga top-level, exit code de `main`, …).
+- **Gate de conformidade formal:** `scripts/check_conformance_1_0.sh` (rc=0 em
+  01/01/2027) junta a matriz (`docs/bugs-and-gaps/conformance-matrix.pt_BR.md`,
+  5 lotes, 107 casos nomeados, cada um travado em `ConformanceMatrixTest`) com
+  a contabilidade de residuais: toda célula nomeia seu caso, todo caso nomeado
+  é travado por teste, toda célula PARTIAL/UNSUPPORTED leva ref nomeada, e a
+  suíte golden `tests/run-golden.sh` roda 90 casos × 4 alvos.
+- **Contrato da superfície da stdlib:** `docs/stdlib/contracts.pt_BR.md` congela
+  os 36 namespaces / 327 membros / 319 assinaturas gravadas com digest canônico
+  travado por `StdlibContractTest`; paridade catálogo ↔ typer/dispatcher é
+  travada por `StdCatalogTest` + `StdCatalogSignaturesTest`.
+- **Só residuais nomeados:** toda face não implementada reporta código de
+  diagnóstico ou ref de known-bugs/decisão (known-bugs vivos 0 em 01/01/2027);
+  sem fallback silencioso.
+
+O que segue intelectualmente aberto (limites honestos, não defeitos):
+
+1. **Gramática extrativa:** a gramática daqui é extraída do parser, não uma
+   gramática formal normativa que decide pertencimento a priori.
 2. **Regras Implementation-defined** que vazam para comportamento observável
    (`bool→int`=1/0, `val` não-imutável, ordem de avaliação de `x++` em
    expressão, layout de slots).
-3. **Divergências Target-specific** não formalizadas (short-circuit JS,
-   representação de exceção, GC, FP extremo, ordem de Map).
-4. **Bugs abertos** que fazem o comportamento real divergir do previsto
-   (#29 spawn-handle, #33 Map/Set emit).
-5. **Ausência de um oráculo de "programa válido"**: sem a gramática formal
-   *normativa* (a daqui é *extrativa*), não há como dizer se um programa que o
-   parser aceita *deveria* ser aceito.
-
-**Caminho para conformance** (recomendação, não implementada):
-- Fechar os SG-00x (decidir cada Unspecified).
-- Congelar a gramática EBNF como normativa (não só extrativa).
-- Extrair os testes E2E por target num *conformance suite* com expected
-  outputs por regra (não por arquivo).
-- Definir um perfil de conformidade mínimo (núcleo estável) vs experimental.
+3. **Características de runtime Target-specific** não formalizadas
+   (short-circuit JS, representação de exceção, GC, FP extremo, ordem de Map)
+   são documentadas por alvo (`docs/backend-parity.pt_BR.md`), não derivadas
+   da referência.
+4. Qualquer questão semântica *Unspecified* restante precisa de decisão da
+   mantenedora (semântica congelada); nenhuma fica listada nesta referência
+   após o fechamento do SG-013 (campos).
 
 ---
 
@@ -169,14 +176,20 @@ significado) **não pode ser rigorosa** enquanto existirem:
 
 - **Stable**: núcleo (sintaxe, tipos primitivos, widening, nullability básica,
   generics erasure, `==`, funções, closures, classes/records/enums/interfaces,
-  controle de fluxo, pacotes/imports, concorrência básica, exceções, json,
-  collections).
-- **Experimental**: stdlib de domínio (http/web/db/orm/ui/media/…).
+  `sealed` + `switch` exaustivo, variância `out`/`in` + projeção no sítio de
+  uso, elvis `?:`, patterns com guarda, checagem compile-time de
+  `private`/`protected` em métodos e campos, controle de fluxo,
+  pacotes/imports, concorrência básica, exceções, json, collections); a
+  superfície pública da stdlib é congelada por `docs/stdlib/contracts.pt_BR.md`
+  (36 namespaces / 327 membros).
+- **Experimental**: semântica da stdlib de domínio além do contrato congelado
+  (http/web/db/orm/ui/media/…; gaps por alvo em `docs/backend-parity.pt_BR.md`).
 - **Implementation-defined**: `bool→numérico`, `val`, layout de frames,
   mecanismo de spawn.
 - **Target-specific**: GC, FP extremo, exceção (representação), short-circuit
   JS, interop (só JVM), ordem de Map.
-- **Unspecified**: 1 ponto — `private`/`protected` em **campos** (SG-013); o
-  resto de SG-002–SG-020 está resolvido/aplicado.
-- **Planned/Ausente**: bounds de type-var, sobrecarga de operador, labeled
-  break, `~`, ternário, range, macros, traits, type alias.
+- **Unspecified**: nenhum listado após o fechamento do SG-013 (campos); novas
+  questões semânticas exigem decisão da mantenedora (semântica congelada).
+- **Planned/Ausente**: bounds de type-var, sobrecarga de operador, patterns
+  aninhados, labeled break, `~`, ternário, range, macros, traits, type alias,
+  classes aninhadas.
