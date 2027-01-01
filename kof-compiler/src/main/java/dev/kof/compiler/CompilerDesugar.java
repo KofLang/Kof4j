@@ -82,7 +82,7 @@ public final class CompilerDesugar {
                 }
                 withHarness.add(d);
             }
-            withHarness.add(TestHarnessBuilder.build(harnessEntries, currentSourceName,
+            withHarness.addAll(TestHarnessBuilder.build(harnessEntries, currentSourceName,
                     setupName, teardownName, System.getProperty("kof.test.tag"),
                     beforeAllName, afterAllName));
             decls = withHarness;
