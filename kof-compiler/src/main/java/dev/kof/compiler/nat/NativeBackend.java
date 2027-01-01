@@ -334,13 +334,10 @@ public class NativeBackend implements Backend {
                                     || kc.methodName().equals("kof_shell_pipeline"))) {
                             usesProcess = true;
                         }
-                        if (op instanceof KofCall kc && (kc.methodName().equals("kof_math_pow")
-                                    || kc.methodName().equals("kof_math_log")
-                                    || kc.methodName().equals("kof_math_exp"))) {
-                            // R2: unico caminho ao shim libm. MATH-LOG-EXP
-                            // (07/11): log/exp entram pelo MESMO flag — o
-                            // shim chama log@PLT/exp@PLT e o `-lm` por uso
-                            // (NativeCrossLink.LIBM_SYMBOLS ja os lista).
+                        if (op instanceof KofCall kc && NativeMathLibm.needsLibm(kc.methodName())) {
+                            // R2: unico caminho aos shims libm (pow/log/exp e,
+                            // desde a MATH-TRIG 01/01/2027, a trig) — o `-lm`
+                            // por uso (NativeCrossLink.LIBM_SYMBOLS ja os lista).
                             usesPow = true;
                         }
                         if (op instanceof KofCall kc && kc.methodName().startsWith("kof_db_")) {

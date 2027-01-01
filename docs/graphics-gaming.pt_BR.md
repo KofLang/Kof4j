@@ -188,7 +188,8 @@ quê*, backend decide *como* (batching/atlas/command-buffer/ordem/cache/upload o
   registra nada) + `libs/game/Trig.kf` (`trigSin`/`trigCos` em Kof puro,
   Taylor até x^13 — `math.sin`/`math.cos` não tinham símbolos Native,
   `known-bugs` §621, ✅ CORRIGIDO 07/10 pela lane native-backend com um gate
-  honesto `MATH001`, então a lib segue usando zero trig de backend). Refs entre
+  honesto `MATH001` — a lib mantém a própria trig pela determinismo, e desde
+  a MATH-TRIG (01/01/2027) `math.sin`/`math.cos` também rodam em todo alvo nativo). Refs entre
   arquivos do mesmo pacote exigem `import` explícito (medido: `import
   game.Draw` / `import game.Trig` dentro do `Sprite.kf`, precedente
   `Window.kf` → `game.Clock`). Prova: `GameSpriteE2ETest` **14/14**

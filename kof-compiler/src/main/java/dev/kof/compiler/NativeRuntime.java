@@ -57,6 +57,7 @@ import dev.kof.compiler.runtime.RuntimeMap;
 import dev.kof.compiler.runtime.RuntimeMemory;
 import dev.kof.compiler.runtime.RuntimeMath;
 import dev.kof.compiler.runtime.RuntimeMathD;
+import dev.kof.compiler.runtime.RuntimeMathTrig;
 import dev.kof.compiler.runtime.RuntimeStrings;
 import dev.kof.compiler.runtime.RuntimeMisc;
 import dev.kof.compiler.runtime.RuntimeMq;
@@ -307,6 +308,7 @@ public final class NativeRuntime {
         RuntimeMath.emit(sb);
         RuntimeMathD.emit(sb);   // MATH-D #1169: SSE/x86-64 only — the cross
                                  // refuses these seven with MATH001 (KofMath.supportedOn)
+        RuntimeMathTrig.emit(sb); // MATH-TRIG (01/01/2027): sin/cos/... libm shims + toRadians/Degrees
         RuntimeStrings.emit(sb);
         RuntimeExpr.emit(sb);      // Kof.expr (D-KOF-EXPR fatia 6): as classes
                                   // de caractere + a leitura de ponto de código

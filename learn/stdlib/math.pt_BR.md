@@ -45,6 +45,6 @@ math.parseIntOrDefault("x", 0) // 0 — never throws
 ```
 ```
 
-> Paridade: `MATH001` on the riscv64/aarch64 static cross (`pow` only) — ledger row 10.
+> Paridade: todo alvo roda a superfície math completa — desde a MATH-TRIG (01/01/2027) a trig e `toRadians`/`toDegrees` rodam em todo alvo nativo também (`pow`/`log`/`exp` e trig por shims libm ligados por uso; `toRadians`/`toDegrees` pelas constantes do JDK).
 
 **Veja também:** [39 — Standard Library universal](../39-stdlib.pt_BR.md) — a história completa e a tabela honesta de paridade.

@@ -169,19 +169,14 @@ public final class KofMath {
     }
 
     /**
-     * Funções cujo símbolo de runtime NÃO existe em nenhum alvo nativo: o
-     * typer as aceita, mas o emissor nativo baixa para um `kof_math_*` sem
-     * definição e o link morre como `COMP001` mal-rotulado (known-bugs §621).
-     * Nenhuma delas tem implementação SSE/asm própria (diferente de
-     * `sqrt`/`lerp`/`roundTo`, que usam instruções IEEE) e o cross não liga
-     * libm por decisão da lane nat (golden byte-idêntico; a libm difere por
-     * 1 ulp do JVM/JS — o mesmo motivo do `Trig.kf` puro em `kof.game`).
-     * Recusa honesta MATH001 (R6) em vez de um `COMP001` enganoso.
+     * MATH-TRIG (01/01/2027, MISSÃO 1.0 A12): a trig do nativo está COMPLETA —
+     * {@code sin/cos/tan/asin/acos/atan/atan2} por shim libm (x86
+     * {@code RuntimeMathTrig}, cross {@code NativeRiscvAsmMathTrig}; {@code -lm}
+     * por uso, o mesmo caminho do pow/log/exp) e {@code toRadians/toDegrees}
+     * por multiplicação SSE/f-mul com as constantes arredondadas do JDK 25.
+     * O antigo {@code NATIVE_MISSING}/MATH001 (known-bugs §621) sumiu: já não
+     * há função {@code kof.math} sem símbolo em alvo nativo.
      */
-    private static final java.util.Set<String> NATIVE_MISSING = java.util.Set.of(
-            "kof_math_sin", "kof_math_cos", "kof_math_tan",
-            "kof_math_asin", "kof_math_acos", "kof_math_atan", "kof_math_atan2",
-            "kof_math_toRadians", "kof_math_toDegrees");
     // MATH-D (16/11, #1169): as sete double estão implementadas no asm
     // **x86-64 apenas** (`RuntimeMathD`: andpd/roundsd/minsd/maxsd, a cadeia
     // branchy exata do JDK no clamp/sign; o `dclamp` teve um branch INVERTIDO
@@ -203,14 +198,12 @@ public final class KofMath {
      * com MATH001 no typer; JVM/JS/Script seguem suportados. */
     static boolean supportedOn(String function, Target target) {
         // row 10 (27/09, D-DECISION-BATCH-2709B #3): pow roda tambem no cross
-        // (shim kof_math_pow -> pow@PLT; -lm por uso). MATH001 fica reservado.
-        if (target.isNative() && NATIVE_MISSING.contains(function)) return false;
-        // #1169 (medido 16/11, o probe de paridade desta lane): as sete MATH-D
-        // estão implementadas SÓ no x86-64 (`RuntimeMathD`, asm SSE) e o
-        // #1169 (16/11): as sete MATH-D agora TÊM o asm cross (a fatia B32
-        // do riscv64 — feq/fle/fgt/fcvtd, a cadeia branchy exata do JDK — e
-        // o aarch64 herda via o tradutor, os mnemônicos todos cobertos). A
-        // recusa POR TARGET fica reservada à trig (§621).
+        // (shim kof_math_pow -> pow@PLT; -lm por uso).
+        // #1169 (16/11): as sete MATH-D têm o asm cross (B32 do riscv64; o
+        // aarch64 herda via o tradutor).
+        // MATH-TRIG (01/01/2027): a trig do nativo foi implementada (libm por
+        // uso + constantes do JDK) — a recusa MATH001 saiu; toda função de
+        // kof.math roda em todo alvo que compila kof.math.
         return true;
     }
 

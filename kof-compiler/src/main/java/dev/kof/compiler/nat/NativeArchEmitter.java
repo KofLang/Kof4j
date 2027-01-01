@@ -226,7 +226,10 @@ final class NativeArchEmitter {
         boolean libm = NativeCrossLink.needsLibm(prunedRiscv);
         // §545: spawn usa `_dl_allocate_tls` (loader) para o tp do worker —
         // só existe no link dinâmico, então um programa com spawn força -lc.
-        boolean dynamic = sqlite || ffi || usesSpawn || NativeCrossLink.needsLibc(prunedRiscv);
+        // MATH-TRIG (01/01/2027): libm também força o link dinâmico (o -lm
+        // só entra em ldArgs quando dynamic=true) — antes só pow/sqrt estavam
+        // em LIBC_SYMBOLS e log/exp/sin... ficavam de fora (link abortava).
+        boolean dynamic = sqlite || ffi || libm || usesSpawn || NativeCrossLink.needsLibc(prunedRiscv);
         String sysroot = NativeCrossLink.sysrootFor("riscv64",
                 new java.util.ArrayList<>(nb.ffiLibs));
         if (dynamic && sysroot == null) {
@@ -464,7 +467,8 @@ final class NativeArchEmitter {
         boolean ffi = !nb.ffiLibs.isEmpty();
         boolean libm = NativeCrossLink.needsLibm(prunedRiscv);
         // §545: idem riscv — spawn usa `_dl_allocate_tls`, só no dinâmico.
-        boolean dynamic = sqlite || ffi || usesSpawnA || NativeCrossLink.needsLibc(prunedRiscv);
+        // MATH-TRIG (01/01/2027): idem riscv — libm entra no dinâmico p/ o -lm.
+        boolean dynamic = sqlite || ffi || libm || usesSpawnA || NativeCrossLink.needsLibc(prunedRiscv);
         String sysroot = NativeCrossLink.sysrootFor("aarch64",
                 new java.util.ArrayList<>(nb.ffiLibs));
         if (sqlite && !NativeCrossLink.sqliteAvailable("aarch64")) {

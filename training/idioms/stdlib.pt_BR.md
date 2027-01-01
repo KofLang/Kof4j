@@ -19,7 +19,7 @@ math.clamp(v, lo, hi)      // hi < lo => comportamento de swap NÃO garantido: v
 math.abs(x)  math.sign(x)
 math.min(a, b)  math.max(a, b)     // aritmético; ≠ validation.min/max (predicado de tamanho)
 math.isEven(x) math.isOdd(x) math.isPositive(x) math.isNegative(x) math.isZero(x)
-math.sqrt(2.0)                          // Double; -1.0 => NaN (IEEE); riscv/aarch = MATH001
+math.sqrt(2.0)                          // Double; -1.0 => NaN (IEEE); roda em todo alvo
 math.lerp(0.0, 10.0, 0.5)               // a + (b - a) * t — interpolação linear (S1b.1)
 math.percentage(3.0, 4.0)               // 75.0; total == 0 => NaN (nunca lança) (S1b.1)
 math.isInteger(4.0)                     // true; 4.5/NaN/Inf => false (S1b.1)
@@ -32,11 +32,13 @@ Double: `math.sqrt(x)` (S1b) + `lerp`/`percentage`/`isInteger`/`isDecimal`
 (S1b.1, 10/09 — escalares **puros** Double, sem libm) + `roundTo(value, decimals)`
 (S1b.3, 14/09 — meio-para-longe-do-zero por escala decimal determinística, sem
 libm; `decimals` é `Int`, pode ser negativo; contrato aritmético:
-`roundTo(2.675,2)==2.68`) existem em JVM/Script/JS/x86; NaN em <0 = IEEE;
-riscv64/aarch64 = `MATH001` só no `pow` (o resto roda sob qemu). Os args são
+`roundTo(2.675,2)==2.68`) existem em todo alvo; NaN em <0 = IEEE. Os args são
 **Double explícitos** — `math.lerp(0, 10, 0.5)` (Int) **não** compila (SEM025;
-sem widening silencioso). `pow` está implementado no x86 (libm) mas é `MATH001`
-no cross (sem link libm).
+sem widening silencioso). `pow`/`log`/`exp` e a trig (`sin`/`cos`/`tan`/`asin`/
+`acos`/`atan`/`atan2`) rodam em todo alvo nativo: shims libm ligados por uso
+(x86 `RuntimeMathTrig`, cross `NativeRiscvAsmMathTrig`); `toRadians`/`toDegrees`
+usam as constantes do JDK (sem libm, bit-idêntico ao JVM). Valores libm podem
+diferir do JDK em 1 ulp — os testes de math afirmam por intervalo.
 
 ## strings — predicados e conversores (S2)
 
@@ -362,7 +364,7 @@ legada, nao o modelo do que sera promovido.
 | uuid.isUuid (forma 8-4-4-4-12; version/variant não verificadas) | ✅ | ✅ | ✅ (B25, UUID001 fechado no merge beta→main 10/09) | ✅ |
 | math.sqrt (S1b — primeiro Double; NaN em <0 = IEEE) | ✅ | ✅ | ✅ (B32 `fsqrt.d`; MATH001 fechado 11/09) | ✅ |
 | math.lerp/percentage/isInteger/isDecimal/roundTo (S1b.1/S1b.3 — SSE2 puro, sem libm) | ✅ | ✅ | ✅ (B32; MATH001 fechado 11/09) | ✅ |
-| math.pow (S1b.2 — libm `pow@PLT` + `-lm` no x86) | ✅ | ✅ | ❌ `MATH001` (cross estático sem libc) | ✅ |
+| math.pow/log/exp (libm por uso) + trig (MATH-TRIG 01/01/2027) | ✅ | ✅ | ✅ (shims x86 + cross `NativeRiscvAsmMathTrig`, `-lm` por uso; `toRadians`/`toDegrees` constantes do JDK) | ✅ |
 | random.randomInt/randomBoolean/randomString (face beta S10a/b) | ✅ | ✅ | ✅ (B27/B28, getrandom/lemire) | ✅ |
 | random.double/boolean/int/hex (face main S10) | ✅ | ✅ | ✅ (B27) | ✅ |
 | faces novas de `time.*` (todayIso/addDays/diffDays/hoursBetween/iso parse-format/sleep/now/interval) | ✅ JVM (medido 19/09, `StdlibIdiomsCompileTest`); interpretador: datas ✅ (paridade X8), relógio ⏳ | ✅ x86 (medido 19/09) | ✅ cross (B33; linha 8 fechada 25/09 — `KofTimeE2ETest` 44/44) | ✅ (medido 19/09) |

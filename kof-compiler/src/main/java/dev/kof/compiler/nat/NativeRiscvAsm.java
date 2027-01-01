@@ -84,6 +84,10 @@ public final class NativeRiscvAsm {
                 // MATH-LOG-EXP (07/11): log/exp no cross — peca PROPRIA (libm)
                 // pelo mesmo motivo do pow: a poda mantem libm-free quem nao usa.
                 .append(NativeRiscvAsmMathLogExp.RISCV_ASM_MATH_LOG_EXP)
+                // MATH-TRIG (01/01/2027, MISSÃO 1.0 A12): sin/cos/tan/asin/acos/
+                // atan/atan2 (libm) + toRadians/toDegrees (const do JDK) — peça
+                // PRÓPRIA (libm) pelo mesmo motivo do pow/log/exp.
+                .append(NativeRiscvAsmMathTrig.RISCV_ASM_MATH_TRIG)
                 .append(NativeRiscvAsmRtB33.RISCV_RUNTIME_ASM_B_33)
                 .append(NativeRiscvAsmRtB34.RISCV_RUNTIME_ASM_B_34)
                 .append(NativeRiscvAsmRtB35.RISCV_RUNTIME_ASM_B_35)

@@ -443,24 +443,18 @@ class KofMathTest extends KofMathSupport {
         runJs(tmp, TRIG_SRC, TRIG_OUT);
     }
 
-    // §621: trig type-checks everywhere but has no native runtime symbol, so a
-    // native build died at ld with a mislabeled COMP001. The typer must refuse
-    // it honestly with MATH001 on EVERY native target, never the link failure.
+    // MATH-TRIG (01/01/2027, MISSÃO 1.0 A12): a trig deixou de ser MATH001 no
+    // nativo — shims libm (x86 RuntimeMathTrig, cross NativeRiscvAsmMathTrig;
+    // -lm por uso) + toRadians/toDegrees pelas constantes do JDK. O golden
+    // TRIG_OUT (identidades exatas) é byte-idêntico nos 3 nativos e no JVM.
     @Test
-    void trigRefusedHonestlyOnNative(@TempDir Path tmp) throws Exception {
-        Path file = tmp.resolve("Trig.kf");
-        Files.writeString(file, TRIG_SRC);
-        for (Target t : new Target[]{
-                Target.NATIVE, Target.NATIVE_RISCV64, Target.NATIVE_AARCH64}) {
-            CompilationResult result = driver.compile(file,
-                    tmp.resolve("out-" + t + "-" + System.nanoTime()), t);
-            assertFalse(result.success(), t + ": trig deve ser recusada no nativo");
-            String diag = result.diagnostics().getDiagnostics().toString();
-            assertTrue(diag.contains("MATH001"),
-                    t + ": diagnóstico deve ser MATH001, foi: " + diag);
-            assertFalse(diag.contains("COMP001"),
-                    t + ": nunca o COMP001 mal-rotulado: " + diag);
-        }
+    void trigNative(@TempDir Path tmp) throws Exception {
+        runNative(tmp, TRIG_SRC, TRIG_OUT);
+    }
+
+    @Test
+    void trigCrossArch(@TempDir Path tmp) throws Exception {
+        forCrossArch(tmp, TRIG_SRC, TRIG_OUT);
     }
 
     // §621 boundary: the functions WITH a native symbol keep working — the gate

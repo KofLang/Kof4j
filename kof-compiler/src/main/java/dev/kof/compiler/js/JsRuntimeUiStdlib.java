@@ -32,8 +32,8 @@ final class JsRuntimeUiStdlib {
             export function kofMathAcos(v) { return Math.acos(v); }
             export function kofMathAtan(v) { return Math.atan(v); }
             export function kofMathAtan2(y, x) { return Math.atan2(y, x); }
-            export function kofMathToRadians(v) { return v * Math.PI / 180; }
-            export function kofMathToDegrees(v) { return v * 180 / Math.PI; }
+            export function kofMathToRadians(v) { return v * 0.017453292519943295; }
+            export function kofMathToDegrees(v) { return v * 57.29577951308232; }
             export function kofMathPi() { return Math.PI; }
             export function kofMathE() { return Math.E; }
             export function kofMathTau() { return 2 * Math.PI; }

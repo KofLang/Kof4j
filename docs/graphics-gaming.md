@@ -205,9 +205,10 @@ backend decides *how* (batching/atlas/command-buffer/order/cache/upload hidden).
   caller-supplied delta, `draw(queue)`) + `libs/game/Draw.kf` (`DrawCmd`
   record + ordered `DrawList`: `draw/clear/size/commandAt`, invisible draws
   record nothing) + `libs/game/Trig.kf` (pure-Kof `trigSin`/`trigCos`,
-  Taylor through x^13 — `math.sin`/`math.cos` had no Native symbols,
-  `known-bugs` §621, ✅ FIXED 07/10 by the native-backend lane with an honest
-  `MATH001` gate, so the lib still uses zero backend trig). Cross-file same-
+  Taylor through x^13 — written while `math.sin`/`math.cos` had no Native
+  symbols (`known-bugs` §621); the lib keeps its own trig for determinism,
+  and since MATH-TRIG (01/01/2027) `math.sin`/`math.cos` also run on every
+  Native target). Cross-file same-
   package refs need an explicit `import` (measured: `import game.Draw` /
   `import game.Trig` inside `Sprite.kf`, the `Window.kf` → `game.Clock`
   precedent). Proof: `GameSpriteE2ETest` **14/14** (transform + animation +
