@@ -15,10 +15,17 @@ package stats
 // twice, which is honest and costs one extra draw). exponential() is the
 // inverse-CDF transform -ln(1-u)/rate.
 //
+// poisson() (Knuth's multiplication method) and geometric() (inverse-CDF)
+// close the discrete family (MISSÃO 1.0 A10, 01/01/2027) — no new primitive.
+//
 // Refusals (honest diagnostics, never a silent 0):
 //   STATS003 — uniform requires min < max
 //   STATS004 — bernoulli requires 0 <= p <= 1
 //   STATS005 — binomial requires n >= 0
+//   STATS006 — normal requires stddev > 0
+//   STATS007 — exponential requires rate > 0
+//   STATS008 — poisson requires 0 <= lambda <= 700 (exp(-lambda) underflow bound)
+//   STATS009 — geometric requires 0 < p <= 1 (and a result inside the Int range)
 //
 // uniform returns [min, max) (the half-open interval inherits random.double's
 // contract). bernoulli's edges are exact: p = 0 is always false, p = 1 is
@@ -87,4 +94,51 @@ Double exponential(Double rate) {
     var u = random.double()
     // 1-u is in (0,1]; log(1) = 0 is fine, log(0) cannot happen since u < 1.
     return -math.log(1.0 - u) / rate
+}
+
+// poisson — the count of events in a unit interval with mean lambda, by
+// Knuth's multiplication method: multiply uniforms while the product stays
+// above exp(-lambda). lambda = 0 is the point mass at 0. The upper bound 700
+// is where exp(-lambda) underflows to 0 in IEEE double (the loop would not
+// terminate with a positive limit) — refused by name, never a hang.
+Int poisson(Double lambda) {
+    if (lambda < 0.0 || lambda > 700.0) {
+        throw "STATS008: poisson requires 0 <= lambda <= 700"
+    }
+    if (lambda == 0.0) {
+        return 0
+    }
+    var limit = math.exp(-lambda)
+    var p = 1.0
+    var k = 0
+    var go = true
+    while (go) {
+        k = k + 1
+        p = p * random.double()
+        if (p <= limit) {
+            go = false
+        }
+    }
+    return k - 1
+}
+
+// geometric — the number of trials up to and including the FIRST success
+// (support {1, 2, ...}) with success probability p, by the inverse CDF:
+// k = floor(ln(1 - u) / ln(1 - p)) + 1. p = 1 is the certain first trial.
+// p <= 0 or p > 1 refuses STATS009; a p so small the draw would exceed the
+// Int range (ratio > 2e9) refuses by the same code instead of truncating.
+Int geometric(Double p) {
+    if (p <= 0.0 || p > 1.0) {
+        throw "STATS009: geometric requires 0 < p <= 1"
+    }
+    if (p == 1.0) {
+        return 1
+    }
+    var u = random.double()
+    var ratio = math.log(1.0 - u) / math.log(1.0 - p)
+    if (ratio > 2000000000.0) {
+        throw "STATS009: geometric requires p large enough for an Int result"
+    }
+    var k = math.floor(ratio) as Int
+    return 1 + k
 }

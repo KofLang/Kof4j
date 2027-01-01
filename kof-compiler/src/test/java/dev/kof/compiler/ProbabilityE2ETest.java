@@ -132,13 +132,65 @@ class ProbabilityE2ETest implements LibraryInstallSupport {
                 } catch (String e) {
                     println(e.contains("STATS007"))
                 }
+                println(poisson(0.0))
+                println(geometric(1.0))
+                var psum = 0.0
+                var pi = 0
+                while (pi < 3000) {
+                    psum = psum + poisson(4.0)
+                    pi = pi + 1
+                }
+                var pmean = psum / 3000.0
+                if (pmean > 3.7 && pmean < 4.3) {
+                    println("poisson-ok")
+                } else {
+                    println("poisson-bad")
+                }
+                var gsum = 0.0
+                var gi = 0
+                while (gi < 6000) {
+                    gsum = gsum + geometric(0.25)
+                    gi = gi + 1
+                }
+                var gmean = gsum / 6000.0
+                if (gmean > 3.7 && gmean < 4.3) {
+                    println("geom-ok")
+                } else {
+                    println("geom-bad")
+                }
+                var gb = geometric(0.5)
+                if (gb >= 1 && gb <= 12) {
+                    println("geom-bound-ok")
+                } else {
+                    println("geom-bound-bad")
+                }
+                try {
+                    poisson(-1.0)
+                } catch (String e) {
+                    println(e.contains("STATS008"))
+                }
+                try {
+                    poisson(701.0)
+                } catch (String e) {
+                    println(e.contains("STATS008"))
+                }
+                try {
+                    geometric(0.0)
+                } catch (String e) {
+                    println(e.contains("STATS009"))
+                }
+                try {
+                    geometric(1.5)
+                } catch (String e) {
+                    println(e.contains("STATS009"))
+                }
             }
             """;
 
     // The two deterministic bernoulli edges print exactly; every statistical
     // face answers through a wide interval token; the three refusals print
     // their own STATS code match. 15 tokens, all deterministic.
-    private static final String EXPECTED = "bound-ok\nmean-ok\nfalse\ntrue\nfreq-ok\nbinom-ok\nedge0-ok\ntrue\ntrue\ntrue\nnormal-ok\nexp-ok\ntrue\ntrue";
+    private static final String EXPECTED = "bound-ok\nmean-ok\nfalse\ntrue\nfreq-ok\nbinom-ok\nedge0-ok\ntrue\ntrue\ntrue\nnormal-ok\nexp-ok\ntrue\ntrue\n0\n1\npoisson-ok\ngeom-ok\ngeom-bound-ok\ntrue\ntrue\ntrue\ntrue";
 
     private <T> T withLibrary(Path root, CheckedSupplier<T> action) throws Exception {
         copyLibrary(root.resolve("kof-install/lib/kof-libs"));
