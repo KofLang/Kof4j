@@ -43,6 +43,7 @@ class PcapNextExDeadE2ETest implements LibraryInstallSupport {
     private static final String EXPECTED = "true";
 
     private void compileAndRun(Path root, Target target) throws Exception {
+        NativeLibraryAvailability.assumePresent(this.getClass().getSimpleName(), "pcap");
         Files.writeString(root.resolve("Main.kf"), PROBE);
         Path out = root.resolve("out-" + target.name().toLowerCase());
         CompilationResult r = withLibrary(root,
@@ -58,6 +59,13 @@ class PcapNextExDeadE2ETest implements LibraryInstallSupport {
             Process p = pb.start();
             p.getInputStream().transferTo(baos);
             assertEquals(0, p.waitFor(), target + " exit, output: "
+                    + baos.toString(java.nio.charset.StandardCharsets.UTF_8));
+        } else if (target == Target.JS) {
+            // A9 (01/01/2027): the JS host bridge (GraalJS + FFM) carries the
+            // opaque Handle as a host object — same pcap_t pointer chain.
+            int ec = dev.kof.runtime.KofJsRunner.run(out.resolve("Default.mjs"), baos,
+                    new java.io.ByteArrayInputStream(new byte[0]), baos);
+            assertEquals(0, ec, target + " exit, output: "
                     + baos.toString(java.nio.charset.StandardCharsets.UTF_8));
         } else {
             Path bin = out.resolve("Default/Main");
@@ -95,5 +103,10 @@ class PcapNextExDeadE2ETest implements LibraryInstallSupport {
     @Test
     void nextExDeadNativeX86(@TempDir Path root) throws Exception {
         compileAndRun(root, Target.NATIVE);
+    }
+
+    @Test
+    void nextExDeadJs(@TempDir Path root) throws Exception {
+        compileAndRun(root, Target.JS);
     }
 }

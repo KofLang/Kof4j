@@ -20,8 +20,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * ciclo COMPLETO (o slot sai null, a C escreve, o Handle volta, o valor é
  * lido através dele, o free fecha). Oráculo regra 5: o MESMO fonte roda no
  * JVM, no nativo x86-64 e nos dois cross sob qemu — saídas byte-a-byte
- * iguais. O JS fica FORA (o 'H' escalar já é a recusa nomeada — o 'PH'
- * segue a mesma). Sem toolchain → skip honesto, nunca falso-verde.
+ * iguais. A9 (01/01/2027): o JS TAMBEM roda — o bridge do host (GraalJS +
+ * FFM) carrega o Handle como host object (MemorySegment) e o 'PH' como array
+ * de endereços com copy-back; golden idêntico aos demais alvos. Sem toolchain
+ * → skip honesto, nunca falso-verde.
  */
 class FfiOutParamHandleE2ETest {
 
@@ -172,5 +174,24 @@ class FfiOutParamHandleE2ETest {
             assertEquals(EXPECTED, runQemu(arch, out, dir),
                     arch + " golden (Handle[] out-param sob qemu)");
         }
+    }
+
+    @Test
+    void outParamHandleOnJs(@TempDir Path dir) throws Exception {
+        // A9 (01/01/2027): the JS face of the opaque Handle + the borrowed
+        // Handle[] out-param — the host bridge (GraalJS + FFM) carries the
+        // segment as a host object; golden byte-identical to the JVM face.
+        Path hostSo = buildLib(dir, "NATIVE");
+        Path src = dir.resolve("outparam-js.kf");
+        Files.writeString(src, KOF_SRC.formatted(hostSo, hostSo));
+        Path out = dir.resolve("out-outparam-js");
+        CompilationResult r = driver.compile(src, out, Target.JS);
+        assertTrue(r.success(), "JS compile: " + r.diagnostics().getDiagnostics());
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int ec = dev.kof.runtime.KofJsRunner.run(out.resolve("Default.mjs"), baos,
+                new java.io.ByteArrayInputStream(new byte[0]), baos);
+        assertEquals(0, ec, "JS exit, output: " + baos.toString(StandardCharsets.UTF_8));
+        assertEquals(EXPECTED, baos.toString(StandardCharsets.UTF_8).replace("\r\n", "\n").trim(),
+                "JS golden (Handle[] out-param through the host FFM bridge)");
     }
 }

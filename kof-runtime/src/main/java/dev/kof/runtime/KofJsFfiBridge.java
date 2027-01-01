@@ -61,7 +61,49 @@ public final class KofJsFfiBridge {
         if (lib == null || lib.isEmpty()) {
             return SymbolLookup.loaderLookup();
         }
-        return LOOKUPS.computeIfAbsent(lib, l -> SymbolLookup.libraryLookup(l, Arena.ofShared()));
+        String key = resolveLib(lib);
+        return LOOKUPS.computeIfAbsent(key, k -> SymbolLookup.libraryLookup(k, Arena.ofShared()));
+    }
+
+    /** A10 (01/01/2027): per-target resolution of a PORTABLE library name (no
+     *  slash, no dot): Linux -> the SONAME from the ldconfig cache (pcap ->
+     *  libpcap.so.0.8), macOS -> lib&lt;name&gt;.dylib, Windows ->
+     *  &lt;name&gt;.dll; explicit sonames/paths pass through. Same rule as
+     *  FfiLibraryResolve.forHost and the JVM generated runtime. */
+    static String resolveLib(String lib) {
+        if (lib == null || lib.isEmpty()) return lib;
+        if (lib.indexOf('/') >= 0 || lib.indexOf('.') >= 0) return lib;
+        String os = System.getProperty("os.name", "").toLowerCase();
+        if (os.contains("mac")) return "lib" + lib + ".dylib";
+        if (os.contains("win")) return lib + ".dll";
+        String out = null;
+        for (String cmd : new String[]{"/sbin/ldconfig", "/usr/sbin/ldconfig", "ldconfig"}) {
+            try {
+                Process pr = new ProcessBuilder(cmd, "-p").redirectErrorStream(true).start();
+                String o2 = new String(pr.getInputStream().readAllBytes(),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                if (pr.waitFor() == 0 && !o2.isBlank()) { out = o2; break; }
+            } catch (Exception ignored) { }
+        }
+        if (out != null) {
+            String prefix = "lib" + lib + ".so";
+            String fallback = null;
+            for (String line : out.split("\n")) {
+                String t = line.trim();
+                if (!t.startsWith(prefix)) continue;
+                int sp = t.indexOf(' ');
+                if (sp < 0) continue;
+                String soname = t.substring(0, sp);
+                if (soname.length() > prefix.length()) {
+                    char c = soname.charAt(prefix.length());
+                    if (c != '.' && !Character.isDigit(c)) continue;
+                }
+                if (t.contains("x86-64") || t.contains("x86_64")) return soname;
+                if (fallback == null) fallback = soname;
+            }
+            if (fallback != null) return fallback;
+        }
+        return "lib" + lib + ".so";
     }
 
     public static Object call(String lib, String name, String sig, Object[] args) {
@@ -125,6 +167,13 @@ public final class KofJsFfiBridge {
                     cur = ref[0];
                     pl[i] = structLayout(chars);
                     real[i] = args[i];
+                } else if (c == 'H') {
+                    // D-R3-3.3 / A9 (01/01/2027): the opaque Handle — the guest
+                    // carries the MemorySegment returned by a previous 'H' call;
+                    // null -> NULL. Mirror of JvmFfiRuntime kof_ffi's 'H' branch.
+                    cur++;
+                    pl[i] = ValueLayout.ADDRESS;
+                    real[i] = (args[i] == null) ? MemorySegment.NULL : args[i];
                 } else {
                     cur++;
                     pl[i] = layout(c);
@@ -157,6 +206,13 @@ public final class KofJsFfiBridge {
                     return null;
                 }
                 return seg.reinterpret(Long.MAX_VALUE).getString(0L);
+            }
+            if (ret == 'H') {
+                // A9 (01/01/2027): the opaque Handle — the raw segment goes back
+                // as the host object (NULL -> null), reusable as a 'H' param.
+                MemorySegment seg = (MemorySegment) r;
+                if (seg == null || seg.address() == 0L) return null;
+                return seg.reinterpret(Long.MAX_VALUE);
             }
             return r;
         } catch (Throwable t) {
@@ -204,7 +260,7 @@ public final class KofJsFfiBridge {
             case 'f' -> ValueLayout.JAVA_FLOAT;
             case 'd' -> ValueLayout.JAVA_DOUBLE;
             case 'b' -> ValueLayout.JAVA_BOOLEAN;
-            case 'S' -> ValueLayout.ADDRESS;
+            case 'S', 'H' -> ValueLayout.ADDRESS;
             default -> throw new IllegalArgumentException("bad ffi layout char: " + c);
         };
     }

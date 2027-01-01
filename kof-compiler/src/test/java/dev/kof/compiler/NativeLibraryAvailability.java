@@ -79,7 +79,14 @@ final class NativeLibraryAvailability {
     static List<String> missing(String... sonames) {
         List<String> missing = new ArrayList<>();
         for (String soname : sonames) {
-            if (!isAvailable(soname)) missing.add(soname);
+            // A10 (01/01/2027): a PORTABLE name (`pcap`, `cairo`, `rsvg-2`,
+            // `openblas`) resolves through FfiLibraryResolve.forHost (the same
+            // rule the compiler/runtimes use); an explicit soname is checked
+            // as given.
+            String check = dev.kof.compiler.nat.FfiLibraryResolve.portable(soname)
+                    ? dev.kof.compiler.nat.FfiLibraryResolve.forHost(soname)
+                    : soname;
+            if (!isAvailable(check)) missing.add(soname);
         }
         return missing;
     }

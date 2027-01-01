@@ -28,12 +28,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class Issue1139FfiLibraryGuardTest {
 
     /** The FFI faces that bind a system library, and the soname each needs. */
+    // A10 (01/01/2027): the faces name the PORTABLE library (the per-target
+    // resolution turns it into the host soname: pcap -> libpcap.so.0.8 here).
     private static final List<String[]> FFI_FACES = List.of(
-            new String[]{"LinalgBlasFloatE2ETest", "libopenblas.so.0"},
-            new String[]{"LinalgBlasLevel1E2ETest", "libopenblas.so.0"},
-            new String[]{"LinalgDdotE2ETest", "libopenblas.so.0"},
-            new String[]{"SvgRenderE2ETest", "librsvg-2.so.2"},
-            new String[]{"PcapVersionE2ETest", "libpcap.so.1"});
+            new String[]{"LinalgBlasFloatE2ETest", "openblas"},
+            new String[]{"LinalgBlasLevel1E2ETest", "openblas"},
+            new String[]{"LinalgDdotE2ETest", "openblas"},
+            new String[]{"SvgRenderE2ETest", "rsvg-2"},
+            new String[]{"PcapVersionE2ETest", "pcap"},
+            new String[]{"PcapHandleLifecycleE2ETest", "pcap"},
+            new String[]{"PcapNextExDeadE2ETest", "pcap"});
 
     private static Path testSource(String className) {
         Path candidate = Path.of("kof-compiler/src/test/java/dev/kof/compiler", className + ".java");

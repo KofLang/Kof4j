@@ -258,7 +258,10 @@ public final class NativeCrossLink {
             String name = lib;
             int slash = name.lastIndexOf('/');
             if (slash >= 0) name = name.substring(slash + 1);
-            if (!new File(base + "/usr/" + arch + "-linux-gnu/lib/" + name).exists()) return false;
+            // A10 (01/01/2027): a PORTABLE name (no dot/slash) matches any
+            // lib<name>.so* in the sysroot dir; an explicit soname is the exact file.
+            if (!FfiLibraryResolve.sysrootHasLibrary(
+                    base + "/usr/" + arch + "-linux-gnu/lib", name)) return false;
         }
         return true;
     }
@@ -362,7 +365,11 @@ public final class NativeCrossLink {
                 int slash = lib.lastIndexOf('/');
                 if (slash > 0) a.add("-L" + lib.substring(0, slash));
             }
-            a.add(ffiLinkArg(lib));
+            // A10 (01/01/2027): a portable library name resolves to the concrete
+            // lib<name>.so* soname inside the sysroot (per-target candidate list);
+            // explicit sonames/paths pass through unchanged.
+            String resolved = FfiLibraryResolve.forCross(lib, arch, sysroot);
+            a.add(ffiLinkArg(resolved));
         }
         return a.toArray(new String[0]);
     }

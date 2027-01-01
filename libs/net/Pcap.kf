@@ -25,7 +25,7 @@ package net
 // pcap_close releases it.
 
 foreign module pcap_lifecycle {
-    library "libpcap.so.1"
+    library "pcap"
     abi c
     ownership borrowed
     extern pcap_open_dead(Int linktype, Int snaplen): Handle
@@ -45,7 +45,7 @@ foreign module pcap_lifecycle {
 // caller's decision (the defensive-only law).
 
 foreign module pcap_capture {
-    library "libpcap.so.1"
+    library "pcap"
     abi c
     ownership borrowed
     extern pcap_next_ex(Handle h, Handle[] pkthdr, Handle[] data): Int
@@ -83,7 +83,7 @@ Bool nextExDeadProbe() {
 // pcapVersion — the libpcap runtime version string (e.g.
 // "libpcap version 1.10.1, with TPACKET_V3") — the link + load smoke face.
 foreign module pcap {
-    library "libpcap.so.1"
+    library "pcap"
     abi c
     ownership borrowed
     extern pcap_lib_version(): String

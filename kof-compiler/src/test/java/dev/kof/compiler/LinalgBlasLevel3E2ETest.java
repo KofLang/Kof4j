@@ -117,7 +117,7 @@ class LinalgBlasLevel3E2ETest implements LibraryInstallSupport {
 
     @Test
     void level3GemmNativeX86(@TempDir Path root) throws Exception {
-        NativeLibraryAvailability.assumePresent("LinalgBlasLevel3E2ETest", "libopenblas.so.0");
+        NativeLibraryAvailability.assumePresent("LinalgBlasLevel3E2ETest", "openblas");
         assertEquals(EXPECTED, withLibrary(root, () -> compileAndRun(root, Target.NATIVE)),
                 "native golden (gemm copy-out)");
     }

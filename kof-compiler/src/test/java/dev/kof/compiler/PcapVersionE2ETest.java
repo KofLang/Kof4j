@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Universal platform Stage 5.7 truth test — the libpcap LINK probe
  * ({@code libs/net/Pcap.kf}): ONE extern ({@code pcap_lib_version(): String},
- * library {@code libpcap.so.1}) proving the whole chain — the `foreign module`
+ * library {@code pcap} — portable, resolved per target: A10 01/01/2027) proving the whole chain — the `foreign module`
  * parse, the extern binding with a real system library, the `char*` return
  * marshaling, the link, and the load on BOTH runnable targets. The Script
  * face asserts the honest FFI001 refusal (D-SCRIPT-EXTERN-REFUSE).
@@ -59,7 +59,7 @@ class PcapVersionE2ETest implements LibraryInstallSupport {
 
     @Test
     void pcapVersionOnJvm() throws Exception {
-        NativeLibraryAvailability.assumePresent("PcapVersionE2ETest", "libpcap.so.1");
+        NativeLibraryAvailability.assumePresent("PcapVersionE2ETest", "pcap");
         Path root = tmp.resolve("pcap-jvm");
         Files.createDirectories(root);
         Files.writeString(root.resolve("Main.kf"), PROBE);
@@ -82,7 +82,7 @@ class PcapVersionE2ETest implements LibraryInstallSupport {
 
     @Test
     void pcapVersionOnNativeX86() throws Exception {
-        NativeLibraryAvailability.assumePresent("PcapVersionE2ETest", "libpcap.so.1");
+        NativeLibraryAvailability.assumePresent("PcapVersionE2ETest", "pcap");
         Path root = tmp.resolve("pcap-native");
         Files.createDirectories(root);
         Files.writeString(root.resolve("Main.kf"), PROBE);

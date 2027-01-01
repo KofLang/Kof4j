@@ -104,7 +104,7 @@ class LinalgBlasLevel2E2ETest implements LibraryInstallSupport {
 
     @Test
     void level2CopyOutNativeX86(@TempDir Path root) throws Exception {
-        NativeLibraryAvailability.assumePresent("LinalgBlasLevel2E2ETest", "libopenblas.so.0");
+        NativeLibraryAvailability.assumePresent("LinalgBlasLevel2E2ETest", "openblas");
         assertEquals(EXPECTED, withLibrary(root, () -> compileAndRun(root, Target.NATIVE)),
                 "native golden (copy-out)");
     }

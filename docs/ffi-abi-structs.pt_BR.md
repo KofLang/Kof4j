@@ -420,3 +420,18 @@ inventado aqui. Reescrever engines externos em Kof NÃO é o remédio:
 SQL/Arrow/ML engine" e o próprio plano "NOT to do: reimplement
 BLAS/LAPACK/NumPy" proíbem. O remédio é a fatia de resolução portátil de
 nomes — uma decisão `D-*` se a forma por-alvo precisar de julgamento.
+
+**RESOLVIDO 01/01/2027 (MISSÃO 1.0 A10) — a resolução de nomes PORTÁTEIS POUSOU.**
+Um `library "nome"` SEM `/` e SEM `.` é nome portátil; soname/caminho explícito
+(com ponto ou barra) passa inalterado: `libs/net/Pcap.kf` agora diz
+`library "pcap"`, `libs/linalg/Linalg.kf` `library "openblas"`,
+`libs/svg/Render.kf` `library "rsvg-2"` / `"cairo"`. Resolução por alvo: Linux
+(link nativo x86-64, runtime JVM, host JS) = o SONAME do cache `ldconfig -p`
+(`pcap -> libpcap.so.0.8` neste host, `cairo -> libcairo.so.2`,
+`rsvg-2 -> librsvg-2.so.2`), fallback `lib<nome>.so` / `-l<nome>`; nativo cross
+= o arquivo `lib<nome>.so*` no sysroot (`.so` exato primeiro, depois maior
+versão numérica); macOS = `lib<nome>.dylib`; Windows = `<nome>.dll`. Lado
+compilador `FfiLibraryResolve`; o runtime JVM gerado e o `KofJsFfiBridge`
+carregam a mesma regra Linux inline. Prova: `FfiLibraryResolveTest` 4/4,
+`PcapVersionE2ETest` 2/2 (sem skip neste host), `PcapHandleLifecycleE2ETest`
+3/3 e `PcapNextExDeadE2ETest` 3/3 (JVM/nativo/JS), `SvgRenderE2ETest` 2/2.

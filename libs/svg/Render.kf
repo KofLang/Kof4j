@@ -18,7 +18,7 @@ package svg
 // the surface's dimensions are validated by cairo itself (w/h <= 0 refuses).
 
 foreign module rsvg {
-    library "librsvg-2.so.2"
+    library "rsvg-2"
     abi c
     ownership borrowed
     extern rsvg_handle_new_from_file(String path, Long err): Long
@@ -27,7 +27,7 @@ foreign module rsvg {
 }
 
 foreign module cairo {
-    library "libcairo.so.2"
+    library "cairo"
     abi c
     ownership borrowed
     extern cairo_image_surface_create(Int format, Int w, Int h): Long

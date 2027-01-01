@@ -19,7 +19,7 @@ package linalg
 // vectors; strided access stays out of this slice).
 
 foreign module openblas {
-    library "libopenblas.so.0"
+    library "openblas"
     abi c
     ownership borrowed
     extern ddot_(Int[] n, Double[] x, Int[] incx, Double[] y, Int[] incy): Double
@@ -42,7 +42,7 @@ Double ddot(Double[] x, Double[] y) {
 // element — the FORTRAN convention keeps it 1-based).
 
 foreign module openblas_l1 {
-    library "libopenblas.so.0"
+    library "openblas"
     abi c
     ownership borrowed
     extern dnrm2_(Int[] n, Double[] x, Int[] incx): Double
@@ -85,7 +85,7 @@ Int idamax(Double[] x) {
 // double faces. NO copy-out.
 
 foreign module openblas_s {
-    library "libopenblas.so.0"
+    library "openblas"
     abi c
     ownership borrowed
     extern snrm2_(Int[] n, Float[] x, Int[] incx): Float
@@ -140,7 +140,7 @@ Float sdotf(Float[] x, Float[] y) {
 // opt-in; the module declares `ownership borrowed`).
 
 foreign module openblas_l3 {
-    library "libopenblas.so.0"
+    library "openblas"
     abi c
     ownership borrowed
     extern cblas_dgemm(Int layout, Int transa, Int transb, Int m, Int n, Int k,
@@ -172,7 +172,7 @@ Void gemm(Int m, Int n, Int k, Double[] a, Double[] b, Double[] c) {
 // native direct payload, both RED-first proven 15/11).
 
 foreign module openblas_l2 {
-    library "libopenblas.so.0"
+    library "openblas"
     abi c
     ownership borrowed
     // THE PRECISION-PREFIX LAW (measured: libopenblas exports dscal_/daxpy_;

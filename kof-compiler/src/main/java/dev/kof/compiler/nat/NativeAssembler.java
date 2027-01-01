@@ -74,7 +74,10 @@ public final class NativeAssembler {
                     cmd.add("-Wl,-rpath," + Path.of(lib).getParent().toString());
                     cmd.add(lib);
                 } else {
-                    cmd.add("-l:" + lib);
+                    // A10 (01/01/2027): portable name -> host soname (ldconfig)
+                    // then the standard -l:/-l spelling.
+                    String resolved = FfiLibraryResolve.forHost(lib);
+                    cmd.add(NativeCrossLink.ffiLinkArg(resolved));
                 }
             }
             runCommand(cmd.toArray(new String[0]), "gcc");
@@ -276,7 +279,14 @@ public final class NativeAssembler {
                 cmdL.add("-rpath=" + installLib);
             }
             for (String lib : ffiLibs) {
-                cmdL.add(lib.indexOf('/') >= 0 ? lib : "-l:" + lib);
+                if (lib.indexOf('/') >= 0) {
+                    cmdL.add(lib);
+                } else {
+                    // A10 (01/01/2027): a portable library name resolves to the
+                    // host SONAME from ldconfig (pcap -> libpcap.so.0.8) before
+                    // the link arg; explicit sonames pass through unchanged.
+                    cmdL.add(NativeCrossLink.ffiLinkArg(FfiLibraryResolve.forHost(lib)));
+                }
             }
             runCommand(cmdL.toArray(new String[0]), "ld");
         } else {

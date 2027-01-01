@@ -260,9 +260,50 @@ final class JvmFfiRuntime {
                     if (lib == null || lib.isEmpty()) {
                         return java.lang.foreign.SymbolLookup.loaderLookup();
                     }
-                    return kof_ffi_lookups.computeIfAbsent(lib, l ->
+                    String key = kof_ffi_resolve_lib(lib);
+                    return kof_ffi_lookups.computeIfAbsent(key, k ->
                             java.lang.foreign.SymbolLookup.libraryLookup(
-                                    l, java.lang.foreign.Arena.ofShared()));
+                                    k, java.lang.foreign.Arena.ofShared()));
+                }
+
+                // A10 (01/01/2027): per-target resolution of a PORTABLE library
+                // name (no slash, no dot): Linux -> the SONAME from `ldconfig -p`
+                // (pcap -> libpcap.so.0.8), macOS -> lib<name>.dylib, Windows ->
+                // <name>.dll. Explicit sonames/paths pass through unchanged.
+                static String kof_ffi_resolve_lib(String lib) {
+                    if (lib == null || lib.isEmpty()) return lib;
+                    if (lib.indexOf('/') >= 0 || lib.indexOf('.') >= 0) return lib;
+                    String os = System.getProperty("os.name", "").toLowerCase();
+                    if (os.contains("mac")) return "lib" + lib + ".dylib";
+                    if (os.contains("win")) return lib + ".dll";
+                    String out = null;
+                    for (String cmd : new String[]{"/sbin/ldconfig", "/usr/sbin/ldconfig", "ldconfig"}) {
+                        try {
+                            Process pr = new ProcessBuilder(cmd, "-p").redirectErrorStream(true).start();
+                            String o2 = new String(pr.getInputStream().readAllBytes(),
+                                    java.nio.charset.StandardCharsets.UTF_8);
+                            if (pr.waitFor() == 0 && !o2.isBlank()) { out = o2; break; }
+                        } catch (Exception ignored) { }
+                    }
+                    if (out != null) {
+                        String prefix = "lib" + lib + ".so";
+                        String fallback = null;
+                        for (String line : out.split("\\n")) {
+                            String t = line.trim();
+                            if (!t.startsWith(prefix)) continue;
+                            int sp = t.indexOf(' ');
+                            if (sp < 0) continue;
+                            String soname = t.substring(0, sp);
+                            if (soname.length() > prefix.length()) {
+                                char c = soname.charAt(prefix.length());
+                                if (c != '.' && !Character.isDigit(c)) continue;
+                            }
+                            if (t.contains("x86-64") || t.contains("x86_64")) return soname;
+                            if (fallback == null) fallback = soname;
+                        }
+                        if (fallback != null) return fallback;
+                    }
+                    return "lib" + lib + ".so";
                 }
 
                 static java.lang.foreign.ValueLayout kof_ffi_layout(char c) {

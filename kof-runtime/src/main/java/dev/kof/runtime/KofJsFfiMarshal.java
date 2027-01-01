@@ -145,6 +145,11 @@ final class KofJsFfiMarshal {
                 } catch (Throwable t) {
                     throw new RuntimeException("ffi: callback upcallStub failed: " + t, t);
                 }
+            } else if (c == 'H') {
+                // A9 (01/01/2027): the opaque Handle slot — the guest holds the
+                // host MemorySegment a previous 'H' call returned; absent -> NULL.
+                cur++;
+                real[i] = handleArg(v);
             } else {
                 cur++;
                 if (v == null || v.isNull()) {
@@ -206,11 +211,35 @@ final class KofJsFfiMarshal {
      * segmento nativo da arena da chamada e devolve o ponteiro (o C não vê nem
      * altera o array JS — sem write-back, como no JVM). O elem é i/j/f/d/b.
      */
+    /** A9 (01/01/2027): one Handle argument — the host MemorySegment the guest
+     *  holds from a previous 'H' return; null/absent -> NULL. */
+    private static MemorySegment handleArg(Value v) {
+        if (v == null || v.isNull()) return MemorySegment.NULL;
+        if (v.isHostObject()) {
+            Object o = v.asHostObject();
+            if (o instanceof MemorySegment ms) return ms;
+        }
+        throw new IllegalArgumentException(
+                "ffi: Handle argument is not a host handle (opaque pointer expected)");
+    }
+
     private static MemorySegment packArray(char elem, Value v, Arena arena) {
         if (v == null || !v.hasArrayElements()) {
             throw new IllegalArgumentException("ffi: scalar array argument is not a JS array");
         }
         int n = (int) v.getArraySize();
+        if (elem == 'H') {
+            // A9 (01/01/2027): the borrowed Handle[] out-param (`void**`) —
+            // each slot starts with the segment address (null -> NULL), the
+            // mirror of JVM kof_ffi_copy_in_handles.
+            MemorySegment seg = arena.allocate(ValueLayout.ADDRESS, n == 0 ? 1 : n);
+            for (int k = 0; k < n; k++) {
+                Value e = v.getArrayElement(k);
+                if (e == null || e.isNull()) continue;
+                seg.setAtIndex(ValueLayout.ADDRESS, k, handleArg(e));
+            }
+            return seg;
+        }
         MemoryLayout ml = KofJsFfiBridge.layout(elem);
         MemorySegment seg = arena.allocate(ml, n);
         for (int k = 0; k < n; k++) {
@@ -272,6 +301,11 @@ final class KofJsFfiMarshal {
                     case 'f' -> ob.data().setArrayElement(k, ob.seg().getAtIndex(ValueLayout.JAVA_FLOAT, k));
                     case 'd' -> ob.data().setArrayElement(k, ob.seg().getAtIndex(ValueLayout.JAVA_DOUBLE, k));
                     case 'b' -> ob.data().setArrayElement(k, ob.seg().getAtIndex(ValueLayout.JAVA_BYTE, k) != 0);
+                    case 'H' -> {
+                        MemorySegment hs = ob.seg().getAtIndex(ValueLayout.ADDRESS, k);
+                        ob.data().setArrayElement(k, (hs == null || hs.address() == 0L)
+                                ? null : hs.reinterpret(Long.MAX_VALUE));
+                    }
                     default -> throw new IllegalArgumentException("ffi copy-out: bad elem " + e);
                 }
             }
