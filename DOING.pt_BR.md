@@ -4448,3 +4448,6 @@ NEXT STEP: próximo ciclo de triagem (agendamento) — varrer as 13 issues abert
 
 
 > **📦 release: 1.0.0-RC-3 preparado 01/01/2027 (VERSION/pom/version.properties/READMEs/CHANGELOG; ordem da mantenedora "vamo fazer o que da e lançar mais um RC"; B6 auto-hospedagem adiada para depois da 1.0; #1159/#1163 seguem como 1.0-blocks).**
+
+> **✅ FEITO 01/01 (lane issues/bugs — dona = 192.168.100.16:0, flatt CLI, sem servidor opencode nesta máquina; porta n/a): B3/#1163 — biblioteca frontend declarativa SSR `libs/webui/WebUi.kf` (Kof puro).** Árvore de componentes `Node`/`Attr` + helpers de elementos, links de roteamento (`link`/`navLinks`), formulários (`form`/`input`/`field`/`textArea`/`selectField` + `urlEncode`/`formEncode` em Kof puro), escape HTML e `render`/`renderPage`/`renderPageWithStyle`; as rotas ficam no `kof.web` (sem sintaxe/primitiva nova no core); prova `WebUiE2ETest` 5/5 (JVM/Script/JS/Native x86 byte-idêntico + rota HTTP SSR 200 text/html na JVM); docs `docs/stdlib/webui.pt_BR.md` (+EN), CHANGELOG, closeout B3 DONE. PRÓXIMO: restante do B4 — gerador de stubs `.proto` + superfície `app.grpc`, depois fechar #1163 (#1159 segue como o último 1.0-block).
+

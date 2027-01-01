@@ -1,0 +1,258 @@
+package webui
+
+// kof.webui — the declarative SSR frontend library (B3/#1163): a pure-Kof
+// component tree (Node/Attr) with HTML rendering, escaping, routing links,
+// forms and full-document server-side rendering. No new syntax and no new core
+// primitive: routes stay in kof.web (`app.get("/") { return renderPage(...) }`),
+// the library composes the HTML the handler returns.
+//
+// Honest scope: server-side rendering (static HTML) with progressive forms
+// and links; client-side reactivity stays in `kof.ui` (Router/AppState).
+
+record Attr(String name, String value)
+
+/** A component-tree node: `tag == ""` marks a TEXT leaf (`text`). */
+record Node(String tag, List<Attr> attrs, List<Node> children, String text)
+
+// ── constructors ────────────────────────────────────────────────────
+
+String safe(String value) {
+    if (value == null) { return "" }
+    return value
+}
+
+Attr attr(String name, String value) {
+    return Attr(name, value)
+}
+
+Node text(String content) {
+    return Node("", listOf<Attr>(), listOf<Node>(), safe(content))
+}
+
+Node el(String tag, List<Attr> attrs, List<Node> children) {
+    return Node(tag, attrs, children, "")
+}
+
+Node elText(String tag, String content) {
+    return Node(tag, listOf<Attr>(), listOf<Node>(), safe(content))
+}
+
+Node elAttrs(String tag, List<Attr> attrs, String content) {
+    return Node(tag, attrs, listOf<Node>(), safe(content))
+}
+
+// ── element helpers ─────────────────────────────────────────────────
+
+Node div(List<Node> children) { return el("div", listOf<Attr>(), children) }
+Node divText(String content) { return elText("div", content) }
+Node section(List<Node> children) { return el("section", listOf<Attr>(), children) }
+Node mainEl(List<Node> children) { return el("main", listOf<Attr>(), children) }
+Node header(List<Node> children) { return el("header", listOf<Attr>(), children) }
+Node footer(List<Node> children) { return el("footer", listOf<Attr>(), children) }
+Node nav(List<Node> children) { return el("nav", listOf<Attr>(), children) }
+Node p(String content) { return elText("p", content) }
+Node h1(String content) { return elText("h1", content) }
+Node h2(String content) { return elText("h2", content) }
+Node h3(String content) { return elText("h3", content) }
+Node span(String content) { return elText("span", content) }
+Node li(String content) { return elText("li", content) }
+Node ul(List<String> items) {
+    var children = listOf<Node>()
+    for (var item in items) { children.add(li(item)) }
+    return el("ul", listOf<Attr>(), children)
+}
+Node img(String src, String alt) {
+    return elAttrs("img", listOf(attr("src", src), attr("alt", alt)), "")
+}
+Node a(String href, String label) {
+    return elAttrs("a", listOf(attr("href", href)), label)
+}
+Node button(String label) {
+    return elAttrs("button", listOf(attr("type", "submit")), label)
+}
+
+// ── routing ────────────────────────────────────────────────────────
+
+/** A route anchor: `<a href="path">label</a>` (client navigation over
+ *  kof.ui Router or plain server navigation). */
+Node link(String path, String label) {
+    return a(path, label)
+}
+
+Node navLinks(List<String> paths, List<String> labels) {
+    var children = listOf<Node>()
+    var n = paths.size
+    if (labels.size < n) { n = labels.size }
+    var i = 0
+    while (i < n) {
+        children.add(link(paths.get(i), labels.get(i)))
+        i = i + 1
+    }
+    return nav(children)
+}
+
+// ── forms ──────────────────────────────────────────────────────────
+
+Node form(String action, String method, List<Node> children) {
+    return el("form", listOf(attr("action", action), attr("method", method)), children)
+}
+
+Node input(String name, String type, String value) {
+    return elAttrs("input", listOf(attr("name", name), attr("type", type),
+            attr("value", safe(value))), "")
+}
+
+Node field(String label, String name, String type, String value) {
+    return div(listOf(elText("label", label), input(name, type, value)))
+}
+
+Node textArea(String label, String name, String value) {
+    return div(listOf(elText("label", label),
+            elAttrs("textarea", listOf(attr("name", name)), safe(value))))
+}
+
+Node selectField(String label, String name, List<String> options, String selected) {
+    var opts = listOf<Node>()
+    for (var opt in options) {
+        if (opt == selected) {
+            opts.add(elAttrs("option", listOf(attr("selected", "selected")), opt))
+        } else {
+            opts.add(elText("option", opt))
+        }
+    }
+    return div(listOf(elText("label", label),
+            el("select", listOf(attr("name", name)), opts)))
+}
+
+/** Percent-encoding (application/x-www-form-urlencoded): unreserved
+ *  [A-Za-z0-9-_.~] stay, space becomes '+', every other byte %XX. */
+String urlEncode(String s) {
+    if (s == null) { return "" }
+    var digits = "0123456789ABCDEF"
+    var safe = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~"
+    var out = ""
+    var i = 0
+    while (i < s.length) {
+        var ch = s.substring(i, i + 1)
+        if (safe.contains(ch)) {
+            out = out + ch
+            i = i + 1
+        } else if (ch == " ") {
+            out = out + "+"
+            i = i + 1
+        } else {
+            var code = (s.charAt(i) as Int)
+            if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) {
+                var lo = (s.charAt(i + 1) as Int)
+                if (lo >= 0xDC00 && lo <= 0xDFFF) {
+                    code = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00)
+                    i = i + 1
+                }
+            }
+            if (code < 0x80) {
+                out = out + "%" + digits.substring(code >> 4, (code >> 4) + 1)
+                out = out + digits.substring(code & 0xF, (code & 0xF) + 1)
+            } else if (code < 0x800) {
+                var b0 = 0xC0 | (code >> 6)
+                var b1 = 0x80 | (code & 0x3F)
+                out = out + "%" + digits.substring(b0 >> 4, (b0 >> 4) + 1) + digits.substring(b0 & 0xF, (b0 & 0xF) + 1)
+                out = out + "%" + digits.substring(b1 >> 4, (b1 >> 4) + 1) + digits.substring(b1 & 0xF, (b1 & 0xF) + 1)
+            } else if (code < 0x10000) {
+                var b0 = 0xE0 | (code >> 12)
+                var b1 = 0x80 | ((code >> 6) & 0x3F)
+                var b2 = 0x80 | (code & 0x3F)
+                out = out + "%" + digits.substring(b0 >> 4, (b0 >> 4) + 1) + digits.substring(b0 & 0xF, (b0 & 0xF) + 1)
+                out = out + "%" + digits.substring(b1 >> 4, (b1 >> 4) + 1) + digits.substring(b1 & 0xF, (b1 & 0xF) + 1)
+                out = out + "%" + digits.substring(b2 >> 4, (b2 >> 4) + 1) + digits.substring(b2 & 0xF, (b2 & 0xF) + 1)
+            } else {
+                var b0 = 0xF0 | (code >> 18)
+                var b1 = 0x80 | ((code >> 12) & 0x3F)
+                var b2 = 0x80 | ((code >> 6) & 0x3F)
+                var b3 = 0x80 | (code & 0x3F)
+                out = out + "%" + digits.substring(b0 >> 4, (b0 >> 4) + 1) + digits.substring(b0 & 0xF, (b0 & 0xF) + 1)
+                out = out + "%" + digits.substring(b1 >> 4, (b1 >> 4) + 1) + digits.substring(b1 & 0xF, (b1 & 0xF) + 1)
+                out = out + "%" + digits.substring(b2 >> 4, (b2 >> 4) + 1) + digits.substring(b2 & 0xF, (b2 & 0xF) + 1)
+                out = out + "%" + digits.substring(b3 >> 4, (b3 >> 4) + 1) + digits.substring(b3 & 0xF, (b3 & 0xF) + 1)
+            }
+            i = i + 1
+        }
+    }
+    return out
+}
+
+/** URL-encoded application/x-www-form-urlencoded body for a form pair list. */
+String formEncode(List<String> names, List<String> values) {
+    var out = ""
+    var n = names.size
+    if (values.size < n) { n = values.size }
+    var i = 0
+    while (i < n) {
+        if (i > 0) { out = out + "&" }
+        out = out + urlEncode(names.get(i)) + "=" + urlEncode(values.get(i))
+        i = i + 1
+    }
+    return out
+}
+
+// ── escaping and rendering (SSR) ───────────────────────────────────
+
+String escape(String s) {
+    if (s == null) { return "" }
+    var out = ""
+    var i = 0
+    while (i < s.length) {
+        var ch = s.substring(i, i + 1)
+        if (ch == "&") { out = out + "&amp;" }
+        else if (ch == "<") { out = out + "&lt;" }
+        else if (ch == ">") { out = out + "&gt;" }
+        else if (ch == "\"") { out = out + "&quot;" }
+        else if (ch == "'") { out = out + "&#39;" }
+        else { out = out + ch }
+        i = i + 1
+    }
+    return out
+}
+
+Bool isVoid(String tag) {
+    return setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
+            "link", "meta", "param", "source", "track", "wbr").contains(tag)
+}
+
+String renderAttrs(List<Attr> attrs) {
+    var out = ""
+    for (var a in attrs) {
+        out = out + " " + a.name + "=\"" + escape(a.value) + "\""
+    }
+    return out
+}
+
+String render(Node n) {
+    if (n == null) { return "" }
+    if (n.tag == "") { return escape(n.text) }
+    var open = "<" + n.tag + renderAttrs(n.attrs) + ">"
+    if (isVoid(n.tag)) { return open }
+    var inner = escape(n.text)
+    for (var child in n.children) {
+        inner = inner + render(child)
+    }
+    return open + inner + "</" + n.tag + ">"
+}
+
+/** Full HTML document (SSR): doctype, utf-8 + viewport meta, escaped title and
+ *  the rendered body. Return it from a kof.web route with Content-Type
+ *  text/html; charset=utf-8. */
+String renderPage(String title, Node body) {
+    return "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n"
+            + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+            + "<title>" + escape(title) + "</title>\n</head>\n<body>\n"
+            + render(body) + "\n</body>\n</html>"
+}
+
+/** Full HTML document with an inline stylesheet (CSS is emitted verbatim —
+ *  pass a trusted literal; the title and body are escaped). */
+String renderPageWithStyle(String title, String css, Node body) {
+    return "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n"
+            + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+            + "<title>" + escape(title) + "</title>\n<style>\n" + css + "\n</style>\n"
+            + "</head>\n<body>\n" + render(body) + "\n</body>\n</html>"
+}
