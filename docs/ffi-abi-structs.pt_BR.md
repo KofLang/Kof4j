@@ -248,6 +248,15 @@ Três exemplos resolvidos que os testes de implementação devem reproduzir bit 
   direto no x86-64, provado por
   `BufferFfiE2ETest#bufferInoutCopyInCopyBackNativeParity`; o cross
   riscv64/aarch64 segue honesto até a fatia B (R6-SCOPE: incremental).
+**Handle por out-pointer (o C escreve um ponteiro por `void**`, `§1191`): o
+param `Buffer(U8)` é o ENDEREÇO dos bytes** (um `void**` quando o C escreve um
+ponteiro ali), então depois da chamada `buffer.peek64(slot, 0)` lê o VALOR do
+ponteiro guardado. Passar esse valor ao próximo extern significa declarar o
+parâmetro como `Long` (o valor cruza no registrador, como `void*`); passar o
+buffer em si daria ao C o endereço do buffer, não o handle. É a cadeia
+FT_Init_FreeType → FT_New_Face sem shim C, cravada por
+`FreeTypeHandleShapeE2ETest` (JVM + nativo x86-64, mesmo golden).
+
 - **D6-4 · retorno by-value > 16 B.** SysV hidden-pointer (sret) /
   AAPCS64 hidden-x8 / LP64 referência — o Linker do *JVM* esconde isso; o
   backend *asm* precisa implementar sret explicitamente. Alerta: é o maior

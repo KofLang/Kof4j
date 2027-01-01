@@ -1,4 +1,5 @@
 [English](known-bugs.md) | [Português](known-bugs.pt_BR.md)
+last: §1191 (CLOSED 31/12 AS NOT-A-BUG — the shim-free two-step handle chain works by contract: `Buffer(U8)` out-slot → `buffer.peek64` → `Long` by value, JVM == native x86-64 golden; `FreeTypeHandleShapeE2ETest` 2/2; the SEGFAULT was passing the buffer itself as the handle)
 last: §1192 (FIXED 31/12 — a bare-soname `extern "libX.so"` now searches `$kof.install.dir/lib` at link (`-L`) and at run (`-rpath`), x86 `ld` and ASan `gcc` paths; `NativeAppLibraryResolutionE2ETest` RED→GREEN 1/1, FFI/link 42/0F)
 last: §1246 (CLOSED 11/12 AS NOT-A-BUG — each call creates a fresh list and adds one element: `out.add(x); return out.size()` answers 1 per call; the Java equivalent prints a=1 b=1 (body §1246); top-line synced 31/12)
 last: §1268 (LANDED 04/12 — the aarch64 text translates and ASSEMBLES as Mach-O arm64 (the whole 196 KB runtime+program, object MH_MAGIC_64 ARM64); the link/run stay named rows)
@@ -21343,9 +21344,9 @@ PROOF: `NativeCrossMultidistroE2ETest` builds a `kof.game` program for aarch64 A
 THE FIX: `fillRect` writes the four words through `floatBits`, the same conversion `drawTexture` already uses. Measured after: **`dentro r=255`**.
 PROOF: `EnosisShellE2ETest` paints the Énois shell and reads back the `--background` (247,244,251), the `--card` header (255,255,255) and the 320 px aside (255,255,255) at their real coordinates; the shell test would fail with `fundo=0,0,0` without the fix.
 
-## §1191 — FreeType via Kof `extern`: `FT_New_Face` SEGFALT when the opaque out-pointer crossed as `Buffer(U8)`; passing it as `Long` works — 📌 MEASURED 22/11 (lane wasm/caps `192.168.15.15:0`)
+## §1191 — FreeType via Kof `extern`: `FT_New_Face` SEGFALT when the opaque out-pointer crossed as `Buffer(U8)`; passing it as `Long` works — ✅ CLOSED 31/12 AS NOT-A-BUG (lane kof-quantum `192.168.15.15:0`): the shim-free two-step handle chain is the documented contract — `Buffer(U8)` out-slot + `buffer.peek64` + `Long` by value runs on JVM and native x86-64 with the same golden; PROOF `FreeTypeHandleShapeE2ETest` 2/2 (init slot → peek64 → face slot → peek64 → size=37 → done), docs/ffi-abi-structs(.pt_BR).md records the contract — 📌 MEASURED 22/11 (lane wasm/caps `192.168.15.15:0`)
 
-**Status:** 🟠 OPEN — filed as issue **#1190** (`1.0-blocks`, unassigned) 22/11 by the issue-triage lane `192.168.15.30:9093`; the FFI/`NativeAssembler` fix is a separate unit, the migration proceeds through the measured shim.
+**Status:** ✅ CLOSED 31/12 AS NOT-A-BUG (lane kof-quantum `192.168.15.15:0`) — issue **#1190** closed 26/11 (`OutPointerHandleE2ETest` 3/3: the out-pointer write works) and the value route (`Long` via `buffer.peek64`) was always the contract; passing the buffer itself as the handle hands C the buffer address, not the stored pointer. Evidence: `FreeTypeHandleShapeE2ETest` 2/2.
 
 **Found while building text rendering for the Énois migration** (the site is typography — Manrope — and the native backend had no text at all). The measured chain:
 * `FT_Init_FreeType(Buffer(U8) lib)` — works, `init=0`, and the library pointer lands in the buffer (`libval=152522816`);

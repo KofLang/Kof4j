@@ -262,6 +262,15 @@ Three worked examples the implementation tests must reproduce bit-exactly:
    cross riscv64/aarch64 LANDED in #651 fatia B (29/09, same `obj+24` payload
    pointer, byte-for-byte JVM==riscv64==aarch64,
    `BufferFfiE2ETest#bufferParamCrossBindsAndMatchesJvm`).
+**Out-pointer handle (C writes a pointer through `void**`, `§1191`): the
+`Buffer(U8)` param is the ADDRESS of the bytes** (a `void**` when the C writes a
+pointer there), so after the call `buffer.peek64(slot, 0)` reads the stored
+pointer VALUE. Passing that value to the next extern means declaring the
+parameter as `Long` (the value crosses in the register, like `void*`); passing
+the buffer itself would hand C the buffer address, not the handle. This is the
+FT_Init_FreeType → FT_New_Face chain without any C shim, pinned by
+`FreeTypeHandleShapeE2ETest` (JVM + native x86-64, same golden).
+
 - **D6-4 · return-by-value > 16 B.** SysV hidden-pointer (sret) / AAPCS64
   hidden-x8 / LP64 reference — the *JVM* Linker hides this; the *asm*
   backend must implement sret explicitly. Flag: this is the single biggest
