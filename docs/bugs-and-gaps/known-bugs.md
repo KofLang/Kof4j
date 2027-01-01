@@ -1,4 +1,5 @@
 [English](known-bugs.md) | [Português](known-bugs.pt_BR.md)
+last: §1192 (FIXED 31/12 — a bare-soname `extern "libX.so"` now searches `$kof.install.dir/lib` at link (`-L`) and at run (`-rpath`), x86 `ld` and ASan `gcc` paths; `NativeAppLibraryResolutionE2ETest` RED→GREEN 1/1, FFI/link 42/0F)
 last: §1246 (CLOSED 11/12 AS NOT-A-BUG — each call creates a fresh list and adds one element: `out.add(x); return out.size()` answers 1 per call; the Java equivalent prints a=1 b=1 (body §1246); top-line synced 31/12)
 last: §1268 (LANDED 04/12 — the aarch64 text translates and ASSEMBLES as Mach-O arm64 (the whole 196 KB runtime+program, object MH_MAGIC_64 ARM64); the link/run stay named rows)
 last: §1267 (FIXED 03/12 — `native.mac` refused the FFI face only at the LINKER (`undefined symbol`); now NATIVE006 names the M-6 stage, 3/3)
@@ -21353,9 +21354,9 @@ PROOF: `EnosisShellE2ETest` paints the Énois shell and reads back the `--backgr
 WHAT IT MEANS: an opaque C handle that C WRITES (an out-pointer) is not the same shape as the `Buffer(U8)` INOUT the FFI documents; the direct two-handle call crashes. The measured remedy is a thin C shim per library that takes the handle by VALUE — which is also the shape the cross targets need (no `extern` on WASI at all, §1182).
 STATUS: named, not yet fixed in the compiler — the migration continues through the shim; the compiler-side fix (or the named refusal) belongs to an FFI-lane unit.
 
-## §1192 — `extern "libX.so"` resolves ONLY against the system linker path: an APP's own `.so` cannot be bound by name — 📌 MEASURED 22/11 (lane wasm/caps `192.168.15.15:0`)
+## §1192 — `extern "libX.so"` resolves ONLY against the system linker path: an APP's own `.so` cannot be bound by name — ✅ FIXED 31/12 (lane kof-quantum `192.168.15.15:0`): `NativeAssembler` now searches `$kof.install.dir/lib` for a bare soname (`-L` at link, `-rpath` at run, both the x86 `ld` path and the ASan `gcc` path); PROOF `NativeAppLibraryResolutionE2ETest` RED→GREEN 1/1 (the app `.so` in `$install/lib` links and runs with the source's bare name), FFI/link battery 42/0F — 📌 MEASURED 22/11 (lane wasm/caps `192.168.15.15:0`)
 
-**Status:** 🟠 OPEN — filed as issue **#1191** (`1.0-blocks`, unassigned) 22/11 by the issue-triage lane `192.168.15.30:9093`; the FFI/`NativeAssembler` fix is a separate unit, the migration proceeds through the measured shim.
+**Status:** ✅ FIXED 31/12 (lane kof-quantum `192.168.15.15:0`) — was filed as issue **#1191** (`1.0-blocks`, unassigned) 22/11 by the issue-triage lane `192.168.15.30:9093`; the FFI/`NativeAssembler` fix landed (`-L$kof.install.dir/lib` + `-rpath=$kof.install.dir/lib` for bare-soname externs, both the x86 `ld` path and the ASan `gcc` path; helper `installedNativeLibDir()`), the shim workaround is no longer needed.
 
 **Found while wiring the Énois text shim** (§1191). A library the APP ships (not a system one) bound as `extern "libkof_text.so"` fails the link with `cannot find -l:libkof_text.so`, because `NativeAssembler` turns a name without `/` into `-l:<name>` and the ld searches its own dirs only. The measured workaround: the absolute path (`extern "/abs/path/libkof_text.so"`) links AND carries `-rpath` (the binary finds it at run).
 THE COST OF THE GAP: the absolute path is baked into the Kof source, so the same source cannot follow the app to another install prefix — exactly the multidistro problem §1189 solved for the CROSS sysroots, now blocking the DESKTOP app libraries.

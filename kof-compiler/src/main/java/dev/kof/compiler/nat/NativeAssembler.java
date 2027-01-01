@@ -33,6 +33,15 @@ public final class NativeAssembler {
     /** #431: `ffiLibs` = as `library()` dos `extern` bound (link-by-use). Um
      *  caminho (contém '/') entra como input posicional do ld; um soname vira
      *  `-l:<nome>` — exatamente o padrão do SQLite (DB001), sem dlopen. */
+    /** §1192: o dir das libs nativas empacotadas ($kof.install.dir/lib) —
+     *  um `extern "libX.so"` de soname nu procura o link e o run ali. */
+    private static String installedNativeLibDir() {
+        String install = System.getProperty("kof.install.dir", "").trim();
+        if (install.isEmpty()) return null;
+        Path lib = Path.of(install, "lib").toAbsolutePath().normalize();
+        return java.nio.file.Files.isDirectory(lib) ? lib.toString() : null;
+    }
+
     static void assemble(Path asmFile, Path binFile, boolean usesDb,
                    boolean usesConcurrency, java.util.Collection<String> ffiLibs,
                    boolean usesPow, boolean freestanding) throws IOException {
@@ -53,6 +62,11 @@ public final class NativeAssembler {
             if (usesDb) cmd.add("-l:libsqlite3.so.0");
             if (usesConcurrency) cmd.add("-l:libpthread.so.0");
             if (usesPow) cmd.add("-lm");
+            String asanInstallLib = installedNativeLibDir();
+            if (asanInstallLib != null && ffiLibs.stream().anyMatch(l -> l.indexOf('/') < 0)) {
+                cmd.add("-L" + asanInstallLib);
+                cmd.add("-Wl,-rpath," + asanInstallLib);
+            }
             for (String lib : ffiLibs) {
                 if (lib.indexOf('/') >= 0) {
                     // -Wl,-rpath: o binário acha a fixture .so no run (o caminho
@@ -247,9 +261,19 @@ public final class NativeAssembler {
                     if (parent != null) libDirs.add(parent.toString());
                 }
             }
+            // §1192: um soname nu (`extern "libX.so"`) tambem busca em
+            // $kof.install.dir/lib — onde as libs empacotadas do app vivem;
+            // o -rpath leva o dir ao run (sem caminho absoluto no fonte Kof).
+            String installLib = installedNativeLibDir();
+            boolean bareSoname = ffiLibs.stream().anyMatch(l -> l.indexOf('/') < 0);
+            if (installLib != null && bareSoname) libDirs.add(installLib);
             for (String dir : libDirs) {
                 cmdL.add("-rpath-link");
                 cmdL.add(dir);
+            }
+            if (installLib != null && bareSoname) {
+                cmdL.add("-L" + installLib);
+                cmdL.add("-rpath=" + installLib);
             }
             for (String lib : ffiLibs) {
                 cmdL.add(lib.indexOf('/') >= 0 ? lib : "-l:" + lib);

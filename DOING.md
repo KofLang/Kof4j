@@ -5817,3 +5817,5 @@ cycle: #178-pt
 > **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1227 + §1228 CLOSED 31/12 — JS `Response.bytes()` landed; live count 20 -> 18.** `ofByteArray` + `rawBody` + `kof_platform.decodeUtf8`/`bytesToIntArray`; tests `bytesMatchOnJs` (PNG bytes exact), `bytesCompiledOnJs`, HTTP battery green.
 
 > **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1199 CLOSED 31/12 AS NOT-REPRODUCIBLE (executed at 1.0.0-RC-1); live count 18 -> 17.** 254 libs/*.kf swept from libs/ — 0 array-literal parse errors; game/Draw.kf + image/Png.kf clean; control [1,2] → PARSE041. Gates rc=0.
+
+> **✅ DONE 31/12 (lane kof-quantum — owner = 192.168.15.15:0): known-bugs §1192 CLOSED 31/12 — bare-soname `extern "libX.so"` resolves from `$kof.install.dir/lib`; live count 17 -> 16.** `NativeAssembler` adds `-L$kof.install.dir/lib` + `-rpath=$kof.install.dir/lib` (and ASan `-L`/`-Wl,-rpath,`) when any ffi lib is a bare name; `NativeAppLibraryResolutionE2ETest` RED→GREEN 1/1, FFI/link battery 42/0F; README count 17->16, gates rc=0.

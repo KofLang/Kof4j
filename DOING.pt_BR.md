@@ -4429,3 +4429,5 @@ NEXT STEP: próximo ciclo de triagem (agendamento) — varrer as 13 issues abert
 > **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1227 + §1228 FECHADOS 31/12 — `Response.bytes()` no JS pousado; contagem viva 20 -> 18.** `ofByteArray` + `rawBody` + `kof_platform.decodeUtf8`/`bytesToIntArray`; testes `bytesMatchOnJs` (bytes do PNG exatos), `bytesCompiledOnJs`, bateria HTTP verde.
 
 > **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1199 FECHADO 31/12 COMO NÃO-REPRODUZÍVEL (executado no 1.0.0-RC-1); contagem viva 18 -> 17.** 254 libs/*.kf varridos de libs/ — 0 erros de parse de literal de array; game/Draw.kf + image/Png.kf limpos; controle [1,2] → PARSE041. Gates rc=0.
+
+> **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1192 FECHADO 31/12 — `extern "libX.so"` de soname nu resolve por `$kof.install.dir/lib`; contagem viva 17 -> 16.** O `NativeAssembler` adiciona `-L$kof.install.dir/lib` + `-rpath=$kof.install.dir/lib` (e `-L`/`-Wl,-rpath,` no ASan) quando alguma lib ffi e' nome nu; `NativeAppLibraryResolutionE2ETest` RED→GREEN 1/1, bateria FFI/link 42/0F; README 17->16, gates rc=0.
