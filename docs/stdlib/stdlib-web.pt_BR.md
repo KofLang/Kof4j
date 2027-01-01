@@ -395,6 +395,18 @@ handlers síncronos; o runtime decide a estratégia. Handlers SSE rodam no
 `KOF_SSE_HANDLERS` compartilhado e têm deadline `idleMs * 4`; em timeout o
 stream é fechado e a task cancelada.
 
+### gRPC (`app.grpc`, B4/#1163)
+
+`app.grpc(service, handler)` registra um serviço gRPC h2c no mesmo listener
+das rotas HTTP: `handler(path: String, message: Byte[]) -> List<Byte[]>` devolve
+uma mensagem (unary) ou N (server streaming); String lançada responde
+`grpc-status: 13`, serviço/método desconhecido responde `grpc-status: 12`
+(UNIMPLEMENTED). O handler de conexão detecta o preface HTTP/2 antes do parser
+HTTP/1.1, então rotas normais seguem funcionando na mesma porta. JVM primeiro:
+JS/Native/cross recusam em compile-time com `WEB009` (Android `AND002`).
+Contrato completo, o gerador de stubs `.proto` (`libs/grpc/ProtoGen.kf`) e as
+provas de interop de referência estão em [`docs/stdlib/grpc.pt_BR.md`](grpc.pt_BR.md).
+
 ## 5. Limitações atuais (Fase 1, 0.6.3)
 
 - O target `js` suporta a base da stack web (`web.app()` + rotas + context-fns com runtime: param/query/header/body/method/path/status/headerSet — `WEB001` fatia honestidade 16/09), **SSE handler-scoped** (`app.sse` + `sse.send/event/close/isOpen` + `sse()`, framing/headers idem JVM — 16/09) e **WS ✅ 30/12 (#1158)** (`app.ws` + `wsSend`/`wsMessage` sobre o `KofJsWebServer` — host raw-socket, handshake RFC 6455 + codec de frames, teto de 1 MiB, PING/PONG, close codes, contexto da requisição preservado por conexão); gaps residuais: SSE push depois do retorno do handler e múltiplos clientes simultâneos (`WEB003`) e `stats()` reportado em compile-time (`WEB001`); `kof.http` já funciona no JS via `Java HttpClient`.

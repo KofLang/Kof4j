@@ -1,0 +1,605 @@
+package grpc
+
+// kof.grpc — `.proto` STUB GENERATION in pure Kof (B4/#1163): a proto3
+// subset parser plus a Kof source generator. The schema is text (the exact
+// `.proto` the reference toolchain reads); the output is ordinary Kof: one
+// record per message with encode/decode functions over `Proto.kf`, and per
+// service the path helpers plus typed unary/server-streaming client calls
+// over `Client.kf` (the server side plugs into `app.grpc`).
+//
+// Supported proto3 subset (everything else is refused by name, never silently
+// mis-generated):
+//   messages   int32, int64, uint32, uint64, bool, string, bytes, repeated,
+//              and message fields (same schema, nullable on the record)
+//   services   unary rpc + `returns (stream Resp)`
+//   ignores    file-level `option`/`import`/`reserved` statements (no wire
+//              semantics for the generated Kof)
+// Refusals: PROTOGEN001 syntax, PROTOGEN002 unsupported field type,
+// PROTOGEN003 unsupported proto construct (enum/oneof/map/optional/extend,
+// client streaming), PROTOGEN004 unknown message type / duplicate field.
+
+import grpc.Proto
+
+record ProtoField(String typeName, String name, Int number, Bool repeated)
+record ProtoMessage(String name, List<ProtoField> fields)
+record ProtoRpc(String name, String requestType, String responseType, Bool serverStreaming)
+record ProtoService(String name, List<ProtoRpc> rpcs)
+record ProtoSchema(String pkg, List<ProtoMessage> messages, List<ProtoService> services)
+
+// ── the lexer ──────────────────────────────────────────────────────
+
+Bool isIdentStart(String ch) {
+    if (ch.length != 1) { return false }
+    var c = ch.charAt(0) as Int
+    return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95
+}
+
+Bool isIdentTail(String ch) {
+    if (isIdentStart(ch)) { return true }
+    if (ch.length != 1) { return false }
+    var c = ch.charAt(0) as Int
+    return c >= 48 && c <= 57
+}
+
+Bool isDigitChar(String ch) {
+    if (ch.length != 1) { return false }
+    var c = ch.charAt(0) as Int
+    return c >= 48 && c <= 57
+}
+
+Bool isIdentTok(String t) {
+    if (t.isEmpty()) { return false }
+    if (!isIdentStart(t.substring(0, 1))) { return false }
+    var i = 1
+    while (i < t.length) {
+        if (!isIdentTail(t.substring(i, i + 1))) { return false }
+        i = i + 1
+    }
+    return true
+}
+
+Bool isNumberTok(String t) {
+    if (t.isEmpty()) { return false }
+    var i = 0
+    while (i < t.length) {
+        if (!isDigitChar(t.substring(i, i + 1))) { return false }
+        i = i + 1
+    }
+    return true
+}
+
+List<String> lexProto(String source) {
+    var tokens = listOf<String>()
+    var i = 0
+    var n = source.length
+    while (i < n) {
+        var ch = source.substring(i, i + 1)
+        if (ch == " " || ch == "\t" || ch == "\r" || ch == "\n") {
+            i = i + 1
+        } else if (ch == "/" && i + 1 < n && source.substring(i + 1, i + 2) == "/") {
+            while (i < n && source.substring(i, i + 1) != "\n") { i = i + 1 }
+        } else if (ch == "/" && i + 1 < n && source.substring(i + 1, i + 2) == "*") {
+            i = i + 2
+            var closed = false
+            while (i + 1 < n && !closed) {
+                if (source.substring(i, i + 2) == "*/") {
+                    i = i + 2
+                    closed = true
+                } else {
+                    i = i + 1
+                }
+            }
+            if (!closed) { throw "PROTOGEN001: unterminated block comment" }
+        } else if (ch == "\"") {
+            var j = i + 1
+            var out = ""
+            while (j < n && source.substring(j, j + 1) != "\"") {
+                out = out + source.substring(j, j + 1)
+                j = j + 1
+            }
+            if (j >= n) { throw "PROTOGEN001: unterminated string literal" }
+            tokens.add(out)
+            i = j + 1
+        } else if (isIdentStart(ch)) {
+            var j = i + 1
+            while (j < n && isIdentTail(source.substring(j, j + 1))) { j = j + 1 }
+            tokens.add(source.substring(i, j))
+            i = j
+        } else if (isDigitChar(ch)) {
+            var j = i + 1
+            while (j < n && isDigitChar(source.substring(j, j + 1))) { j = j + 1 }
+            tokens.add(source.substring(i, j))
+            i = j
+        } else if ("{}().;=<>,".contains(ch)) {
+            tokens.add(ch)
+            i = i + 1
+        } else {
+            throw "PROTOGEN001: unexpected character '" + ch + "' at " + i
+        }
+    }
+    return tokens
+}
+
+class ProtoLexer {
+    List<String> tokens
+    Int at
+
+    constructor(String source) {
+        this.tokens = lexProto(source)
+        this.at = 0
+    }
+
+    Bool done() { return this.at >= this.tokens.size }
+
+    String peek() {
+        if (this.done()) { return "" }
+        return this.tokens.get(this.at)
+    }
+
+    String take() {
+        var t = this.peek()
+        if (!this.done()) { this.at = this.at + 1 }
+        return t
+    }
+
+    void expect(String want) {
+        var got = this.take()
+        if (got != want) {
+            throw "PROTOGEN001: expected '" + want + "' but found '" + got + "'"
+        }
+    }
+
+    String ident() {
+        var t = this.take()
+        if (!isIdentTok(t)) {
+            throw "PROTOGEN001: expected identifier but found '" + t + "'"
+        }
+        return t
+    }
+
+    String qualified() {
+        var out = this.ident()
+        while (this.peek() == ".") {
+            this.take()
+            out = out + "." + this.ident()
+        }
+        return out
+    }
+
+    Int number() {
+        var t = this.take()
+        if (!isNumberTok(t)) {
+            throw "PROTOGEN001: expected field number but found '" + t + "'"
+        }
+        return t.toInt()
+    }
+
+    void skipSemi() {
+        while (!this.done() && this.peek() != ";") { this.take() }
+        if (!this.done()) { this.take() }
+    }
+}
+
+// ── the parser ─────────────────────────────────────────────────────
+
+ProtoSchema parseProto(String source) {
+    var lex = ProtoLexer(source)
+    var sawSyntax = false
+    var pkg = ""
+    var messages = listOf<ProtoMessage>()
+    var services = listOf<ProtoService>()
+    while (!lex.done()) {
+        var tok = lex.peek()
+        if (tok == "syntax") {
+            lex.take()
+            lex.expect("=")
+            var v = lex.take()
+            lex.expect(";")
+            if (v != "proto3") {
+                throw "PROTOGEN001: only proto3 is supported (found syntax '" + v + "')"
+            }
+            sawSyntax = true
+        } else if (tok == "package") {
+            lex.take()
+            pkg = lex.qualified()
+            lex.expect(";")
+        } else if (tok == "message") {
+            messages.add(parseProtoMessage(lex))
+        } else if (tok == "service") {
+            services.add(parseProtoService(lex))
+        } else if (tok == "option" || tok == "import" || tok == "reserved") {
+            lex.skipSemi()
+        } else {
+            throw "PROTOGEN003: unsupported proto declaration '" + tok + "'"
+        }
+    }
+    if (!sawSyntax) {
+        throw "PROTOGEN001: missing syntax = \"proto3\"; declaration"
+    }
+    return ProtoSchema(pkg, messages, services)
+}
+
+ProtoMessage parseProtoMessage(ProtoLexer lex) {
+    lex.expect("message")
+    var name = lex.ident()
+    lex.expect("{")
+    var fields = listOf<ProtoField>()
+    while (!lex.done() && lex.peek() != "}") {
+        var tok = lex.peek()
+        if (tok == "option" || tok == "reserved") {
+            lex.skipSemi()
+        } else if (tok == "oneof" || tok == "enum" || tok == "map" || tok == "optional") {
+            throw "PROTOGEN003: unsupported proto construct '" + tok + "' in message " + name
+        } else if (tok == "message") {
+            throw "PROTOGEN003: nested messages are not supported (message " + name + ")"
+        } else {
+            var repeated = false
+            if (tok == "repeated") {
+                lex.take()
+                repeated = true
+            }
+            var ftype = lex.qualified()
+            var fname = lex.ident()
+            lex.expect("=")
+            var num = lex.number()
+            lex.expect(";")
+            fields.add(ProtoField(ftype, fname, num, repeated))
+        }
+    }
+    lex.expect("}")
+    return ProtoMessage(name, fields)
+}
+
+ProtoService parseProtoService(ProtoLexer lex) {
+    lex.expect("service")
+    var name = lex.ident()
+    lex.expect("{")
+    var rpcs = listOf<ProtoRpc>()
+    while (!lex.done() && lex.peek() != "}") {
+        var tok = lex.peek()
+        if (tok == "option") {
+            lex.skipSemi()
+        } else if (tok == "rpc") {
+            lex.take()
+            var mname = lex.ident()
+            lex.expect("(")
+            if (lex.peek() == "stream") {
+                throw "PROTOGEN003: client-streaming rpc " + mname + " is not supported"
+            }
+            var req = lex.qualified()
+            lex.expect(")")
+            lex.expect("returns")
+            lex.expect("(")
+            var serverStreaming = false
+            if (lex.peek() == "stream") {
+                lex.take()
+                serverStreaming = true
+            }
+            var resp = lex.qualified()
+            lex.expect(")")
+            lex.expect(";")
+            rpcs.add(ProtoRpc(mname, req, resp, serverStreaming))
+        } else {
+            throw "PROTOGEN003: unsupported service member '" + tok + "' in " + name
+        }
+    }
+    lex.expect("}")
+    return ProtoService(name, rpcs)
+}
+
+// ── type classification ────────────────────────────────────────────
+
+Bool isVarintInt(String t) { return t == "int32" || t == "uint32" }
+Bool isVarintLong(String t) { return t == "int64" || t == "uint64" }
+Bool isBoolType(String t) { return t == "bool" }
+Bool isStringType(String t) { return t == "string" }
+Bool isBytesType(String t) { return t == "bytes" }
+Bool isScalarType(String t) {
+    return isVarintInt(t) || isVarintLong(t) || isBoolType(t) || isStringType(t) || isBytesType(t)
+}
+
+String simpleType(String t) {
+    var dot = t.lastIndexOf(".")
+    if (dot < 0) { return t }
+    return t.substring(dot + 1, t.length)
+}
+
+ProtoMessage? findMessage(ProtoSchema schema, String name) {
+    var simple = simpleType(name)
+    for (var m in schema.messages) {
+        if (m.name == simple) { return m }
+    }
+    return null
+}
+
+Bool isMessageType(ProtoSchema schema, String t) {
+    if (isScalarType(t)) { return false }
+    if (findMessage(schema, t) == null) { return false }
+    return true
+}
+
+void validateField(ProtoSchema schema, ProtoMessage owner, ProtoField f) {
+    if (!isScalarType(f.typeName) && !isMessageType(schema, f.typeName)) {
+        if (setOf("double", "float", "fixed32", "fixed64", "sfixed32", "sfixed64",
+                "sint32", "sint64").contains(f.typeName)) {
+            throw "PROTOGEN002: unsupported field type '" + f.typeName + "' on " + owner.name + "." + f.name
+        }
+        throw "PROTOGEN004: unknown type '" + f.typeName + "' on " + owner.name + "." + f.name
+    }
+    if (f.number <= 0) {
+        throw "PROTOGEN001: field number must be positive on " + owner.name + "." + f.name
+    }
+}
+
+void validateSchema(ProtoSchema schema) {
+    var seenMessages = listOf<String>()
+    for (var m in schema.messages) {
+        if (seenMessages.contains(m.name)) {
+            throw "PROTOGEN004: duplicate message " + m.name
+        }
+        seenMessages.add(m.name)
+        var seenNames = listOf<String>()
+        var seenNums = listOf<Int>()
+        for (var f in m.fields) {
+            validateField(schema, m, f)
+            if (seenNames.contains(f.name)) {
+                throw "PROTOGEN004: duplicate field name " + m.name + "." + f.name
+            }
+            if (seenNums.contains(f.number)) {
+                throw "PROTOGEN004: duplicate field number " + f.number + " in " + m.name
+            }
+            seenNames.add(f.name)
+            seenNums.add(f.number)
+        }
+    }
+    for (var sv in schema.services) {
+        for (var rpc in sv.rpcs) {
+            if (findMessage(schema, rpc.requestType) == null) {
+                throw "PROTOGEN004: unknown request type '" + rpc.requestType + "' on " + sv.name + "." + rpc.name
+            }
+            if (findMessage(schema, rpc.responseType) == null) {
+                throw "PROTOGEN004: unknown response type '" + rpc.responseType + "' on " + sv.name + "." + rpc.name
+            }
+            var req = findMessage(schema, rpc.requestType)
+            var resp = findMessage(schema, rpc.responseType)
+            if (req == null || resp == null) {
+                throw "PROTOGEN004: unresolved rpc types on " + sv.name + "." + rpc.name
+            }
+        }
+    }
+}
+
+// ── code generation ────────────────────────────────────────────────
+
+String lowerFirst(String s) {
+    if (s.isEmpty()) { return s }
+    return s.substring(0, 1).toLowerCase() + s.substring(1, s.length)
+}
+
+String kofBaseType(String typeName) {
+    if (isVarintInt(typeName)) { return "Int" }
+    if (isVarintLong(typeName)) { return "Long" }
+    if (isBoolType(typeName)) { return "Bool" }
+    if (isStringType(typeName)) { return "String" }
+    if (isBytesType(typeName)) { return "Byte[]" }
+    return simpleType(typeName)
+}
+
+String fieldKofType(ProtoField f, ProtoSchema schema) {
+    var base = kofBaseType(f.typeName)
+    if (f.repeated) { return "List<" + base + ">" }
+    if (isMessageType(schema, f.typeName)) { return base + "?" }
+    return base
+}
+
+String? defaultInit(ProtoField f, ProtoSchema schema) {
+    if (f.repeated) { return "listOf<" + kofBaseType(f.typeName) + ">()" }
+    if (isVarintInt(f.typeName)) { return "0" }
+    if (isBoolType(f.typeName)) { return "false" }
+    if (isVarintLong(f.typeName)) { return "0L" }
+    if (isStringType(f.typeName)) { return "\"\"" }
+    if (isBytesType(f.typeName)) { return "new Byte[0]" }
+    return null
+}
+
+String generateEncodeField(ProtoField f, ProtoSchema schema) {
+    var n = "" + f.number
+    var varName = "m." + f.name
+    var out = ""
+    if (isMessageType(schema, f.typeName)) {
+        var child = simpleType(f.typeName)
+        if (f.repeated) {
+            out = "    for (var e in " + varName + ") {\n" + "        var sub = encode" + child + "(e)\n" + "        w = tag(w, " + n + ", 2)\n" + "        w = varint(w, sub.size as Long)\n" + "        w = append(w, sub)\n" + "    }\n"
+        } else {
+            out = "    var cv = " + varName + "\n" + "    if (cv != null) {\n" + "        var sub = encode" + child + "(cv)\n" + "        w = tag(w, " + n + ", 2)\n" + "        w = varint(w, sub.size as Long)\n" + "        w = append(w, sub)\n" + "    }\n"
+        }
+        return out
+    }
+    if (isStringType(f.typeName)) {
+        if (f.repeated) {
+            return "    for (var e in " + varName + ") {\n" + "        w = writeStringField(w, " + n + ", e)\n" + "    }\n"
+        }
+        return "    w = writeStringField(w, " + n + ", " + varName + ")\n"
+    }
+    if (isBytesType(f.typeName)) {
+        if (f.repeated) {
+            return "    for (var e in " + varName + ") {\n" + "        w = tag(w, " + n + ", 2)\n" + "        w = varint(w, e.size as Long)\n" + "        w = append(w, e)\n" + "    }\n"
+        }
+        return "    if (" + varName + ".size > 0) {\n" + "        w = tag(w, " + n + ", 2)\n" + "        w = varint(w, " + varName + ".size as Long)\n" + "        w = append(w, " + varName + ")\n" + "    }\n"
+    }
+    if (isBoolType(f.typeName)) {
+        if (f.repeated) {
+            return "    if (" + varName + ".size > 0) {\n" + "        var pw = newWriter()\n" + "        for (var e in " + varName + ") {\n" + "            if (e) { pw = varint(pw, 1L) } else { pw = varint(pw, 0L) }\n" + "        }\n" + "        var packed = bytes(pw)\n" + "        w = tag(w, " + n + ", 2)\n" + "        w = varint(w, packed.size as Long)\n" + "        w = append(w, packed)\n" + "    }\n"
+        }
+        return "    if (" + varName + ") { w = writeVarintField(w, " + n + ", 1L) }\n"
+    }
+    if (isVarintLong(f.typeName)) {
+        if (f.repeated) {
+            return "    if (" + varName + ".size > 0) {\n" + "        var pw = newWriter()\n" + "        for (var e in " + varName + ") { pw = varint(pw, e) }\n" + "        var packed = bytes(pw)\n" + "        w = tag(w, " + n + ", 2)\n" + "        w = varint(w, packed.size as Long)\n" + "        w = append(w, packed)\n" + "    }\n"
+        }
+        return "    w = writeVarintField(w, " + n + ", " + varName + ")\n"
+    }
+    if (isVarintInt(f.typeName)) {
+        if (f.repeated) {
+            return "    if (" + varName + ".size > 0) {\n" + "        var pw = newWriter()\n" + "        for (var e in " + varName + ") { pw = varint(pw, e as Long) }\n" + "        var packed = bytes(pw)\n" + "        w = tag(w, " + n + ", 2)\n" + "        w = varint(w, packed.size as Long)\n" + "        w = append(w, packed)\n" + "    }\n"
+        }
+        return "    w = writeVarintField(w, " + n + ", " + varName + " as Long)\n"
+    }
+    return out
+}
+
+String generateDecodeField(ProtoField f, ProtoSchema schema) {
+    var n = "" + f.number
+    var fv = "f_" + f.name
+    var out = "        if (t.number == " + n + ") {\n"
+    if (isMessageType(schema, f.typeName)) {
+        var child = simpleType(f.typeName)
+        out = out + "            if (t.wireType == 2) {\n" + "                var _len = readVarint(t.reader)\n" + "                var _sub = new Byte[_len.value]\n" + "                var _si = 0\n" + "                while (_si < _len.value) {\n" + "                    _sub[_si] = raw[_len.reader.pos + _si]\n" + "                    _si = _si + 1\n" + "                }\n"
+        if (f.repeated) {
+            out = out + "                " + fv + ".add(decode" + child + "(_sub))\n"
+        } else {
+            out = out + "                " + fv + " = decode" + child + "(_sub)\n"
+        }
+        out = out + "                r = Reader(raw, _len.reader.pos + _len.value)\n" + "            } else { r = skip(t.reader, t.wireType) }\n"
+    } else if (isStringType(f.typeName)) {
+        out = out + "            if (t.wireType == 2) {\n" + "                var _s = readString(t.reader)\n"
+        if (f.repeated) {
+            out = out + "                " + fv + ".add(_s.value)\n"
+        } else {
+            out = out + "                " + fv + " = _s.value\n"
+        }
+        out = out + "                r = _s.reader\n" + "            } else { r = skip(t.reader, t.wireType) }\n"
+    } else if (isBytesType(f.typeName)) {
+        out = out + "            if (t.wireType == 2) {\n" + "                var _len = readVarint(t.reader)\n" + "                var _b = new Byte[_len.value]\n" + "                var _bi = 0\n" + "                while (_bi < _len.value) {\n" + "                    _b[_bi] = raw[_len.reader.pos + _bi]\n" + "                    _bi = _bi + 1\n" + "                }\n"
+        if (f.repeated) {
+            out = out + "                " + fv + ".add(_b)\n"
+        } else {
+            out = out + "                " + fv + " = _b\n"
+        }
+        out = out + "                r = Reader(raw, _len.reader.pos + _len.value)\n" + "            } else { r = skip(t.reader, t.wireType) }\n"
+    } else {
+        var isLong = isVarintLong(f.typeName)
+        var isBool = isBoolType(f.typeName)
+        var readV = "                var _v = readVarint(t.reader)\n"
+        if (isLong) { readV = "                var _v = readVarint64(t.reader)\n" }
+        var readV2 = "                var _v2 = readVarint(t.reader)\n"
+        if (isLong) { readV2 = "                var _v2 = readVarint64(t.reader)\n" }
+        var readPacked = "                    var _v = readVarint(_r2)\n"
+        if (isLong) { readPacked = "                    var _v = readVarint64(_r2)\n" }
+        var vExpr = "_v.value"
+        if (isBool) { vExpr = "_v.value != 0" }
+        var v2Expr = "_v2.value"
+        if (isBool) { v2Expr = "_v2.value != 0" }
+        if (f.repeated) {
+            out = out + "            if (t.wireType == 2) {\n"
+                + "                var _len = readVarint(t.reader)\n"
+                + "                var _end = _len.reader.pos + _len.value\n"
+                + "                var _r2 = _len.reader\n"
+                + "                while (_r2.pos < _end) {\n"
+                + readPacked
+                + "                    " + fv + ".add(" + vExpr + ")\n"
+                + "                    _r2 = _v.reader\n"
+                + "                }\n"
+                + "                r = Reader(raw, _end)\n"
+                + "            } else if (t.wireType == 0) {\n"
+                + readV2
+                + "                " + fv + ".add(" + v2Expr + ")\n"
+                + "                r = _v2.reader\n"
+                + "            } else { r = skip(t.reader, t.wireType) }\n"
+        } else {
+            out = out + "            if (t.wireType == 0) {\n"
+                + readV
+                + "                " + fv + " = " + vExpr + "\n"
+                + "                r = _v.reader\n"
+                + "            } else { r = skip(t.reader, t.wireType) }\n"
+        }
+    }
+    return out + "        } else "
+}
+
+String generateMessage(ProtoMessage m, ProtoSchema schema) {
+    var out = "record " + m.name + "("
+    var first = true
+    for (var f in m.fields) {
+        if (!first) { out = out + ", " }
+        out = out + fieldKofType(f, schema) + " " + f.name
+        first = false
+    }
+    out = out + ")\n\n"
+    out = out + m.name + "? protoNone" + m.name + "() {\n    return null\n}\n\n"
+    out = out + "Byte[] encode" + m.name + "(" + m.name + " m) {\n"
+    out = out + "    var w = newWriter()\n"
+    for (var f in m.fields) {
+        out = out + generateEncodeField(f, schema)
+    }
+    out = out + "    return bytes(w)\n}\n\n"
+    out = out + m.name + " decode" + m.name + "(Byte[] raw) {\n"
+    for (var f in m.fields) {
+        var def = defaultInit(f, schema)
+        if (def == null) {
+            out = out + "    var f_" + f.name + " = protoNone" + simpleType(f.typeName) + "()\n"
+        } else {
+            out = out + "    var f_" + f.name + " = " + def + "\n"
+        }
+    }
+    out = out + "    var r = Reader(raw, 0)\n"
+    out = out + "    while (r.pos < raw.size) {\n"
+    out = out + "        var t = readTag(r)\n"
+    for (var f in m.fields) {
+        out = out + generateDecodeField(f, schema)
+    }
+    out = out + "{ r = skip(t.reader, t.wireType) }\n"
+    out = out + "    }\n"
+    out = out + "    return " + m.name + "("
+    first = true
+    for (var f in m.fields) {
+        if (!first) { out = out + ", " }
+        out = out + "f_" + f.name
+        first = false
+    }
+    out = out + ")\n}\n\n"
+    return out
+}
+
+String generateService(ProtoService sv, ProtoSchema schema) {
+    var prefix = lowerFirst(sv.name)
+    var full = sv.name
+    if (schema.pkg != "") { full = schema.pkg + "." + sv.name }
+    var out = ""
+    out = out + "String " + prefix + "Service() {\n    return \"" + full + "\"\n}\n\n"
+    for (var rpc in sv.rpcs) {
+        var pathFn = prefix + rpc.name + "Path"
+        var callFn = prefix + rpc.name + "Call"
+        var req = simpleType(rpc.requestType)
+        out = out + "String " + pathFn + "() {\n    return \"/" + full + "/" + rpc.name + "\"\n}\n\n"
+        if (rpc.serverStreaming) {
+            out = out + "StreamResult " + callFn + "(Transport t, String authority, " + req + " request) {\n" + "    return streamCall(t, authority, " + pathFn + "(), encode" + req + "(request))\n" + "}\n\n"
+        } else {
+            out = out + "CallResult " + callFn + "(Transport t, String authority, " + req + " request) {\n" + "    return call(t, authority, " + pathFn + "(), encode" + req + "(request))\n" + "}\n\n"
+        }
+    }
+    return out
+}
+
+/** Parses a proto3 source and generates the Kof stubs for it. */
+String generateKof(ProtoSchema schema) {
+    validateSchema(schema)
+    var pkg = schema.pkg
+    if (pkg == "") { pkg = "generated" }
+    var out = "// Generated by kof.grpc ProtoGen — DO NOT EDIT.\n"
+    out = out + "package " + pkg + "\n\n"
+    out = out + "import grpc.Proto\n"
+    out = out + "import grpc.Client\n\n"
+    for (var m in schema.messages) {
+        out = out + generateMessage(m, schema)
+    }
+    for (var sv in schema.services) {
+        out = out + generateService(sv, schema)
+    }
+    return out
+}
+
+/** `.proto` source text -> Kof stub source text. */
+String generateStubs(String protoSource) {
+    return generateKof(parseProto(protoSource))
+}

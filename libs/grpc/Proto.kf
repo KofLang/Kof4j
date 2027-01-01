@@ -103,18 +103,28 @@ record Reader(Byte[] buf, Int pos)
 /** A varint: returns the value and the reader past it. */
 record Varint(Reader reader, Int value)
 
-Varint readVarint(Reader r) {
+/** A 64-bit varint (int64/uint64 fields; negative int32 sign-extends to 10
+ *  bytes — the reference proto3 behavior). */
+record Varint64(Reader reader, Long value)
+
+Varint64 readVarint64(Reader r) {
     var shift = 0
-    var result = 0
+    var result = 0L
     var p = r.pos
     while (true) {
         var b = (r.buf[p] as Int) & 0xFF
         p = p + 1
-        result = result | ((b & 0x7F) << shift)
+        result = result | (((b & 0x7F) as Long) << shift)
         shift = shift + 7
         if ((b & 0x80) == 0) { break }
+        if (shift > 63) { throw "GRPC001: varint longer than 64 bits" }
     }
-    return Varint(Reader(r.buf, p), result)
+    return Varint64(Reader(r.buf, p), result)
+}
+
+Varint readVarint(Reader r) {
+    var v = readVarint64(r)
+    return Varint(v.reader, v.value as Int)
 }
 
 /** A tag: the field number + the wire type, and the reader past the tag. */

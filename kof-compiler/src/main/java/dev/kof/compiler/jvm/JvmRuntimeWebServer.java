@@ -72,7 +72,13 @@ public final class JvmRuntimeWebServer {
                         return;
                     }
                     try {
-                        java.io.InputStream in = new java.io.BufferedInputStream(client.getInputStream());
+                        java.io.PushbackInputStream pin = new java.io.PushbackInputStream(
+                                client.getInputStream(), 32);
+                        if (kof_h2_preface(pin)) {
+                            kof_grpc_serve(app, client, pin);
+                            return;
+                        }
+                        java.io.InputStream in = new java.io.BufferedInputStream(pin);
                         String remote = client.getInetAddress() == null
                                 ? null : client.getInetAddress().getHostAddress();
                         boolean idle = false;

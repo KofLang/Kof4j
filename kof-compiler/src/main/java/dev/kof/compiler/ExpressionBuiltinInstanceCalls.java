@@ -183,6 +183,8 @@ final class ExpressionBuiltinInstanceCalls {
                             + " driver.target yet (WEB005)";
                     case "WEB006" -> "web security middleware: not available on the "
                             + driver.target + " driver.target yet (WEB006)";
+                    case "WEB009" -> "web gRPC: not available on the " + driver.target
+                            + " driver.target yet (WEB009)";
                     default -> "web: not available on the " + driver.target
                             + " driver.target yet (WEB001)";
                 };

@@ -191,6 +191,15 @@ public final class KofWeb {
             case "health" -> argTypes.size() == 1
                     ? new WebCall("kof_web_health", VOID, List.of(STR, STR))
                     : null;
+            // B4/#1163: `app.grpc(service, handler)` — h2c gRPC server on the
+            // same listener (JVM first; JS/Native = WEB009). `service` is the
+            // fully-qualified service ("pkg.Svc", leading slash optional) or a
+            // single method path ("/pkg.Svc/Method"); handler receives
+            // (path, requestPayload) and returns the response messages.
+            case "grpc" -> argTypes.size() == 2 && isString(argTypes.get(0))
+                    ? new WebCall("kof_web_grpc_route", VOID,
+                            List.of(STR, STR, argTypes.get(1)))
+                    : null;
             case "reloadTls" -> {
                 // TLS hardening slice 2: hot-reload — the atomic context swap.
                 // (certPem, keyPem): re-arms a single-cert server; (hosts):
@@ -301,6 +310,7 @@ public final class KofWeb {
             case "kof_web_sse_route" -> "WEB003";
             case "kof_web_ws_route" -> "WEB004";
             case "kof_web_serve_dir" -> "WEB005";
+            case "kof_web_grpc_route" -> "WEB009";
             case "kof_web_security", "kof_web_security_opts", "kof_web_policy",
                  "kof_web_route_opts" -> "WEB006";
             case "kof_web_listen_secure", "kof_web_listen_secure_host",

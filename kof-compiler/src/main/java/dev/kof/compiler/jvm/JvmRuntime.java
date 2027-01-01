@@ -194,6 +194,8 @@ public static boolean hasRuntimeFn(String methodName) {
         }
                 return sourceCore(decoders.toString())
                 + JvmWebRuntime.source()
+                + JvmWebGrpcHpack.source()
+                + JvmWebGrpcRuntime.source()
                 + JvmMediaRuntime.source()
                 + JvmImageRuntime.source()
                 + JvmRuntimeWebServer.source()

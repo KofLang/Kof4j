@@ -362,6 +362,18 @@ handler-scoped, `NativeWebSse`). On the **Native** cross targets
 (riscv64/aarch64) the WebSocket route is `WEB004` and SSE is `WEB003`
 (`stats()` → `WEB001` on JS).
 
+### gRPC (`app.grpc`, B4/#1163)
+
+`app.grpc(service, handler)` registers an h2c gRPC service on the same
+listener as the HTTP routes: `handler(path: String, message: Byte[]) ->
+List<Byte[]>` returns one message (unary) or N (server streaming); a thrown
+String answers `grpc-status: 13`, an unknown service/method answers
+`grpc-status: 12` (UNIMPLEMENTED). The connection handler detects the HTTP/2
+preface before the HTTP/1.1 parser, so plain routes keep working on the same
+port. JVM first: JS/Native/cross refuse at compile time with `WEB009` (Android
+`AND002`). Full contract, the `.proto` stub generator (`libs/grpc/ProtoGen.kf`)
+and the reference interop proofs are in [`docs/stdlib/grpc.md`](grpc.md).
+
 ### Limits and observability (`app.configure`, `app.stats`)
 
 | Call | Description |
