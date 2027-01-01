@@ -1,0 +1,38 @@
+name: macOS Native (M-7)
+
+# M-7 (#1135): execute the Native macOS battery on Apple runners — the Linux
+# dev host cannot run Mach-O binaries. Manual dispatch on any ref (or push to
+# this workflow file); runs the NativeMacOS*/NativeMachO* E2E classes with the
+# zig Mach-O cross toolchain installed by Homebrew.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/macos-native.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  macos-native:
+    name: Native macOS battery (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-13, macos-14]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up JDK 25
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install zig (Mach-O cross toolchain)
+        run: |
+          brew install zig
+          echo "KOF_MACHO_HOME=$(brew --prefix)" >> "$GITHUB_ENV"
+          "$(brew --prefix)/bin/zig" version
+      - name: Native macOS E2E battery (M-7)
+        run: mvn -pl kof-compiler -am test -Dtest='NativeMacOS*E2ETest,NativeMachO*E2ETest' -Dsurefire.failIfNoSpecifiedTests=false
