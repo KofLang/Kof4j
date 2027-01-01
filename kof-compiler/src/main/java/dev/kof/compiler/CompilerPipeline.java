@@ -47,8 +47,9 @@ public final class CompilerPipeline {
         // 4-arg: a raiz é o LCA das fontes (histórico); só a ENTRADA SOLTA (o
         // `compile(um arquivo)` do harness) sobe acima do próprio pacote (§1203).
         Path root = rootFor(sources);
-        return compileSources(driver, sources, outputDir, target, root);
+        return compileSources(driver, EntryDirectorySiblings.collect(sources, root), outputDir, target, root);
     }
+
 
     static Path rootFor(java.util.List<Path> sources) {
         // Fase 1: a descoberta de projeto sobe a partir de cada FONTE
