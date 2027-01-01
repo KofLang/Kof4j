@@ -104,14 +104,28 @@ class HttpBytesCrossE2ETest {
     }
 
     @Test
-    void bytesStaysRefusedOnJsHttp003(@TempDir Path dir) throws Exception {
-        // o gate (§1228): o JS fica HTTP003 — o body lá é uma String
-        // DECODIFICADA do host; a recusa é nomeada, nunca bytes errados (R6).
-        Path src = dir.resolve("bytes-js.kf");
-        Files.writeString(src, kofSource(41998));
-        CompilationResult r = driver.compile(src, dir.resolve("out-bytes-js"), Target.JS);
-        assertTrue(!r.success(), "o bytes() no JS deve recusar (o body decodificado não recupera)");
-        assertTrue(r.diagnostics().getDiagnostics().toString().contains("HTTP003"),
-                "a recusa é o HTTP003 nomeado: " + r.diagnostics().getDiagnostics());
+    void bytesMatchOnJs(@TempDir Path dir) throws Exception {
+        // §1228 (31/12): o JS TAMBÉM tem a face — o http.send guarda o rawBody
+        // (BodyHandlers.ofByteArray) e o bytes() devolve Int[] 0-255 (kof_platform.bytesToIntArray);
+        // os bytes do PNG voltam EXATOS (137 80 78 71), nunca o U+FFFD.
+        HttpServer server = startServer();
+        try {
+            int port = server.getAddress().getPort();
+            Path src = dir.resolve("bytes-js.kf");
+            Files.writeString(src, kofSource(port));
+            Path out = dir.resolve("out-bytes-js");
+            CompilationResult r = driver.compile(src, out, Target.JS);
+            assertTrue(r.success(), "JS bytes() compile: " + r.diagnostics().getDiagnostics());
+            var stdout = new java.io.ByteArrayOutputStream();
+            var stderr = new java.io.ByteArrayOutputStream();
+            int exit = dev.kof.runtime.KofJsRunner.run(out.resolve("Default.mjs"), stdout,
+                    new java.io.ByteArrayInputStream(new byte[0]), stderr);
+            assertEquals(0, exit, () -> "JS exit: " + stderr);
+            assertEquals("st=200\nb0=137 b1=80 b2=78 b3=71",
+                    stdout.toString(java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n").trim(),
+                    "JS bytes cru (sem U+FFFD)");
+        } finally {
+            server.stop(0);
+        }
     }
 }

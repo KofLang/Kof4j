@@ -516,9 +516,12 @@ final class ExpressionBuiltinInstanceCalls {
             // HTTP003 (o body lá é uma String DECODIFICADA do host).
             boolean crossHasResponse = driver.target == Target.NATIVE_RISCV64
                     || driver.target == Target.NATIVE_AARCH64;
+            // #1228 (31/12): o JS TAMBÉM tem a face — o http.send guarda o
+            // rawBody (ofByteArray) e o bytes() devolve Int[] 0-255.
+            boolean jsHasResponse = driver.target == Target.JS;
             if ("kof_http_response_bytes".equals(call.function())
                     && driver.target != Target.JVM && driver.target != Target.NATIVE
-                    && !crossHasResponse) {
+                    && !crossHasResponse && !jsHasResponse) {
                 if (driver.currentDiagnostics != null) {
                     SourcePosition p = mc.position();
                     driver.currentDiagnostics.error(p != null ? p.file() : "",

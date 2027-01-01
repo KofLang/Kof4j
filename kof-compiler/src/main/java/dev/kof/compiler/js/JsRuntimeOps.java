@@ -243,6 +243,7 @@ void handleRuntimeOp(MethodCtx ctx, List<Object> stack,
                 case "kof_http_response_header" -> "kofHttpResponseHeader";
                 case "kof_http_response_headers" -> "kofHttpResponseHeaders";
                 case "kof_http_response_body" -> "kofHttpResponseBody";
+                case "kof_http_response_bytes" -> "kofHttpResponseBytes";
                 default -> "kofWebStub";
             };
             p.lc.registerRuntime(jsFn);

@@ -56,10 +56,12 @@ class HttpBytesCrossRefusalE2ETest {
     }
 
     @Test
-    void bytesRefusedOnJsWithHttp003() throws Exception {
+    void bytesCompiledOnJs() throws Exception {
+        // §1228 (31/12): o JS TAMBÉM tem a face agora (rawBody byte[] do
+        // ofByteArray + kofHttpResponseBytes) — a recusa HTTP003 ficou só
+        // para os alvos sem o runtime cru.
         CompilationResult r = build(SRC, Target.JS);
-        assertFalse(r.success(), "Response.bytes() on JS must be refused: " + diags(r));
-        assertTrue(diags(r).contains("HTTP003"), diags(r));
+        assertTrue(r.success(), "§1228: Response.bytes() compiles on JS: " + diags(r));
     }
 
     @Test

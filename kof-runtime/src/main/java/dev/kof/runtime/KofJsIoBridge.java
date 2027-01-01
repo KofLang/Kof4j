@@ -48,6 +48,38 @@ final class KofJsIoBridge {
         platform.put("writeText", (ProxyExecutable) args -> writeFileText(args, false));
         platform.put("appendText", (ProxyExecutable) args -> writeFileText(args, true));
         platform.put("readBytes", (ProxyExecutable) args -> readBytes(args));
+        // #1228: Response.bytes() no JS — o corpo HTTP cru chega como byte[]
+        // (BodyHandlers.ofByteArray); o body() decodifica pela MESMA regra da
+        // JVM (new String(bytes, UTF_8), leniente) e o bytes() devolve Int[]
+        // 0-255 (o mesmo contrato do File.readBytes).
+        platform.put("decodeUtf8", (ProxyExecutable) args -> {
+            Object h = args.length > 0 && args[0].isHostObject() ? args[0].asHostObject() : null;
+            if (h instanceof byte[] raw) {
+                return new String(raw, java.nio.charset.StandardCharsets.UTF_8);
+            }
+            if (args.length > 0 && args[0].hasArrayElements()) {
+                int n = (int) args[0].getArraySize();
+                byte[] raw = new byte[n];
+                for (int i = 0; i < n; i++) raw[i] = (byte) args[0].getArrayElement(i).asInt();
+                return new String(raw, java.nio.charset.StandardCharsets.UTF_8);
+            }
+            return "";
+        });
+        platform.put("bytesToIntArray", (ProxyExecutable) args -> {
+            Object h = args.length > 0 && args[0].isHostObject() ? args[0].asHostObject() : null;
+            if (h instanceof byte[] raw) {
+                int[] out = new int[raw.length];
+                for (int i = 0; i < raw.length; i++) out[i] = raw[i] & 0xFF;
+                return out;
+            }
+            if (args.length > 0 && args[0].hasArrayElements()) {
+                int n = (int) args[0].getArraySize();
+                int[] out = new int[n];
+                for (int i = 0; i < n; i++) out[i] = args[0].getArrayElement(i).asInt() & 0xFF;
+                return out;
+            }
+            return new int[0];
+        });
         platform.put("writeBytes", (ProxyExecutable) args -> writeBytes(args, false));
         platform.put("appendBytes", (ProxyExecutable) args -> writeBytes(args, true));
         // #854: criacao EXCLUSIVA (equivalente a CREATE_NEW) — Files.createFile

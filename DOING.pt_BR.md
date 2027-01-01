@@ -4425,3 +4425,5 @@ NEXT STEP: próximo ciclo de triagem (agendamento) — varrer as 13 issues abert
 > **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1238 FECHADO 31/12 — o decode JSON nativo aceita campos `List<String>`/`List<Record>`; contagem viva 24 -> 23.** `fieldOk` admite `List<E>`; `emitRecordDecodeFromJsonLoc` faz o laço `kof_json_array_len/elem` + `kof_list_add`. RED-first `NativeJsonRecordListFieldE2ETest` 1/1 (native == oráculo JVM); bateria JSON 133/0F.
 
 > **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1196 + §1226 + §1240 FECHADOS 31/12 (executado no 1.0.0-RC-1); contagem viva 23 -> 20.** §1196 seis resultados vivos → 24; §1226 chamada executada + 237; §1240 10/10 a=10 b=3 c=20 d=4. Gates rc=0.
+
+> **✅ FEITO 31/12 (lane kof-quantum — dona = 192.168.15.15:0): known-bugs §1227 + §1228 FECHADOS 31/12 — `Response.bytes()` no JS pousado; contagem viva 20 -> 18.** `ofByteArray` + `rawBody` + `kof_platform.decodeUtf8`/`bytesToIntArray`; testes `bytesMatchOnJs` (bytes do PNG exatos), `bytesCompiledOnJs`, bateria HTTP verde.

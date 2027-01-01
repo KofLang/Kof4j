@@ -83,14 +83,19 @@ public final class JsRuntimeHttpClient {
                             let publisher = body != null ? HttpRequest.BodyPublishers.ofString(body) : HttpRequest.BodyPublishers.noBody();
                             builder.method(method, publisher);
                             let req = builder.build();
-                            let resp = client.send(req, Java.type('java.net.http.HttpResponse$BodyHandlers').ofString());
+                            // #1228: o corpo vem em BYTES (ofByteArray) — o body()
+                            // vira o texto pela mesma regra da JVM (decodeUtf8) e o
+                            // rawBody guarda os bytes crus para o bytes().
+                            let resp = client.send(req, Java.type('java.net.http.HttpResponse$BodyHandlers').ofByteArray());
                             kofHttpCircuitRecordSuccess();
                             let hs = "";
                             const map = resp.headers().map();
                             for (const k of map.keys()) {
                                 for (const v of map.get(k)) hs += k + ": " + v + "\\n";
                             }
-                            return { status: resp.statusCode(), headers: hs, body: resp.body() != null ? resp.body() : "" };
+                            const rawBody = resp.body();
+                            const bodyText = rawBody != null ? kof_platform.decodeUtf8(rawBody) : "";
+                            return { status: resp.statusCode(), headers: hs, body: bodyText, rawBody: rawBody };
                         }
                         lastErr = new Error("http.send: no Java host interop on this runtime");
                         kofHttpCircuitRecordFailure();
@@ -118,6 +123,11 @@ public final class JsRuntimeHttpClient {
             }
             export function kofHttpResponseHeaders(r) { return r.headers; }
             export function kofHttpResponseBody(r) { return r.body; }
+            // #1228: os BYTES CRUS do corpo (o mesmo contrato do File.readBytes:
+            // Int[] 0-255) — vem do rawBody (byte[] do ofByteArray).
+            export function kofHttpResponseBytes(r) {
+                return kof_platform.bytesToIntArray(r != null ? r.rawBody : null);
+            }
             export function kofHttpStatus(url) {
                 try {
                     const HttpClient = Java.type('java.net.http.HttpClient');
