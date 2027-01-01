@@ -1,0 +1,211 @@
+package bio
+
+import archive.Gzip
+
+// kof.bio.bam — the BAM READER (universal platform Stage 7.1; MISSÃO 1.0 A10,
+// 01/01/2027): typed records out of a BAM file, in PURE KOF — no FFI, no
+// htslib. Composition, the same rule as the archive slices: the file's BGZF
+// container is gzip members (RFC 1952), so it decompresses through
+// `archive.gzipRead` (multi-member + CRC/ISIZE verified + caller byte
+// ceiling), and this file parses the uncompressed BAM stream:
+//
+//   BAM\1 | l_text | SAM header text | n_ref | (l_name, name\0, l_ref)* |
+//   alignment blocks: block_size { refID, pos, l_read_name, mapq, bin,
+//   n_cigar_op, flag, l_seq, next_refID, next_pos, tlen, read_name\0,
+//   cigar[n_cigar_op] (len<<4 | op), seq[ceil(l_seq/2)] (4-bit codes),
+//   qual[l_seq], aux }
+//
+// CONTRACT (SAM-shaped where the two differ):
+//   * `pos` is 1-based (BAM stores it 0-based); an unmapped record keeps
+//     `refId` = -1 and exposes `pos` = 0 (the SAM "unplaced" spelling);
+//   * `sequence` uses the BAM alphabet `=ACMGRSVTWYHKDBN` (high nibble first);
+//   * `cigar` is the SAM text (e.g. "5M2I3M"), ops mapped `MIDNSHP=X`;
+//   * `qualities` are the raw phred bytes, with the BAM missing-quality
+//     sentinel 0xFF exposed as -1 (never a fabricated 0);
+//   * the AUX block after the qualities is inside the block_size and is
+//     skipped (not part of this reader's record; a malformed trailing AUX is
+//     invisible to the fixed fields).
+//
+// Refusals (honest and named):
+//   BAM001 — not a BAM stream (bad magic or shorter than the fixed header)
+//   BAM002 — truncated/out-of-bounds header, reference table or record
+
+record BamAlignment(String name, Int flag, Int refId, Int pos, Int mapq,
+                    String cigar, String sequence, List<Int> qualities)
+
+record BamFile(String header, List<String> refNames, List<BamAlignment> alignments)
+
+Int bamU8(Int[] b, Int at) {
+    return b[at] & 255
+}
+
+Int bamU16(Int[] b, Int at) {
+    return (b[at] & 255) | ((b[at + 1] & 255) << 8)
+}
+
+Int bamI32(Int[] b, Int at) {
+    return (b[at] & 255) | ((b[at + 1] & 255) << 8)
+        | ((b[at + 2] & 255) << 16) | ((b[at + 3] & 255) << 24)
+}
+
+String bamAscii(Int[] b, Int at, Int len) {
+    var out = ""
+    var i = 0
+    while (i < len) {
+        out = out + ((b[at + i] & 255) as Char)
+        i = i + 1
+    }
+    return out
+}
+
+String bamDecodeSeq(Int[] b, Int at, Int n) {
+    var bases = "=ACMGRSVTWYHKDBN"
+    var out = ""
+    var i = 0
+    while (i < n) {
+        var v = b[at + i / 2] & 255
+        var nib = v & 15
+        if (i % 2 == 0) {
+            nib = (v >> 4) & 15
+        }
+        out = out + bases.charAt(nib)
+        i = i + 1
+    }
+    return out
+}
+
+String bamCigar(Int[] b, Int at, Int n) {
+    var ops = "MIDNSHP=X"
+    var out = ""
+    var i = 0
+    while (i < n) {
+        var v = bamI32(b, at + i * 4)
+        var length = v >>> 4
+        var op = v & 15
+        if (op > 8) {
+            throw "BAM002: invalid CIGAR operation " + op
+        }
+        out = out + length + ops.charAt(op)
+        i = i + 1
+    }
+    return out
+}
+
+BamAlignment bamRecord(Int[] b, Int at, Int size) {
+    var end = at + size
+    var refId = bamI32(b, at)
+    var pos0 = bamI32(b, at + 4)
+    var lReadName = bamU8(b, at + 8)
+    var mapq = bamU8(b, at + 9)
+    var nCigar = bamU16(b, at + 12)
+    var flag = bamU16(b, at + 14)
+    var lSeq = bamI32(b, at + 16)
+    if (lReadName < 1 || lSeq < 0 || nCigar < 0) {
+        throw "BAM002: invalid BAM alignment header"
+    }
+    var p = at + 32
+    if (p + lReadName > end) {
+        throw "BAM002: truncated BAM read name"
+    }
+    var nameLen = lReadName - 1
+    if ((b[p + nameLen] & 255) != 0) {
+        throw "BAM002: BAM read name is not NUL-terminated"
+    }
+    var name = bamAscii(b, p, nameLen)
+    p = p + lReadName
+    var cigarBytes = nCigar * 4
+    if (p + cigarBytes > end) {
+        throw "BAM002: truncated BAM CIGAR"
+    }
+    var cigar = bamCigar(b, p, nCigar)
+    p = p + cigarBytes
+    var seqBytes = (lSeq + 1) / 2
+    if (p + seqBytes > end) {
+        throw "BAM002: truncated BAM sequence"
+    }
+    var sequence = bamDecodeSeq(b, p, lSeq)
+    p = p + seqBytes
+    if (p + lSeq > end) {
+        throw "BAM002: truncated BAM qualities"
+    }
+    var quals = listOf<Int>()
+    var i = 0
+    while (i < lSeq) {
+        var q = bamU8(b, p + i)
+        if (q == 255) {
+            q = 0 - 1
+        }
+        quals.add(q)
+        i = i + 1
+    }
+    var pos = 0
+    if (pos0 >= 0) {
+        pos = pos0 + 1
+    }
+    return BamAlignment(name, flag, refId, pos, mapq, cigar, sequence, quals)
+}
+
+// parseBam — the uncompressed BAM stream as a typed BamFile.
+BamFile parseBam(Int[] b) {
+    if (b.length < 12) {
+        throw "BAM001: not a BAM stream (too short)"
+    }
+    if ((b[0] & 255) != 66 || (b[1] & 255) != 65
+            || (b[2] & 255) != 77 || (b[3] & 255) != 1) {
+        throw "BAM001: not a BAM stream (bad magic)"
+    }
+    var lText = bamI32(b, 4)
+    if (lText < 0 || 8 + lText > b.length) {
+        throw "BAM002: BAM header text length out of bounds"
+    }
+    var header = bamAscii(b, 8, lText)
+    var at = 8 + lText
+    if (at + 4 > b.length) {
+        throw "BAM002: truncated BAM reference count"
+    }
+    var nRef = bamI32(b, at)
+    if (nRef < 0) {
+        throw "BAM002: negative BAM reference count"
+    }
+    at = at + 4
+    var refNames = listOf<String>()
+    var r = 0
+    while (r < nRef) {
+        if (at + 4 > b.length) {
+            throw "BAM002: truncated BAM reference entry"
+        }
+        var lName = bamI32(b, at)
+        at = at + 4
+        if (lName < 1 || at + lName + 4 > b.length) {
+            throw "BAM002: truncated BAM reference name"
+        }
+        var nameLen = lName - 1
+        if ((b[at + nameLen] & 255) != 0) {
+            throw "BAM002: BAM reference name is not NUL-terminated"
+        }
+        refNames.add(bamAscii(b, at, nameLen))
+        at = at + lName + 4
+        r = r + 1
+    }
+    var alignments = listOf<BamAlignment>()
+    while (at < b.length) {
+        if (at + 4 > b.length) {
+            throw "BAM002: truncated BAM alignment block size"
+        }
+        var blockSize = bamI32(b, at)
+        at = at + 4
+        if (blockSize < 32 || at + blockSize > b.length) {
+            throw "BAM002: BAM alignment block out of bounds"
+        }
+        alignments.add(bamRecord(b, at, blockSize))
+        at = at + blockSize
+    }
+    return BamFile(header, refNames, alignments)
+}
+
+// readBam — decompress the BGZF file (archive.gzipRead: multi-member gzip,
+// CRC/ISIZE per block, `maxBytes` ceiling on the WHOLE decompressed stream)
+// and parse it.
+BamFile readBam(String path, Int maxBytes) {
+    return parseBam(gzipRead(path, maxBytes))
+}
